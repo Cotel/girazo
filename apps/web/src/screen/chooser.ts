@@ -17,7 +17,7 @@ const { cards, chooser, state } = Catalogs.words;
 
 const PHONE_WIDTH = 700;
 
-/** La carta marcada: de las ofrecidas o del mazo, por su sitio en la fila. */
+/** The marked card, offered or from the deck, by its place in the row. */
 type Pick = Data.TaggedEnum<{
   Offered: { readonly index: number; readonly kind: Card.Reward };
   Owned: { readonly index: number; readonly kind: Card.Kind };
@@ -57,7 +57,7 @@ const actionFor = (
     }),
   });
 
-/** El texto entero de la carta marcada, que en la pequeña no cabe. */
+/** The full text of the marked card, which does not fit on the small one. */
 const detailOf = (kind: Card.Kind): readonly Node[] => {
   const clauses = CardText.clauses(kind, Activation.printedTerms(kind));
 
@@ -112,7 +112,7 @@ const printedFace = (kind: Card.Kind) =>
     globalThis.innerWidth < PHONE_WIDTH
   );
 
-/** Entre rondas: añadir una de las ofrecidas o quitar una del mazo. */
+/** Between rounds: add one of the cards offered or remove one from the deck. */
 export const make = ({
   ask,
   setTableVisible,
@@ -140,7 +140,7 @@ export const make = ({
     footer
   );
 
-  // Hay que elegir para seguir: Escape no puede dejar la partida a medias.
+  // You have to choose to go on: Escape cannot leave the game halfway.
   node.addEventListener("cancel", (event) => {
     event.preventDefault();
   });
@@ -241,7 +241,8 @@ export const make = ({
             node.showModal();
           }
 
-          // Si no, el foco cae en la primera carta y parece ya elegida.
+          // Otherwise focus lands on the first card, which then looks already
+          // chosen.
           node.querySelector("h2")?.focus();
 
           node.scrollTop = 0;

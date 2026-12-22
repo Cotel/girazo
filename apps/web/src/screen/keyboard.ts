@@ -26,7 +26,7 @@ export const listen = ({
   hands: Hands;
 }) => {
   globalThis.addEventListener("keydown", (event) => {
-    // Intro mantenido no debe encadenar carta, opción y confirmar.
+    // Holding Enter must not chain card, option and confirm.
     if (event.repeat && event.key === "Enter") {
       event.preventDefault();
     }

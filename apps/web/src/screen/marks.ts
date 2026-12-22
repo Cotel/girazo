@@ -11,12 +11,12 @@ export interface Spot {
   readonly y: number;
 }
 
-/** Los trazos se dibujan una vez a este tamaño y luego se escalan. */
+/** Marks are drawn once at this size and then scaled. */
 const UNIT = 100;
 
 const TAU = Math.PI * 2;
 
-/** Un borde a mano: `reach` da el radio en cada vuelta. */
+/** A hand-drawn edge: `reach` gives the radius at each step around. */
 const outline = (points: number, reach: (index: number) => number) =>
   Array.flatMap(Array.range(0, points - 1), (index) => {
     const angle = (index / points) * TAU;
@@ -31,7 +31,7 @@ const inked = (points: readonly number[]) =>
 const splats = [0.86, 1.08, 0.8, 1.2, 0.9, 1, 0.76, 1.14, 0.84, 1.02];
 
 const pictures = {
-  /** La mancha que asoma por debajo de la carta. */
+  /** The blot that shows from under the card. */
   blot: inked(
     outline(60, (index) => {
       const lobe = splats[Math.floor(index / 6)] ?? 1;
@@ -41,15 +41,15 @@ const pictures = {
   ),
   drop: new GraphicsContext().circle(0, 0, UNIT).fill("#ffffff"),
   shard: inked([0, -13, 60, -8, 100, 0, 60, 8, 0, 13, -14, 0]),
-  /** El destello de cuatro puntas de la mesa de Fuga. */
+  /** The four-pointed sparkle from the table mood board. */
   star: inked(outline(8, (index) => (index % 2 === 0 ? 1 : 0.26))),
-  /** Una pasada de rotulador, como la que hay detrás de cada dibujo. */
+  /** A swipe of marker, like the one behind each drawing. */
   swash: inked([
     -96, -42, -70, -54, -44, -46, -10, -58, 22, -48, 58, -60, 98, -46, 90, -14,
     102, 8, 90, 34, 96, 52, 52, 46, 20, 58, -14, 48, -48, 60, -76, 48, -102, 54,
     -92, 18, -104, -6,
   ]),
-  /** Las rayitas que rodean cada dibujo. */
+  /** The little ticks around each drawing. */
   tick: inked([0, -9, 46, -13, 96, -7, 100, 3, 50, 12, 2, 10]),
 } as const;
 
@@ -64,7 +64,7 @@ export const draw = (picture: Picture, size: number, tint: string) => {
   return mark;
 };
 
-/** Lo que crece una jugada larga: de 0 a 1. */
+/** How much a long move has grown: from 0 to 1. */
 export type Force = number;
 
 interface Hit extends Spot {
@@ -75,7 +75,7 @@ interface Hit extends Spot {
 
 const ICE = "#c9f1ff";
 
-/** Sale de un sitio, llega a otro y desaparece encogiéndose. */
+/** It leaves one place, reaches another and shrinks away. */
 const fling = (
   mark: Graphics,
   {
@@ -112,7 +112,7 @@ const whenMoving =
     }
   };
 
-/** Manchas, rayas y destellos: tinta que salta y se va sola. */
+/** Blots, ticks and sparkles: ink that jumps and goes away by itself. */
 export const make = ({
   above,
   below,
@@ -266,9 +266,9 @@ export const make = ({
   };
 
   return {
-    /** Destellos de colores: meta alcanzada, ronda o partida ganada. */
+    /** Coloured sparkles: goal reached, round or game won. */
     burst: whenMoving(burst),
-    /** Una carta que llega del mazo o se posa. */
+    /** A card arriving from the deck or settling. */
     dust: whenMoving((hit: Hit) => {
       drops(hit, 7);
     }),
@@ -287,7 +287,7 @@ export const make = ({
 
       drops({ ...hit, color: ICE }, isForRound ? 14 : 6);
     }),
-    /** Una carta que cae girada: lo que más pega. */
+    /** A card landing tilted: the hardest hit. */
     impact: whenMoving((hit: Hit) => {
       blot(hit);
       drops(hit, 10 + Math.round(hit.force * 8));
@@ -299,7 +299,7 @@ export const make = ({
         start: hit.x,
       });
     }),
-    /** Una carta que se pone de pie: rayas hacia arriba. */
+    /** A card standing up: ticks going upwards. */
     lift: whenMoving((hit: Hit) => {
       drops(hit, 5);
       rays(hit, {

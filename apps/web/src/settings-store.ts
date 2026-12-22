@@ -6,7 +6,7 @@ const KEY = "girazo:ajustes";
 
 const StoredSchema = Schema.fromJsonString(Settings.SettingsSchema);
 
-/** El sonido y el movimiento elegidos en este navegador, para siempre. */
+/** The sound and motion chosen in this browser, for good. */
 export class SettingsStore extends Context.Service<
   SettingsStore,
   {
@@ -15,7 +15,7 @@ export class SettingsStore extends Context.Service<
   }
 >()("girazo/SettingsStore") {}
 
-// Como la partida: si el navegador niega localStorage, se juega sin guardar.
+// Like the game: if the browser refuses localStorage, it plays without saving.
 export const layerLocalStorage = Layer.succeed(SettingsStore, {
   load: Effect.try({
     catch: () => null,

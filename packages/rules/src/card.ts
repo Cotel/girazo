@@ -9,7 +9,7 @@ export const StarterSchema = Schema.Literals([
   "GreenArrows",
 ]);
 
-/** Las que se ofrecen entre rondas. */
+/** The ones offered between rounds. */
 export const RewardSchema = Schema.Literals([
   "Wave",
   "Lightning",
@@ -50,7 +50,7 @@ export const IdSchema = Schema.Int.pipe(Schema.brand("CardId"));
 export type Id = typeof IdSchema.Type;
 
 export const FreezeSchema = Schema.Struct({
-  /** Último turno durante el que sigue congelada. */
+  /** Last turn during which it stays frozen. */
   through: Schema.Int,
 });
 
@@ -58,7 +58,7 @@ export type Freeze = typeof FreezeSchema.Type;
 
 export const CardSchema = Schema.Struct({
   id: IdSchema,
-  /** La puso Mariposa: se va al acabar el turno. */
+  /** Butterfly put it there: it leaves when the turn ends. */
   isClone: Schema.Boolean,
   kind: KindSchema,
   maybeFreeze: Schema.Option(FreezeSchema),
@@ -67,7 +67,7 @@ export const CardSchema = Schema.Struct({
 
 export type Card = typeof CardSchema.Type;
 
-/** Con qué se paga el precio común al enderezar otras. */
+/** What pays the shared price when straightening others. */
 export type Payment =
   | "Freezing"
   | "Drawing"
@@ -75,7 +75,7 @@ export type Payment =
   | "Removing"
   | "Turning";
 
-/** Lo que se le hace a otra carta sin pagar el precio común. */
+/** What is done to another card without paying the shared price. */
 export type Aim = "Cloning" | "FreezingForRound";
 
 export interface Straightener {
@@ -101,7 +101,7 @@ export const straightener = (kind: Kind) =>
 
 export const aim = (kind: Kind) => Option.fromNullishOr(aims[kind]);
 
-/** Si al girarla hay que elegir otras cartas. */
+/** Whether tilting it takes choosing other cards. */
 export const hasTargets = (kind: Kind) =>
   Option.isSome(straightener(kind)) || Option.isSome(aim(kind));
 
@@ -116,7 +116,7 @@ export const arrive = (kind: Kind, position: number): Card => ({
 export const isFrozen = (card: Card, turn: number) =>
   Option.exists(card.maybeFreeze, ({ through }) => through >= turn);
 
-/** Congelar otra vez no la dejaría congelada más tiempo. */
+/** Freezing it again would not keep it frozen any longer. */
 export const isFrozenPast = (card: Card, turn: number) =>
   Option.exists(card.maybeFreeze, ({ through }) => through > turn);
 

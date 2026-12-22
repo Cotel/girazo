@@ -7,7 +7,7 @@ import * as Synth from "./synth.ts";
 
 export interface Playing {
   readonly level: number;
-  /** De -1, a la izquierda, a 1. */
+  /** From -1, on the left, to 1. */
   readonly pan: number;
 }
 
@@ -23,20 +23,20 @@ interface Waiting extends Playing {
   readonly cue: Cue.Cue;
 }
 
-/** El primer toque enciende el audio y pide su sonido casi a la vez. */
+/** The first tap turns the audio on and asks for its sound almost at once. */
 const PATIENCE_MS = 400;
 
-/** Dos sonidos iguales más juntos que esto solo sumarían volumen. */
+/** Two equal sounds closer than this would only add volume. */
 const SAME_MS = 28;
 
 const CROWD = 18;
 
 const FADE = 0.12;
 
-/** Lo bastante baja para que se oiga hasta el efecto más suave. */
+/** Low enough for even the softest effect to be heard. */
 const MUSIC_LEVEL = 0.28;
 
-/** Lo que tarda la música en llegar a su sitio al empezar. */
+/** How long the music takes to reach its level at the start. */
 const MUSIC_ENTERS = 1.5;
 
 /** What browsers count as a gesture: with a mouse, pressing is enough. */
@@ -48,7 +48,7 @@ const GESTURES = [
   "keydown",
 ] as const;
 
-/** Un tope para que muchas cartas a la vez no saturen. */
+/** A ceiling, so many cards at once do not clip. */
 const limiterFor = (context: AudioContext) => {
   const limiter = context.createDynamicsCompressor();
   const trim = context.createGain();
@@ -59,7 +59,8 @@ const limiterFor = (context: AudioContext) => {
   limiter.attack.value = 0.002;
   limiter.release.value = 0.12;
 
-  // El compresor del navegador sube solo el volumen: aquí se devuelve.
+  // The browser's compressor raises the volume by itself: here it is given
+  // back.
   trim.gain.value = 0.6;
   limiter.connect(trim).connect(context.destination);
 
@@ -90,10 +91,10 @@ const bufferOf = (samples: Float32Array) => {
   return buffer;
 };
 
-/** Lo que se copia de una vez: un milisegundo o dos en un móvil. */
+/** How much is copied at once: a millisecond or two on a phone. */
 const SLICE = 2 ** 18;
 
-/** Copia la pieza a trozos, para no parar un fotograma con 22 MB de golpe. */
+/** Copies the piece in chunks, so 22 MB at once do not hold up a frame. */
 const pieceBuffer = Effect.fn("pieceBuffer")(function* copyPiece({
   left,
   rate,
@@ -115,7 +116,7 @@ const pieceBuffer = Effect.fn("pieceBuffer")(function* copyPiece({
   return buffer;
 });
 
-/** En un iPhone, sonar sin cortar la música de quien juega. */
+/** On an iPhone, play without cutting off the player's own music. */
 const mixWithOthers = () => {
   if ("audioSession" in navigator && navigator.audioSession instanceof Object) {
     Object.assign(navigator.audioSession, { type: "ambient" });
@@ -178,7 +179,7 @@ export const make = (initial: Settings.Settings) => {
     entrance.connect(music);
     track = context.createBufferSource();
     track.buffer = maybeMusic.value;
-    // El navegador repite la muestra exacta: no hay hueco entre vueltas.
+    // The browser repeats at the exact sample: there is no gap between loops.
     track.loop = true;
     track.connect(entrance);
     track.start();
@@ -278,11 +279,11 @@ export const make = (initial: Settings.Settings) => {
     try {
       await context.resume();
     } catch {
-      // Safari lo niega si hay una llamada: se prueba en el próximo toque.
+      // Safari refuses during a phone call: the next tap tries again.
     }
   };
 
-  /** Solo dentro de un toque o una tecla deja sonar el navegador. */
+  /** The browser only allows sound from within a tap or a key press. */
   const wake = () => {
     if (graph !== null && isStuck) {
       void graph.context.close();
@@ -296,8 +297,9 @@ export const make = (initial: Settings.Settings) => {
     }
   };
 
-  // Tras bloquear el móvil, Safari puede decir que suena con el reloj parado.
-  // Entonces solo vale abrir otro audio, y eso pide un toque.
+  // After the phone is locked, Safari may say it is playing with its clock
+  // stopped. Then only opening another audio context works, and that takes a
+  // tap.
   const checkClock = (checked: Graph) => {
     const { currentTime } = checked.context;
 
@@ -364,7 +366,7 @@ export const make = (initial: Settings.Settings) => {
         waiting = [...waiting, { askedAt: now, cue, level, pan }];
       }
     },
-    /** Hace las muestras antes de que hagan falta. */
+    /** Makes the samples before they are needed. */
     prepare: (cue: Cue.Cue) => {
       prepare(cue);
     },

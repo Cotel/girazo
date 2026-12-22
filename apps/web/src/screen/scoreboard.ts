@@ -16,7 +16,7 @@ import * as Popups from "./popups.ts";
 
 const { words } = Catalogs;
 
-/** Cuanto más caro es enderezar, más quema. */
+/** The more it costs to straighten, the hotter it burns. */
 const heats = [palette.cream, palette.gold, palette.orange, "#ff7a6b"] as const;
 
 const HOTTEST = "#ff7a6b";
@@ -86,7 +86,7 @@ export const make = () => {
   return {
     /** Even while hidden, the x2 keeps its place. */
     doubleSpot: () => middleOf(double),
-    /** Dice si con esto se ha llegado a la meta. */
+    /** Says whether this payment reached the goal. */
     pay: ({ color, points: paid }: Popups.Payment, owed: number) => {
       const wasReached = reached();
 
@@ -103,9 +103,9 @@ export const make = () => {
 
       return !wasReached && reached();
     },
-    /** El único sitio que dice adónde viajan los puntos. */
+    /** The only place that says where points fly to. */
     pointsSpot: () => middleOf(points),
-    /** `owed` son los puntos que aún vuelan de las cartas al marcador. */
+    /** `owed` is the points still flying from the cards to the scoreboard. */
     render: (
       { session }: View.View,
       { beats, owed }: { beats: readonly Beats.Beat[]; owed: number }

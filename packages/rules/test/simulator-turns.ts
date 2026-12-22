@@ -5,8 +5,8 @@ import { Array, Option, Schema } from "effect";
 import * as Card from "../src/card.ts";
 import * as Round from "../src/round.ts";
 
-// Turnos al azar con las 18 cartas, resueltos enteros por el simulador en C++
-// del que salen las cifras de reglas-partida-completa.md.
+// Random turns with all 18 cards, solved in full by the C++ simulator that the
+// figures in reglas-partida-completa.md come from.
 const PoseSchema = Schema.Literals([
   "BlockedBefore",
   "LockedBefore",

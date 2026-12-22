@@ -6,7 +6,7 @@ import { palette } from "../art/palette.ts";
 import type * as Layout from "./layout.ts";
 import * as Marks from "./marks.ts";
 
-/** Más cartas que estas ya no se distinguen en un montón. */
+/** Beyond this many, cards in a pile can no longer be told apart. */
 const THICKEST = 3;
 
 const PAPER = "#8f63f5";
@@ -32,7 +32,7 @@ const back = (art: CardArt.CardArt, index: number) => {
   return root;
 };
 
-/** El mazo, boca abajo en el borde de la mesa: de ahí salen las cartas. */
+/** The deck, face down at the edge of the table: cards come from here. */
 export const make = (art: CardArt.CardArt) => {
   const root = new Container();
   const backs = Array.makeBy(THICKEST, (index) => back(art, index));

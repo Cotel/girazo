@@ -6,8 +6,9 @@ import * as Settings from "./settings.ts";
 type Listener = (settings: Settings.Settings) => void;
 
 /**
- * Los ajustes de ahora. Un cambio se guarda en el mismo toque que lo hace, sin
- * pasar por una cola: así no se pierde aunque la página se recargue al momento.
+ * The current settings. A change is saved in the same tap that makes it,
+ * without going through a queue, so it is not lost even if the page reloads at
+ * once.
  */
 export const make = Effect.gen(function* makeSettingsDesk() {
   const { load, store } = yield* SettingsStore;

@@ -2,7 +2,9 @@ import type * as Card from "@girazo/rules/card";
 import * as Round from "@girazo/rules/round";
 import { Array, Data, Option, pipe, Schema } from "effect";
 
-/** De dónde sale un trozo de los puntos: una carta o un hueco de la mesa. */
+/**
+ * Where part of the points comes from: a card or an empty slot of the table.
+ */
 export type Origin = Data.TaggedEnum<{
   Counted: { readonly card: Card.Id };
   Hole: { readonly index: number };
@@ -24,12 +26,12 @@ export type Reason = typeof ReasonSchema.Type;
 
 export const { cases: Reasons, match: matchReason } = ReasonSchema;
 
-/** Por qué una carta da esos puntos. */
+/** Why a card gives those points. */
 export interface Tally {
   readonly maybeReason: Option.Option<Reason>;
-  /** Vacío cuando los puntos son fijos: no hay nada que contar. */
+  /** Empty when the points are fixed: there is nothing to count. */
   readonly origins: readonly Origin[];
-  /** Lo que vale cada uno de `origins`. */
+  /** What each of `origins` is worth. */
   readonly unit: number;
 }
 
@@ -95,7 +97,7 @@ const tallies: Partial<
     because(Reasons.InDeck.make({ amount: drawPile.length })),
 };
 
-/** La cuenta de una carta al girarla, con la mesa tal como estaba. */
+/** The count of a card on tilting it, with the table as it was. */
 export const of = (round: Round.Round, card: Card.Id): Tally =>
   pipe(
     Round.findCard(round, card),

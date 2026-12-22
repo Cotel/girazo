@@ -14,7 +14,7 @@ const id = (position: number) => Card.IdSchema.make(position);
 
 const [first, second, third, fourth] = [id(0), id(1), id(2), id(3)];
 
-/** Una mesa a mano. */
+/** A table laid out by hand. */
 const tableOf = (
   cards: readonly (readonly [Card.Kind, "Turned" | "Upright"])[],
   changes: Partial<Round.Round> = {}
@@ -45,14 +45,14 @@ const tapAll = (
 const choose = (round: Round.Round, amount: number) =>
   Option.getOrThrow(Selection.chooseOption(round, first, amount));
 
-describe("mirar y activar", () => {
+describe("looking and activating", () => {
   const round = tableOf([
     ["Star", "Upright"],
     ["RedArrows", "Upright"],
     ["Eye", "Turned"],
   ]);
 
-  it("tocar con el dedo solo enseña la carta, también si ya está girada", () => {
+  it("a tap only shows the card, even if already tilted", () => {
     for (const card of [first, second, third]) {
       assert.deepStrictEqual(
         Selection.tap(round, Selection.idle, touch(card)),
@@ -61,7 +61,7 @@ describe("mirar y activar", () => {
     }
   });
 
-  it("el clic gira una carta que suma, y abre la que da a elegir", () => {
+  it("a click tilts a card that scores, and opens one with choices", () => {
     assert.deepStrictEqual(
       Selection.tap(round, Selection.idle, direct(first)),
       Tapped.Plays({ moves: [cases.Turn.make({ card: first })] })
@@ -76,7 +76,7 @@ describe("mirar y activar", () => {
     );
   });
 
-  it("una carta que no puede pagar todavía se puede girar sola", () => {
+  it("a card that cannot pay can still be tilted alone", () => {
     assert.isTrue(Option.isNone(Selection.chooseOption(round, second, 1)));
     assert.deepStrictEqual(
       Option.flatMap(Round.findCard(round, second), (card) =>
@@ -87,8 +87,8 @@ describe("mirar y activar", () => {
   });
 });
 
-describe("las cartas que hacen algo sin girarse", () => {
-  it("Nube se mira antes de pagar, también con el ratón", () => {
+describe("cards that do something without tilting", () => {
+  it("Cloud is looked at before paying, also with the mouse", () => {
     const round = tableOf([["Cloud", "Upright"]], {
       drawPile: ["Star"],
       points: 1,
@@ -106,7 +106,7 @@ describe("las cartas que hacen algo sin girarse", () => {
     );
   });
 
-  it("Ola girada paga y se endereza sola", () => {
+  it("a tilted Wave pays and straightens itself", () => {
     const cards = [["Wave", "Turned"]] as const;
 
     assert.deepStrictEqual(
@@ -123,7 +123,7 @@ describe("las cartas que hacen algo sin girarse", () => {
     );
   });
 
-  it("Mariposa pide a quién clonar", () => {
+  it("Butterfly asks whom to clone", () => {
     const round = tableOf([
       ["Butterfly", "Upright"],
       ["Star", "Upright"],
@@ -140,8 +140,8 @@ describe("las cartas que hacen algo sin girarse", () => {
   });
 });
 
-describe("elegir cartas antes de pagar", () => {
-  it("la Llama pide dos objetivos y no juega nada hasta confirmar", () => {
+describe("choosing cards before paying", () => {
+  it("Flame asks for two targets and plays nothing until confirmed", () => {
     const round = tableOf(
       [
         ["RedArrows", "Upright"],
@@ -166,7 +166,7 @@ describe("elegir cartas antes de pagar", () => {
       ])
     );
 
-    // Con las dos elegidas, tocar otra cambia la primera.
+    // With both chosen, tapping another replaces the first.
     const changed = tapAll(round, two, [third]);
 
     assert.deepStrictEqual(
@@ -175,7 +175,7 @@ describe("elegir cartas antes de pagar", () => {
     );
   });
 
-  it("la Semilla separa objetivo y pago, y se puede congelar a sí misma", () => {
+  it("Sprout keeps target and payment apart, and can freeze itself", () => {
     const round = tableOf([
       ["GreenArrows", "Upright"],
       ["Star", "Turned"],
@@ -193,7 +193,7 @@ describe("elegir cartas antes de pagar", () => {
     );
   });
 
-  it("sin nada que decidir, solo queda confirmar", () => {
+  it("with nothing to decide, only confirming is left", () => {
     const round = tableOf([
       ["Arch", "Upright"],
       ["Star", "Turned"],

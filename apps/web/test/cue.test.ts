@@ -21,7 +21,7 @@ const heard = Array.map(Cue.all, (cue) => {
   };
 });
 
-/** Lo que dura hasta quedar 45 dB por debajo de su pico. */
+/** How long it lasts until it is 45 dB below its peak. */
 const audible = (samples: Float32Array) => {
   const floor = Meter.amplitude(Meter.peak(samples) - 45);
 
@@ -30,7 +30,7 @@ const audible = (samples: Float32Array) => {
   );
 };
 
-/** Suma sonidos como lo haría el navegador, antes del limitador. */
+/** Adds sounds up as the browser would, before the limiter. */
 const together = (notes: readonly (readonly [at: number, cue: Cue.Cue])[]) => {
   const out = new Float32Array(Synth.RATE * 12);
 
@@ -45,8 +45,8 @@ const together = (notes: readonly (readonly [at: number, cue: Cue.Cue])[]) => {
   return out;
 };
 
-describe("los sonidos", () => {
-  it("no saturan ni acaban con un clic", () => {
+describe("the sounds", () => {
+  it("do not clip or end with a click", () => {
     for (const { name, samples } of heard) {
       assert.isBelow(Meter.peak(samples), -9, name);
       assert.isBelow(Math.abs(samples.at(-1) ?? 1), 0.0005, name);
@@ -54,7 +54,7 @@ describe("los sonidos", () => {
     }
   });
 
-  it("los que se repiten son suaves y cortos", () => {
+  it("are soft and short if they repeat", () => {
     for (const { cue, loudness, name, samples } of heard) {
       if (!Array.contains(verdicts, cue._tag)) {
         assert.isBelow(audible(samples), 0.75, name);
@@ -63,14 +63,14 @@ describe("los sonidos", () => {
     }
   });
 
-  it("cada uno tiene su nombre", () => {
+  it("have a name each", () => {
     assert.strictEqual(
       new Set(Array.map(heard, ({ name }) => name)).size,
       Cue.all.length
     );
   });
 
-  it("una jugada de nueve cartas seguidas crece sin saturar", () => {
+  it("grow without clipping in a move of nine cards in a row", () => {
     const turn = Array.flatMap(Array.range(0, 8), (step) => {
       const at = step * 0.4;
 
@@ -87,7 +87,7 @@ describe("los sonidos", () => {
       Meter.loudness(samples.slice(from * Synth.RATE, to * Synth.RATE));
 
     assert.isBelow(Meter.peak(samples), -6);
-    // Sube de tono, no de volumen: como mucho, un par de decibelios.
+    // It rises in pitch, not in volume: a couple of decibels at most.
     assert.isBelow(Math.abs(partOf(2, 4) - partOf(0, 1)), 3);
   });
 });

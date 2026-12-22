@@ -58,8 +58,8 @@ const kindsOf = (round: Round.Round) =>
 
 const last = { turn: Round.TURNS };
 
-describe("Ola y Nube pagan el precio común con puntos", () => {
-  it("Ola se endereza pagando, suma 1 y sube el precio cada vez", () => {
+describe("Wave and Cloud pay the shared price with points", () => {
+  it("Wave straightens by paying, scores 1 and raises the price each time", () => {
     const round = playAll(tableOf(["Wave"], { points: 5 }), [
       turn(0),
       rise(0),
@@ -71,7 +71,7 @@ describe("Ola y Nube pagan el precio común con puntos", () => {
     assert.strictEqual(round.price, 3);
   });
 
-  it("Ola no se endereza congelada, ni de pie, ni sin puntos", () => {
+  it("Wave does not straighten when frozen, upright or without points", () => {
     const frozen = playAll(tableOf(["Wave", "Spider"]), [
       turn(0),
       turn(1),
@@ -89,7 +89,7 @@ describe("Ola y Nube pagan el precio común con puntos", () => {
     );
   });
 
-  it("Nube pone cartas de pie sin girarse, hasta quedarse sin mazo", () => {
+  it("Cloud puts upright cards down without tilting, until the deck runs out", () => {
     const start = tableOf(["Cloud"], { drawPile: ["Star", "Eye"], points: 9 });
     const round = playAll(start, [draw(0), draw(0)]);
 
@@ -100,7 +100,7 @@ describe("Ola y Nube pagan el precio común con puntos", () => {
     assert.strictEqual(refusal(start, turn(0)), "CannotTurn");
   });
 
-  it("Nube también vale girada, pero no con la mesa llena", () => {
+  it("Cloud also works tilted, but not with a full table", () => {
     const paid = playAll(
       tableOf(["Arch", "Cloud", "Star"], { drawPile: ["Eye"], points: 9 }),
       [turn(2), turn(0), straighten(2, [1]), draw(1)]
@@ -117,8 +117,8 @@ describe("Ola y Nube pagan el precio común con puntos", () => {
   });
 });
 
-describe("Cereza", () => {
-  it("dobla la siguiente que sume, y dos Cerezas no hacen x4", () => {
+describe("Cherry", () => {
+  it("doubles the next card that scores, and two Cherries do not make x4", () => {
     const start = tableOf(["Cherry", "Cherry", "Star", "Star"]);
 
     assert.strictEqual(playAll(start, [turn(0), turn(2)]).points, 2 + 6);
@@ -128,7 +128,7 @@ describe("Cereza", () => {
     );
   });
 
-  it("no se gasta con lo que no suma, ni dobla lo que se paga", () => {
+  it("is not spent on what does not score, and does not double payments", () => {
     const round = playAll(tableOf(["Cherry", "RedArrows", "Star"]), [
       turn(2),
       turn(0),
@@ -141,7 +141,7 @@ describe("Cereza", () => {
     assert.strictEqual(round.points, 3 + 2 - 1 + 6);
   });
 
-  it("caduca al acabar el turno y no dobla los ojos de pie", () => {
+  it("expires when the turn ends and does not double upright Eyes", () => {
     const next = playAll(tableOf(["Cherry", "Eye", "Star"]), [turn(0), end]);
 
     assert.strictEqual(next.points, 2 + 3);
@@ -149,8 +149,8 @@ describe("Cereza", () => {
   });
 });
 
-describe("Rayo y Araña congelan", () => {
-  it("Rayo se congela hasta que acaba el turno siguiente", () => {
+describe("Lightning and Spider freeze", () => {
+  it("Lightning stays frozen until the next turn ends", () => {
     const second = playAll(tableOf(["Lightning", "Star"]), [
       turn(0),
       turn(1),
@@ -162,7 +162,7 @@ describe("Rayo y Araña congelan", () => {
     assert.isNull(refusal(playAll(second, [free(1), end]), free(0)));
   });
 
-  it("lo que congela Araña no vuelve en toda la ronda", () => {
+  it("what Spider freezes does not come back all round", () => {
     const fourth = playAll(tableOf(["Star", "Spider"]), [
       turn(0),
       turn(1),
@@ -182,7 +182,7 @@ describe("Rayo y Araña congelan", () => {
     assert.strictEqual(playAll(fourth, [end]).points, 3 + 7);
   });
 
-  it("en el último turno congelar tampoco resta", () => {
+  it("freezing on the last turn costs no points either", () => {
     const round = playAll(tableOf(["Star", "Spider", "Lightning"], last), [
       turn(0),
       turn(1),
@@ -194,7 +194,7 @@ describe("Rayo y Araña congelan", () => {
     assert.strictEqual(round.points, 3 + 7 + 7);
   });
 
-  it("Araña solo toma otra girada y sin congelar", () => {
+  it("Spider only takes another card that is tilted and not frozen", () => {
     const round = playAll(tableOf(["Star", "Eye", "Spider"]), [
       turn(0),
       turn(2),
@@ -206,8 +206,8 @@ describe("Rayo y Araña congelan", () => {
   });
 });
 
-describe("Mariposa", () => {
-  it("pone de pie un clon que se va al acabar el turno", () => {
+describe("Butterfly", () => {
+  it("puts down an upright clone that leaves when the turn ends", () => {
     const cloned = playAll(tableOf(["Star", "Butterfly"]), [
       turn(0),
       turn(1),
@@ -222,7 +222,7 @@ describe("Mariposa", () => {
     assert.deepStrictEqual(kindsOf(next), ["Star", "Butterfly"]);
   });
 
-  it("no clona Mariposas ni con la mesa llena", () => {
+  it("does not clone Butterflies, nor with a full table", () => {
     const two = playAll(tableOf(["Butterfly", "Butterfly", "Star"]), [turn(0)]);
 
     assert.strictEqual(refusal(two, aim(1)), "CannotAim");
@@ -235,7 +235,7 @@ describe("Mariposa", () => {
     assert.isTrue(Round.PhaseSchema.guards.Playing(full.phase));
   });
 
-  it("un clon de Ojo de pie da 3 y uno de Rayo, sus 7", () => {
+  it("an upright clone of Eye gives 3, and one of Lightning its 7", () => {
     const eye = playAll(tableOf(["Eye", "Butterfly"]), [
       turn(0),
       turn(1),
@@ -255,7 +255,7 @@ describe("Mariposa", () => {
     assert.strictEqual(lightning.points, 7);
   });
 
-  it("la carta que llega después no hereda la identidad del clon", () => {
+  it("the next card to arrive does not inherit the identity of the clone", () => {
     const next = playAll(
       tableOf(["Star", "Butterfly"], { drawPile: ["Moon"] }),
       [turn(1), aim(0), end]
@@ -268,8 +268,8 @@ describe("Mariposa", () => {
   });
 });
 
-describe("Lluvia y Boca", () => {
-  it("Lluvia pone giradas tantas del mazo como el precio", () => {
+describe("Rain and Mouth", () => {
+  it("Rain puts down tilted as many cards from the deck as the price", () => {
     const round = playAll(
       tableOf(["Star", "Rain"], {
         drawPile: ["Eye", "Moon", "Sun"],
@@ -291,7 +291,7 @@ describe("Lluvia y Boca", () => {
     );
   });
 
-  it("Lluvia no abre elección si no quedan cartas o sitio", () => {
+  it("Rain offers no choice without cards or room left", () => {
     const dry = playAll(tableOf(["Star", "Rain"]), [turn(0), turn(1)]);
 
     assert.isTrue(Round.PhaseSchema.guards.Playing(dry.phase));
@@ -306,7 +306,7 @@ describe("Lluvia y Boca", () => {
     assert.isTrue(Round.PhaseSchema.guards.Playing(full.phase));
   });
 
-  it("Boca quita otras, aunque estén congeladas, y nunca a sí misma", () => {
+  it("Mouth removes others, even frozen ones, and never itself", () => {
     const chosen = playAll(tableOf(["Star", "Lightning", "Mouth"]), [
       turn(0),
       turn(1),
@@ -324,8 +324,8 @@ describe("Lluvia y Boca", () => {
   });
 });
 
-describe("las que cuentan la mesa o el mazo", () => {
-  it("Luna cuenta huecos, Sol el mazo y Montaña las de pie", () => {
+describe("cards that count the table or the deck", () => {
+  it("Moon counts empty slots, Sun the deck and Mountain the upright cards", () => {
     const start = tableOf(["Moon", "Sun", "Mountain"], {
       drawPile: ["Star", "Star", "Star"],
     });
@@ -336,7 +336,7 @@ describe("las que cuentan la mesa o el mazo", () => {
     assert.strictEqual(playAll(start, [turn(0), turn(2)]).points, 6 + 2);
   });
 
-  it("Espiral da el doble del precio, 8 como mucho", () => {
+  it("Snail gives twice the price, 8 at most", () => {
     const points = Array.map(
       [1, 3, 4, 7],
       (price) => playAll(tableOf(["Spiral"], { price }), [turn(0)]).points
@@ -346,8 +346,8 @@ describe("las que cuentan la mesa o el mazo", () => {
   });
 });
 
-describe("la mesa llena", () => {
-  it("con 9 cartas no llega ninguna y el mazo no se toca", () => {
+describe("the full table", () => {
+  it("with 9 cards none arrives and the deck is left alone", () => {
     const next = playAll(
       tableOf(Array.replicate("Star" as const, 9), { drawPile: ["Eye"] }),
       [turn(0), end]

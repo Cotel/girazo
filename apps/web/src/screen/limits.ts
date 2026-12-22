@@ -1,18 +1,19 @@
 import { GlLimitsSystem } from "pixi.js";
 
 /**
- * Por defecto PixiJS prepara cada píxel para consultar 16 texturas y así juntar
- * dibujos. Aquí hay pocas cartas y muy grandes: con una sola textura por píxel
- * hay unas llamadas más, pero sin tarjeta gráfica va el triple de rápido.
+ * By default PixiJS prepares every pixel to look up 16 textures, so it can
+ * batch drawings. Here there are few cards and they are very large: with a
+ * single texture per pixel there are a few more draw calls, but without a
+ * graphics card it runs three times as fast.
  *
- * PixiJS no lo ofrece como opción y lo lee mientras arranca, así que hay que
- * cambiarlo antes de crear la aplicación.
+ * PixiJS has no option for this and reads it while starting, so it has to be
+ * changed before the application is created.
  */
 export const useOneTexturePerPixel = () => {
   Object.defineProperty(GlLimitsSystem.prototype, "maxBatchableTextures", {
     get: () => 1,
     set: () => {
-      // PixiJS intenta poner su propio límite al arrancar: se ignora.
+      // PixiJS tries to set its own limit on start: it is ignored.
     },
   });
 };

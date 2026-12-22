@@ -10,8 +10,8 @@ interface Filter {
   readonly b2: number;
 }
 
-// Los dos filtros con los que ITU-R BS.1770 imita al oído, a 44,1 kHz: los
-// agudos pesan más y los graves profundos, casi nada.
+// The two filters ITU-R BS.1770 uses to imitate the ear, at 44.1 kHz: highs
+// weigh more, and deep lows almost nothing.
 const shelf: Filter = {
   a1: -1.66365511325602,
   a2: 0.712595428073226,
@@ -71,7 +71,7 @@ export const peak = (samples: Float32Array) =>
 
 const WINDOW = 0.1;
 
-/** Lo fuerte que se oye la décima de segundo más fuerte. */
+/** How loud its loudest tenth of a second is heard. */
 export const loudness = (samples: Float32Array) => {
   const heard = filtered(filtered(samples, shelf), highPass);
   const size = Math.round(WINDOW * Synth.RATE);

@@ -27,7 +27,7 @@ import type { Scoreboard } from "./scoreboard.ts";
 
 const FONT = "Permanent Marker";
 
-/** Con estas cartas usadas en un turno, todo pega ya lo más que puede. */
+/** With this many cards used in a turn, everything already hits its hardest. */
 const FULL_FORCE = 7;
 
 const paymentBy = (round: Round.Round, source: Card.Id) =>
@@ -64,7 +64,7 @@ const roleWhileChoosing = (
     return targetRole(round, plan.source);
   }
 
-  // Antes que «se gira»: la Semilla también puede congelarse a sí misma.
+  // Before "will tilt": Sprout can also freeze itself.
   if (Array.contains(plan.payWith, id)) {
     return Option.match(paymentBy(round, plan.source), {
       onNone: () => "Turner",
@@ -119,7 +119,7 @@ const freezingAt = momentOf($is("Freezes"));
 
 const isLeaving = $is("Leaves");
 
-/** Un clon que se acaba con el turno se va cuando ya ha sumado. */
+/** A clone that ends with the turn leaves once it has scored. */
 const leavingAt = (beats: readonly Beats.Beat[], id: Card.Id) =>
   pipe(
     Array.findLast(beats, ({ card }) => card === id),
@@ -149,16 +149,16 @@ const placesIn = (views: ReadonlyMap<Card.Id, CardView.CardView>) =>
     ])
   );
 
-/** Lo que hay que contar al pasar de una mesa a la siguiente. */
+/** What there is to tell when going from one table to the next. */
 export interface Told {
   readonly beats: readonly Beats.Beat[];
   readonly goesBack: boolean;
-  /** Se ha jugado algo en esta ronda, aunque no haya nada que contar. */
+  /** Something was played this round, even if there is nothing to tell. */
   readonly goesOn: boolean;
   readonly isNewRound: boolean;
 }
 
-/** Una carta ya puesta sigue siendo la suya mientras no cambie de ronda. */
+/** A card already in place stays the same one until the round changes. */
 const isSameCard = (view: CardView.CardView, card: Card.Card) =>
   view.kind === card.kind && view.isClone === card.isClone;
 
@@ -176,7 +176,8 @@ export const make = async ({
   const app = new Application();
 
   await app.init({
-    // Las cartas ya vienen con el borde suave; en pantallas densas no se nota.
+    // The cards already have smooth edges; on dense screens it makes no
+    // difference.
     antialias: globalThis.devicePixelRatio < 2,
     autoDensity: true,
     background: palette.ink,
@@ -249,7 +250,7 @@ export const make = async ({
     }
   };
 
-  /** Cuánto pega lo que pasa: crece con las cartas usadas en el turno. */
+  /** How hard things hit: it grows with the cards used in the turn. */
   let force: Marks.Force = 0;
 
   const land = ({ color, how, x, y }: CardView.Landing) => {
@@ -276,7 +277,7 @@ export const make = async ({
     landings[how]();
   };
 
-  /** Los sitios de las cartas que aún llegarán, si caben y quedan. */
+  /** The slots of the cards still to come, if they fit and any are left. */
   const drawGhosts = () => {
     for (const ghost of ghosts.removeChildren()) {
       ghost.destroy({ children: true });
@@ -304,7 +305,7 @@ export const make = async ({
       const frame = new Graphics();
 
       frame.roundRect(-width / 2, -size / 2, width, size, size * 0.03);
-      // oxlint-disable-next-line unicorn/no-array-fill-with-reference-type -- es Graphics de PixiJS, no un array.
+      // oxlint-disable-next-line unicorn/no-array-fill-with-reference-type -- it is a PixiJS Graphics, not an array.
       frame.fill({ alpha: 0.28, color: palette.ink });
       frame.stroke({ alpha: 0.5, color: palette.cream, width: 2 });
 
@@ -355,7 +356,7 @@ export const make = async ({
 
     for (const [id, view] of views) {
       if (next.get(id) !== view) {
-        // Al deshacer o empezar ronda no se va nadie: es otra mesa.
+        // On undo or a new round nobody leaves: it is another table.
         if (Array.isReadonlyArrayNonEmpty(beats)) {
           view.leave(
             leavingAt(beats, id),
@@ -370,13 +371,15 @@ export const make = async ({
     views = next;
   };
 
-  /** Dónde está lo contado. Los huecos que no se pintan salen del último. */
+  /**
+   * Where the counted things are. Slots that are not drawn use the last one.
+   */
   const spotOf = Tally.Origins.$match({
     Counted: ({ card }) => slotOf(card),
     Hole: ({ index }) => slots[index] ?? slotAt(slots.length - 1),
   });
 
-  /** Las cartas contadas saltan una a una, con su cifra. */
+  /** The counted cards hop one by one, each with its figure. */
   const hopCounted = ({ at, card, tally }: Beats.Scoring) => {
     for (const [index, origin] of tally.origins.entries()) {
       if (Tally.Origins.$is("Counted")(origin) && origin.card !== card) {
@@ -385,7 +388,7 @@ export const make = async ({
     }
   };
 
-  /** Lo que se ve de cada cosa que pasa, aparte de moverse la carta. */
+  /** What is seen of each thing that happens, besides the card moving. */
   const tell = (
     beat: Beats.Beat,
     placeOf: (id: Card.Id) => Place
@@ -414,7 +417,7 @@ export const make = async ({
               shake(9);
             }
           },
-          // La cinta baja antes de pegarse: el golpe es el hielo.
+          // The strip comes down before it sticks: the hit is the ice.
           at: at + 0.12,
         },
       ],
@@ -478,7 +481,6 @@ export const make = async ({
     at: index * 0.24,
   }));
 
-  /** Cómo ha acabado la ronda. */
   const verdict = Run.StageSchema.match({
     Choosing: (): readonly Agenda.Entry[] => [
       { act: hopAll, at: 0 },
@@ -538,7 +540,7 @@ export const make = async ({
       views = new Map();
     }
 
-    // Un clon de Ojo suma y se va: su cifra sale de donde estaba.
+    // A clone of Eye scores and leaves: its figure comes from where it was.
     const placesBefore = placesIn(views);
 
     slots = Layout.slots(area(), round.table.length);

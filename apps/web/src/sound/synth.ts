@@ -1,12 +1,11 @@
 import { Array, Data } from "effect";
 
-// Recorrer las muestras por índice es treinta veces más rápido que con
-// `entries()`: aquí se nota, porque cada sonido se hace mientras se juega.
+// Walking the samples by index is thirty times faster than with `entries()`. It
+// matters here, because each sound is made while playing.
 
-/** Muestras por segundo. */
 export const RATE = 44_100;
 
-/** Un armónico: cuántas veces la nota, cuánto suena y cuánto dura. */
+/** A harmonic: how many times the note, how loud and how long. */
 export type Partial = readonly [ratio: number, level: number, lasts: number];
 
 interface Swell {
@@ -16,16 +15,16 @@ interface Swell {
   readonly level: number;
 }
 
-/** Lo que se suma para hacer un sonido. */
+/** What is added up to make a sound. */
 export type Layer = Data.TaggedEnum<{
-  /** Aire: ruido que pasa por un filtro que se mueve de `from` a `to`. */
+  /** Air: noise through a filter that moves from `from` to `to`. */
   Breath: Swell & {
     readonly from: number;
     readonly to: number;
-    /** De 0, muy cerrado, a 1, abierto. */
+    /** From 0, very closed, to 1, open. */
     readonly width: number;
   };
-  /** Nota: `to` es adonde cae o sube mientras suena. */
+  /** Note: `to` is where it falls or rises while it sounds. */
   Tone: Swell & {
     readonly from: number;
     readonly partials: readonly Partial[];
@@ -41,13 +40,15 @@ type Tone = Data.TaggedEnum.Value<Layer, "Tone">;
 
 const samplesIn = (seconds: number) => Math.round(seconds * RATE);
 
-/** Con e^-6,9 el sonido ha bajado 60 dB. */
+/** At e^-6.9 the sound has dropped 60 dB. */
 const SILENCE = 6.9;
 
-/** Los últimos milisegundos bajan a cero: sin esto, cada corte haría clic. */
+/**
+ * The last milliseconds go down to zero: without this, every cut would click.
+ */
 const RELEASE = 0.012;
 
-/** La forma del volumen, muestra a muestra. */
+/** The shape of the volume, sample by sample. */
 const envelopeOf = ({ attack, lasts }: Pick<Swell, "attack" | "lasts">) => {
   const count = samplesIn(lasts);
   const rise = Math.max(1, samplesIn(attack));
@@ -67,7 +68,7 @@ const envelopeOf = ({ attack, lasts }: Pick<Swell, "attack" | "lasts">) => {
   return swell;
 };
 
-/** El mismo ruido cada vez: un sonido no cambia de una partida a otra. */
+/** The same noise every time: a sound does not change from game to game. */
 const noiseFrom = (seed: number) => {
   let state = seed;
 
@@ -103,7 +104,7 @@ const addTone = (out: Float32Array, tone: Tone) => {
   }
 };
 
-/** Filtro de variables de estado: sigue estable aunque la banda se mueva. */
+/** State-variable filter: it stays stable even while the band moves. */
 const addBreath = (out: Float32Array, breath: Breath, seed: number) => {
   const start = samplesIn(breath.at);
   const envelope = envelopeOf(breath);
@@ -132,7 +133,7 @@ const addBreath = (out: Float32Array, breath: Breath, seed: number) => {
   }
 };
 
-/** Los primeros rebotes de una caja de madera: quitan lo seco sin eco. */
+/** The first bounces in a wooden box: less dry, without an echo. */
 const reflections: readonly (readonly [seconds: number, level: number])[] = [
   [0.0113, 0.2],
   [0.0191, -0.15],

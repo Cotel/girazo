@@ -9,7 +9,7 @@ const { cases } = Settings.ChangeSchema;
 
 const silence = cases.Silences.make({ isMuted: true, name: "effects" });
 
-/** Lo que quedaría en el navegador. */
+/** What would be left in the browser. */
 const makeShelf = () => {
   let stored = Settings.initial;
 
@@ -25,8 +25,8 @@ const makeShelf = () => {
   };
 };
 
-describe("los ajustes", () => {
-  it.effect("al volver del cambio ya está guardado, sin esperar a nada", () => {
+describe("the settings", () => {
+  it.effect("are saved by the time the change returns, without waiting", () => {
     const shelf = makeShelf();
 
     return Effect.gen(function* changeAndLeave() {
@@ -41,18 +41,21 @@ describe("los ajustes", () => {
     }).pipe(Effect.provide(shelf.layer));
   });
 
-  it.effect("avisa a quien pinta y suena, y le da lo que ya había", () => {
-    const shelf = makeShelf();
+  it.effect(
+    "notify whoever paints and plays, and hand over what was there",
+    () => {
+      const shelf = makeShelf();
 
-    return Effect.gen(function* watchChanges() {
-      const desk = yield* SettingsDesk.make;
-      const seen: boolean[] = [];
+      return Effect.gen(function* watchChanges() {
+        const desk = yield* SettingsDesk.make;
+        const seen: boolean[] = [];
 
-      desk.watch(({ effects }) => {
-        seen.push(effects.isMuted);
-      });
-      desk.change(silence);
-      assert.deepStrictEqual(seen, [false, true]);
-    }).pipe(Effect.provide(shelf.layer));
-  });
+        desk.watch(({ effects }) => {
+          seen.push(effects.isMuted);
+        });
+        desk.change(silence);
+        assert.deepStrictEqual(seen, [false, true]);
+      }).pipe(Effect.provide(shelf.layer));
+    }
+  );
 });

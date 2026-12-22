@@ -10,7 +10,7 @@ import { colorOf } from "../art/palette.ts";
 import type * as Layout from "./layout.ts";
 import * as Motion from "./motion.ts";
 
-/** Qué papel tiene la carta en la elección en curso. */
+/** The card's part in the choice under way. */
 export type Role =
   | "Freezer"
   | "Candidate"
@@ -40,7 +40,7 @@ const QUARTER = Math.PI / 2;
 
 const DIMMED_TINT = 0x8d_84_a6;
 
-/** El papel de un clon, para no confundirlo con la carta que copia. */
+/** The paper of a clone, so it is not mistaken for the card it copies. */
 const CLONE_TINT = "#ffc4e2";
 
 const roleGlow: Record<Role, { alpha: number; tint: string }> = {
@@ -66,7 +66,7 @@ const centered = (texture: ConstructorParameters<typeof Sprite>[0]) => {
   return sprite;
 };
 
-/** Una carta en la mesa: `pose` es lo único que se anima. */
+/** A card on the table: `pose` is the only thing animated. */
 export const make = ({
   art,
   card,
@@ -85,7 +85,7 @@ export const make = ({
   const body = centered(art.bodies[card.id % art.bodies.length]);
   const face = art.makeFace(card.kind);
   const freezeTag = centered(art.freezeTags.Turn);
-  // El blanco de la silueta, teñido de hielo: solo se ve al congelar.
+  // The white of the silhouette, tinted with ice: only seen while freezing.
   const chillness = centered(art.glow);
   const badge = centered(art.badges.Target);
 
@@ -115,7 +115,8 @@ export const make = ({
     squash: 0,
   };
 
-  // `slot` es adonde va; `spot`, por donde va si la mesa se recoloca.
+  // `slot` is where it is going; `spot`, where it is while the table
+  // rearranges.
   let slot = firstSlot;
   const spot = { ...firstSlot };
 
@@ -205,8 +206,8 @@ export const make = ({
       return;
     }
 
-    // Se encoge y retrocede, salta girando, y cae de golpe: la caída es lo que
-    // se nota en la mano, por eso todo lo demás sale de ahí.
+    // It shrinks and pulls back, jumps while tilting and lands hard. The
+    // landing is what you feel, so everything else is timed from it.
     flip = gsap
       .timeline({ delay, onUpdate: apply })
       .to(pose, {
@@ -336,7 +337,7 @@ export const make = ({
     flip?.kill();
     entrance?.kill();
 
-    // De uno en uno: con una lista, GSAP deja viva la que aún no ha empezado.
+    // One at a time: given a list, GSAP leaves alive the one not yet started.
     for (const target of [pose, spot, root, chillness]) {
       gsap.killTweensOf(target);
     }
@@ -348,7 +349,7 @@ export const make = ({
   apply();
 
   return {
-    /** Llega del mazo, o se despega de la carta que copia. */
+    /** It arrives from the deck, or peels off the card it copies. */
     arrive: (
       delay: number,
       { from, isClone }: { from: Layout.Slot; isClone: boolean }
@@ -395,7 +396,7 @@ export const make = ({
       Object.assign(pose, start);
       apply();
     },
-    /** El frío pasa por la carta entera al congelarse. */
+    /** The cold sweeps the whole card as it freezes. */
     chill: () => {
       if (!Motion.isReduced()) {
         gsap.killTweensOf(chillness);
@@ -430,7 +431,10 @@ export const make = ({
     isClone: card.isClone,
     isTurned: () => !shown.upright,
     kind: card.kind,
-    /** Se va de la mesa: a la Boca que se la come, o al aire si era un clon. */
+    /**
+     * It leaves the table: into the Mouth that eats it, or into thin air if a
+     * clone.
+     */
     leave: (delay: number, maybeEater: Option.Option<Layout.Slot>) => {
       gsap.killTweensOf(pose);
       animate({ badge: 0, delay, duration: 0.2, glow: 0 });
@@ -454,7 +458,9 @@ export const make = ({
 
       gsap.delayedCall(delay + 0.45, destroy);
     },
-    /** Al cambiar la pantalla salta; al recolocarse la mesa, se desliza. */
+    /**
+     * It jumps when the screen changes and slides when the table rearranges.
+     */
     move: (next: Layout.Slot, isSliding: boolean) => {
       const isSame =
         next.x === slot.x && next.y === slot.y && next.size === slot.size;
@@ -480,7 +486,7 @@ export const make = ({
         onUpdate: apply,
       });
     },
-    /** La sacudida de una carta vecina que cae cerca. */
+    /** The shake from a neighbouring card landing nearby. */
     nudge: (fromX: number, fromY: number) => {
       const away = { x: slot.x - fromX, y: slot.y - fromY };
       const distance = Math.hypot(away.x, away.y);
@@ -525,7 +531,7 @@ export const make = ({
       }
     },
     root,
-    /** Al perder, la carta se apaga y se vence. */
+    /** On losing, the card goes dark and droops. */
     sag: () => {
       root.tint = DIMMED_TINT;
 

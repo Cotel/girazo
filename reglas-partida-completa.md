@@ -194,4 +194,4 @@ Son 17 puntos más, a cambio de quedarse sin Estrella y con todas las cartas gir
 - El jugador bueno elige cartas con una estimación aprendida del valor de cada mazo. Comparado con probar cada opción jugándola 80 veces (50 partidas, en una versión anterior de las cifras), los puntos salen parecidos.
 - Las cifras de las cartas se ajustaron en varias vueltas. Tres de ellas las descarté porque los parámetros no se leían bien. Los resultados de victorias, elecciones y mazos de este documento son de la versión final.
 
-El código, que no está en este repositorio, son`sim.hpp` (reglas y jugadores), `camp.cpp` (partidas), `turno.cpp` (bucles) y `otro.py` (segunda versión).
+El código, que no está en este repositorio, son `sim.hpp` (reglas y jugadores), `camp.cpp` (partidas), `turno.cpp` (bucles) y `otro.py` (segunda versión).

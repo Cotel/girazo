@@ -27,12 +27,42 @@ const favicon: Plugin = {
   ],
 };
 
+const fontLicenses = () =>
+  `Permanent Marker\n\n${fontLicense("permanent-marker")}\n\nRubik\n\n${fontLicense("rubik")}`;
+
+const LIBRARY_LICENSES = "licencias.md";
+
+// The single file travels alone, so the notices go inside it, as a comment.
+const notices: Plugin = {
+  generateBundle: {
+    handler(_options, bundle) {
+      const page = bundle["index.html"];
+      const libraries = bundle[LIBRARY_LICENSES];
+
+      if (page?.type !== "asset" || libraries?.type !== "asset") {
+        this.error("The page or the library licenses are missing");
+      }
+
+      const text = `${libraries.source}\n\n${fontLicenses()}`;
+
+      if (text.includes("-->")) {
+        this.error("A license would close the comment that holds it");
+      }
+
+      page.source = `${page.source}\n<!--\n${text}\n-->\n`;
+      Reflect.deleteProperty(bundle, LIBRARY_LICENSES);
+    },
+    order: "post",
+  },
+  name: "girazo:notices",
+};
+
 // Link previews need an absolute image address: without `SITE_URL`, no image.
 const published = (siteUrl: string | undefined): Plugin => ({
   generateBundle() {
     this.emitFile({
       fileName: "licencias-letras.txt",
-      source: `Permanent Marker\n\n${fontLicense("permanent-marker")}\n\nRubik\n\n${fontLicense("rubik")}`,
+      source: fontLicenses(),
       type: "asset",
     });
   },
@@ -59,12 +89,12 @@ export default defineConfig(({ mode }) => {
   return {
     base: "./",
     build: {
-      license: single ? false : { fileName: "licencias.md" },
+      license: { fileName: LIBRARY_LICENSES },
       outDir: single ? "dist-single" : "dist",
       target: "es2022",
     },
     plugins: single
-      ? [favicon, viteSingleFile()]
+      ? [favicon, viteSingleFile(), notices]
       : [favicon, published(process.env.SITE_URL)],
     publicDir: single ? false : "public",
   };

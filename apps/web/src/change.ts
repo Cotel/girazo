@@ -1,6 +1,5 @@
 import type { View } from "./view.ts";
 
-/** De una pantalla a la siguiente. */
 export interface Change {
   readonly after: View;
   readonly before: View;

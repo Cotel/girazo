@@ -51,8 +51,8 @@ const linesAt = (
 
 const opening = [turn(star), turn(otherStar), turn(flower)];
 
-describe("el tutorial", () => {
-  it.effect("reparte las cartas con las que cuentan los pasos", () =>
+describe("the tutorial", () => {
+  it.effect("deals the cards the steps rely on", () =>
     Effect.gen(function* preparedDeal() {
       const { run } = yield* Tutorial.deal;
 
@@ -66,7 +66,7 @@ describe("el tutorial", () => {
     })
   );
 
-  it.effect("propone otro orden solo si había uno mejor", () =>
+  it.effect("suggests another order only if there was a better one", () =>
     Effect.gen(function* findOrder() {
       const session = yield* Tutorial.deal;
 
@@ -88,7 +88,7 @@ describe("el tutorial", () => {
     })
   );
 
-  it.effect("cuenta cada idea en su turno", () =>
+  it.effect("tells each idea on its turn", () =>
     Effect.gen(function* eachIdea() {
       const session = yield* Tutorial.deal;
       const second = playAll(session, [...opening, endTurn]);
@@ -125,7 +125,7 @@ describe("el tutorial", () => {
     })
   );
 
-  it.effect("acaba al elegir carta tras superar la ronda", () =>
+  it.effect("ends on choosing a card after passing the round", () =>
     Effect.gen(function* finish() {
       const session = yield* Tutorial.deal;
 

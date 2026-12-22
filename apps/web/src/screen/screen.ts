@@ -24,7 +24,7 @@ import * as Viewer from "./viewer.ts";
 
 const landing = () => (Motion.isReduced() ? Beats.LAND_STILL : Beats.LAND);
 
-/** Qué ha cambiado, y cuándo se ve y se oye cada cosa. */
+/** What has changed, and when each thing is seen and heard. */
 const tellFrom = (after: View.View, before: View.View): Table.Told => {
   const change = { after, before };
 
@@ -47,7 +47,7 @@ const tellFrom = (after: View.View, before: View.View): Table.Told => {
   };
 };
 
-/** Cuánto se abre el sonido hacia el lado de la carta. */
+/** How far the sound pans towards the card's side. */
 const WIDTH = 0.35;
 
 export const make = async ({
@@ -59,8 +59,8 @@ export const make = async ({
   changeSettings: (change: Settings.Change) => void;
   speaker: Speaker;
 }) => {
-  // El lienzo no espera a las letras por sí solo: sin esto, las cartas se
-  // pintarían con otra. Si la letra falla, se juega con la del sistema.
+  // The canvas does not wait for fonts by itself: without this, the cards would
+  // be painted with another one. If the font fails, the system's is used.
   await Promise.allSettled([
     document.fonts.load('58px "Permanent Marker"'),
     document.fonts.load('600 58px "Rubik"'),
@@ -77,7 +77,7 @@ export const make = async ({
   });
 
   const hud = Hud.make({ ask, setTableVisible: table.setVisible });
-  // Después de los demás: añade lo suyo a las ventanas que ya montaron.
+  // After the others: it adds its own to the dialogs they have set up.
   const coach = Coach.make(ask);
   const progressDialog = ProgressDialog.make();
   const viewer = Viewer.make({ ask, slotOf: table.slotOf });
@@ -115,7 +115,9 @@ export const make = async ({
     });
   }).observe(host);
 
-  /** Con teclado, el foco sigue el camino: carta, opción, cartas, confirmar. */
+  /**
+   * With the keyboard, focus follows the path: card, option, cards, confirm.
+   */
   const guideFocus = (
     { attention, session }: View.View,
     wasInViewer: boolean
@@ -169,7 +171,7 @@ export const make = async ({
 
     agenda.add(
       Array.map(notes, ({ at, cue, level, maybeCard }) => {
-        // La carta puede haberse ido cuando le toque sonar.
+        // The card may be gone by the time its sound is due.
         const pan = Option.match(maybeCard, { onNone: () => 0, onSome: panOf });
 
         return {

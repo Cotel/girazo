@@ -5,7 +5,7 @@ import { Array, Data, Option, pipe, Predicate } from "effect";
 
 import * as Tally from "./tally.ts";
 
-/** Lo que pasa en la mesa, con el segundo en que se ve y se oye. */
+/** What happens on the table, with the second when it is seen and heard. */
 export type Beat = Data.TaggedEnum<{
   Arrives: { readonly at: number; readonly card: Card.Id };
   Clones: {
@@ -35,7 +35,7 @@ export type Beat = Data.TaggedEnum<{
     readonly points: number;
     readonly tally: Tally.Tally;
   };
-  /** `price` es lo pagado por enderezarla: 0 si es gratis. */
+  /** `price` is what was paid to straighten it: 0 if it was free. */
   Straightens: {
     readonly at: number;
     readonly card: Card.Id;
@@ -52,54 +52,57 @@ export type Counted = Losing | Scoring;
 
 export const Beating = Data.taggedEnum<Beat>();
 
-/** Lo que tarda en caer una carta que gira, en segundos. */
+/** How long a tilting card takes to land, in seconds. */
 export const LAND = 0.33;
 
-/** Con «reducir movimiento» no salta: gira y ya está. */
+/** With reduced motion it does not jump: it tilts and that is all. */
 export const LAND_STILL = 0.12;
 
-/** Entre dos cosas parecidas: cada una se distingue de la anterior. */
+/** Between two similar things, so each one stands apart from the last. */
 export const APART = 0.13;
 
-/** Entre dos cartas que pagan, que pueden ser muchas. */
+/** Between two cards that pay, which can be many. */
 const PAY_APART = 0.06;
 
-/** Entre dos cartas de una cuenta. */
+/** Between two cards of a count. */
 export const COUNT_APART = 0.055;
 
-/** Entre las cartas del reparto. */
+/** Between the cards of the deal. */
 export const DEAL_APART = 0.12;
 
-/** Lo que tarda en posarse una carta que llega del mazo. */
+/** How long a card coming from the deck takes to settle. */
 export const FALL = 0.48;
 
-/** De los puntos de Cereza a su x2, y de los que faltaban a la meta. */
+/** From Cherry's points to its x2, and from the last points to the goal. */
 export const ARM = 0.2;
 
-/** Lo que se queda una cifra en su carta antes de irse al marcador. */
+/** How long a figure stays on its card before leaving for the scoreboard. */
 const HOLD = 0.5;
 
-/** Lo que tarda una cifra de la carta al marcador. */
+/** How long a figure takes from the card to the scoreboard. */
 export const FLIGHT = 0.45;
 
-/** Del último punto que llega a hablar de la jugada: se ve antes el total. */
+/**
+ * From the last point landing to talking about the move: the total is seen
+ * first.
+ */
 const BREATH = 0.35;
 
 const PAY = 0.28;
 
 const EFFECT = 0.56;
 
-/** Lo que se ve sumar a los ojos antes de que llegue la carta. */
+/** How long the Eyes are seen scoring before the new card arrives. */
 const EYES = 0.45;
 
-/** Del pago a su efecto, y del efecto a sus puntos. */
+/** From a payment to its effect, and from the effect to its points. */
 const FOLLOWS = 0.18;
 
 export interface Played {
   readonly before: Round.Round;
   readonly happenings: readonly Round.Happening[];
   readonly land: number;
-  /** Todas las de la partida, con la recién jugada al final. */
+  /** Every move of the game, with the one just played last. */
   readonly moves: readonly Move.Move[];
 }
 
@@ -120,7 +123,7 @@ const modelOf = (moves: readonly Move.Move[], otherwise: Card.Id) =>
     Option.match({ onNone: () => otherwise, onSome: ({ target }) => target })
   );
 
-/** Una carta que se usa: gira, se paga, hace lo suyo y suma. */
+/** A card being used: it tilts, gets paid for, does its thing and scores. */
 const activation = ({
   before,
   happenings,
@@ -152,13 +155,14 @@ const activation = ({
   const isPayment = (happening: Round.Happening) =>
     !isEffect(happening) && happening !== happenings[0];
 
-  // Las que llegan del mazo se ven venir de una en una.
+  // Cards coming from the deck are seen arriving one at a time.
   const apart = Array.some(happenings, isArrival) ? DEAL_APART : PAY_APART;
 
   const payAt = (index: number) =>
     payStart + countBefore(index, isPayment) * apart;
 
-  // El efecto espera a que se vea el pago entero, aunque sea de muchas cartas.
+  // The effect waits until the whole payment is seen, however many cards it
+  // takes.
   const effectStart = Option.isSome(maybeSource)
     ? Math.max(EFFECT, payAt(happenings.length) + FOLLOWS)
     : FOLLOWS;
@@ -242,11 +246,11 @@ const isTurnEnd = Move.MoveSchema.guards.EndTurn;
 export const endsTurn = (moves: readonly Move.Move[]) =>
   Option.exists(Array.last(moves), isTurnEnd);
 
-/** Pone en su sitio lo que ha pasado, para verlo y oírlo a la vez. */
+/** Puts what happened in its place in time, to see and hear it together. */
 export const arrange = (played: Played): readonly Beat[] =>
   endsTurn(played.moves) ? turnEnd(played) : activation(played);
 
-/** Cuándo se ve entera una puntuación: con su cuenta y su x2. */
+/** When a score is seen in full, with its count and its x2. */
 export const settlesAt = ({ at, isDoubled, tally: { origins } }: Scoring) =>
   at + Math.max(0, origins.length - 1) * COUNT_APART + (isDoubled ? APART : 0);
 
@@ -255,11 +259,13 @@ export const lastAt = (beats: readonly Beat[]) =>
     Math.max(latest, Beating.$is("Scores")(beat) ? settlesAt(beat) : beat.at)
   );
 
-/** Cuándo deja la carta su cifra, ya leída, para irse al marcador. */
+/** When the figure, already read, leaves the card for the scoreboard. */
 export const leavesAt = (beat: Counted) =>
   (Beating.$is("Scores")(beat) ? settlesAt(beat) : beat.at) + HOLD;
 
-/** Cuándo cambia el marcador. Sin movimiento no hay viaje que esperar. */
+/**
+ * When the scoreboard changes. Without motion there is no flight to wait for.
+ */
 export const paidAt = (beat: Counted, hasMotion: boolean) => {
   if (hasMotion) {
     return leavesAt(beat) + FLIGHT;
@@ -270,22 +276,24 @@ export const paidAt = (beat: Counted, hasMotion: boolean) => {
 
 const isCounted = Predicate.or(Beating.$is("Scores"), Beating.$is("Loses"));
 
-/** Cuándo está el marcador al día con lo que ha pasado. */
+/** When the scoreboard has caught up with what happened. */
 export const allPaidAt = (beats: readonly Beat[], hasMotion: boolean) =>
   Array.reduce(Array.filter(beats, isCounted), 0, (latest, beat) =>
     Math.max(latest, paidAt(beat, hasMotion))
   );
 
 /**
- * Cuándo se ha entendido la jugada: cifras leídas y cartas posadas. Vale igual
- * con movimiento que sin él, porque leer cuesta lo mismo.
+ * When the move has been understood: figures read and cards settled. It is the
+ * same with motion and without, because reading takes just as long.
  */
 export const understoodAt = (beats: readonly Beat[]) =>
   Array.isReadonlyArrayEmpty(beats)
     ? 0
     : Math.max(lastAt(beats) + FALL, allPaidAt(beats, true) + BREATH);
 
-/** Solo Cereza suma y deja un x2: las demás lo gastan al sumar. */
+/**
+ * Only Cherry scores and leaves an x2 behind: the others spend it by scoring.
+ */
 export const armsDouble = (after: Round.Round, beats: readonly Beat[]) =>
   after.isDoubling && Array.some(beats, Beating.$is("Scores"));
 
@@ -297,7 +305,7 @@ const isActivation = Move.MoveSchema.isAnyOf([
   "Turn",
 ]);
 
-/** Cartas usadas en este turno: cuantas más, más crece todo. */
+/** Cards used this turn: the more there are, the bigger everything gets. */
 export const streak = (moves: readonly Move.Move[]) =>
   pipe(
     Array.findLastIndex(moves, opensTurn),

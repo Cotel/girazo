@@ -1,8 +1,8 @@
-// @ts-nocheck: es una partitura, no código de la mesa.
-// Marea, la música de Girazo: re mayor, 96 pulsos por minuto, 180 segundos que
-// enlazan con su principio. Es la partitura de quien la compuso, sin tocar una
-// nota: aquí solo se le ha quitado la segunda pieza. Viaja como texto a otro
-// hilo, así que no puede usar nada de fuera de la función.
+// @ts-nocheck: this is a score, not table code.
+// Marea, the music of Girazo: D major, 96 beats per minute, 180 seconds that
+// loop back to the start. It is the score as composed, note for note, minus a
+// second piece. It travels to a worker as text, so it cannot use anything from
+// outside the function.
 export function marea() {
   const rate = 32400, beat = 20250, frames = 180 * rate
   const left = new Float32Array(frames), right = new Float32Array(frames)

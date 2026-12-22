@@ -6,16 +6,16 @@ import { pitch } from "./tuning.ts";
 
 const StepSchema = Schema.Int;
 
-/** Cuanto puede sonar en la mesa. */
+/** Everything that can sound on the table. */
 export const CueSchema = Schema.TaggedUnion({
   Arrives: {},
   Bites: {},
   Clones: {},
-  /** Cada carta contada por otra: `step` sube con la cuenta. */
+  /** Each card counted by another: `step` goes up with the count. */
   Counts: { step: StepSchema },
-  /** El x2 cae sobre lo sumado. */
+  /** The x2 lands on what was scored. */
   Doubles: { step: StepSchema },
-  /** Cereza deja un x2 esperando. */
+  /** Cherry leaves an x2 waiting. */
   DoublingWaits: {},
   Drops: {},
   EndsTurn: {},
@@ -27,9 +27,9 @@ export const CueSchema = Schema.TaggedUnion({
   Picks: { step: StepSchema },
   ReachesGoal: {},
   Refuses: {},
-  /** `price` es lo que se paga por enderezar: 0 si es gratis. */
+  /** `price` is what is paid to straighten: 0 if it is free. */
   Rises: { price: Schema.Int },
-  /** `weight` de 0 a 2: pocos puntos, bastantes o muchos. */
+  /** `weight` from 0 to 2: few points, quite a few or many. */
   Scores: { step: StepSchema, weight: Schema.Int },
   Slaps: {},
   Spends: {},
@@ -42,7 +42,7 @@ export type Cue = typeof CueSchema.Type;
 
 export const Cued = CueSchema.cases;
 
-/** El peldaño más alto: por encima, la escala empieza a molestar. */
+/** The highest step: above it, the scale starts to grate. */
 export const TOP_STEP = 9;
 
 export const TOP_PRICE = 6;
@@ -51,7 +51,7 @@ export const TOP_WEIGHT = 2;
 
 interface Recipe {
   readonly layers: readonly Synth.Layer[];
-  /** Lo fuerte que debe oírse, medido como en `Meter.loudness`. */
+  /** How loud it should be heard, measured as in `Meter.loudness`. */
   readonly loudness: number;
 }
 
@@ -125,7 +125,7 @@ const swish = (from: number, to: number, lasts: number) =>
     width: 0.45,
   });
 
-/** Una nota por cada precio pagado, subiendo: se oye cuánto cuesta ya. */
+/** One rising note per price paid: you hear how much it costs by now. */
 const climb = (price: number) =>
   Array.makeBy(price, (index) =>
     marimba(pitch(index + 1), {
@@ -369,7 +369,7 @@ const recipeOf = CueSchema.match({
   }),
 });
 
-/** Las muestras de un sonido, ya con el volumen que le toca. */
+/** The samples of a sound, already at its own volume. */
 export const render = (cue: Cue): Float32Array => {
   const { layers, loudness } = recipeOf(cue);
   const samples = Synth.mix(layers);
@@ -378,12 +378,12 @@ export const render = (cue: Cue): Float32Array => {
   return samples.map((sample) => sample * gain);
 };
 
-/** Un nombre por sonido distinto, para no hacerlo dos veces. */
+/** One name per distinct sound, so none is made twice. */
 export const nameOf = (cue: Cue) => Array.join(Object.values(cue), "/");
 
 const steps = Array.range(0, TOP_STEP);
 
-/** Todos los sonidos que puede pedir la partida. */
+/** Every sound the game can ask for. */
 export const all: readonly Cue[] = [
   Cued.Looks.make({}),
   Cued.Swings.make({}),

@@ -3,13 +3,12 @@ import type { Option } from "effect";
 
 import * as Session from "./session.ts";
 
-// Con otro nombre que las demos de una ronda: abiertas como fichero, comparten
-// sitio, y sus partidas no siguen estas reglas.
+// Not the name the one-round demos used: opened as files they share this
+// storage, and their games do not follow these rules.
 const KEY = "girazo:partida";
 
 const StoredSchema = Schema.fromJsonString(Session.SaveSchema);
 
-/** La partida guardada en este navegador. */
 export class SaveStore extends Context.Service<
   SaveStore,
   {
@@ -18,8 +17,8 @@ export class SaveStore extends Context.Service<
   }
 >()("girazo/SaveStore") {}
 
-// Un navegador puede negar localStorage (ventana privada, fichero local): se
-// juega igual, sin guardar.
+// A browser can refuse localStorage (private window, local file): the game
+// still plays, without saving.
 export const layerLocalStorage = Layer.succeed(SaveStore, {
   load: Effect.try({
     catch: () => null,

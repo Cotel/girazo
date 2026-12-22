@@ -15,7 +15,7 @@ export const WIDTH = 400;
 
 const MARGIN = 30;
 
-/** Por debajo de este largo, en píxeles, la carta usa la letra grande. */
+/** Below this length, in pixels, a card uses the large lettering. */
 export const SMALL_SIZE = 210;
 
 const FONT = '"Permanent Marker", sans-serif';
@@ -126,7 +126,7 @@ const setFont = (context: CanvasRenderingContext2D, size: number) => {
   context.font = `${size}px ${FONT}`;
 };
 
-/** Escribe letra y signos seguidos y centrados, sin salirse de la carta. */
+/** Writes lettering and signs in a row, centred, within the card. */
 const writeLine = (
   context: CanvasRenderingContext2D,
   glyphs: Glyphs,
@@ -171,7 +171,7 @@ const writeLine = (
     });
   };
 
-  // Tachada, la fila se apaga un poco para que la raya no se coma la cifra.
+  // A struck row fades a little so the line does not swallow the figure.
   context.globalAlpha = line.isStruck ? 0.62 : 1;
 
   for (const piece of line.pieces) {
@@ -207,7 +207,7 @@ const paintFace = (
   drawPicture(context, picture, { size: 318, x: WIDTH / 2, y: 180 });
 
   if (face.hasCorner) {
-    // Se borra el hueco para que asome el papel, que en un clon es rosa.
+    // Erases the gap so the paper shows through: on a clone it is pink.
     context.globalCompositeOperation = "destination-out";
     context.beginPath();
     context.arc(CORNER.x, CORNER.y, 58, 0, Math.PI * 2);
@@ -234,7 +234,7 @@ const paintFace = (
   }
 };
 
-/** Lo dibujado y escrito en una carta: se repinta cuando cambia el precio. */
+/** What is drawn and written on a card: repainted when the price changes. */
 const faceMaker =
   (pictures: ReadonlyMap<string, Picture>, glyphs: Glyphs) =>
   (kind: Card.Kind) => {
@@ -383,7 +383,6 @@ export const print = (
   return canvas;
 };
 
-/** Todas las texturas, pintadas cuando ya han cargado letras y dibujos. */
 export const paintAll = async () => {
   const [pictures, glyphs] = await loadOnce();
 

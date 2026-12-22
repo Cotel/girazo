@@ -15,7 +15,7 @@ const hash = (value: number, seed: number) => {
   return raw - Math.floor(raw);
 };
 
-/** Ruido suave entre -1 y 1: el mismo para la misma semilla. */
+/** Smooth noise between -1 and 1: the same for the same seed. */
 export const noise = (at: number, seed: number) => {
   const cell = Math.floor(at);
   const part = at - cell;
@@ -49,7 +49,7 @@ const resample = (
   return [...inner, ...Array.takeRight(points, 1)];
 };
 
-/** Un trazo de rotulador: tiembla un poco y cambia de grosor. */
+/** A marker stroke: it shakes a little and changes thickness. */
 export const stroke = (
   context: CanvasRenderingContext2D,
   points: readonly Point[],
@@ -73,7 +73,7 @@ export const stroke = (
   context.fill();
 };
 
-/** El borde irregular de una forma cerrada, para rellenarla. */
+/** The uneven edge of a closed shape, to fill it. */
 export const fill = (
   context: CanvasRenderingContext2D,
   points: readonly Point[],

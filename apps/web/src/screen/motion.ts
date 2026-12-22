@@ -4,10 +4,10 @@ const query = "(prefers-reduced-motion: reduce)";
 
 let chosen: Settings.Motion = "System";
 
-/** Lo que pide el dispositivo, se haya elegido lo que se haya elegido. */
+/** What the device asks for, whatever has been chosen here. */
 export const isReducedBySystem = () => globalThis.matchMedia(query).matches;
 
-/** El único sitio al que preguntar si hay que moverse poco. */
+/** The only place to ask whether motion should be reduced. */
 export const isReduced = () =>
   chosen === "System" ? isReducedBySystem() : chosen === "Reduced";
 

@@ -49,7 +49,7 @@ export const picture = (kind: Card.Kind) =>
 export const glyph = (name: Drawings.Glyph) =>
   image("glyph", Drawings.glyphs[name], cards.signs[name]);
 
-/** Letra y signos seguidos, como en la carta. */
+/** Lettering and signs in a row, as on the card. */
 export const pieces = (line: readonly Piece.Piece[]) =>
   Array.map(
     line,

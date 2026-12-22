@@ -86,8 +86,8 @@ const describe = (
   );
 
 /**
- * Cada carta lleva encima un botón transparente: así ratón, dedo, teclado y
- * lector de pantalla entran por el mismo sitio y PixiJS solo dibuja.
+ * Every card has a transparent button on top, so mouse, touch, keyboard and
+ * screen readers share one way in and PixiJS only draws.
  */
 export const make = ({
   ask,
@@ -130,10 +130,10 @@ export const make = ({
         return;
       }
 
-      // La copia se aparta para ver cómo gira la carta.
+      // The copy steps aside to show the card tilting.
       viewer.pass(Option.none());
 
-      // Con teclado (detail 0) la copia ya estaba a la vista al enfocar.
+      // With the keyboard (detail 0) the copy was already in view on focus.
       ask(
         cases.TapsCard.make({
           card,
@@ -146,7 +146,7 @@ export const make = ({
       isTouch = event.pointerType !== "mouse";
       table.viewOf(card)?.press(true);
 
-      // Al elegir cartas, tocar elige; mantener el dedo las enseña.
+      // While choosing cards, a tap chooses and a long press shows them.
       if (isTouch && isChoosing) {
         pressTimer = globalThis.setTimeout(() => {
           isLongPress = true;
@@ -215,7 +215,7 @@ export const make = ({
     }
   };
 
-  /** Los botones siguen el orden de la mesa, que es el del tabulador. */
+  /** The buttons follow the order of the table, which is the tab order. */
   const syncButtons = (ids: readonly Card.Id[]) => {
     if (sameOrder([...buttons.keys()], ids)) {
       return;
@@ -228,7 +228,7 @@ export const make = ({
     );
     host.replaceChildren(...buttons.values());
 
-    // Recolocar un botón le quita el foco.
+    // Moving a button in the page takes its focus away.
     if (activeElement instanceof HTMLElement && host.contains(activeElement)) {
       activeElement.focus();
     }

@@ -7,10 +7,10 @@ export const TURNS = 4;
 
 const OPENING_HAND = 3;
 
-/** Cartas que se ven en una ronda si ninguna pone más. */
+/** Cards seen in a round if none puts more on the table. */
 export const DEALT = OPENING_HAND + TURNS - 1;
 
-/** Cartas que caben en la mesa. */
+/** Cards that fit on the table. */
 export const CAPACITY = 9;
 
 const STAR_POINTS = 3;
@@ -43,7 +43,7 @@ const SPIRAL_LIMIT = 8;
 
 export const PhaseSchema = Schema.TaggedUnion({
   Aiming: { source: Card.IdSchema },
-  /** `maybeArrived`: con la mesa llena o sin mazo, no llega ninguna. */
+  /** `maybeArrived`: with a full table or no deck left, none arrives. */
   ChoosingFree: { maybeArrived: Schema.Option(Card.IdSchema) },
   Finished: {},
   Playing: {},
@@ -53,10 +53,10 @@ export const PhaseSchema = Schema.TaggedUnion({
 export type Phase = typeof PhaseSchema.Type;
 
 export const RoundSchema = Schema.Struct({
-  /** Cartas que han pasado por la mesa: numera la siguiente. */
+  /** Cards that have been on the table: it numbers the next one. */
   arrivals: Schema.Int,
   drawPile: Schema.Array(Card.KindSchema),
-  /** Cereza: la próxima activación que sume vale el doble. */
+  /** Cherry: the next activation that scores counts double. */
   isDoubling: Schema.Boolean,
   phase: PhaseSchema,
   points: Schema.Int,
@@ -67,7 +67,7 @@ export const RoundSchema = Schema.Struct({
 
 export type Round = typeof RoundSchema.Type;
 
-/** Lo que ha pasado en una jugada, para que la pantalla lo cuente. */
+/** What happened in a move, for the screen to tell. */
 export type Happening = Data.TaggedEnum<{
   Arrived: { readonly card: Card.Id };
   Frozen: { readonly card: Card.Id };
@@ -111,7 +111,7 @@ export const deal = (order: readonly Card.Kind[]): Round => ({
 export const findCard = (round: Round, id: Card.Id) =>
   Array.findFirst(round.table, (card) => card.id === id);
 
-/** Pasado el último turno: congelada hasta que acabe la ronda. */
+/** Past the last turn: frozen until the round ends. */
 const ROUND_END = TURNS + 1;
 
 const freezeNow = (card: Card.Card, turn: number) =>
@@ -126,7 +126,7 @@ const updateCards = (
     Array.contains(ids, card.id) ? update(card) : card
   );
 
-/** Suma los puntos de una activación, dobles si Cereza los esperaba. */
+/** Adds the points of an activation, doubled if Cherry was waiting for them. */
 const score = (round: Round, card: Card.Id, points: number): Step => {
   if (points <= 0) {
     return { happenings: [], round };
@@ -174,7 +174,7 @@ export const freeSpaces = (round: Round) => CAPACITY - round.table.length;
 export const canBeStraightened = (round: Round, card: Card.Card) =>
   !card.upright && !Card.isFrozen(card, round.turn);
 
-/** Cómo se paga ahora mismo, si hay una carta enderezando otras. */
+/** How payment works right now, if a card is straightening others. */
 export const payment = (round: Round) =>
   pipe(
     Option.liftPredicate(round.phase, PhaseSchema.guards.Straightening),
@@ -192,11 +192,11 @@ export const canPay = {
   Turning: (_round: Round, card: Card.Card) => card.upright,
 };
 
-/** Boca se come otras, nunca a sí misma. Semilla sí puede congelarse. */
+/** Mouth eats others, never itself. Sprout can freeze itself. */
 export const canPayFor = (source: Card.Id, kind: Card.Payment, card: Card.Id) =>
   kind !== "Removing" || card !== source;
 
-/** Cartas con las que se puede pagar por enderezar `target`. */
+/** Cards that can pay for straightening `target`. */
 export const payers = (round: Round, target: Card.Id): readonly Card.Id[] =>
   Option.match(
     Option.all([
@@ -239,7 +239,7 @@ const canAim: Record<Card.Aim, (round: Round, card: Card.Card) => boolean> = {
   FreezingForRound: canBeStraightened,
 };
 
-/** Cartas que Mariposa puede clonar o Araña congelar. */
+/** Cards that Butterfly can clone or Spider can freeze. */
 export const aimTargets = (round: Round, source: Card.Id): readonly Card.Id[] =>
   pipe(
     findCard(round, source),
@@ -257,7 +257,7 @@ export const aimTargets = (round: Round, source: Card.Id): readonly Card.Id[] =>
     })
   );
 
-/** Cartas que se pueden elegir en este momento. */
+/** Cards that can be chosen right now. */
 export const targets = (round: Round): readonly Card.Id[] => {
   const straightenable = pipe(
     round.table,
@@ -278,11 +278,11 @@ export const targets = (round: Round): readonly Card.Id[] => {
   });
 };
 
-/** Puntos que dan ahora mismo los ojos de pie si acaba el turno. */
+/** Points the upright Eyes would give if the turn ended now. */
 export const uprightEyes = (round: Round) =>
   Array.filter(round.table, (card) => card.kind === "Eye" && card.upright);
 
-/** Puntos que da una carta al girarla, sin contar un doble pendiente. */
+/** Points a card gives when tilted, not counting a pending double. */
 const basePoints: Record<Card.Kind, (round: Round) => number> = {
   Arch: () => 0,
   Butterfly: () => 0,
@@ -293,7 +293,7 @@ const basePoints: Record<Card.Kind, (round: Round) => number> = {
   GreenArrows: () => 0,
   Lightning: () => LIGHTNING_POINTS,
   Moon: freeSpaces,
-  // La que se gira está de pie hasta ahora: no se cuenta.
+  // The one being tilted is upright until now: it does not count.
   Mountain: ({ table }) =>
     (table.length - Card.countTurned(table) - 1) * MOUNTAIN_POINTS,
   Mouth: () => 0,
@@ -306,7 +306,7 @@ const basePoints: Record<Card.Kind, (round: Round) => number> = {
   Wave: () => WAVE_POINTS,
 };
 
-/** Puntos que da ahora una carta al girarla, contando cómo está la mesa. */
+/** Points a card would give if tilted now, counting the table as it is. */
 export const pointsForTurning = (round: Round, { kind }: Card.Card) =>
   basePoints[kind](round) * (round.isDoubling ? 2 : 1);
 
@@ -338,7 +338,7 @@ const phaseAfterTurning = ({ id, kind }: Card.Card): Phase => {
   );
 };
 
-/** Nube no se gira por su efecto: solo paga y pone carta. */
+/** Cloud does not tilt for its effect: it only pays and puts a card down. */
 export const canBeTurned = ({ kind, upright }: Card.Card) =>
   upright && kind !== "Cloud";
 
@@ -379,7 +379,10 @@ const turnCard = (round: Round, id: Card.Id): Result.Result<Step, Refusal> => {
   );
 };
 
-/** Una activación que paga el precio común con puntos, sin girar la carta. */
+/**
+ * An activation that pays the shared price with points, without tilting the
+ * card.
+ */
 const payPrice = (round: Round, card: Card.Id): Step => ({
   happenings: [Happened.Spent({ card, points: round.price })],
   round: {

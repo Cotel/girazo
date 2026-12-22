@@ -3,7 +3,7 @@ import { gsap } from "gsap";
 import { element } from "./element.ts";
 import type * as Marks from "./marks.ts";
 
-/** Al llegar, la cifra ya es más pequeña que las del marcador. */
+/** On arrival the figure is already smaller than those on the scoreboard. */
 const ARRIVES_AT = 0.3;
 
 export interface Flier {
@@ -11,8 +11,9 @@ export interface Flier {
 }
 
 /**
- * Una cifra que viaja por encima de todo. Es un elemento y no un dibujo de
- * PixiJS porque el lienzo queda detrás del marcador, y se la taparía al llegar.
+ * A figure that flies above everything. It is an element and not a PixiJS
+ * drawing because the canvas is behind the scoreboard, which would cover it on
+ * arrival.
  */
 export const launch = (
   timeline: gsap.core.Timeline,
@@ -44,7 +45,7 @@ export const launch = (
 
   timeline
     .set(node, { visibility: "visible" }, at)
-    // Distinto ritmo a lo ancho que a lo alto: sale una curva.
+    // A different pace across than down: the path becomes a curve.
     .to(node, { duration: lasts, ease: "sine.inOut", x: () => to().x }, at)
     .to(node, { duration: lasts, ease: "power1.in", y: () => to().y }, at)
     .to(node, { duration: lasts, ease: "power1.in", scale: ARRIVES_AT }, at)

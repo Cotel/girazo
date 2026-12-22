@@ -16,21 +16,21 @@ export interface Line {
   readonly pieces: readonly Piece.Piece[];
 }
 
-/** Lo escrito en la carta de la mesa. */
+/** What is written on the card on the table. */
 export interface Face {
   readonly caption: readonly Piece.Piece[];
-  /** Con el signo de girar en la esquina, las filas caben más grandes. */
+  /** With the tilt sign in the corner, the rows fit at a larger size. */
   readonly hasCorner: boolean;
   readonly lines: readonly Line[];
 }
 
-/** Una activación en el visualizador: lo que cuesta y lo que hace. */
+/** One activation in the viewer: what it costs and what it does. */
 export interface Clause {
   readonly cost: readonly Piece.Piece[];
   readonly effect: string;
   /** The cost and the effect as sentences, to be read aloud. */
   readonly spoken: string;
-  /** Cuántas endereza, si hay que elegirlas. */
+  /** How many it straightens, if you have to choose them. */
   readonly maybeAmount: Option.Option<number>;
   readonly maybeObstacle: Option.Option<Activation.Obstacle>;
 }
@@ -201,7 +201,7 @@ const soloClauses: Partial<
   ],
 };
 
-/** Las activaciones de una carta que no solo suma al girarse. */
+/** The activations of a card that does more than score when tilted. */
 export const clauses = (
   kind: Card.Kind,
   terms: Activation.Terms

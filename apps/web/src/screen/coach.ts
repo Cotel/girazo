@@ -42,7 +42,7 @@ const point = (maybeSpot: Option.Option<Tutorial.Spot>) => {
   }
 };
 
-/** Lo que dice el tutorial, y las puertas para entrar y salir de él. */
+/** What the tutorial says, and the ways in and out of it. */
 export const make = (ask: (intent: View.Intent) => void) => {
   const note = byId("coach");
   const message = byId("message");
@@ -87,7 +87,7 @@ export const make = (ask: (intent: View.Intent) => void) => {
     note.hidden = Option.isNone(maybeAdvice);
     message.hidden = Option.isSome(maybeAdvice);
 
-    // Repetir lo mismo haría que un lector de pantalla lo leyera otra vez.
+    // Repeating the same text would make a screen reader read it again.
     if (text === said) {
       return;
     }
@@ -106,7 +106,7 @@ export const make = (ask: (intent: View.Intent) => void) => {
   let maybePending: Option.Option<gsap.core.Tween> = Option.none();
   let understoodAt = 0;
 
-  /** Primero se ve la jugada y luego se habla de ella. */
+  /** First the move is seen, then it is talked about. */
   const sayInTime = (
     maybeAdvice: Option.Option<Tutorial.Advice>,
     { beats, goesBack, isNewRound }: Told
@@ -128,7 +128,8 @@ export const make = (ask: (intent: View.Intent) => void) => {
       return;
     }
 
-    // Mientras, sigue la nota de antes. Si no había, tampoco habla la mesa.
+    // Meanwhile the last note stays. If there was none, the table is silent
+    // too.
     message.classList.add("waiting");
     maybePending = Option.some(
       gsap.delayedCall(understoodAt - time, say, [maybeAdvice])

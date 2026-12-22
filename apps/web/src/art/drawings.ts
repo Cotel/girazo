@@ -50,7 +50,7 @@ export const pictures: Record<Card.Kind, string> = {
   Wave: wave,
 };
 
-/** Los signos pequeños con los que se escriben costes y efectos. */
+/** The small signs that costs and effects are written with. */
 export const glyphs = {
   Freeze: freeze,
   Clone: clone,

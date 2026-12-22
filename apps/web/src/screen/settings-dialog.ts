@@ -14,7 +14,7 @@ const words = Catalogs.words.settings;
 
 const STEP = 5;
 
-/** El volumen nuevo tarda un suspiro en entrar: la muestra va detrás. */
+/** The new volume takes a moment to settle: the sample plays after it. */
 const SAMPLE_DELAY = 0.08;
 
 const makeChannel = (
@@ -101,7 +101,7 @@ const makeMotion = (change: Change) => {
   };
 };
 
-/** Volumen de la música y de los efectos, y cuánto se mueve la mesa. */
+/** Music and effects volume, and how much the table moves. */
 export const make = ({
   change,
   playSample,

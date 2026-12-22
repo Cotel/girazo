@@ -13,12 +13,12 @@ export const ChannelSchema = Schema.Struct({
 
 export type Channel = typeof ChannelSchema.Type;
 
-/** `System` hace lo que pida el dispositivo. */
+/** `System` does what the device asks for. */
 export const MotionSchema = Schema.Literals(["System", "Full", "Reduced"]);
 
 export type Motion = typeof MotionSchema.Type;
 
-/** Música y efectos van por separado. */
+/** Music and effects are set separately. */
 export const SettingsSchema = Schema.Struct({
   effects: ChannelSchema,
   motion: MotionSchema,
@@ -39,7 +39,7 @@ export const ChangeSchema = Schema.TaggedUnion({
 
 export type Change = typeof ChangeSchema.Type;
 
-/** El volumen con el que se han medido los efectos. */
+/** The volume at which the effects were measured. */
 export const USUAL = 70;
 
 export const initial: Settings = {
@@ -48,7 +48,7 @@ export const initial: Settings = {
   music: { isMuted: false, volume: USUAL },
 };
 
-/** Mover el volumen también quita el silencio: si no, parecería roto. */
+/** Moving the volume also unmutes: otherwise it would seem broken. */
 export const apply = (settings: Settings, change: Change): Settings =>
   ChangeSchema.match(change, {
     SetsMotion: ({ motion }) => ({ ...settings, motion }),
@@ -62,7 +62,7 @@ export const apply = (settings: Settings, change: Change): Settings =>
     }),
   });
 
-/** Al cuadrado, medio recorrido suena más o menos a la mitad. */
+/** Squared, half the slider sounds roughly half as loud. */
 export const gainOf = ({ isMuted, volume }: Channel) =>
   isMuted ? 0 : (volume / USUAL) ** 2;
 

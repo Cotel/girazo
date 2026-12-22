@@ -14,10 +14,10 @@ import * as Motion from "./motion.ts";
 
 const FONT = "Permanent Marker";
 
-/** Lo que tarda el destello de una carta contada en llegar. */
+/** How long the sparkle of a counted card takes to arrive. */
 const COUNT_FLIGHT = 0.16;
 
-/** Lo que tarda el x2 en ir de Cereza al marcador. */
+/** How long the x2 takes from Cherry to the scoreboard. */
 export const ARMING = 0.64;
 
 const LOSS = "#ff8a7a";
@@ -37,7 +37,7 @@ interface Popup {
 interface Scored {
   readonly beat: Beats.Scoring;
   readonly color: string;
-  /** Dónde están las cartas o huecos que se cuentan, en orden. */
+  /** Where the counted cards or empty slots are, in order. */
   readonly from: readonly Marks.Spot[];
   readonly slot: Layout.Slot;
 }
@@ -57,7 +57,7 @@ const lettering = (text: string, size: number, fill: string) =>
 
 const written = (points: number) => (points < 0 ? `-${-points}` : `+${points}`);
 
-/** El porqué, en una tira de tinta que no se sale de su carta. */
+/** The reason, on a strip of ink that stays within its card. */
 const strip = (reason: string, size: number, widest: number) => {
   const root = new Container();
 
@@ -89,7 +89,7 @@ const strip = (reason: string, size: number, widest: number) => {
     -width / 2 + 1,
     height / 2 + 2,
   ]);
-  // oxlint-disable-next-line unicorn/no-array-fill-with-reference-type -- es Graphics de PixiJS, no un array.
+  // oxlint-disable-next-line unicorn/no-array-fill-with-reference-type -- it is a PixiJS Graphics, not an array.
   tape.fill({ color: palette.ink });
   root.addChild(tape, text);
 
@@ -99,13 +99,13 @@ const strip = (reason: string, size: number, widest: number) => {
 const whyBelow = (reason: string, letters: number, size: number) => {
   const why = strip(reason, Math.max(13, size * 0.07), size * 0.85);
 
-  // Crece hacia abajo: con dos líneas no tapa la cifra.
+  // It grows downwards: with two lines it does not cover the figure.
   why.position.set(0, letters * 0.62 + why.height / 2);
 
   return why;
 };
 
-/** Las cifras que saltan de las cartas y pagan al marcador. */
+/** The figures that jump off the cards and pay the scoreboard. */
 export const make = ({
   doubleAt,
   layer,
@@ -170,7 +170,9 @@ export const make = ({
     }
   };
 
-  /** La cifra deja su mancha y su motivo en la carta y se va a pagar. */
+  /**
+   * The figure leaves its blot and its reason on the card and goes off to pay.
+   */
   const send = (
     popup: Popup,
     beat: Beats.Counted,
@@ -353,7 +355,7 @@ export const make = ({
     });
   };
 
-  /** El x2 de Cereza va de la carta al marcador, donde se queda esperando. */
+  /** Cherry's x2 goes from the card to the scoreboard, where it waits. */
   const armDouble = ({ size, x, y }: Layout.Slot, at: number) => {
     if (Motion.isReduced()) {
       return;
@@ -364,7 +366,7 @@ export const make = ({
 
     root.addChild(lettering("×2", Math.max(34, size * 0.26), palette.gold));
     appear(popup, at);
-    // En la misma línea: si va con prisa, el vuelo también.
+    // On the same timeline: if it is hurried, so is the flight.
     timeline
       .to(
         root,
@@ -397,7 +399,9 @@ export const make = ({
       }
     },
     lose,
-    /** Puntos ya sumados en las reglas que el marcador aún no enseña. */
+    /**
+     * Points already added by the rules that the scoreboard does not show yet.
+     */
     owed: () => Array.reduce(popups, 0, (sum, { owed }) => sum + owed),
     score,
   };

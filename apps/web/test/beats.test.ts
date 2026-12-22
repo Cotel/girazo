@@ -63,8 +63,8 @@ const arrange = (
   moves: readonly Move.Move[] = [cases.Turn.make({ card: id(0) })]
 ) => Beats.arrange({ before, happenings, land: Beats.LAND, moves });
 
-describe("cuándo pasa cada cosa", () => {
-  it.effect("la Flor cuenta sus giradas, ella incluida", () =>
+describe("when each thing happens", () => {
+  it.effect("Flower counts the tilted cards, itself included", () =>
     Effect.gen(function* countsFlower() {
       const session = yield* open;
 
@@ -84,7 +84,7 @@ describe("cuándo pasa cada cosa", () => {
     })
   );
 
-  it.effect("la cuenta que se enseña da siempre los puntos de verdad", () =>
+  it.effect("the count shown always adds up to the real points", () =>
     Effect.gen(function* tallyMatches() {
       const session = yield* open;
 
@@ -117,7 +117,7 @@ describe("cuándo pasa cada cosa", () => {
     })
   );
 
-  it.effect("la jugada se entiende después de verse la cifra entera", () =>
+  it.effect("a move is understood after its whole figure is seen", () =>
     Effect.gen(function* understoodLater() {
       const session = yield* open;
 
@@ -137,7 +137,7 @@ describe("cuándo pasa cada cosa", () => {
     })
   );
 
-  it.effect("cada enderezar pagado enseña un precio más alto", () =>
+  it.effect("each paid straightening shows a higher price", () =>
     Effect.gen(function* pricesRise() {
       const session = yield* open;
       const before = { ...withTable(session, table), price: 2 };
@@ -158,7 +158,7 @@ describe("cuándo pasa cada cosa", () => {
     })
   );
 
-  it.effect("la cuenta más larga, con su x2, cabe en un segundo", () =>
+  it.effect("the longest count, with its x2, fits in one second", () =>
     Effect.gen(function* staysShort() {
       const session = yield* open;
 
@@ -176,7 +176,7 @@ describe("cuándo pasa cada cosa", () => {
   );
 
   it.effect(
-    "el marcador cambia al llegar la cifra, y sin viaje, al verse",
+    "the scoreboard changes when the figure lands or, without a flight, when it is seen",
     () =>
       Effect.gen(function* paysOnArrival() {
         const session = yield* open;
@@ -205,7 +205,7 @@ describe("cuándo pasa cada cosa", () => {
       })
   );
 
-  it.effect("cada carta usada en el turno sube un peldaño", () =>
+  it.effect("each card used in the turn climbs a step", () =>
     Effect.gen(function* climbs() {
       const session = yield* open;
 
@@ -240,8 +240,8 @@ const hearing = (after: View.View, before: View.View) =>
     ({ cue }) => cue._tag
   );
 
-describe("lo que suena", () => {
-  it.effect("al repartir, cada carta suena cuando cae o cuando aparece", () =>
+describe("what sounds", () => {
+  it.effect("on dealing, each card sounds when it lands or appears", () =>
     Effect.gen(function* dealsOneByOne() {
       const session = yield* open;
 
@@ -278,7 +278,7 @@ describe("lo que suena", () => {
     })
   );
 
-  it.effect("girar suena, y deshacer también, pero distinto", () =>
+  it.effect("tilting sounds, and so does undoing, but differently", () =>
     Effect.gen(function* undoSounds() {
       const session = yield* open;
       const before = quiet(session);
@@ -297,7 +297,7 @@ describe("lo que suena", () => {
     })
   );
 
-  it.effect("una carta que no se puede usar lo dice", () =>
+  it.effect("a card that cannot be used says so", () =>
     Effect.gen(function* refusalSounds() {
       const session = yield* open;
       const before = quiet(session);
@@ -308,7 +308,7 @@ describe("lo que suena", () => {
     })
   );
 
-  it.effect("si no cambia nada, no suena nada", () =>
+  it.effect("if nothing changes, nothing sounds", () =>
     Effect.gen(function* staysQuiet() {
       const session = yield* open;
       const before = quiet(session);

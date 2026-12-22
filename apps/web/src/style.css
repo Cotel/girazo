@@ -318,7 +318,7 @@ dd {
   visibility: hidden;
 }
 
-/* Sobre lo dorado, los colores del marcador no se leerían. */
+/* On gold, the scoreboard colours would be unreadable. */
 #stats .spot :is(#points, #price) {
   color: inherit !important;
 }
@@ -496,7 +496,7 @@ button {
   accent-color: var(--ink);
 }
 
-/* La cifra de una carta de camino al marcador. */
+/* A card's figure on its way to the scoreboard. */
 .flier {
   position: fixed;
   z-index: 3;
@@ -511,7 +511,7 @@ button {
   white-space: nowrap;
 }
 
-/* La copia de pie de una carta. */
+/* The upright copy of a card. */
 #viewer {
   position: fixed;
   z-index: 2;
@@ -538,7 +538,7 @@ button {
   bottom: max(8px, env(safe-area-inset-bottom));
   left: 0;
   width: min(358px, 100vw - 12px);
-  /* Solo lo que ocupe: así se ve más mesa. */
+  /* Only as much as it needs, so more of the table shows. */
   min-height: 0;
   margin: 0 auto;
 }
@@ -606,7 +606,7 @@ button.choice {
   text-decoration: none;
 }
 
-/* La raya cruza la fila entera, también los signos. */
+/* The line crosses the whole row, signs included. */
 .struck .line {
   background: linear-gradient(var(--ink), var(--ink)) center / 78% 3px no-repeat;
 }
@@ -819,7 +819,7 @@ dialog > .primary {
   margin-top: 8px;
 }
 
-/* Entre rondas: las cartas van sueltas sobre la tinta, sin hoja detrás. */
+/* Between rounds the cards lie loose on the ink, with no sheet behind. */
 body.choosing #game {
   visibility: hidden;
 }
@@ -912,7 +912,7 @@ body.choosing #game {
   outline-offset: 5px;
 }
 
-/* Si no cabe todo, se desplazan las cartas: el botón queda siempre a la vista. */
+/* If it does not all fit, the cards scroll: the button always stays in view. */
 #choice .footer {
   position: sticky;
   z-index: 1;
@@ -933,7 +933,7 @@ body.choosing #game {
   grid-column: 1 / -1;
 }
 
-/* El texto cambia con cada carta marcada: el botón no debe moverse. */
+/* The text changes with each marked card: the button must not move. */
 .detail {
   display: grid;
   align-content: center;
@@ -948,7 +948,7 @@ body.choosing #game {
   justify-content: flex-start;
 }
 
-/* Los signos son de tinta: sobre lo oscuro van en crema. */
+/* The signs are ink: on dark they are cream. */
 .detail .glyph {
   padding: 1px;
   border-radius: 3px;
@@ -1115,7 +1115,7 @@ body.choosing #game {
   }
 }
 
-/* Ventana ancha y baja: las cartas, el mazo y el botón caben sin desplazar. */
+/* Wide, short window: the cards, the deck and the button fit without scrolling. */
 @media (min-width: 700px) and (max-height: 740px) {
   #choice[open] {
     padding-block: 10px;
@@ -1205,7 +1205,7 @@ body.choosing #game {
     height: 56px;
   }
 
-  /* Tumbado no cabe de alto: dibujo a un lado y texto al otro. */
+  /* On its side it is too tall to fit: drawing on one side, text on the other. */
   #viewer {
     width: 520px;
     min-height: 0;

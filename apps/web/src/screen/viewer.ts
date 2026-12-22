@@ -14,19 +14,22 @@ import type * as Layout from "./layout.ts";
 
 type Ask = (intent: View.Intent) => void;
 
-/** Fija se puede pulsar; de paso solo se mira. */
+/** Pinned, it can be pressed; in passing, it is only looked at. */
 type Hold = "Passing" | "Pinned";
 
 const { cases } = View.IntentSchema;
 
 const { words } = Catalogs;
 
-/** Quien toca dos veces seguidas no debe pulsar lo que acaba de aparecer. */
+/** A quick double tap must not press what has just appeared. */
 const SETTLE_MS = 350;
 
 const PASSING_DELAY_MS = 130;
 
-/** Al elegir cartas, la copia taparía a las vecinas si saliera enseguida. */
+/**
+ * While choosing cards, the copy would cover their neighbours if it came at
+ * once.
+ */
 const CHOOSING_DELAY_MS = 700;
 
 const GAP = 16;
@@ -40,7 +43,9 @@ const UPRIGHT_WIDTH = 0.714;
 const clamp = (value: number, low: number, high: number) =>
   Math.max(low, Math.min(value, high));
 
-/** La carta que solo suma al girarse, dicha en una frase partida en líneas. */
+/**
+ * A card that only scores when tilted, told in one sentence split into lines.
+ */
 const gainNodes = (kind: Card.Kind): readonly Node[] => {
   const lines = words.cards.gains[kind] ?? [];
   const [first = "", ...rest] = lines;
@@ -61,7 +66,7 @@ const gainNodes = (kind: Card.Kind): readonly Node[] => {
   );
 };
 
-/** Lo que pasa al pulsar una carta sin nada que elegir. */
+/** What happens on pressing a card with nothing to choose. */
 const actWords = (round: Round.Round, card: Card.Card) => {
   const { acts } = words;
 
@@ -220,7 +225,7 @@ export const make = ({
     const { size, x, y } = slotOf(card.id);
     const { offsetHeight, offsetWidth } = node;
 
-    // Sin tapar el marcador, si cabe: ahí están los puntos y el precio.
+    // Clear of the scoreboard if it fits: the points and the price are there.
     const clearTop = Math.max(
       EDGE,
       Math.min(
@@ -318,7 +323,10 @@ export const make = ({
     place(card);
   };
 
-  /** La copia fija no se repinta al mirar otra: se perdería el clic a medias. */
+  /**
+   * The pinned copy is not repainted on looking at another: a click halfway
+   * through would be lost.
+   */
   const passTo = (next: Option.Option<Card.Id>) => {
     maybePassing = next;
 
@@ -327,7 +335,7 @@ export const make = ({
     }
   };
 
-  // Tocar fuera cierra; tocar otra carta ya cambia de carta por su cuenta.
+  // Tapping outside closes it; tapping another card already switches to it.
   document.addEventListener("pointerdown", ({ target }) => {
     const isConsulting =
       view !== null && Selection.isAttending.Consulting(view.attention);
@@ -341,7 +349,7 @@ export const make = ({
   });
 
   return {
-    /** Lleva el foco a lo primero que se puede pulsar. */
+    /** Moves focus to the first thing that can be pressed. */
     focusFirst: () => {
       node.querySelector<HTMLElement>("button:not(.close)")?.focus();
     },

@@ -5,7 +5,7 @@ Juego de cartas para navegador. Una partida son 8 rondas de 4 turnos.
 - **Reglas:** mandan `reglas-primera-version.md` (la ronda y las 6 cartas iniciales) y `reglas-partida-completa.md` (las 8 rondas, los puntos que pide cada una y las 12 cartas nuevas). Donde se contradigan, vale la segunda. No se cambian sin permiso de Miguel; ante una duda, la opción más simple, y se cuenta al entregar.
 - **Aspecto:** mesa como `moodboards/tinta/Fuga.png`; cartas como la lámina A3 (`cartas/sistema.md`), con un solo borde y sin rayado. `moodboards/`, `icono/` y `cartas/` son de solo lectura y no están en git: añade ficheros por su nombre, nunca `git add -A`.
 - **Letra:** Permanent Marker (`--marker`) en cartas, rótulos, cifras y botones. Rubik (`--neutral`) solo para explicar: ayuda, tutorial y aclaraciones de una carta.
-- **Git:** repositorio solo local. Sin remoto y sin subirlo a ningún sitio.
+- **Git:** el repositorio es para publicarlo en GitHub, en la cuenta Cotel, con licencia MIT: nada privado en ficheros, mensajes ni firmas (claves, correos, rutas del equipo). Los commits se firman como «Cotel» con su correo `noreply` de GitHub. Se sube solo cuando Miguel lo pide, y solo `main`. Lo copiado de otras personas se apunta en `PROVENANCE.md`.
 
 ## Dónde está cada cosa
 

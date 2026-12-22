@@ -13,7 +13,7 @@ export const palette = {
   violet: "#a171ff",
 } as const;
 
-/** El color de la mancha de cada dibujo. */
+/** The colour of the blot behind each drawing. */
 export const colorOf: Record<Card.Kind, string> = {
   Arch: palette.violet,
   Butterfly: palette.pink,

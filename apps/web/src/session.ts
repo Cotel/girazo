@@ -5,7 +5,7 @@ import * as Round from "@girazo/rules/round";
 import * as Run from "@girazo/rules/run";
 import { Array, Effect, Option, pipe, Random, Result, Schema } from "effect";
 
-/** Lo que se guarda: la partida sale de repetir las jugadas. */
+/** What is saved: the game is what you get by replaying the moves. */
 export const SaveSchema = Schema.Struct({ game: Game.GameSchema });
 
 export type Save = typeof SaveSchema.Type;
@@ -47,7 +47,7 @@ export const startNew = Effect.gen(function* startNewGame() {
 
 const isMidway = Round.PhaseSchema.isAnyOf(["Aiming", "Straightening"]);
 
-/** Una partida guardada que ya no cuadra con las reglas se descarta. */
+/** A saved game that no longer fits the rules is discarded. */
 export const resume = Effect.fn("Session.resume")(function* resumeSave(
   maybeSave: Option.Option<Save>
 ) {
@@ -85,7 +85,7 @@ export const play = (
     Result.getSuccess
   );
 
-/** Una activación son varias jugadas: o entran todas, o ninguna. */
+/** One activation is several moves: either all of them go in, or none. */
 export const playAll = (
   session: Session,
   moves: readonly Move.Move[]
@@ -111,7 +111,7 @@ export const undo = (session: Session): Option.Option<Session> =>
 
 const startsRound = Move.MoveSchema.isAnyOf(["AddCard", "RemoveCard"]);
 
-/** Puntos con los que acabó cada turno terminado de esta ronda. */
+/** Points at the end of each finished turn of this round. */
 export const pointsByTurn = ({ fate, game }: Session): readonly number[] => {
   const roundStart = Option.match(
     Array.findLastIndex(game.moves, startsRound),

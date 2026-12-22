@@ -14,10 +14,10 @@ export interface Action {
   readonly text: string;
 }
 
-/** Un segundo toque sin querer no debe pulsar el botón que acaba de cambiar. */
+/** An accidental second tap must not press the button that just changed. */
 const SETTLE_MS = 350;
 
-/** Un botón cuyo texto y efecto cambian con la partida. */
+/** A button whose text and effect change with the game. */
 export const make = (className: string, ask: Ask) => {
   const node = element("button", className);
 

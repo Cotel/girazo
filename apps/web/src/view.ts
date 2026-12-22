@@ -7,22 +7,22 @@ import type { Attention } from "./selection.ts";
 import type { Session } from "./session.ts";
 import type { Lesson } from "./tutorial.ts";
 
-/** Lo que pide quien juega. */
+/** What the player asks for. */
 export const IntentSchema = Schema.TaggedUnion({
-  /** Hace lo que la carta hace sin elegir nada más. */
+  /** Does what the card does without choosing anything else. */
   Activates: { card: Card.IdSchema },
-  /** Entre rondas: suma al mazo una de las ofrecidas. */
+  /** Between rounds: adds one of the cards offered to the deck. */
   AddsCard: { kind: Card.RewardSchema },
   ChoosesOption: { amount: Schema.Int, card: Card.IdSchema },
   Confirms: {},
   EndsTurn: {},
-  /** Lo acaba o lo salta: vuelve la partida que esperaba, o empieza una. */
+  /** Finishes or skips it: the waiting game comes back, or a new one starts. */
   LeavesTutorial: {},
-  /** Entre rondas: quita una copia del mazo. */
+  /** Between rounds: removes one copy from the deck. */
   RemovesCard: { kind: Card.KindSchema },
   StartsNew: {},
   StartsTutorial: {},
-  /** Cierra el visualizador o abandona la elección, sin jugar nada. */
+  /** Closes the viewer or drops the choice, without playing anything. */
   StepsBack: {},
   TapsCard: {
     card: Card.IdSchema,
@@ -33,7 +33,7 @@ export const IntentSchema = Schema.TaggedUnion({
 
 export type Intent = typeof IntentSchema.Type;
 
-/** Cuanto necesita la pantalla para pintarse. */
+/** Everything the screen needs to paint itself. */
 export interface View {
   readonly attention: Attention;
   readonly happenings: readonly Round.Happening[];

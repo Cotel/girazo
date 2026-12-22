@@ -31,7 +31,7 @@ const teach = (
   lesson: Tutorial.Lesson
 ): View.View => ({ ...quiet(session), maybeLesson: Option.some(lesson) });
 
-/** La misma partida, más adelante o más atrás. */
+/** The same game, further on or further back. */
 const carryOn = (view: View.View, session: Session.Session): View.View => ({
   ...quiet(session),
   maybeLesson: Option.map(view.maybeLesson, (lesson) =>
@@ -154,7 +154,7 @@ const respond = (
   });
 };
 
-/** Hace los sonidos en los ratos muertos, para que el primero no tarde. */
+/** Makes the sounds in idle time, so the first one is not late. */
 const rehearse = (speaker: Speaker.Speaker) =>
   Effect.gen(function* rehearseCues() {
     yield* Effect.sleep("1 second");
@@ -216,7 +216,7 @@ const program = Effect.gen(function* playGirazo() {
       screen.render(view);
     });
 
-    // El tutorial no se guarda: pisaría la partida que espera.
+    // The tutorial is not saved: it would overwrite the game that is waiting.
     if (Option.isNone(view.maybeLesson)) {
       yield* store(Session.toSave(view.session));
     }

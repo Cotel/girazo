@@ -7,8 +7,8 @@ const { cases } = Settings.ChangeSchema;
 
 const { apply, gainOf, initial, isSilent } = Settings;
 
-describe("el volumen", () => {
-  it("silenciar los efectos no toca la música", () => {
+describe("the volume", () => {
+  it("muting the effects leaves the music alone", () => {
     const quiet = apply(
       initial,
       cases.Silences.make({ isMuted: true, name: "effects" })
@@ -18,7 +18,7 @@ describe("el volumen", () => {
     assert.deepStrictEqual(quiet.music, initial.music);
   });
 
-  it("al quitar el silencio vuelve el volumen de antes", () => {
+  it("unmuting brings back the previous volume", () => {
     const low = apply(
       initial,
       cases.SetsVolume.make({ name: "music", volume: 25 })
@@ -37,7 +37,7 @@ describe("el volumen", () => {
     assert.deepStrictEqual(back, low);
   });
 
-  it("mover el volumen quita el silencio", () => {
+  it("moving the volume unmutes", () => {
     const quiet = apply(
       initial,
       cases.Silences.make({ isMuted: true, name: "effects" })
@@ -51,12 +51,12 @@ describe("el volumen", () => {
     assert.isFalse(moved.effects.isMuted);
   });
 
-  it("de fábrica suena como se ha medido, y a cero no suena", () => {
+  it("sounds as measured by default, and is silent at zero", () => {
     assert.strictEqual(gainOf(initial.effects), 1);
     assert.isTrue(isSilent({ isMuted: false, volume: 0 }));
   });
 
-  it("un volumen guardado imposible no vale", () => {
+  it("rejects an impossible saved volume", () => {
     assert.isFalse(
       Schema.is(Settings.SettingsSchema)({
         ...initial,

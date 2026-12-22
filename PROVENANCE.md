@@ -13,4 +13,4 @@ The [MIT license](LICENSE) of Girazo does not cover anything on this page.
 These are not in the repository, but the built game includes them.
 
 - Lettering: Permanent Marker (Apache 2.0) and Rubik (SIL OFL 1.1). The published site carries both licenses in `licencias-letras.txt`.
-- Libraries: the published site lists them, with their licenses, in `licencias.md`. GSAP has [its own license](https://gsap.com/standard-license), which is not MIT.
+- Libraries: the published site lists them, with their licenses, in `licencias.md`. The single-file build carries all of these inside, at the end of the HTML. GSAP has [its own license](https://gsap.com/standard-license), which is not MIT.

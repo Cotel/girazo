@@ -6,10 +6,10 @@ export interface Entry {
   readonly at: number;
 }
 
-/** Al encadenar jugadas, lo que quede de la anterior se da prisa. */
+/** When moves are chained, what is left of the last one hurries up. */
 export const HURRY = 2.4;
 
-/** Lo que aún tiene que pasar en la mesa. Nadie espera a que acabe. */
+/** What has yet to happen on the table. Nobody waits for it to finish. */
 export const make = () => {
   let running: readonly gsap.core.Timeline[] = [];
 
@@ -31,7 +31,7 @@ export const make = () => {
 
       running = [...running, timeline];
     },
-    /** Al deshacer, lo que faltaba ya no ha pasado. */
+    /** On undo, whatever was still to come no longer happened. */
     cut: () => {
       for (const timeline of running) {
         timeline.kill();

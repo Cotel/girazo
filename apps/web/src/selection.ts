@@ -4,7 +4,7 @@ import * as Move from "@girazo/rules/move";
 import * as Round from "@girazo/rules/round";
 import { Array, Data, Option, pipe, Schema } from "effect";
 
-/** En qué está quien juega: nada de esto toca todavía la partida. */
+/** What the player is in the middle of: none of this touches the game yet. */
 export const AttentionSchema = Schema.TaggedUnion({
   Choosing: { plan: Activation.PlanSchema },
   Consulting: { card: Card.IdSchema },
@@ -19,10 +19,10 @@ export const { guards: isAttending } = AttentionSchema;
 
 export const idle = Attending.Idle.make({});
 
-/** Con el dedo no hay forma de mirar antes, así que tocar es mirar. */
+/** A finger has no way to look first, so a tap means looking. */
 export type Reach = "Direct" | "LookFirst";
 
-/** Lo que significa tocar una carta en este momento. */
+/** What tapping a card means right now. */
 export type Tap = Data.TaggedEnum<{
   Attends: { readonly attention: Attention };
   Plays: { readonly moves: readonly Move.Move[] };
@@ -36,7 +36,7 @@ const { cases } = Move.MoveSchema;
 const without = (ids: readonly Card.Id[], card: Card.Id) =>
   Array.filter(ids, (id) => id !== card);
 
-/** Lo que hace tocar una carta al elegir objetivos y pago. */
+/** What tapping a card does while choosing targets and payment. */
 const pick = (
   round: Round.Round,
   plan: Activation.Plan,
@@ -61,7 +61,7 @@ const pick = (
     );
   }
 
-  // Con todo elegido, la nueva sustituye a la primera.
+  // With everything chosen, the new one replaces the first.
   if (Array.contains(Activation.payers(round, plan), card)) {
     return Option.some({
       ...plan,
@@ -80,7 +80,9 @@ const pick = (
     : Option.none();
 };
 
-/** Lo que falta por elegir va delante; con todo elegido, lo que se cambia. */
+/**
+ * What is left to choose comes first; with everything chosen, what can change.
+ */
 export const candidates = (
   round: Round.Round,
   plan: Activation.Plan
@@ -114,7 +116,7 @@ const movesWhilePlaying = (
     : Option.none();
 };
 
-/** Lo que hace la carta sin elegir nada más, si puede hacer algo ahora. */
+/** What the card does without choosing anything else, if it can do it now. */
 export const directMoves = (
   round: Round.Round,
   card: Card.Card
@@ -130,11 +132,13 @@ export const directMoves = (
     : Option.none();
 };
 
-/** Si antes de jugarla hay que elegir en su copia grande. */
+/** Whether playing it takes choosing on its large copy first. */
 export const hasOptions = ({ kind, upright }: Card.Card) =>
   upright && Card.hasTargets(kind);
 
-/** Lo que Nube enseña no se deshace: con un clic suelto sería un descuido. */
+/**
+ * What Cloud reveals cannot be undone: on a single click it would be a slip.
+ */
 const asksFirst = (round: Round.Round, card: Card.Card) =>
   hasOptions(card) ||
   (card.kind === "Cloud" && Round.PhaseSchema.guards.Playing(round.phase));
@@ -176,7 +180,7 @@ export const tap = (
   );
 };
 
-/** Empieza a elegir cartas para una opción que se pueda pagar. */
+/** Starts choosing cards for an option that can be paid for. */
 export const chooseOption = (
   round: Round.Round,
   source: Card.Id,
@@ -199,7 +203,7 @@ export const chooseOption = (
     )
   );
 
-/** Las jugadas listas para confirmar, si está todo elegido. */
+/** The moves ready to confirm, if everything is chosen. */
 export const readyMoves = (round: Round.Round, attention: Attention) =>
   pipe(
     Option.liftPredicate(attention, isAttending.Choosing),

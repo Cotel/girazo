@@ -8,7 +8,7 @@ import type { Catalog } from "./language/en.ts";
 import * as Selection from "./selection.ts";
 import * as Tally from "./tally.ts";
 
-/** Por qué una opción está tachada. */
+/** Why an option is struck out. */
 export const obstacle = (
   { obstacles }: Catalog,
   kind: Card.Kind,
@@ -34,7 +34,7 @@ export const frozen = ({ state }: Catalog, card: Card.Card) =>
     })
   );
 
-/** Cómo está la carta, cuando no se puede usar ahora. */
+/** How the card stands, when it cannot be used now. */
 export const standing = (
   words: Catalog,
   round: Round.Round,

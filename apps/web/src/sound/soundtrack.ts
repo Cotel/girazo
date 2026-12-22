@@ -8,7 +8,7 @@ import * as Selection from "../selection.ts";
 import type * as View from "../view.ts";
 import * as Cue from "./cue.ts";
 
-/** Un sonido, el segundo en que entra y la carta de la que sale. */
+/** A sound, the second it starts and the card it comes from. */
 export interface Note {
   readonly at: number;
   readonly cue: Cue.Cue;
@@ -31,7 +31,7 @@ const clampStep = Number.clamp({ maximum: Cue.TOP_STEP, minimum: 0 });
 
 const clampPrice = Number.clamp({ maximum: Cue.TOP_PRICE, minimum: 0 });
 
-/** El roce de la carta empieza antes de que se pose. */
+/** The swish of the card starts before it settles. */
 const SLIDE = 0.12;
 
 const PASSABLE = 4;
@@ -67,7 +67,7 @@ const scoring = (beat: Beats.Scoring, step: number): readonly Note[] => {
   ];
 };
 
-/** Suena al posarse la carta o, si no vuela, al aparecer. */
+/** It sounds when the card settles or, if it does not fly, when it appears. */
 const arrival = (card: Card.Id, at: number, hasMotion: boolean) =>
   note(Cued.Arrives.make({}), {
     at: hasMotion ? at + Beats.FALL - SLIDE : at,
@@ -80,7 +80,7 @@ interface Stage {
   readonly step: number;
 }
 
-/** Los pagos de muchas cartas suenan menos que la que se activa. */
+/** Payments of many cards sound softer than the card being activated. */
 const ASIDE = 0.55;
 
 const notesOf = (
@@ -127,7 +127,9 @@ export interface Heard extends Change.Change {
 
 const roundOf = ({ session }: View.View) => session.run.round;
 
-/** Cada ronda empieza otra vez por abajo, y cada carta usada sube un peldaño. */
+/**
+ * Each round starts again from the bottom, and each card used climbs a step.
+ */
 const stepOf = (view: View.View) =>
   Math.max(0, Beats.streak(view.session.game.moves) - 1);
 
@@ -200,7 +202,7 @@ const attending = ({
   return Selection.isAttending.Idle(old) ? [] : [note(Cued.Drops.make({}))];
 };
 
-/** Lo que suena al pasar de una pantalla a la siguiente. */
+/** What sounds when going from one screen to the next. */
 export const between = (heard: Heard): readonly Note[] => {
   const { after } = heard;
 

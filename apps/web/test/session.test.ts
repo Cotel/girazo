@@ -29,7 +29,7 @@ const playAll = (session: Session.Session, moves: readonly Move.Move[]) =>
 
 const save = { game: Game.start(7) };
 
-/** La misma partida, con los puntos justos para pasar la ronda. */
+/** The same game, with just enough points to pass the round. */
 const withGoalReached = (session: Session.Session): Session.Session => ({
   ...session,
   run: {
@@ -38,8 +38,8 @@ const withGoalReached = (session: Session.Session): Session.Session => ({
   },
 });
 
-describe("la partida en curso", () => {
-  it.effect("al recargar vuelve la misma mesa", () =>
+describe("the game in progress", () => {
+  it.effect("reloading brings back the same table", () =>
     Effect.gen(function* sameTable() {
       const session = yield* Session.resume(Option.some(save));
 
@@ -56,7 +56,7 @@ describe("la partida en curso", () => {
     })
   );
 
-  it.effect("una partida guardada imposible se cambia por otra nueva", () =>
+  it.effect("an impossible saved game is replaced by a new one", () =>
     Effect.gen(function* brokenSave() {
       const broken = {
         game: { moves: [cases.StopStraightening.make({})], seed: 7 },
@@ -68,9 +68,9 @@ describe("la partida en curso", () => {
     })
   );
 
-  it.effect("si no se llega a los puntos, se pierde y se recuerda", () =>
+  it.effect("falling short of the points loses, and is remembered", () =>
     Effect.gen(function* lostRun() {
-      // Con la semilla 7 los dos Ojos salen de mano y pasan la ronda solos.
+      // With seed 7 both Eyes are dealt first and pass the round by themselves.
       const session = yield* Session.resume(
         Option.some({ game: Game.start(1) })
       );
@@ -88,7 +88,7 @@ describe("la partida en curso", () => {
     })
   );
 
-  it.effect("una ronda perdida solo por congelar en el turno 4 se reabre", () =>
+  it.effect("a round lost only by freezing on turn 4 reopens", () =>
     Effect.gen(function* reopenedRound() {
       // Saved when each card frozen on turn 4 cost 2 points: it ended with 18.
       const lastTurn = [
@@ -128,7 +128,7 @@ describe("la partida en curso", () => {
     })
   );
 
-  it.effect("los puntos por turno son solo los de la ronda en curso", () =>
+  it.effect("points per turn are only those of the current round", () =>
     Effect.gen(function* onlyThisRound() {
       const session = yield* Session.resume(Option.some(save));
 

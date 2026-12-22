@@ -40,7 +40,7 @@ const dealOf = (
   });
 };
 
-/** Lo que se está eligiendo, con sus palabras de pago. */
+/** What is being chosen, with the words for its payment. */
 const choosing = ({ attention, session }: View.View) =>
   Option.gen(function* choosingWords() {
     const { round } = session.run;
@@ -58,7 +58,7 @@ const choosing = ({ attention, session }: View.View) =>
 
 const isOver = Run.StageSchema.isAnyOf(["Lost", "Won"]);
 
-/** Lo que se puede hacer al acabar la partida, lo principal delante. */
+/** What can be done once the game is over, main action first. */
 const endings = ({
   maybeLesson,
 }: View.View): Array.NonEmptyReadonlyArray<Action> =>
@@ -122,7 +122,7 @@ const actionOf = (view: View.View): Option.Option<Action> => {
   });
 };
 
-/** Lo que se celebra o se lamenta antes de tapar la mesa. */
+/** How long to celebrate or regret before covering the table. */
 const savoring = Run.StageSchema.match({
   Choosing: () => 0.75,
   Lost: () => 0.95,
@@ -131,7 +131,8 @@ const savoring = Run.StageSchema.match({
 });
 
 const waitFor = ({ stage }: Run.Run, beats: readonly Beats.Beat[]) =>
-  // Sin fiestas que ver, el final sale en cuanto se han leído las cifras.
+  // With nothing to celebrate, the ending shows as soon as the figures are
+  // read.
   Beats.understoodAt(beats) + (Motion.isReduced() ? 0 : savoring(stage));
 
 /** The signs help explains, in the order it shows them. */
@@ -200,8 +201,8 @@ export const make = ({
     close
   );
 
-  // El foco va al botón del final: sin esto, en un móvil bajo la ayuda se
-  // abriría ya desplazada hasta abajo.
+  // Focus goes to the last button: without this, on a phone the help would open
+  // already scrolled to the bottom.
   const openIntro = () => {
     intro.showModal();
     intro.scrollTop = 0;
@@ -366,7 +367,7 @@ export const make = ({
   let finalTimer: gsap.core.Tween | null = null;
 
   return {
-    /** Lleva el foco a confirmar cuando se juega con teclado. */
+    /** Moves focus to confirm when playing with the keyboard. */
     focusPrimary: () => {
       primary.node.focus();
     },
@@ -404,7 +405,7 @@ export const make = ({
       finalTimer?.kill();
 
       if (isFinished) {
-        // Al volver a una partida guardada no hay final que esperar a ver.
+        // On returning to a saved game there is no ending to wait for.
         const wait = goesOn ? waitFor(run, beats) : 0.05;
 
         finalTimer = gsap.delayedCall(wait, () => {

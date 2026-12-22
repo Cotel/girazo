@@ -86,7 +86,9 @@ void main() {
 }
 `;
 
-/** Lo que corre la tinta: que se vea fluir sin quitar ojo a las cartas. */
+/**
+ * How fast the ink runs: it is seen flowing without stealing from the cards.
+ */
 const FLOW = 1.5;
 
 /** More pixels than a 1920 × 1080 screen make no visible difference here. */
@@ -175,7 +177,7 @@ export const make = (renderer: Renderer) => {
       easeIfSlow(seconds);
       paint();
     },
-    /** Una onda en la tinta desde donde cae la carta. */
+    /** A ripple in the ink from where the card lands. */
     pulse: (x: number, y: number) => {
       if (Motion.isReduced()) {
         return;

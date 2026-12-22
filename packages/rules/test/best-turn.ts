@@ -27,7 +27,7 @@ const poseOf = (round: Round.Round, card: Card.Card) => {
       });
 };
 
-// Como el simulador: dos mesas con las mismas cartas en otro orden son una.
+// Like the simulator: two tables with the same cards in another order are one.
 const keyOf = (round: Round.Round) => {
   const cards = pipe(
     round.table,
@@ -40,7 +40,10 @@ const keyOf = (round: Round.Round) => {
   return `${round.price}${round.isDoubling}${round.drawPile.length}${Array.join(cards, " ")}`;
 };
 
-/** El máximo de un turno conociendo el mazo, y cuántas mesas distintas da. */
+/**
+ * The best score of a turn knowing the deck, and how many distinct tables it
+ * gives.
+ */
 export const bestTurn = (start: Round.Round) => {
   const seen = new Map<string, Round.Round>([[keyOf(start), start]]);
   const pending = [start];

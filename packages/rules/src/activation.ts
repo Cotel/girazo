@@ -5,8 +5,9 @@ import * as Move from "./move.ts";
 import * as Round from "./round.ts";
 
 /**
- * Activar una carta que endereza es elegirlo todo antes: cuántas, cuáles y con
- * qué se pagan. De aquí salen las jugadas de siempre; no hay reglas nuevas.
+ * Activating a card that straightens means choosing everything first: how many,
+ * which ones and what pays for them. The usual moves come out of here; there
+ * are no new rules.
  */
 export const PlanSchema = Schema.Struct({
   amount: Schema.Int,
@@ -17,7 +18,7 @@ export const PlanSchema = Schema.Struct({
 
 export type Plan = typeof PlanSchema.Type;
 
-/** Por qué no se puede pagar una opción. */
+/** Why an option cannot be paid for. */
 export type Obstacle = Data.TaggedEnum<{
   FewInPile: { readonly found: number; readonly needed: number };
   FewPayers: { readonly found: number; readonly needed: number };
@@ -31,10 +32,10 @@ export type Obstacle = Data.TaggedEnum<{
 
 export const Obstructed = Data.taggedEnum<Obstacle>();
 
-/** Lo que hace una carta con las que se eligen. */
+/** What a card does to the ones you choose. */
 export type Means = Card.Aim | Card.Payment;
 
-/** Una de las activaciones que ofrece una carta, con su coste entero. */
+/** One of the activations a card offers, with its full cost. */
 export interface Choice {
   readonly amount: number;
   readonly maybeObstacle: Option.Option<Obstacle>;
@@ -44,7 +45,7 @@ export interface Choice {
 
 const { cases } = Move.MoveSchema;
 
-/** Enderezar varias seguidas: cada una cuesta uno más que la anterior. */
+/** Straightening several in a row: each costs one more than the last. */
 export const totalFor = (price: number, amount: number) =>
   amount * price + (amount * (amount - 1)) / 2;
 
@@ -71,7 +72,7 @@ export const meansOf = (
 ): Option.Option<Means> =>
   Option.orElse(paymentOf(round, source), () => aimOf(round, source));
 
-/** La mesa con la carta ya girada, que es como se elige y se paga. */
+/** The table with the card already tilted, which is how you choose and pay. */
 const tableAfterTurning = (round: Round.Round, source: Card.Id) =>
   Array.map(round.table, (card) =>
     card.id === source ? { ...card, upright: false } : card
@@ -92,7 +93,7 @@ export const targets = (
         )
       );
 
-/** Cartas con las que se puede pagar sin tocar las elegidas. */
+/** Cards that can pay without touching the chosen ones. */
 export const payers = (
   round: Round.Round,
   { source, targets: chosen }: Pick<Plan, "source" | "targets">
@@ -111,7 +112,7 @@ export const payers = (
       ),
   });
 
-/** Cuántas cartas hay que elegir para pagar. */
+/** How many cards have to be chosen to pay. */
 export const cardsToPay = (round: Round.Round, { amount, source }: Plan) => {
   const isPaidWithCards = Option.exists(paymentOf(round, source), (payment) =>
     Array.contains(["Freezing", "Removing", "Turning"], payment)
@@ -240,14 +241,14 @@ const choicesAt = (
       }),
   });
 
-/** Las activaciones de una carta al precio de ahora. */
+/** The activations of a card at the current price. */
 export const choices = (
   round: Round.Round,
   { id, kind }: Card.Card
 ): readonly Choice[] =>
   choicesAt(kind, round.price, (choice) => obstacle(round, id, choice));
 
-/** Qué impide a Ola o a Nube pagar con puntos su efecto. */
+/** What stops Wave or Cloud from paying for their effect with points. */
 const soloObstacle = (
   round: Round.Round,
   kind: Card.Kind
@@ -261,10 +262,10 @@ const soloObstacle = (
     : Option.none();
 };
 
-/** Las cifras que se escriben en una carta. */
+/** The figures written on a card. */
 export interface Terms {
   readonly choices: readonly Choice[];
-  /** Lo que impide pagar con puntos el efecto de Ola o de Nube. */
+  /** What stops the effect of Wave or Cloud from being paid with points. */
   readonly maybeObstacle: Option.Option<Obstacle>;
   readonly price: number;
 }
@@ -275,14 +276,14 @@ export const terms = (round: Round.Round, card: Card.Card): Terms => ({
   price: round.price,
 });
 
-/** Fuera de la mesa: a precio 1 y sin nada que lo impida. */
+/** Off the table: at price 1 and with nothing in the way. */
 export const printedTerms = (kind: Card.Kind): Terms => ({
   choices: choicesAt(kind, 1, Option.none),
   maybeObstacle: Option.none(),
   price: 1,
 });
 
-/** Lo que no deja nada que decidir se elige solo. */
+/** What leaves nothing to decide is chosen automatically. */
 export const fill = (round: Round.Round, plan: Plan): Plan => {
   const possible = targets(round, plan.source);
 
@@ -301,7 +302,7 @@ export const fill = (round: Round.Round, plan: Plan): Plan => {
     : withTargets;
 };
 
-/** Las jugadas de un plan. Sin objetivos, solo gira la carta. */
+/** The moves of a plan. Without targets, it only tilts the card. */
 export const moves = (
   round: Round.Round,
   plan: Plan

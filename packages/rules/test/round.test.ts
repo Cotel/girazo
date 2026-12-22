@@ -48,22 +48,22 @@ const refusal = (round: Round.Round, move: Move.Move) =>
 const uprightOf = (round: Round.Round) =>
   Array.map(round.table, ({ upright }) => upright);
 
-describe("cada carta", () => {
-  it("la Estrella da 3 y no se gira dos veces seguidas", () => {
+describe("each card", () => {
+  it("Star gives 3 and does not tilt twice in a row", () => {
     const round = playAll(["Star", "Star", "Eye"], [turn(0)]);
 
     assert.strictEqual(round.points, 3);
     assert.strictEqual(refusal(round, turn(0)), "CannotTurn");
   });
 
-  it("el Ojo da 2 al girarlo, o 3 si acaba el turno de pie", () => {
+  it("Eye gives 2 when tilted, or 3 if it ends the turn upright", () => {
     const order: Card.Kind[] = ["Eye", "Star", "Star"];
 
     assert.strictEqual(playAll(order, [turn(0), end]).points, 2);
     assert.strictEqual(playAll(order, [end]).points, 3);
   });
 
-  it("un Ojo girado y vuelto a enderezar da los 2 y los 3", () => {
+  it("an Eye tilted and straightened again gives both the 2 and the 3", () => {
     const round = playAll(
       ["Eye", "RedArrows", "Star"],
       [turn(0), turn(1), straighten(0), end]
@@ -72,14 +72,14 @@ describe("cada carta", () => {
     assert.strictEqual(round.points, 2 - 1 + 3);
   });
 
-  it("la Flor cuenta las giradas, incluida ella y las congeladas", () => {
+  it("Flower counts tilted cards, including itself and the frozen ones", () => {
     const order: Card.Kind[] = ["Star", "Star", "Flower"];
 
     assert.strictEqual(playAll(order, [turn(2)]).points, 1);
     assert.strictEqual(playAll(order, [turn(0), turn(1), turn(2)]).points, 9);
   });
 
-  it("las Flechas rojas enderezan hasta dos y pagan con puntos", () => {
+  it("Flame straightens up to two and pays with points", () => {
     const round = playAll(
       ["Star", "Star", "RedArrows"],
       [turn(0), turn(1), turn(2), straighten(0), straighten(1)]
@@ -90,7 +90,7 @@ describe("cada carta", () => {
     assert.isTrue(Round.PhaseSchema.guards.Playing(round.phase));
   });
 
-  it("el Arco endereza una y gira otras sin su efecto", () => {
+  it("Bow straightens one and tilts others without their effect", () => {
     const round = playAll(
       ["Star", "Eye", "Arch"],
       [turn(0), turn(2), straighten(0, [1])]
@@ -101,7 +101,7 @@ describe("cada carta", () => {
     assert.isTrue(Round.PhaseSchema.guards.Playing(round.phase));
   });
 
-  it("las Flechas verdes enderezan hasta dos y congelan giradas", () => {
+  it("Sprout straightens up to two and freezes tilted cards", () => {
     const round = playAll(
       ["Star", "Eye", "GreenArrows"],
       [turn(0), turn(1), turn(2), straighten(0, [1])]
@@ -116,13 +116,13 @@ describe("cada carta", () => {
   });
 });
 
-describe("lo que no se puede", () => {
+describe("what is not allowed", () => {
   const afterRedArrows = playAll(
     ["Star", "Star", "RedArrows"],
     [turn(0), turn(2)]
   );
 
-  it("una carta no se endereza a sí misma ni endereza una de pie", () => {
+  it("a card does not straighten itself or an upright one", () => {
     assert.strictEqual(
       refusal(afterRedArrows, straighten(2)),
       "CannotStraighten"
@@ -133,18 +133,18 @@ describe("lo que no se puede", () => {
     );
   });
 
-  it("no se gira otra ni se acaba el turno a medio enderezar", () => {
+  it("no tilting another or ending the turn halfway through straightening", () => {
     assert.strictEqual(refusal(afterRedArrows, turn(1)), "WrongPhase");
     assert.strictEqual(refusal(afterRedArrows, end), "WrongPhase");
   });
 
-  it("sin puntos para pagar, las Flechas rojas no abren elección", () => {
+  it("without points to pay, Flame offers no choice", () => {
     const round = playAll(["RedArrows", "Star", "Star"], [turn(0)]);
 
     assert.isTrue(Round.PhaseSchema.guards.Playing(round.phase));
   });
 
-  it("se paga el precio justo, con cartas distintas y válidas", () => {
+  it("the exact price is paid, with distinct and valid cards", () => {
     const round = playAll(
       ["Star", "Star", "GreenArrows"],
       [turn(0), turn(2), straighten(0, [2]), turn(0), turn(1)]
@@ -159,8 +159,8 @@ describe("lo que no se puede", () => {
   });
 });
 
-describe("el precio", () => {
-  it("es común a la mesa, sube de uno en uno y vuelve a 1", () => {
+describe("the price", () => {
+  it("is shared by the table, goes up one at a time and returns to 1", () => {
     const beforeEnd = playAll(
       ["Star", "RedArrows", "GreenArrows"],
       [turn(0), turn(1), straighten(0), turn(0), turn(2)]
@@ -177,7 +177,7 @@ describe("el precio", () => {
     assert.strictEqual(after.price, 1);
   });
 
-  it("no obliga a enderezar la segunda", () => {
+  it("does not force straightening the second one", () => {
     const round = playAll(
       ["Star", "Star", "RedArrows"],
       [turn(0), turn(1), turn(2), straighten(0), stop, end]
@@ -186,7 +186,7 @@ describe("el precio", () => {
     assert.strictEqual(round.points, 5);
   });
 
-  it("no cuenta la carta gratis", () => {
+  it("does not count the free card", () => {
     const round = playAll(
       ["Star", "Star", "Eye", "Eye"],
       [turn(0), end, free(0)]
@@ -197,8 +197,8 @@ describe("el precio", () => {
   });
 });
 
-describe("la carta gratis", () => {
-  it("es obligada si hay alguna girada que se pueda enderezar", () => {
+describe("the free card", () => {
+  it("is mandatory if any tilted card can be straightened", () => {
     const round = playAll(["Star", "Star", "Eye", "Eye"], [turn(0), end]);
 
     assert.isTrue(Round.PhaseSchema.guards.ChoosingFree(round.phase));
@@ -206,15 +206,15 @@ describe("la carta gratis", () => {
     assert.strictEqual(refusal(round, free(1)), "CannotStraighten");
   });
 
-  it("se salta si no hay ninguna", () => {
+  it("is skipped if there is none", () => {
     const round = playAll(["Star", "Star", "Eye", "Eye"], [end]);
 
     assert.isTrue(Round.PhaseSchema.guards.Playing(round.phase));
   });
 });
 
-describe("la congelación", () => {
-  // Turno 1: el Ojo (1) queda congelado para enderezar la Estrella (0).
+describe("freezing", () => {
+  // Turn 1: the Eye (1) gets frozen to straighten the Star (0).
   const frozen = [turn(0), turn(1), turn(2), straighten(0, [1]), end];
 
   const order: Card.Kind[] = [
@@ -225,7 +225,7 @@ describe("la congelación", () => {
     "Star",
   ];
 
-  it("dura hasta que acaba el turno siguiente, también para la gratis", () => {
+  it("lasts until the next turn ends, for the free card too", () => {
     const second = playAll(order, frozen);
 
     assert.strictEqual(refusal(second, free(1)), "CannotStraighten");
@@ -236,13 +236,13 @@ describe("la congelación", () => {
     assert.isNull(refusal(paying, straighten(0)));
   });
 
-  it("se levanta al empezar el turno de después", () => {
+  it("lifts when the turn after that starts", () => {
     const third = playAll(order, [...frozen, free(2), end]);
 
     assert.isNull(refusal(third, free(1)));
   });
 
-  it("no resta puntos, tampoco en el último turno", () => {
+  it("costs no points, not even on the last turn", () => {
     const quiet: Card.Kind[] = [
       "Star",
       "Star",
@@ -277,8 +277,8 @@ describe("la congelación", () => {
   });
 });
 
-describe("una ronda entera", () => {
-  it("cuadra con la cuenta hecha a mano", () => {
+describe("a whole round", () => {
+  it("matches the count done by hand", () => {
     const order: Card.Kind[] = [
       "Star",
       "Eye",
@@ -290,18 +290,20 @@ describe("una ronda entera", () => {
       "Eye",
     ];
 
-    // 3 (Estrella) - 1 (precio) + 3 (Estrella) + 3 (Ojo de pie) = 8
+    // 3 (Star) - 1 (price) + 3 (Star) + 3 (upright Eye) = 8
     const first = [turn(0), turn(2), straighten(0), turn(0), end];
 
-    // Gratis la Estrella. 8 + 3 + 2 (Ojo) + 4 (Flor, 4 giradas) = 17
+    // Free: the Star. 8 + 3 + 2 (Eye) + 4 (Flower, 4 tilted) = 17
     const second = [free(0), turn(0), turn(1), turn(3), end];
 
-    // Gratis el Ojo. El Arco endereza la Flor girando el Ojo sin su efecto.
-    // 17 + 5 (Flor, 5 giradas) = 22
+    // Free: the Eye. Bow straightens the Flower by tilting the Eye without its
+    // effect.
+    // 17 + 5 (Flower, 5 tilted) = 22
     const third = [free(1), turn(4), straighten(3, [1]), turn(3), end];
 
-    // Free: the Flower. Green arrows straighten the Star by freezing 1 and the
-    // Eye by freezing 2. 22 + 3 + 5 (Flower) + 3 (upright Eye) = 33
+    // Free: the Flower. Sprout straightens the Star by freezing 1 and the Eye
+    // by freezing 2.
+    // 22 + 3 + 5 (Flower) + 3 (upright Eye) = 33
     const fourth = [
       free(3),
       turn(5),

@@ -3,7 +3,7 @@ import type { Option } from "effect";
 
 import { marea } from "./marea.js";
 
-/** Una pieza ya hecha muestras: su final enlaza con su principio. */
+/** A piece already turned into samples: its end joins its beginning. */
 export interface Piece {
   readonly left: Float32Array<ArrayBuffer>;
   readonly rate: number;
@@ -11,10 +11,10 @@ export interface Piece {
 }
 
 /**
- * Deja una de cada dos muestras: la mitad de memoria. Antes quita lo que ya no
- * cabría, por encima de 7 kHz, donde Marea no tiene nada que se oiga. Da la
- * vuelta por los extremos, así que el bucle sigue enlazando. Viaja como texto
- * a otro hilo: no puede usar nada de fuera de sí misma.
+ * Keeps one of every two samples: half the memory. First it removes what would
+ * no longer fit, above 7 kHz, where Marea has nothing you can hear. It wraps
+ * around the ends, so the loop still joins. It travels to a worker as text: it
+ * cannot use anything from outside itself.
  */
 export const halve = (samples: Float32Array): Float32Array<ArrayBuffer> => {
   const reach = 47;
@@ -22,7 +22,7 @@ export const halve = (samples: Float32Array): Float32Array<ArrayBuffer> => {
   const weights = new Float64Array(reach + 1);
   const half = new Float32Array(length / 2);
 
-  // Los pares valen cero: de ahí que solo se recorran los impares.
+  // The even ones are zero, so only the odd ones are visited.
   for (let away = 1; away <= reach; away += 2) {
     const angle = (Math.PI * away) / 2;
     const turn = (Math.PI * away) / (reach + 1);
@@ -50,7 +50,7 @@ export const halve = (samples: Float32Array): Float32Array<ArrayBuffer> => {
   return half;
 };
 
-/** Lo que hace el otro hilo. */
+/** What the worker does. */
 export const script = `const halve = ${halve.toString()};
 const piece = (${marea.toString()})();
 const left = halve(piece.left);
@@ -58,8 +58,8 @@ const right = halve(piece.right);
 postMessage({ left, rate: piece.rate / 2, right }, [left.buffer, right.buffer]);`;
 
 /**
- * Componer tarda unos segundos: en otro hilo, la mesa no se para. Si el
- * navegador no lo deja, se juega sin música antes que con tirones.
+ * Composing takes a few seconds: in a worker, the table does not stall. If the
+ * browser does not allow one, better no music than a jerky game.
  */
 export const compose: Effect.Effect<Option.Option<Piece>> = Effect.suspend(
   () => {
@@ -79,7 +79,7 @@ export const compose: Effect.Effect<Option.Option<Piece>> = Effect.suspend(
     }).pipe(
       Effect.ensuring(
         Effect.sync(() => {
-          // Cerrarlo devuelve lo que ha gastado en componer.
+          // Closing it gives back what composing has used.
           worker.terminate();
           URL.revokeObjectURL(url);
         })

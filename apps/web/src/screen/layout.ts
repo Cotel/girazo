@@ -9,18 +9,18 @@ export interface Slot {
 
 const FILL = 0.93;
 
-/** Los sitios de siempre, o la mesa entera cuando ya no bastan. */
+/** The usual slots, or the whole table when those are not enough. */
 const placesFor = (cards: number) =>
   cards > Round.DEALT ? Round.CAPACITY : Round.DEALT;
 
-/** Lo que asoma el mazo cuando no hay sitio para verlo entero. */
+/** How much of the deck shows when there is no room for all of it. */
 const PEEK = 30;
 
 const PILE_SCALE = 0.8;
 
 const CARD_WIDTH = 0.714;
 
-/** El mazo va a la derecha de las cartas, o asoma por el borde. */
+/** The deck sits to the right of the cards, or peeks in from the edge. */
 export const pile = (
   { height, y }: DOMRectReadOnly,
   places: readonly Slot[],
@@ -47,7 +47,7 @@ export const pile = (
   };
 };
 
-/** Reparte los sitios de la mesa con las cartas lo más grandes posible. */
+/** Lays out the slots of the table with the cards as large as possible. */
 export const slots = (
   area: DOMRectReadOnly,
   cards: number
@@ -70,7 +70,7 @@ export const slots = (
 
   return Array.makeBy(places, (index) => {
     const row = Math.floor(index / columns);
-    // La última fila puede ir corta: se centra.
+    // The last row can be short: it is centred.
     const inRow = Math.min(columns, places - row * columns);
 
     return {

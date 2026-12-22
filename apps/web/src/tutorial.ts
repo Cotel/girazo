@@ -10,18 +10,18 @@ import * as Selection from "./selection.ts";
 import * as Session from "./session.ts";
 
 /**
- * Con esta semilla salen Estrella, Flor y Estrella; después llegan Llama, Ojo y
- * Ojo. Los pasos cuentan con ese reparto: `tutorial.test.ts` lo comprueba.
+ * This seed deals Star, Flower and Star; then Flame, Eye and Eye arrive. The
+ * steps rely on that deal: `tutorial.test.ts` checks it.
  */
 const SEED = 3238;
 
-/** Lo más que dan las tres primeras cartas, con la Flor al final. */
+/** The most the first three cards can give, with the Flower last. */
 const BEST_OPENING = 9;
 
 export interface Lesson {
-  /** Ya giró las tres primeras: puede comparar con otro orden. */
+  /** Already tilted the first three: can compare with another order. */
   readonly hasTriedOrder: boolean;
-  /** La partida que espera a que acabe el tutorial. */
+  /** The game that waits for the tutorial to end. */
   readonly maybePaused: Option.Option<Session.Session>;
 }
 
@@ -47,7 +47,7 @@ interface Facts {
   readonly goal: number;
   readonly hasTriedOrder: boolean;
   readonly isStanding: (kind: Card.Kind) => boolean;
-  /** Lo jugado este turno, sin contar la carta gratis. */
+  /** What was played this turn, not counting the free card. */
   readonly moves: readonly Move.Move[];
   readonly round: Round.Round;
   readonly words: Catalog["tutorial"];
@@ -82,8 +82,8 @@ const hasJustStraightened = ({ moves }: Facts) =>
   );
 
 /**
- * Lo que se dice en cada momento: habla el primer paso al que le toca. Ninguno
- * obliga a nada, y si no le toca a ninguno habla la mesa, como siempre.
+ * What is said at each moment: the first step whose turn it is speaks. None
+ * forces anything, and if no step applies the table speaks, as always.
  */
 const steps: readonly Step[] = [
   {
@@ -180,10 +180,10 @@ const factsOf = ({ canHover, lesson, session, words }: Scene): Facts => {
   };
 };
 
-/** Superada la ronda y elegida la carta, no queda nada que enseñar. */
+/** Round passed and card chosen: there is nothing left to teach. */
 export const isLearned = ({ run }: Session.Session) => run.number > 1;
 
-/** Al elegir cartas para una activación ya guía la mesa. */
+/** While choosing cards for an activation, the table already guides. */
 export const advise = (scene: Scene): Option.Option<Advice> => {
   if (
     Selection.isAttending.Choosing(scene.attention) ||

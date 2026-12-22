@@ -162,7 +162,7 @@ describe("the choices of a card", () => {
     );
   });
 
-  it("Seed counts towards its own payment, and two never fit at price 4", () => {
+  it("Sprout counts towards its own payment, and two never fit at price 4", () => {
     const cards = [
       ["GreenArrows", "Upright"],
       ["Star", "Turned"],
@@ -180,7 +180,7 @@ describe("the choices of a card", () => {
     ]);
   });
 
-  it("Arch needs other upright cards", () => {
+  it("Bow needs other upright cards", () => {
     const cards = [
       ["Arch", "Upright"],
       ["Star", "Turned"],
