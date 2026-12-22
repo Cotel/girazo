@@ -49,10 +49,22 @@ export const glyph = (name: Drawings.Glyph) =>
 
 /** Letra y signos seguidos, como en la carta. */
 export const pieces = (line: readonly CardText.Piece[]) =>
-  Array.map(
-    line,
-    CardText.Pieced.$match({
-      Sign: ({ glyph: name }): Node | string => glyph(name),
-      Text: ({ text }): Node | string => element("span", "", text),
-    })
-  );
+  Array.map(line, (piece, index) => {
+    if (CardText.Pieced.$is("Text")(piece)) {
+      return element("span", "", piece.text);
+    }
+
+    const icon = glyph(piece.glyph);
+    const previous = line[index - 1];
+
+    if (
+      piece.glyph === "Purse" &&
+      previous &&
+      CardText.Pieced.$is("Text")(previous) &&
+      previous.text === "1"
+    ) {
+      icon.alt = "punto";
+    }
+
+    return icon;
+  });

@@ -30,27 +30,61 @@ const effectsOf = (round: Round.Round, card: Card.Card) => {
       const reason = Option.match(maybeObstacle, {
         onNone: () => "",
         onSome: (obstacle) =>
-          ` No se puede: ${Words.obstacle(card.kind, obstacle)}.`,
+          ` Opción no disponible. ${Words.obstacle(card.kind, obstacle)}.`,
       });
 
       return `${CardText.speak(cost)} ${effect}${reason}`;
     }
   );
 
+  const gains = CardText.gains[card.kind];
+
+  const note =
+    card.kind === "Eye"
+      ? "Si está de pie al acabar el turno, suma 3 puntos."
+      : CardText.notes[card.kind];
+
   return [
-    ...(CardText.gains[card.kind] ?? []),
-    ...spoken,
-    CardText.notes[card.kind],
+    ...(gains ? ["Al girarla:", ...gains] : []),
+    Array.join(spoken, " O bien, "),
+    note,
+    ...(Card.hasTargets(card.kind)
+      ? ["También puedes girarla sin aplicar el efecto."]
+      : []),
     ...(card.isClone ? [Words.clone] : []),
   ];
 };
 
-const describe = (round: Round.Round, card: Card.Card) => {
+const selectionOf = (attention: Selection.Attention, card: Card.Card) => {
+  if (!Selection.isAttending.Choosing(attention)) {
+    return "";
+  }
+
+  const { plan } = attention;
+
+  if (Array.contains(plan.payWith, card.id)) {
+    return "Elegida para pagar.";
+  }
+
+  return Array.contains(plan.targets, card.id) ? "Elegida." : "";
+};
+
+const describe = (
+  round: Round.Round,
+  card: Card.Card,
+  attention: Selection.Attention
+) => {
+  const restriction = Words.explainCloning(round, card, attention)
+    ? Words.cannotCloneButterfly
+    : "";
+
   const pose = card.upright ? "de pie" : "girada";
 
-  const frozen = Card.isFrozen(card, round.turn) ? ", congelada" : "";
+  const frozen = Card.isFrozen(card, round.turn)
+    ? Words.frozenUntil(round, card)
+    : "";
 
-  return `${Words.names[card.kind]}, ${pose}${frozen}. ${Array.join(effectsOf(round, card), " ")}`.trim();
+  return `${Words.names[card.kind]}, ${pose}. ${restriction} ${frozen} ${selectionOf(attention, card)} ${Array.join(effectsOf(round, card), " ")}`.trim();
 };
 
 /**
@@ -230,7 +264,9 @@ export const make = ({
       syncButtons(Array.map(round.table, ({ id }) => id));
 
       for (const card of round.table) {
-        buttons.get(card.id)?.setAttribute("aria-label", describe(round, card));
+        buttons
+          .get(card.id)
+          ?.setAttribute("aria-label", describe(round, card, attention));
       }
 
       place();

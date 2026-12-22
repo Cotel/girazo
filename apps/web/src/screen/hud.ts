@@ -198,11 +198,11 @@ const signs: readonly (readonly [Glyph, string])[] = [
   ["Straighten", "enderezar"],
   ["Purse", "puntos"],
   ["Freeze", "congelar"],
-  ["FreezeRound", "congelar toda la ronda"],
-  ["Place", "poner del mazo"],
-  ["PlaceTurned", "poner girada"],
+  ["FreezeRound", "congelar hasta fin de ronda"],
+  ["Place", "robar"],
+  ["PlaceTurned", "robar girada"],
   ["Remove", "quitar de la mesa"],
-  ["Clone", "clon"],
+  ["Clone", "clonar"],
   ["Pile", "carta en el mazo"],
 ];
 
@@ -407,7 +407,7 @@ export const make = ({
     const heading = element(
       "h2",
       "",
-      hasWon ? "¡Has ganado!" : `Pierdes en la ronda ${number}`
+      hasWon ? "¡Has ganado!" : `Has perdido en la ronda ${number}`
     );
 
     heading.id = "result-title";
@@ -440,7 +440,7 @@ export const make = ({
         "",
         hasWon
           ? `Has superado las ${Run.ROUNDS} rondas. Tu mazo final:`
-          : `${Words.missing(goal - round.points)} Tu mazo:`
+          : `${goal - round.points === 1 ? "Te ha faltado" : "Te han faltado"} ${Words.points(goal - round.points)}. Tu mazo:`
       ),
       element("div", "final-deck", ...Array.map(run.deck, picture)),
       element("div", "buttons", ...buttons)

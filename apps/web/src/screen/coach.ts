@@ -131,7 +131,7 @@ export const make = (ask: (intent: View.Intent) => void) => {
   };
 
   const sayFarewell = (lesson: Tutorial.Lesson) => {
-    const title = element("h2", "", "Ya sabes jugar");
+    const title = element("h2", "", "Tutorial completado");
     const start = element("button", "primary", Words.leaveTutorial(lesson));
 
     title.id = "farewell-title";

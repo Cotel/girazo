@@ -99,7 +99,10 @@ const steps: readonly Step[] = [
   {
     isDue: (facts) => isPlaying(facts, 1) && !facts.hasTriedOrder,
     say: () =>
-      advice(["Has sumado, pero la carta queda gastada.", "Gira otra."]),
+      advice([
+        "La carta queda girada. Podrás usarla de nuevo cuando la endereces.",
+        "Gira otra.",
+      ]),
   },
   {
     isDue: (facts) => isPlaying(facts, 1) && !isAllTurned(facts.round),
@@ -113,8 +116,8 @@ const steps: readonly Step[] = [
     isDue: (facts) => isPlaying(facts, 1) && facts.round.points < BEST_OPENING,
     say: ({ round }) =>
       advice([
-        `Llevas ${round.points}. En otro orden sumabas ${BEST_OPENING}.`,
-        "Deshaz y búscalo, o termina el turno.",
+        `Llevas ${round.points}. Puedes llegar a ${BEST_OPENING}.`,
+        "Deshaz para probar otro orden o termina el turno.",
       ]),
   },
   {
@@ -122,8 +125,8 @@ const steps: readonly Step[] = [
     say: ({ round }) =>
       advice(
         [
-          `${round.points} puntos: el mejor orden.`,
-          "La Flor cuenta las giradas. Termina el turno.",
+          `${round.points} puntos, el máximo.`,
+          "Flor también se cuenta a sí misma. Termina el turno.",
         ],
         { card: "Flower" }
       ),
@@ -134,8 +137,8 @@ const steps: readonly Step[] = [
     say: () =>
       advice(
         [
-          "Cada turno llega una carta y enderezas otra gratis.",
-          "Elige cuál: podrás volver a girarla.",
+          "Ha llegado Llama. Elige qué carta enderezas gratis.",
+          "Podrás volver a girarla.",
         ],
         { card: "RedArrows" }
       ),
@@ -145,10 +148,10 @@ const steps: readonly Step[] = [
     say: ({ canHover }) =>
       advice(
         [
-          "¿Qué hace la carta nueva?",
+          "¿Qué hace Llama?",
           canHover
-            ? "Pasa por encima para leerla. Así con todas."
-            : "Tócala para leerla. Así con todas.",
+            ? "Pasa el puntero por la carta para leerla."
+            : "Tócala para leerla.",
         ],
         { card: "RedArrows" }
       ),
@@ -158,8 +161,12 @@ const steps: readonly Step[] = [
     say: ({ round }) =>
       advice(
         [
-          `Cada una cuesta más: la siguiente, ${round.price}.`,
-          "Ya puedes girar otra vez las enderezadas.",
+          round.price === 1
+            ? "No has enderezado ninguna carta."
+            : `El precio sube a ${round.price}.`,
+          round.price === 1
+            ? "El precio sigue en 1."
+            : "Puedes volver a girar las que enderezaste.",
         ],
         { spot: "Price" }
       ),
@@ -168,13 +175,9 @@ const steps: readonly Step[] = [
     isDue: (facts) =>
       isPlaying(facts, 3) && Array.isReadonlyArrayEmpty(facts.moves),
     say: () =>
-      advice(
-        [
-          "Enderezar vuelve a costar 1.",
-          "Sube con cada una y cada turno empieza de nuevo.",
-        ],
-        { spot: "Price" }
-      ),
+      advice(["El precio vuelve a 1 al empezar cada turno."], {
+        spot: "Price",
+      }),
   },
   {
     isDue: (facts) => isPlaying(facts, 3) && facts.isStanding("Eye"),
@@ -191,8 +194,8 @@ const steps: readonly Step[] = [
         [
           round.points < goal
             ? `Último turno. ${Words.missing(goal - round.points)}`
-            : `Último turno, y ya tienes los ${goal}.`,
-          `Si acabas con menos de ${goal}, pierdes.`,
+            : `Último turno. Ya has llegado a ${goal}.`,
+          `Acaba con al menos ${goal}. Cuenta los Ojos de pie.`,
         ],
         { spot: "Goal" }
       ),

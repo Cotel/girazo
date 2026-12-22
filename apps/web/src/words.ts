@@ -2,8 +2,9 @@ import * as Activation from "@girazo/rules/activation";
 import * as Card from "@girazo/rules/card";
 import * as Round from "@girazo/rules/round";
 import * as Run from "@girazo/rules/run";
-import { Option, pipe } from "effect";
+import { Array, Option, pipe } from "effect";
 
+import * as Selection from "./selection.ts";
 import type { Lesson } from "./tutorial.ts";
 
 export const names: Record<Card.Kind, string> = {
@@ -37,7 +38,7 @@ export const cards = (amount: number) => amountOf(amount, "carta", "cartas");
 export const missing = (amount: number) =>
   `${amount === 1 ? "Te falta" : "Te faltan"} ${points(amount)}.`;
 
-const frozenRule = `Una carta congelada no se endereza hasta que acabe el turno siguiente. Cada una que congeles en el turno ${Round.TURNS} resta ${Round.FROZEN_PENALTY} al final.`;
+const frozenRule = `Una carta congelada no se endereza hasta que acabe el turno siguiente. Con Araña, hasta el final de la ronda. Cada una que congeles en el turno ${Round.TURNS} resta ${Round.FROZEN_PENALTY} al final.`;
 
 /** Solo en el último turno, y antes de que tenga remedio. */
 export const freezeWarning = `Turno ${Round.TURNS}: cada carta que congeles resta ${Round.FROZEN_PENALTY} al final.`;
@@ -46,12 +47,15 @@ export const freezeCost = (amount: number) =>
   `${amount === 1 ? "Restará" : "Restarán"} ${amount * Round.FROZEN_PENALTY} al final.`;
 
 export const howToPlay = [
-  `Son ${Run.ROUNDS} rondas de ${Round.TURNS} turnos. La primera pide ${Run.goals[0]} puntos y cada una pide 4 más. Si no llegas, pierdes.`,
-  "Gira cartas de pie para sumar. En cada turno nuevo llega una carta y enderezas otra gratis.",
-  "En cada carta, lo de antes de los dos puntos es lo que pagas. Lo de después, lo que hace.",
-  "La primera vez que pagas en el turno cuesta 1, la segunda 2 y la tercera 3. Cada carta enseña ya la suma.",
+  `Supera ${Run.ROUNDS} rondas de ${Round.TURNS} turnos. Necesitas ${Run.goals[0]} puntos en la primera y 4 más en cada nueva ronda. Si al final de una ronda no llegas, pierdes.`,
+  "Empiezas cada ronda con 3 cartas y 0 puntos. Activa las cartas que quieras en cualquier orden. Solo puedes girar cartas de pie. Termina el turno cuando quieras.",
+  "Robar es poner la primera carta del mazo en la mesa. Desde el turno 2, roba una de pie si queda alguna y hay sitio. Después, si puedes, endereza una gratis.",
+  "Antes de los dos puntos ves el coste. Después, el efecto. Girar para pagar no activa la carta.",
+  "El precio empieza en 1 cada turno. Sube 1 por cada carta que enderezas pagando y por cada uso de Nube. Enderezar dos al principio cuesta 1 + 2 = 3. Ya ves el total en la carta.",
   frozenRule,
-  "Entre rondas añades una carta a tu mazo o quitas una.",
+  "Entre rondas, añade una carta al mazo o quita una. Con 6, debes añadir.",
+  "No puedes deshacer un robo, el fin de turno ni la elección entre rondas.",
+  "Teclado: flechas o números del 1 al 9 para moverte, Esc para volver, Z para deshacer y T para terminar el turno.",
 ];
 
 export const leaveTutorial = ({ maybePaused }: Lesson) =>
@@ -60,36 +64,36 @@ export const leaveTutorial = ({ maybePaused }: Lesson) =>
 export const farewell = ({ maybePaused }: Lesson) =>
   Option.isSome(maybePaused)
     ? "Tu partida sigue donde la dejaste."
-    : `La partida son ${Run.ROUNDS} rondas y cada una pide más. Empiezas en la primera, con el mazo inicial.`;
+    : `Empiezas la primera de ${Run.ROUNDS} rondas con el mazo inicial.`;
 
 const nothingToAim: Record<Card.Aim, string> = {
-  Cloning: "No hay otra carta que clonar",
-  FreezingForRound: "No hay otra girada que congelar",
+  Cloning: "No hay cartas que puedas clonar",
+  FreezingForRound: "No puedes congelar otra carta",
 };
 
 const explain = Activation.Obstructed.$match({
   FewInPile: ({ found, needed }) =>
     found === 0
       ? "No quedan cartas en el mazo"
-      : `Quedan ${cards(found)} en el mazo y hacen falta ${needed}`,
+      : `${found === 1 ? "Queda" : "Quedan"} ${cards(found)} en el mazo. Necesitas ${needed}`,
   FewPayers: ({ found, needed }) =>
-    `Hay ${found} de pie para pagar y hacen falta ${needed}`,
+    `Puedes girar ${cards(found)} para pagar. Necesitas ${needed}`,
   FewPoints: ({ points: owned, total }) =>
-    `Tienes ${points(owned)} y cuesta ${total}`,
+    `Tienes ${points(owned)}. Necesitas ${total}`,
   FewRemovable: ({ found, needed }) =>
-    `Puedes quitar ${found} y hacen falta ${needed}`,
+    `Puedes quitar ${cards(found)}. Necesitas ${needed}`,
   FewSpaces: ({ found, needed }) =>
     found === 0
       ? "La mesa está llena"
-      : `Hay ${amountOf(found, "hueco", "huecos")} en la mesa y hacen falta ${needed}`,
+      : `Hay ${amountOf(found, "hueco", "huecos")}. Necesitas ${needed}`,
   FewTargets: ({ found }) =>
     found === 0
-      ? "No hay otra girada que enderezar"
-      : `Solo hay ${cards(found)} que enderezar`,
+      ? "No puedes enderezar otra carta"
+      : `Solo puedes enderezar ${cards(found)}`,
   FewTurned: ({ found, needed }) =>
-    `Hacen falta ${needed} giradas y habría ${found}`,
+    `Al girar Semilla habrá ${found} giradas disponibles. Necesitas ${needed}`,
   NeverFits: ({ amount, total }) =>
-    `No caben ${amountOf(total, "congelada", "congeladas")} y ${amountOf(amount, "objetivo", "objetivos")}`,
+    `No hay sitio para congelar ${cards(total)} y enderezar ${amount}`,
 });
 
 /** Por qué una opción está tachada. */
@@ -103,7 +107,7 @@ export const obstacle = (kind: Card.Kind, reason: Activation.Obstacle) =>
     })
   );
 
-const frozenUntil = (round: Round.Round, card: Card.Card) => {
+export const frozenUntil = (round: Round.Round, card: Card.Card) => {
   const isForever = Option.exists(
     card.maybeFreeze,
     ({ through }) => through > Round.TURNS
@@ -134,8 +138,40 @@ export const standing = (round: Round.Round, card: Card.Card) => {
   }
 
   return Round.PhaseSchema.guards.ChoosingFree(round.phase)
-    ? "Antes endereza una girada gratis."
+    ? "Elige una girada para enderezarla gratis."
     : "";
 };
 
-export const clone = "Es un clon: se va al acabar el turno.";
+export const explainCloning = (
+  round: Round.Round,
+  card: Card.Card,
+  attention: Selection.Attention
+) => {
+  if (card.kind !== "Butterfly") {
+    return false;
+  }
+
+  if (Selection.isAttending.Consulting(attention)) {
+    return (
+      attention.card === card.id &&
+      Array.some(
+        round.table,
+        (other) => other.id !== card.id && other.kind === "Butterfly"
+      )
+    );
+  }
+
+  return (
+    Selection.isAttending.Choosing(attention) &&
+    attention.plan.source !== card.id &&
+    Array.some(
+      round.table,
+      (other) =>
+        other.id === attention.plan.source && other.kind === "Butterfly"
+    )
+  );
+};
+
+export const cannotCloneButterfly = "No puedes clonar otra Mariposa.";
+
+export const clone = "Este clon se va al final del turno.";

@@ -49,7 +49,7 @@ const actionFor = (
         isReady: Run.canRemove(run),
         text: Run.canRemove(run)
           ? `Quitar ${Words.names[kind]}`
-          : `Con ${Run.SMALLEST_DECK} no puedes quitar`,
+          : "Elige una carta para añadir",
       }),
     }),
   });
@@ -117,7 +117,7 @@ export const make = ({
   detail.setAttribute("role", "status");
   node.append(
     heading,
-    element("h3", "", "Añade una"),
+    element("h3", "", "Añade una carta"),
     offered,
     ownedTitle,
     owned,
@@ -140,7 +140,11 @@ export const make = ({
     detail.replaceChildren(
       ...Option.match(maybePick, {
         onNone: () => [
-          element("p", "soft", "Toca una carta para leerla y marcarla."),
+          element(
+            "p",
+            "soft",
+            "Elige una carta para leerla. Confirma para cambiar el mazo."
+          ),
         ],
         onSome: ({ kind }) => detailOf(kind),
       })
@@ -190,7 +194,7 @@ export const make = ({
     const title = element(
       "h2",
       "",
-      `Ronda ${number} superada: ${round.points} de ${Run.goalOf(run)}`
+      `Ronda ${number} superada con ${Words.points(round.points)}`
     );
 
     title.id = "choice-title";
@@ -200,7 +204,7 @@ export const make = ({
       element(
         "p",
         "",
-        `La ronda ${number + 1} pide ${Run.goals[number] ?? 0}. ${
+        `Ronda ${number + 1} · ${Run.goals[number] ?? 0} puntos. ${
           Run.canRemove(run)
             ? "Añade una carta o quita una."
             : "Añade una carta."
@@ -208,8 +212,8 @@ export const make = ({
       )
     );
     ownedTitle.textContent = Run.canRemove(run)
-      ? `O quita una de tus ${size}`
-      : `Tu mazo: con ${size} no se quita`;
+      ? "O quita una del mazo"
+      : `Tu mazo debe tener al menos ${size} cartas`;
     mark(run, Option.none());
   };
 

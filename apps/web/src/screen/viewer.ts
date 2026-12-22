@@ -1,5 +1,5 @@
 import * as Activation from "@girazo/rules/activation";
-import * as Card from "@girazo/rules/card";
+import type * as Card from "@girazo/rules/card";
 import * as Round from "@girazo/rules/round";
 import { Array, Option, pipe } from "effect";
 
@@ -61,18 +61,13 @@ const actWords = (round: Round.Round, card: Card.Card) => {
   }
 
   if (card.kind === "Cloud") {
-    return `Pagar ${round.price} y poner una carta`;
+    return `Pagar ${round.price} y robar`;
   }
 
   return card.upright
     ? `Girar y sumar ${Round.pointsForTurning(round, card)}`
-    : `Pagar ${round.price} y enderezarla`;
+    : `Pagar ${round.price} y enderezar Ola (+${round.isDoubling ? 2 : 1})`;
 };
-
-const withoutTargets = (kind: Card.Kind) =>
-  Option.isSome(Card.straightener(kind))
-    ? "Girar sin enderezar nada"
-    : "Girar sin hacer nada";
 
 export const make = ({
   ask,
@@ -200,7 +195,7 @@ export const make = ({
 
     return [
       hasOptions
-        ? button("plain", activates, withoutTargets(card.kind))
+        ? button("plain", activates, "Solo girar")
         : button("primary", activates, actWords(round, card)),
     ];
   };
@@ -279,7 +274,16 @@ export const make = ({
       openedAt = performance.now();
     }
 
-    const note = card.isClone ? Words.clone : CardText.notes[card.kind];
+    const choosingClone = Words.explainCloning(round, card, view.attention);
+
+    const note = Array.join(
+      [
+        CardText.notes[card.kind],
+        card.isClone ? Words.clone : "",
+        choosingClone ? Words.cannotCloneButterfly : "",
+      ],
+      " "
+    ).trim();
 
     maybeShown = Option.some(card.id);
     node.dataset.hold = hold;

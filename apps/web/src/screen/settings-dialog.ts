@@ -91,7 +91,7 @@ const makeMotion = (change: Change) => {
       ...Array.map(choices, ({ node }) => node)
     ),
     show: (chosen: Settings.Motion) => {
-      system.textContent = `Como el sistema (ahora, ${Motion.isReducedBySystem() ? "reducido" : "completo"})`;
+      system.textContent = `Según el sistema (${Motion.isReducedBySystem() ? "reducido" : "completo"})`;
 
       for (const { input, motion } of choices) {
         input.checked = motion === chosen;

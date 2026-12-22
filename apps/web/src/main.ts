@@ -238,7 +238,7 @@ const showFailure = Effect.sync(() => {
 
   if (message !== null) {
     message.textContent =
-      "La mesa no ha podido arrancar. Girazo necesita un navegador con WebGL.";
+      "No se ha podido abrir Girazo. Comprueba que WebGL esté disponible en tu navegador.";
   }
 });
 

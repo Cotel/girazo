@@ -67,7 +67,7 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
     hasCorner: false,
     lines: [clear(sign("Turn"), text(":"), sign("Clone"), text("1"))],
   }),
-  Cherry: () => plainFace("+2", text("la próxima ×2")),
+  Cherry: () => plainFace("+2", text("próxima suma ×2")),
   Cloud: ({ maybeObstacle, price }) => ({
     caption: [text("del mazo")],
     hasCorner: false,
@@ -84,7 +84,7 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
       },
     ],
   }),
-  Eye: () => plainFace("+2", text("Fin* +3")),
+  Eye: () => plainFace("+2 · De pie al", text("acabar el turno +3")),
   Flower: () => plainFace("+1", text("por girada")),
   Lightning: () => ({
     caption: [text("congela esta")],
@@ -94,9 +94,9 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
     ],
   }),
   Moon: () => plainFace("+1", text("por hueco")),
-  Mountain: () => plainFace("+2", text("por otra de pie")),
+  Mountain: () => plainFace("+2", text("por carta de pie")),
   Spider: ({ choices }) => ({
-    caption: [text("toda la ronda")],
+    caption: [text("hasta fin de ronda")],
     hasCorner: false,
     lines: [
       {
@@ -114,7 +114,7 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
       },
     ],
   }),
-  Spiral: () => plainFace("+2", text("por precio*")),
+  Spiral: () => plainFace("2 × precio", text("máx. 8")),
   Star: () => plainFace("+3", text("puntos")),
   Sun: () => plainFace("+8", text("−1 por"), sign("Pile")),
   Wave: ({ maybeObstacle, price }) => ({
@@ -198,7 +198,7 @@ const costOf: Record<Activation.Means, (total: number) => readonly Piece[]> = {
   Drawing: (total) => [
     text(","),
     sign("PlaceTurned"),
-    text(`${total} del mazo:`),
+    text(`${total} ${plural(total, "carta girada", "cartas giradas")}:`),
   ],
   FreezingForRound: () => [
     text(","),
@@ -223,7 +223,7 @@ const straightens = (amount: number) =>
 
 const effectOf: Record<Activation.Means, (amount: number) => string> = {
   Freezing: straightens,
-  Cloning: () => "Pon de pie un clon de otra carta.",
+  Cloning: () => "Clona otra carta.",
   Drawing: () => "Endereza otra carta y suma 1 punto.",
   FreezingForRound: () => "Suma 7 puntos.",
   Points: straightens,
@@ -255,7 +255,7 @@ const soloClauses: Partial<
   Cloud: ({ maybeObstacle, price }) => [
     soloClause(
       [text(`${price}`), sign("Purse"), text(":")],
-      "Pon en la mesa la carta de arriba del mazo, de pie.",
+      "Roba 1 carta de pie.",
       maybeObstacle
     ),
   ],
@@ -292,14 +292,14 @@ export const clauses = (
 export const gains: Partial<Record<Card.Kind, readonly string[]>> = {
   Cherry: [
     "Suma 2 puntos.",
-    "Tu próxima puntuación",
-    "de este turno vale el doble.",
+    "Duplica la próxima suma",
+    "de una activación este turno.",
   ],
   Eye: ["Suma 2 puntos."],
-  Flower: ["Suma 1 punto", "por cada carta girada."],
+  Flower: ["Suma 1 punto por carta", "girada, incluida esta."],
   Moon: ["Suma 1 punto", "por cada hueco de la mesa."],
-  Mountain: ["Suma 2 puntos", "por cada otra carta de pie."],
-  Spiral: ["Suma 2 puntos", "por el precio actual."],
+  Mountain: ["Suma 2 puntos", "por cada carta que siga de pie."],
+  Spiral: ["Suma el doble", "del precio actual."],
   Star: ["Suma 3 puntos."],
   Sun: ["Suma 8 puntos,", "menos 1 por cada carta", "que quede en el mazo."],
 };
@@ -307,36 +307,37 @@ export const gains: Partial<Record<Card.Kind, readonly string[]>> = {
 /** La letra pequeña del visualizador. */
 export const notes: Record<Card.Kind, string> = {
   Arch: "Las cartas que giras para pagar no se activan.",
-  Butterfly: "Desaparece al acabar el turno.",
+  Butterfly: "El clon entra de pie y se va al final del turno.",
   Cherry: "",
-  Cloud: "No se gira al usarla.",
-  Eye: "Si acaba el turno enderezado, suma 3 puntos.",
-  Flower: "Cuenta también esta.",
-  GreenArrows: "Congela hasta el fin del próximo turno.",
+  Cloud: "Puedes repetir aunque esté girada o congelada.",
+  Eye: "De pie al acabar el turno +3",
+  Flower: "",
+  GreenArrows:
+    "Puedes congelar la propia Semilla. Dura hasta el final del turno siguiente.",
   Lightning: "Congela hasta el fin del próximo turno.",
   Moon: "En la mesa caben 9 cartas.",
   Mountain: "",
-  Mouth: "Las cartas que quitas vuelven en la ronda siguiente.",
-  Rain: "Las cartas del mazo entran giradas.",
-  RedArrows: "Paga el total indicado en puntos.",
-  Spider: "La congela para el resto de la ronda.",
-  Spiral: "Máximo, 8 puntos.",
+  Mouth: "Quitas cartas solo esta ronda.",
+  Rain: "Elige qué enderezar antes de robar.",
+  RedArrows: "Ya ves el coste total.",
+  Spider: "Elige una sin congelar. Se congela hasta fin de ronda.",
+  Spiral: "Máximo 8 puntos.",
   Star: "",
-  Sun: "",
+  Sun: "Mínimo 0 puntos.",
   Wave: "",
 };
 
 const spoken: Record<Glyph, string> = {
-  Freeze: "congelar",
-  Clone: "clon",
-  FreezeRound: "congelar toda la ronda",
+  Freeze: "congela",
+  Clone: "clonar",
+  FreezeRound: "congela hasta fin de ronda",
   Pile: "mazo",
-  Place: "poner",
-  PlaceTurned: "poner giradas",
+  Place: "robar",
+  PlaceTurned: "roba",
   Purse: "puntos",
-  Remove: "quitar",
-  Straighten: "enderezar",
-  Turn: "girar",
+  Remove: "quita",
+  Straighten: "endereza",
+  Turn: "gira",
 };
 
 export const speakGlyph = (glyph: Glyph) => spoken[glyph];
@@ -353,6 +354,9 @@ export const speak = (pieces: readonly Piece[]) =>
     ),
     " "
   )
+    .replace(/^gira/u, "Gira esta carta")
+    .replace(/^\d/u, "Paga $&")
     .replaceAll(" ,", ",")
+    .replace(/, (?=\d+ puntos)/u, " y paga ")
     .replaceAll(" :", ":")
     .replaceAll(/\b1 puntos/gu, "1 punto");
