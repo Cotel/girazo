@@ -193,35 +193,24 @@ export const canPay = {
     card.upright && !Card.isHeldUpright(card, turn),
 };
 
-/** Mouth eats others, never itself. Sprout can freeze itself. */
-export const canPayFor = (source: Card.Id, kind: Card.Payment, card: Card.Id) =>
-  kind !== "Removing" || card !== source;
-
 /** Whether the card being straightened can be one of those that pay for it. */
 export const paysForItself = (kind: Card.Payment) => kind === "Freezing";
 
 /** Cards that can pay for straightening `target`. */
 export const payers = (round: Round, target: Card.Id): readonly Card.Id[] =>
-  Option.match(
-    Option.all([
-      payment(round),
-      Option.liftPredicate(round.phase, PhaseSchema.guards.Straightening),
-    ]),
-    {
-      onNone: () => [],
-      onSome: ([kind, { source }]) =>
-        pipe(
-          round.table,
-          Array.filter(
-            (card) =>
-              (card.id !== target || paysForItself(kind)) &&
-              canPayFor(source, kind, card.id) &&
-              canPay[kind](round, card)
-          ),
-          Array.map((card) => card.id)
+  Option.match(payment(round), {
+    onNone: () => [],
+    onSome: (kind) =>
+      pipe(
+        round.table,
+        Array.filter(
+          (card) =>
+            (card.id !== target || paysForItself(kind)) &&
+            canPay[kind](round, card)
         ),
-    }
-  );
+        Array.map((card) => card.id)
+      ),
+  });
 
 export const canDraw = (round: Round, amount: number) =>
   round.drawPile.length >= amount && freeSpaces(round) >= amount;

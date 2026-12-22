@@ -115,7 +115,9 @@ const roleOf = (
 
 const { $is } = Beats.Beating;
 
-const isTurning = Predicate.or($is("Turns"), $is("Straightens"));
+const isTilt = $is("Turns");
+
+const isTurning = Predicate.or(isTilt, $is("Straightens"));
 
 const momentOf =
   (isIt: (beat: Beats.Beat) => boolean) =>
@@ -132,20 +134,24 @@ const freezingAt = momentOf($is("Freezes"));
 const isLeaving = $is("Leaves");
 
 /** A clone that ends with the turn leaves once it has scored. */
-const leavingAt = (beats: readonly Beats.Beat[], id: Card.Id) =>
-  pipe(
-    Array.findLast(beats, ({ card }) => card === id),
-    Option.match({
-      onNone: () => 0,
-      onSome: (beat) => beat.at + (isLeaving(beat) ? 0 : 0.35),
-    })
+const leavingAt = (beats: readonly Beats.Beat[], id: Card.Id) => {
+  const own = Array.filter(beats, ({ card }) => card === id);
+
+  return pipe(
+    Array.findFirst(own, isLeaving),
+    Option.map(({ at }) => at),
+    Option.orElse(() => Option.map(Array.last(own), ({ at }) => at + 0.35)),
+    Option.getOrElse(() => 0)
   );
+};
 
 const eaterOf = (beats: readonly Beats.Beat[], id: Card.Id) =>
   pipe(
     Array.filter(beats, isLeaving),
     Array.findFirst(({ card }) => card === id),
-    Option.map(({ eater }) => eater)
+    Option.map(({ eater }) => eater),
+    // Mouth can remove itself: nobody else eats it.
+    Option.filter((eater) => eater !== id)
   );
 
 interface Place {
@@ -374,6 +380,11 @@ export const make = async ({
             leavingAt(beats, id),
             Option.map(eaterOf(beats, id), slotOf)
           );
+
+          // Mouth is seen tilting even when it removes itself.
+          if (Array.some(beats, (beat) => isTilt(beat) && beat.card === id)) {
+            view.tilt(turningAt(beats, id));
+          }
         } else {
           view.destroy();
         }
@@ -439,7 +450,7 @@ export const make = async ({
         return [
           {
             act: () => {
-              marks.dust({ ...slotOf(eater), color, force });
+              marks.dust({ ...placeOf(eater).slot, color, force });
             },
             at: at + 0.3,
           },

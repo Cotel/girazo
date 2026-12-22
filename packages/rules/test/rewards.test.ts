@@ -306,14 +306,13 @@ describe("Rain and Mouth", () => {
     assert.isTrue(Round.PhaseSchema.guards.Playing(full.phase));
   });
 
-  it("Mouth removes others, even frozen ones, and never itself", () => {
+  it("Mouth removes others, even frozen ones, but not the one it straightens", () => {
     const chosen = playAll(tableOf(["Star", "Lightning", "Mouth"]), [
       turn(0),
       turn(1),
       turn(2),
     ]);
 
-    assert.strictEqual(refusal(chosen, straighten(0, [2])), "WrongPayment");
     assert.strictEqual(refusal(chosen, straighten(0, [0])), "WrongPayment");
 
     const eaten = playAll(chosen, [straighten(0, [1])]);
@@ -321,6 +320,17 @@ describe("Rain and Mouth", () => {
     assert.strictEqual(eaten.points, 3 + 7 + 4);
     assert.deepStrictEqual(kindsOf(eaten), ["Star", "Mouth"]);
     assert.deepStrictEqual(eaten.drawPile, []);
+  });
+
+  it("Mouth can be one of the cards it removes", () => {
+    const table = tableOf(["Star", "Eye", "Mouth"], { price: 2 });
+
+    const round = playAll(table, [turn(0), turn(2), straighten(0, [1, 2])]);
+
+    assert.strictEqual(round.points, 3 + 4);
+    assert.strictEqual(round.price, 3);
+    assert.deepStrictEqual(kindsOf(round), ["Star"]);
+    assert.isTrue(Round.PhaseSchema.guards.Playing(round.phase));
   });
 });
 

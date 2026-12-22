@@ -240,9 +240,9 @@ describe("the choices of a card", () => {
       ["Eye", "Upright"],
     ] as const;
 
-    assert.deepStrictEqual(reasons(tableOf(cards)), []);
-    assert.deepStrictEqual(reasons(tableOf(cards, { price: 2 })), [
-      Activation.Obstructed.FewRemovable({ amount: 1, missing: 1, total: 2 }),
+    assert.deepStrictEqual(reasons(tableOf(cards, { price: 2 })), []);
+    assert.deepStrictEqual(reasons(tableOf(cards, { price: 3 })), [
+      Activation.Obstructed.FewRemovable({ amount: 1, missing: 1, total: 3 }),
     ]);
   });
 

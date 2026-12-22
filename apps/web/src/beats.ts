@@ -194,7 +194,10 @@ const activation = ({
         }),
       Removed: ({ card }): Beat =>
         Beating.Leaves({
-          at: payAt(index),
+          // Mouth goes last: the others are seen going into it.
+          at: isSource(card)
+            ? Math.max(land, payAt(happenings.length))
+            : payAt(index),
           card,
           eater: Option.getOrElse(maybeSource, () => card),
         }),

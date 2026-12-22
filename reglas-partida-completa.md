@@ -23,7 +23,7 @@ Símbolos del formato A3: ↷ girar esta carta, ↶ enderezar, 💰 puntos, ❄�
 | **Araña** (idea de Miguel: congelar el resto de la ronda) | ↷, congela otra carta girada para el resto de la ronda: +7 | Qué carta entregas para siempre | Cartas flojas, clones, Boca |
 | **Nube** (pagar puntos, sin girar) | N💰: pon en la mesa la carta de arriba del mazo, de pie | Pagar seguro por algo que no ves | Montaña, Flor, Sol |
 | **Lluvia** (pagar añadiendo) | ↷, pon N cartas del mazo, giradas: endereza otra y +1 | Gastas hoy las cartas de los turnos siguientes | Flor, Araña, Sol |
-| **Boca** (pagar quitando) | ↷, quita otras N cartas de la mesa: endereza otra y +4 | A qué carta renuncias hasta la próxima ronda | Luna, Rayo, Araña |
+| **Boca** (pagar quitando) | ↷, quita N cartas de la mesa, también ella misma: endereza otra y +4 | A qué carta renuncias hasta la próxima ronda | Luna, Rayo, Araña |
 | **Luna** (mesa vacía) | ↷: +1 por cada hueco de la mesa (caben 9) | Usarla pronto, antes de que la mesa crezca | Boca. Choca con Nube y Lluvia |
 | **Sol** (mazo corto) | ↷: +8, menos 1 por cada carta que quede en el mazo | Si adelgazas el mazo para que rinda | Quitar cartas, Nube, Lluvia |
 | **Montaña** (cartas de pie) | ↷: +2 por cada otra carta de pie | Girarla la primera, o no girar las demás | Ojo, Nube, Cereza |
@@ -57,7 +57,7 @@ Las cinco ideas de Miguel están y las cinco funcionan. Un cambio y un aviso:
 
 **Nube.** No se gira. Se puede usar esté como esté y varias veces, mientras haya puntos, cartas en el mazo y sitio.
 
-**Lluvia y Boca.** Primero eliges la carta que enderezas; después pagas.
+**Lluvia y Boca.** Primero eliges la carta que enderezas; después pagas. Boca se gira igual y puede ser una de las cartas que quita, pero no puede quitar la que endereza.
 
 ## 2. Cuánto pide cada ronda
 

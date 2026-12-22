@@ -114,7 +114,6 @@ export const payers = (
           (card) =>
             (!Array.contains(chosen, card.id) ||
               Round.paysForItself(payment)) &&
-            Round.canPayFor(source, payment, card.id) &&
             Round.canPay[payment](round, card)
         )
       ),

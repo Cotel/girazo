@@ -107,7 +107,7 @@ const notes: Record<Card.Kind, string> = {
   Lightning: "Congela hasta el fin del próximo turno.",
   Moon: "En la mesa caben 9 cartas.",
   Mountain: "",
-  Mouth: "Quitas cartas solo esta ronda.",
+  Mouth: "Puedes quitar la propia Boca. Quitas cartas solo esta ronda.",
   Rain: "Elige qué enderezar antes de robar.",
   RedArrows: "Ya ves el coste total.",
   Spider: "Elige una sin congelar. Se congela hasta fin de ronda.",
@@ -160,9 +160,9 @@ const choices: Record<Activation.Means, (bill: Activation.Bill) => Wording> = {
     spoken: `Gira esta carta y paga ${points(total)}. ${straighten(amount)}`,
   }),
   Removing: ({ total }) => ({
-    cost: line`${sign("Turn")}, ${sign("Remove")} ${text(`${otherCards(total)}:`)}`,
+    cost: line`${sign("Turn")}, ${sign("Remove")} ${text(`${cards(total)}:`)}`,
     effect: "Endereza otra carta y suma 4 puntos.",
-    spoken: `Gira esta carta y quita ${otherCards(total)}. Endereza otra carta y suma 4 puntos.`,
+    spoken: `Gira esta carta y quita ${cards(total)}. Endereza otra carta y suma 4 puntos.`,
   }),
   Turning: ({ amount, total }) => ({
     cost: line`${sign("Turn")}, ${sign("Turn")} ${text(`${otherCards(total)}:`)}`,
@@ -205,7 +205,7 @@ const explainObstacle = Activation.Obstructed.$match({
   FewPoints: ({ points: owned, total }) =>
     `Tienes ${points(owned)}. Necesitas ${total}`,
   FewRemovable: ({ amount, missing, total }) =>
-    `Quitas ${total} y enderezas ${others(amount)}. ${plural(missing, { one: "Te falta", other: "Te faltan" })} ${cards(missing)}`,
+    `Quitas ${total} y enderezas ${others(amount)}. Contando Boca, ${plural(missing, { one: "te falta", other: "te faltan" })} ${cards(missing)}`,
   FewSpaces: ({ found, needed }) =>
     found === 0
       ? "La mesa está llena"

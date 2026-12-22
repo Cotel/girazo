@@ -207,6 +207,9 @@ export const make = ({
     });
   };
 
+  /** Where it rests among the other cards once it has landed. */
+  let depth = 0;
+
   const turnTo = (angle: number, delay: number) => {
     const isTurn = angle === 1;
 
@@ -218,7 +221,7 @@ export const make = ({
       flip = gsap
         .timeline({ delay, onUpdate: apply })
         .to(pose, { angle, duration: 0.12, ease: "none" })
-        .set(root, { zIndex: 0 });
+        .set(root, { zIndex: depth });
 
       return;
     }
@@ -254,7 +257,7 @@ export const make = ({
         "<0.14"
       )
       .call(land, [isTurn ? "Turns" : "Straightens"])
-      .set(root, { zIndex: 0 })
+      .set(root, { zIndex: depth })
       .fromTo(
         pose,
         { squash: isTurn ? 0.11 : 0.055 },
@@ -586,6 +589,13 @@ export const make = ({
       }
 
       shown = next;
+    },
+    /** For a card that leaves in the same move that tilts it. */
+    tilt: (delay: number) => {
+      // Another card is already sliding into its place.
+      depth = 30;
+      turnTo(1, delay);
+      root.zIndex = depth;
     },
     write: (next: CardText.Face) => {
       face.paint(next);

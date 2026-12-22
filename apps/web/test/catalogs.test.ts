@@ -94,7 +94,7 @@ describe("the languages of the game", () => {
       [
         "Congelas 3. Contando Semilla, te falta 1 girada",
         "Congelas 4. Contando Semilla, te faltan 2 giradas",
-        "Quitas 2 y enderezas otra. Te falta 1 carta",
+        "Quitas 2 y enderezas otra. Contando Boca, te falta 1 carta",
       ]
     );
     assert.deepStrictEqual(
@@ -102,7 +102,7 @@ describe("the languages of the game", () => {
       [
         "You freeze 3. Counting Sprout, you need 1 more tilted card",
         "You freeze 4. Counting Sprout, you need 2 more tilted cards",
-        "You remove 2 and straighten another. You need 1 more card",
+        "You remove 2 and straighten another. Counting Mouth, you need 1 more card",
       ]
     );
   });

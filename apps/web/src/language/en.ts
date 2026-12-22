@@ -112,7 +112,8 @@ const notes: Record<Card.Kind, string> = {
   Lightning: "Frozen until the end of the next turn.",
   Moon: "The table holds 9 cards.",
   Mountain: "",
-  Mouth: "Removed cards are gone for this round only.",
+  Mouth:
+    "You can remove Mouth itself. Removed cards are gone for this round only.",
   Rain: "Choose what to straighten before you draw.",
   RedArrows: "The cost shown is the total.",
   Spider:
@@ -173,9 +174,9 @@ const choices: Record<Activation.Means, (bill: Activation.Bill) => Wording> = {
     spoken: `Tilt this card and pay ${points(total)}. ${straighten(amount)}`,
   }),
   Removing: ({ total }) => ({
-    cost: line`${sign("Turn")}, ${sign("Remove")} ${text(`${otherCards(total)}:`)}`,
+    cost: line`${sign("Turn")}, ${sign("Remove")} ${text(`${cards(total)}:`)}`,
     effect: "Straighten another card and score 4 points.",
-    spoken: `Tilt this card and remove ${otherCards(total)}. Straighten another card and score 4 points.`,
+    spoken: `Tilt this card and remove ${cards(total)}. Straighten another card and score 4 points.`,
   }),
   Turning: ({ amount, total }) => ({
     cost: line`${sign("Turn")}, ${sign("Turn")} ${text(`${otherCards(total)}:`)}`,
@@ -218,7 +219,7 @@ const explainObstacle = Activation.Obstructed.$match({
   FewPoints: ({ points: owned, total }) =>
     `You have ${points(owned)}. You need ${total}`,
   FewRemovable: ({ amount, missing, total }) =>
-    `You remove ${total} and straighten ${others(amount)}. You need ${moreCards(missing)}`,
+    `You remove ${total} and straighten ${others(amount)}. Counting Mouth, you need ${moreCards(missing)}`,
   FewSpaces: ({ found, needed }) =>
     found === 0
       ? "The table is full"
