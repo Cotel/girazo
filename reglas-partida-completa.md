@@ -12,6 +12,8 @@ Estado: aprobada por Miguel el 22 de diciembre de 2026. Falta construirla.
 
 **El Arco solo se gira, y endereza otra carta que no sea un Arco.** Lo decidió Miguel el 22 de diciembre de 2026: antes pagaba el precio común girando otras cartas. La curva no cambia. Las cifras medidas de este documento son de antes de este cambio.
 
+**La Araña puede elegir una carta que ya esté congelada.** Lo decidió Miguel el 22 de diciembre de 2026: antes tenía que estar sin congelar. La curva no cambia. Las cifras medidas de este documento son de antes de este cambio.
+
 **Cómo leerlo.** «Medido» sale del simulador. «Supongo» es opinión mía. Un jugador simulado no dice si el juego divierte.
 
 ## 1. Las doce cartas nuevas
@@ -59,7 +61,7 @@ Las cinco ideas de Miguel están y las cinco funcionan. Un cambio y un aviso:
 
 **Mariposa.** El clon entra de pie y es una carta más: ocupa hueco, cuenta para Flor, Luna y Montaña, y sirve para pagar y congelarse. Desaparece al acabar el turno, también si estaba congelado. Un clon de Ojo de pie sí da su +3. No se puede clonar una Mariposa, así que no hay cadenas de clones.
 
-**Araña.** Aquí congelar el resto de la ronda es solo un coste. La carta elegida tiene que estar girada y sin congelar. En el turno 4 no tiene coste, y ninguna carta congelada resta puntos.
+**Araña.** Aquí congelar el resto de la ronda es solo un coste. La carta elegida tiene que estar girada y puede estar ya congelada, por Brote o por Rayo: entonces pasa a estarlo hasta el final de la ronda. No puede elegir una que ya esté congelada hasta el final de la ronda, ni un clon congelado. En el turno 4 no tiene coste, y ninguna carta congelada resta puntos.
 
 **Nube.** No se gira. Se puede usar esté como esté y varias veces, mientras haya puntos, cartas en el mazo y sitio.
 

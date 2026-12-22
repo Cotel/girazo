@@ -328,6 +328,7 @@ export const make = ({
 
   // When a saved game opens, the card arrives already frozen and without a flake.
   let hasFreezeTag = false;
+  let nextFreezeTag: gsap.core.Tween | null = null;
   let restingChill = 0;
 
   const showFreeze = (
@@ -337,12 +338,13 @@ export const make = ({
     const isFrozen = Card.isFrozen(next, turn);
 
     if (isFrozen) {
-      const lastsRound = Option.exists(
-        next.maybeFreeze,
-        ({ through }) => through > Round.TURNS
-      );
+      const lasts = Round.isFrozenForRound(next) ? "Round" : "Turn";
 
-      freezeTag.texture = art.freezeTags[lastsRound ? "Round" : "Turn"];
+      nextFreezeTag?.kill();
+      // Spider freezes a frozen card again: its flake changes with the hit.
+      nextFreezeTag = gsap.delayedCall(hasFreezeTag ? delay : 0, () => {
+        freezeTag.texture = art.freezeTags[lasts];
+      });
     }
 
     const nextChill = Card.isHeldUpright(next, turn) ? HELD_CHILL : 0;
@@ -367,6 +369,7 @@ export const make = ({
   const destroy = () => {
     flip?.kill();
     entrance?.kill();
+    nextFreezeTag?.kill();
 
     // One at a time: given a list, GSAP leaves alive the one not yet started.
     for (const target of [pose, spot, root, chillness]) {

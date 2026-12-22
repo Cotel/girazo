@@ -111,8 +111,11 @@ export const deal = (order: readonly Card.Kind[]): Round => ({
 export const findCard = (round: Round, id: Card.Id) =>
   Array.findFirst(round.table, (card) => card.id === id);
 
-/** Past the last turn: frozen until the round ends. */
-const ROUND_END = TURNS + 1;
+/** Later than any card frozen turn by turn, also on the last turn. */
+export const ROUND_END = TURNS + 2;
+
+export const isFrozenForRound = ({ maybeFreeze }: Card.Card) =>
+  Option.exists(maybeFreeze, ({ through }) => through >= ROUND_END);
 
 const freezeNow = (card: Card.Card, turn: number) =>
   Card.freeze(card, { through: turn + 1 });
@@ -229,7 +232,10 @@ const isAffordable = (round: Round, target: Card.Id) => {
 
 const canAim: Record<Card.Aim, (round: Round, card: Card.Card) => boolean> = {
   Cloning: (round, { kind }) => kind !== "Butterfly" && freeSpaces(round) > 0,
-  FreezingForRound: canBeStraightened,
+  // Like the simulator: a clone leaves with the turn, so it freezes only once.
+  FreezingForRound: (round, card) =>
+    canBeStraightened(round, card) ||
+    (!card.upright && !card.isClone && !isFrozenForRound(card)),
   Straightening: (round, card) =>
     card.kind !== "Arch" && canBeStraightened(round, card),
 };

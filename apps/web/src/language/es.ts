@@ -110,7 +110,8 @@ const notes: Record<Card.Kind, string> = {
   Mouth: "Puedes quitar la propia Boca. Quitas cartas solo esta ronda.",
   Rain: "Elige qué enderezar antes de robar.",
   RedArrows: "Ya ves el coste total.",
-  Spider: "Elige una sin congelar. Se congela hasta fin de ronda.",
+  Spider:
+    "Elige una girada, aunque ya esté congelada. Se congela hasta fin de ronda.",
   Spiral: "Máximo 8 puntos.",
   Star: "",
   Sun: "Mínimo 0 puntos.",

@@ -27,10 +27,11 @@ export const obstacle = (
 const thaw = ({ state }: Catalog, card: Card.Card) =>
   pipe(
     card.maybeFreeze,
-    Option.filter(({ through }) => through <= Round.TURNS),
+    Option.filter(() => !Round.isFrozenForRound(card)),
     Option.match({
       onNone: () => state.frozenThroughRound,
-      onSome: ({ through }) => state.frozenThroughTurn(through),
+      onSome: ({ through }) =>
+        state.frozenThroughTurn(Math.min(through, Round.TURNS)),
     })
   );
 

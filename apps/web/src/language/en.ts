@@ -117,7 +117,7 @@ const notes: Record<Card.Kind, string> = {
   Rain: "Choose what to untap before you draw.",
   RedArrows: "The cost shown is the total.",
   Spider:
-    "Choose one that is not frozen. It stays frozen until the round ends.",
+    "Choose a tapped card, even a frozen one. It stays frozen until the round ends.",
   Spiral: "8 points at most.",
   Star: "",
   Sun: "Never below 0 points.",

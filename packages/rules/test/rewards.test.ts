@@ -194,7 +194,7 @@ describe("Lightning and Spider freeze", () => {
     assert.strictEqual(round.points, 3 + 7 + 7);
   });
 
-  it("Spider only takes another card that is tilted and not frozen", () => {
+  it("Spider only takes another card that is tilted", () => {
     const round = playAll(tableOf(["Star", "Eye", "Spider"]), [
       turn(0),
       turn(2),
@@ -203,6 +203,41 @@ describe("Lightning and Spider freeze", () => {
     assert.strictEqual(refusal(round, aim(1)), "CannotAim");
     assert.strictEqual(refusal(round, aim(2)), "CannotAim");
     assert.isNull(refusal(round, aim(0)));
+  });
+
+  it("Spider takes a frozen card and keeps it frozen all round", () => {
+    const third = playAll(tableOf(["Lightning", "Spider"]), [
+      turn(0),
+      turn(1),
+      aim(0),
+      end,
+      free(1),
+      turn(1),
+      end,
+    ]);
+
+    assert.strictEqual(third.points, 7 + 7);
+    assert.deepStrictEqual(Round.targets(third), [id(1)]);
+  });
+
+  it("on the last turn Spider takes what was frozen then, but only once", () => {
+    const table = tableOf(["Lightning", "Spider", "Spider"], last);
+    const once = playAll(table, [turn(0), turn(1), aim(0)]);
+
+    assert.strictEqual(once.points, 7 + 7);
+    // Only the first Spider is left to pick.
+    assert.deepStrictEqual(Round.targets(playAll(once, [turn(2)])), [id(1)]);
+  });
+
+  it("Spider does not take a frozen clone", () => {
+    const round = playAll(tableOf(["Lightning", "Butterfly", "Spider"]), [
+      turn(1),
+      aim(0),
+      turn(3),
+      turn(2),
+    ]);
+
+    assert.deepStrictEqual(Round.targets(round), [id(1)]);
   });
 });
 

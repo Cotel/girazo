@@ -31,14 +31,12 @@ const turns = Schema.decodeSync(
   Schema.fromJsonString(Schema.Array(TurnSchema))
 )(readFileSync(file, "utf-8"));
 
-const ALL_ROUND = Round.TURNS + 1;
-
 const roundOf = ({ isLast, pile, points, table }: Turn): Round.Round => {
   const turn = isLast ? Round.TURNS : 2;
 
   const freezes: Record<typeof PoseSchema.Type, Card.Card["maybeFreeze"]> = {
     BlockedBefore: Option.some({ through: turn }),
-    LockedBefore: Option.some({ through: ALL_ROUND }),
+    LockedBefore: Option.some({ through: Round.ROUND_END }),
     Turned: Option.none(),
     Upright: Option.none(),
   };
