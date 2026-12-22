@@ -1,0 +1,195 @@
+# Girazo: propuesta de partida completa
+
+Estado: aprobada por Miguel el 22 de diciembre de 2026. Falta construirla.
+
+**Lo decidido:** las 12 cartas, la curva de 22 a 50 puntos y **sin segunda oportunidad: si no llegas, pierdes**. Las cifras «con segunda oportunidad» de este documento quedan solo como comparación. Las que valen para el juego son las de «sin».
+
+**Cómo leerlo.** «Medido» sale del simulador. «Supongo» es opinión mía. Un jugador simulado no dice si el juego divierte.
+
+## 1. Las doce cartas nuevas
+
+Símbolos del formato A3: ↷ girar esta carta, ↶ enderezar, 💰 puntos, 🔒 bloquear hasta que acabe el turno siguiente. **N es el precio común de ese momento** (1, 2, 3...). En la carta se ve ya el número. Pagar N siempre sube el precio en 1.
+
+| Carta y dibujo | Texto | Duda que crea | Combina con |
+| --- | --- | --- | --- |
+| **Ola** (idea de Miguel: enderezarse como coste) | ↷: +2 / ↶ esta, N💰: +1 | ¿Gastas el precio barato en ella o en otra? | Cereza, Araña, Espiral |
+| **Rayo** (idea de Miguel: girar y congelar) | ↷, 🔒 esta: +7 | Mucho ahora, y el turno siguiente no la tienes | Boca, Cereza, Mariposa |
+| **Cereza** (idea de Miguel: x2) | ↷: +2. Tu próxima puntuación de este turno vale el doble | Qué carta doblas y qué dejas para antes | Montaña, Araña, Sol, Rayo |
+| **Mariposa** (idea de Miguel: clonar un turno) | ↷: pon de pie un clon de otra carta. Desaparece al acabar el turno | Qué carta merece repetirse hoy | Rayo, Araña, Llama |
+| **Araña** (idea de Miguel: bloquear el resto de la ronda) | ↷, bloquea otra carta girada para el resto de la ronda: +7 | Qué carta entregas para siempre | Cartas flojas, clones, Boca |
+| **Nube** (pagar puntos, sin girar) | N💰: pon en la mesa la carta de arriba del mazo, de pie | Pagar seguro por algo que no ves | Montaña, Flor, Sol |
+| **Lluvia** (pagar añadiendo) | ↷, pon N cartas del mazo, giradas: endereza otra y +1 | Gastas hoy las cartas de los turnos siguientes | Flor, Araña, Sol |
+| **Boca** (pagar quitando) | ↷, quita otras N cartas de la mesa: endereza otra y +4 | A qué carta renuncias hasta la próxima ronda | Luna, Rayo, Araña |
+| **Luna** (mesa vacía) | ↷: +1 por cada hueco de la mesa (caben 9) | Usarla pronto, antes de que la mesa crezca | Boca. Choca con Nube y Lluvia |
+| **Sol** (mazo corto) | ↷: +8, menos 1 por cada carta que quede en el mazo | Si adelgazas el mazo para que rinda | Quitar cartas, Nube, Lluvia |
+| **Montaña** (cartas de pie) | ↷: +2 por cada otra carta de pie | Girarla la primera, o no girar las demás | Ojo, Nube, Cereza |
+| **Espiral**, dibujada como caracola (precio alto) | ↷: +2 por el precio actual, máximo +8 | Esperar a que todo sea caro | Ola, Llama, Nube |
+
+Las cinco ideas de Miguel están y las cinco funcionan. Un cambio y un aviso:
+
+- **x2** a secas se quedaba corta: añadirla no mejoraba el mazo (−0,1 puntos de media por ronda). Con +2 propio pasa a +2,8.
+- **Mariposa** funciona, pero el simulador la coge poco (6 % de las veces que se ofrece).
+
+### Reglas que hacen falta
+
+**Generales**
+
+- En la mesa caben 9 cartas (tres filas de tres en el móvil). Si está llena, no llega ninguna.
+- El mazo nunca baja de 6 cartas, que son las que se ven en una ronda. Con 6 hay que añadir.
+- Se pueden tener copias de la misma carta.
+- Las cartas que quita Boca vuelven al mazo para la ronda siguiente.
+
+**Ola.** Una carta sigue sin poder enderezarse con su propio efecto. Ola es la excepción porque en ella enderezarse es el coste. Tiene que estar girada y sin bloquear, paga N puntos y sube el precio. Si no lo subiera, con un coste fijo de 1 ganaría 2 puntos por vuelta sin fin.
+
+**Rayo.** He leído «congelar» como el bloqueo que ya existe. Si es en el último turno, resta 2 al final como siempre.
+
+**Cereza.** Dobla todo lo que suma la siguiente activación que dé puntos: la Flor entera, por ejemplo. No dobla pagos, ni restas, ni el +3 de Ojo al acabar el turno. Dos Cerezas no hacen x4: la primera dobla el +2 de la segunda, y queda un solo x2 pendiente. Caduca al acabar el turno.
+
+**Mariposa.** El clon entra de pie y es una carta más: ocupa hueco, cuenta para Flor, Luna y Montaña, y sirve para pagar y bloquearse. Desaparece al acabar el turno y no resta puntos si estaba bloqueado. Un clon de Ojo de pie sí da su +3. No se puede clonar una Mariposa, así que no hay cadenas de clones.
+
+**Araña.** Aquí bloquear el resto de la ronda es solo un coste. La carta elegida tiene que estar girada y sin bloquear. En el último turno resta 2, igual que cualquier bloqueo de ese turno. Las bloqueadas en turnos anteriores no restan.
+
+**Nube.** No se gira. Se puede usar esté como esté y varias veces, mientras haya puntos, cartas en el mazo y sitio.
+
+**Lluvia y Boca.** Primero eliges la carta que enderezas; después pagas.
+
+## 2. Cuánto pide cada ronda
+
+Empieza en 22 y sube 4 cada vez. Son 8 rondas de 4 turnos con el mazo inicial de hoy.
+
+| Ronda | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Puntos | 22 | 26 | 30 | 34 | 38 | 42 | 46 | 50 |
+| Mitad de las veces, el jugador bueno llega a | 35 | 38 | 42 | 46 | 50 | 52 | 56 | 57 |
+| Pierde aquí el bueno, sin segunda oportunidad | 0,1 % | 0,7 % | 0,9 % | 2,4 % | 3,6 % | 5,7 % | 7,0 % | 10,6 % |
+| Pierde aquí el bueno, con segunda oportunidad | 0 % | 0 % | 0 % | 0,1 % | 0,5 % | 1,1 % | 2,6 % | 4,2 % |
+
+**Segunda oportunidad (descartada por Miguel, no se construye):** una vez por partida, si no llegas, barajas y repites esa ronda.
+
+### Quién gana (medido)
+
+| Jugador simulado | Sin segunda oportunidad | Con ella |
+| --- | --- | --- |
+| Principiante: gira lo que más da, con despistes, y elige cartas al azar | 0 % | 0 % |
+| Medio: saca el máximo de cada turno y casi siempre añade | 2,7 % | 10,9 % |
+| Medio jugando, pero eligiendo bien las cartas | 50,8 % | 79,0 % |
+| Bueno: piensa además en lo que deja en la mesa y elige bien | 69,1 % | 91,5 % |
+| Techo: conoce el orden del mazo | 92,2 % | 99,8 % |
+
+Entre 1.500 y 5.000 partidas por fila; el techo, 400. Solo el techo conoce las cartas que van a llegar.
+
+El mazo pesa mucho: el jugador bueno con la elección de cartas del medio gana solo un 16 %. Jugar bien también cuenta: el principiante con buenas elecciones sigue en 0 %.
+
+### Derrotas sin culpa
+
+Una ronda es «imposible» si ni conociendo el orden se llegaba. Para el jugador bueno:
+
+| Curva | Gana sin / con segunda oportunidad | Acaban en ronda imposible, sin / con |
+| --- | --- | --- |
+| Suave: 24, 27, 30, 33, 36, 40, 44, 48 | 79 % / 96 % | 5,1 % / 0,9 % |
+| **Propuesta: 22 a 50, de 4 en 4** | **69 % / 91 %** | **8,3 % / 1,7 %** |
+| Dura: 26, 29, 32, 35, 39, 43, 47, 52 | 55 % / 82 % | 13,1 % / 4,6 % |
+
+Se reducen empezando en 22 en vez de 32. La segunda oportunidad las bajaba más, pero está descartada: queda ese 8,3 %. Quien elige mal las cartas encuentra muchas más rondas imposibles (cerca del 39 % de las partidas del medio), porque su mazo no da para más.
+
+## 3. Qué cartas se ofrecen
+
+Tres cartas distintas al azar entre las doce nuevas, todas con la misma probabilidad. Sin rarezas. Ofrecer también las seis iniciales no cambia las victorias (91,9 % frente a 91,5 %), y esas cartas apenas se cogían.
+
+### ¿Añadir o quitar?
+
+Ninguna gana siempre. Victorias del jugador bueno según cuántas de las siete veces quita, con segunda oportunidad:
+
+| Veces que quita | 0    | 1    | 2    | 3    | 4    | 5    | 6    | 7   |
+| --------------- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | --- |
+| Gana            | 42 % | 57 % | 69 % | 80 % | 86 % | 60 % | 14 % | 0 % |
+
+Prueba sin mazo mínimo y con el momento de quitar al azar. Lo mejor es mezclar, más o menos mitad y mitad.
+
+**Punto débil:** con el mínimo de 6, la receta «quita siempre que puedas y, si no, añade» gana lo mismo (91,5 %) que decidir cada vez. Acaba en cuatro quitadas y tres añadidas. Quitar o añadir puede volverse automático; lo que sigue contando es cuál. Subir el mínimo a 7, 8 o 9 no lo arregla: la receta empata igual.
+
+El motivo para quitar es real: Arco, Llama, Brote y Estrella bajan la media de un mazo ya mejorado, y Sol paga por tener pocas cartas.
+
+### Qué se coge
+
+Ninguna se coge siempre ni nunca. «Aporta» son los puntos que suma de media por ronda al añadirla a mazos variados.
+
+| Carta    | Se coge si se ofrece | Aporta                            |
+| -------- | -------------------- | --------------------------------- |
+| Araña    | 34 %                 | +2,9                              |
+| Cereza   | 28 %                 | +2,8                              |
+| Montaña  | 25 %                 | +2,5                              |
+| Sol      | 22 %                 | −0,7 (solo sirve en mazos cortos) |
+| Boca     | 18 %                 | +2,2                              |
+| Lluvia   | 18 %                 | +3,3                              |
+| Nube     | 16 %                 | +3,6                              |
+| Ola      | 15 %                 | +2,2                              |
+| Rayo     | 8 %                  | +2,3                              |
+| Luna     | 6 %                  | +2,0                              |
+| Mariposa | 6 %                  | +1,7                              |
+| Espiral  | 5 %                  | +2,1                              |
+
+Los porcentajes son bajos porque compiten tres cartas y también quitar. De las iniciales, la que más se quita es Arco.
+
+### Mazos distintos que ganan
+
+Obligué al jugador bueno a añadir solo cartas de una familia, siempre que se le ofreciera alguna. Las familias no comparten cartas nuevas. Con segunda oportunidad:
+
+| Familia | Cartas | Gana | Un mazo ganador |
+| --- | --- | --- | --- |
+| Mazo corto y golpe grande | Sol, Cereza, Rayo, Luna | 96 % | Ojo x2, Flor, Llama, Sol, Rayo, Cereza |
+| Usar y tirar | Boca, Mariposa, Araña, Ola | 92 % | Estrella x2, Ojo x2, Boca, Mariposa, Araña |
+| Mesa llena | Nube, Lluvia, Montaña, Espiral | 73 % | Ojo x2, Flor, Llama, Nube, Montaña x2 |
+
+Hay tres, aunque la de mesa llena va por detrás. Sin Araña ni Cereza, las dos más cogidas, se gana el 89 %: no son imprescindibles. Los dos Ojos aparecen en casi todos los mazos ganadores.
+
+## 4. Un turno, paso a paso
+
+Tercer turno, 20 puntos. De pie: Montaña, Cereza y Llama. Giradas: Estrella y Araña. Precio 1.
+
+Girando siempre lo que más suma en ese momento: Montaña +4 y Cereza +2. Total, 26.
+
+El mejor orden:
+
+1. Cereza: +2 y deja un x2. Van 22.
+2. Llama endereza Araña (1) y Cereza (2). Paga 3. Van 19 y el precio queda en 3.
+3. Montaña: hay otras dos de pie, son 4, y con el x2 son 8. Van 27.
+4. Cereza otra vez: +2 y otro x2. Van 29.
+5. Araña bloquea Estrella para el resto de la ronda: +7, y con el x2 son 14. **Van 43.**
+
+Son 17 puntos más, a cambio de quedarse sin Estrella y con todas las cartas giradas. El simulador recorrió todas las jugadas posibles de este turno y 43 es el máximo. Una segunda versión de las reglas da lo mismo.
+
+## 5. No hay bucles
+
+**Por qué todo turno acaba.**
+
+1. Cada vez que se paga el precio, sube 1 y no baja en todo el turno. Cada precio se paga una sola vez.
+2. Pagar con cartas exige tantas cartas como el precio. Con 9 sitios en la mesa, a partir del precio 10 solo se puede pagar con puntos.
+3. Una activación da como mucho 32 puntos: Montaña con otras ocho cartas de pie y un x2.
+4. Girar gasta una carta de pie. Solo vuelve a haber otra pagando el precio o con un clon, y cada clon gasta una Mariposa, que no se puede clonar.
+5. Por eso los puntos ganados crecen al ritmo de las veces que pagas, y lo pagado crece al ritmo de su cuadrado. Siempre llega un momento en que no alcanza. Con 100 puntos al empezar el turno, el tope teórico es de unos 150 pagos.
+
+**Lo que probé (medido).**
+
+- Las 210 mesas posibles de 4 cartas, con copias, entre Ola, Mariposa, Cereza, Arco, Llama, Brote y Montaña: 3 millones de situaciones recorridas enteras. Todas acaban.
+- 200.000 turnos con mesas de 6 a 9 cartas, copias repetidas y las 18 cartas, sin parar nunca por gusto. Todos acaban. El más largo tuvo 49 activaciones y el precio más alto fue 22.
+- En partidas normales, el jugador bueno hace 3 activaciones por turno; en el 95 % de los turnos, 6 o menos. El máximo fue 14.
+
+## 6. Lo que no sé
+
+- **Si divierte.** Supongo que Cereza, Montaña y Araña crean las mejores dudas de orden y de renuncia. Hay que jugarlo.
+- **Cuánto ganará una persona.** El jugador medio simulado ya encuentra el mejor orden de cada turno, cosa que una persona no siempre hará. La curva puede salir difícil. Lo primero que tocaría es la subida: de 4 a 3 por ronda.
+- **Si 9 cartas con las nuevas se leen bien en el móvil.** No lo he dibujado.
+- **Si hay mazos rotos.** La ronda más alta que vi llegó a 131 puntos en pruebas de ajuste, y la mitad de las octavas rondas se quedan en 57 o menos. Puede haber combinaciones que el simulador no encuentra.
+- **El techo es aproximado.** El jugador que conoce el orden revisa muchas opciones, no todas. Las «rondas imposibles» reales pueden ser algo menos.
+
+**Rondas especiales.** No las he simulado. No veo nada en las cartas que las impida: ninguna depende de que haya 4 turnos, 3 cartas iniciales o un precio que empiece en 1. Una ronda que baje el precio sí rompería la garantía contra bucles.
+
+## 7. Cómo se ha comprobado
+
+- El simulador nuevo da el mismo máximo que el de Python en 300 de 300 repartos de la ronda actual.
+- Escribí las reglas de un turno por segunda vez, aparte y en otro lenguaje. El máximo coincide en 400 de 400 turnos al azar con las 18 cartas.
+- El jugador bueno elige cartas con una estimación aprendida del valor de cada mazo. Comparado con probar cada opción jugándola 80 veces (50 partidas, en una versión anterior de las cifras), los puntos salen parecidos.
+- Las cifras de las cartas se ajustaron en varias vueltas. Tres de ellas las descarté porque los parámetros no se leían bien. Los resultados de victorias, elecciones y mazos de este documento son de la versión final.
+
+El código, que no está en este repositorio, son`sim.hpp` (reglas y jugadores), `camp.cpp` (partidas), `turno.cpp` (bucles) y `otro.py` (segunda versión).

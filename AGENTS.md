@@ -1,8 +1,8 @@
 # Girazo
 
-Juego de cartas para navegador. Esta versión es una sola ronda de 4 turnos.
+Juego de cartas para navegador. Una partida son 8 rondas de 4 turnos.
 
-- **Reglas:** `reglas-primera-version.md` manda. No se cambia sin permiso de Miguel; ante una duda, la opción más simple, y se cuenta al entregar.
+- **Reglas:** mandan `reglas-primera-version.md` (la ronda y las 6 cartas iniciales) y `reglas-partida-completa.md` (las 8 rondas, los puntos que pide cada una y las 12 cartas nuevas). Donde se contradigan, vale la segunda. No se cambian sin permiso de Miguel; ante una duda, la opción más simple, y se cuenta al entregar.
 - **Aspecto:** mesa como `moodboards/tinta/Fuga.png`; cartas como la lámina A3 (`cartas/sistema.md`), con un solo borde y sin rayado. `moodboards/`, `icono/` y `cartas/` son de solo lectura y no están en git: añade ficheros por su nombre, nunca `git add -A`.
 - **Git:** repositorio solo local. Sin remoto y sin subirlo a ningún sitio.
 
