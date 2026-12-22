@@ -281,7 +281,7 @@ export const es: Catalog = {
     frozenThroughTurn: (turn) => `Congelada ${throughTurn(turn)}.`,
     mayJustTilt: "También puedes girarla sin aplicar el efecto.",
     named: (name, isUpright) => `${name}, ${isUpright ? "de pie" : "girada"}.`,
-    orElse: "O bien,",
+    orElse: "O bien:",
     unavailable: (reason) => `Opción no disponible. ${reason}.`,
     whenTilted: "Al girarla:",
   },
