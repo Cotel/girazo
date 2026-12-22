@@ -18,7 +18,8 @@ Juego de cartas para navegador. Una partida son 8 rondas de 4 turnos.
 - `apps/web/src/selection.ts`: mirar, elegir y activar. Mirar nunca juega; con el dedo, tocar es mirar.
 - `apps/web/src/tutorial.ts`: la semilla del tutorial y sus pasos. Añadir uno es añadir un elemento a `steps`: cuándo le toca y qué dice. Es una partida normal que no se guarda; lo pinta `screen/coach.ts`, que espera a que se entienda la jugada (`Beats.understoodAt`).
 - `apps/web/src/screen`: mesa, animación, marcador, visualizador (`viewer.ts`), elección entre rondas (`chooser.ts`) y controles. `marks.ts` es la tinta que salta, `popups.ts` las cifras y `agenda.ts` lo que falta por pasar: una jugada nueva le da prisa y deshacer lo corta. Las cartas se siguen por su `id`, no por su sitio: Boca y los clones quitan cartas.
-- `apps/infra`: Alchemy para una web estática en Cloudflare. Solo declarado: no despliegues ni busques credenciales.
+- `apps/infra`: Alchemy para una web estática en Cloudflare. Se publica solo cuando Miguel lo pide, con su sesión, y sin buscar credenciales. Cómo: `apps/infra/PUBLICAR.md`.
+- `apps/web/public`: iconos, imagen al compartir y cabeceras (`_headers`) de la web publicada. El HTML único no los lleva.
 
 Una partida es `{ seed, moves }`: la mesa sale de repetir las jugadas. Guardar, recargar, deshacer y repetir reparto son eso mismo.
 

@@ -5,12 +5,13 @@
   "license": "UNLICENSED",
   "type": "module",
   "scripts": {
-    "plan": "alchemy plan",
-    "deploy": "alchemy deploy",
-    "destroy": "alchemy destroy"
+    "plan": "DO_NOT_TRACK=1 alchemy plan --stage prod",
+    "deploy": "DO_NOT_TRACK=1 alchemy deploy --stage prod",
+    "destroy": "DO_NOT_TRACK=1 alchemy destroy --stage prod"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "2.0.0-beta.88",
+    "@effect/platform-bun": "4.2.1",
     "alchemy": "2.0.0-beta.88",
     "effect": "4.2.1"
   },
