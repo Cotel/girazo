@@ -10,10 +10,11 @@ import * as Catalogs from "../language/catalogs.ts";
 import * as View from "../view.ts";
 import * as ActionButton from "./action-button.ts";
 import { dialogById, element, pieces, ruled } from "./element.ts";
+import * as Icons from "./icons.ts";
 
 const { cases } = View.IntentSchema;
 
-const { cards, chooser, state } = Catalogs.words;
+const { cards, chooser, progress, state } = Catalogs.words;
 
 const PHONE_WIDTH = 700;
 
@@ -115,21 +116,30 @@ const printedFace = (kind: Card.Kind) =>
 /** Between rounds: add one of the cards offered or remove one from the deck. */
 export const make = ({
   ask,
+  openProgress,
   setTableVisible,
 }: {
   ask: ActionButton.Ask;
+  openProgress: () => void;
   setTableVisible: (isVisible: boolean) => void;
 }) => {
   const node = dialogById("choice");
   const confirm = ActionButton.make("primary", ask);
 
   const heading = element("div", "ink-panel heading");
+  // The dialog covers the one in the header.
+  const opener = element("button", "opener", Icons.draw("Progress"));
   const offered = element("div", "offer");
   const ownedTitle = element("h3", "");
   const owned = element("div", "own");
   const detail = element("div", "detail");
   const footer = element("div", "ink-panel footer", detail, confirm.node);
 
+  opener.type = "button";
+  opener.ariaHasPopup = "dialog";
+  opener.ariaLabel = progress.open;
+  opener.title = progress.open;
+  opener.addEventListener("click", openProgress);
   detail.setAttribute("role", "status");
   node.append(
     heading,
@@ -215,7 +225,8 @@ export const make = ({
           goal: Run.goals[number] ?? 0,
           round: number + 1,
         })
-      )
+      ),
+      opener
     );
     ownedTitle.textContent = Run.canRemove(run)
       ? chooser.removeTitle

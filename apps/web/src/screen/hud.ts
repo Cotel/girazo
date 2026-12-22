@@ -6,6 +6,7 @@ import { Array, Option } from "effect";
 import { gsap } from "gsap";
 
 import * as Beats from "../beats.ts";
+import * as Ending from "../ending.ts";
 import * as Catalogs from "../language/catalogs.ts";
 import * as Selection from "../selection.ts";
 import * as Session from "../session.ts";
@@ -56,8 +57,6 @@ const choosing = ({ attention, session }: View.View) =>
     return { deal: dealOf(round, plan, means), kind, plan };
   });
 
-const isOver = Run.StageSchema.isAnyOf(["Lost", "Won"]);
-
 /** What can be done once the game is over, main action first. */
 const endings = ({
   maybeLesson,
@@ -104,7 +103,7 @@ const actionOf = (view: View.View): Option.Option<Action> => {
     });
   }
 
-  if (isOver(stage)) {
+  if (Ending.isOver(stage)) {
     return Option.some(Array.headNonEmpty(endings(view)));
   }
 
@@ -119,6 +118,34 @@ const actionOf = (view: View.View): Option.Option<Action> => {
     intent: cases.EndsTurn.make({}),
     isReady: true,
     text: isLast ? words.buttons.endRound : words.buttons.endTurn,
+  });
+};
+
+const gaveUpWords = ({ maybeLeftAt, run }: Session.Session) =>
+  Option.map(maybeLeftAt, (stage) =>
+    Run.StageSchema.guards.Choosing(stage)
+      ? words.ending.gaveUpAfter(run.number)
+      : words.ending.gaveUp(run.number)
+  );
+
+const finishedWords = (run: Run.Run) =>
+  Run.reachedGoal(run)
+    ? `${words.chooser.beaten(run.number, run.round.points)}.`
+    : words.ending.short(Run.goalOf(run) - run.round.points);
+
+const endingWords = (session: Session.Session) => {
+  const { run } = session;
+
+  if (Run.StageSchema.guards.Won(run.stage)) {
+    return { summary: words.ending.beatAll, title: words.ending.won };
+  }
+
+  return Option.match(gaveUpWords(session), {
+    onNone: () => ({
+      summary: words.ending.fellShort(Run.goalOf(run) - run.round.points),
+      title: words.ending.lost(run.number),
+    }),
+    onSome: (title) => ({ summary: words.ending.yourDeck, title }),
   });
 };
 
@@ -153,16 +180,18 @@ const buttonSigns = ["Undo", "EndTurn", "EndRound", "Progress"] as const;
 
 export const make = ({
   ask,
+  openProgress,
   setTableVisible,
 }: {
   ask: Ask;
+  openProgress: () => void;
   setTableVisible: (isVisible: boolean) => void;
 }) => {
   const message = byId("message");
   const intro = dialogById("intro");
   const result = dialogById("result");
   const help = byId("help");
-  const chooser = Chooser.make({ ask, setTableVisible });
+  const chooser = Chooser.make({ ask, openProgress, setTableVisible });
 
   const undo = ActionButton.make("plain", ask);
   const primary = ActionButton.make("primary", ask);
@@ -282,7 +311,8 @@ export const make = ({
     });
   };
 
-  const sayPhase = (run: Run.Run) => {
+  const sayPhase = (session: Session.Session) => {
+    const { run } = session;
     const { round } = run;
 
     if (Round.PhaseSchema.guards.ChoosingFree(round.phase)) {
@@ -294,9 +324,7 @@ export const make = ({
     if (Round.PhaseSchema.guards.Finished(round.phase)) {
       say({
         spoken: [
-          Run.reachedGoal(run)
-            ? `${words.chooser.beaten(run.number, round.points)}.`
-            : words.ending.short(Run.goalOf(run) - round.points),
+          Option.getOrElse(gaveUpWords(session), () => finishedWords(run)),
         ],
       });
 
@@ -309,16 +337,10 @@ export const make = ({
   const showResult = (view: View.View) => {
     const { session } = view;
     const { run } = session;
-    const { number, round, stage } = run;
-    const goal = Run.goalOf(run);
+    const { round } = run;
+    const { summary, title: ended } = endingWords(session);
     const totals = Session.pointsByTurn(session);
-    const hasWon = Run.StageSchema.guards.Won(stage);
-
-    const heading = element(
-      "h2",
-      "",
-      hasWon ? words.ending.won : words.ending.lost(number)
-    );
+    const heading = element("h2", "", ended);
 
     heading.id = "result-title";
 
@@ -347,16 +369,10 @@ export const make = ({
         "p",
         "total",
         element("b", "", `${round.points}`),
-        ` ${words.scoreboard.of(goal)}`
+        ` ${words.scoreboard.of(Run.goalOf(run))}`
       ),
       element("ul", "turns", ...turns),
-      element(
-        "p",
-        "",
-        hasWon
-          ? words.ending.beatAll
-          : words.ending.fellShort(goal - round.points)
-      ),
+      element("p", "", summary),
       element("div", "final-deck", ...Array.map(run.deck, picture)),
       element("div", "buttons", ...buttons)
     );
@@ -378,7 +394,7 @@ export const make = ({
 
       Option.match(choosing(view), {
         onNone: () => {
-          sayPhase(run);
+          sayPhase(view.session);
         },
         onSome: (chosen) => {
           sayChoosing(round, chosen);
@@ -409,7 +425,8 @@ export const make = ({
         const wait = goesOn ? waitFor(run, beats) : 0.05;
 
         finalTimer = gsap.delayedCall(wait, () => {
-          if (isOver(stage)) {
+          if (Ending.isOver(stage)) {
+            chooser.close();
             showResult(view);
           } else {
             chooser.open(run);

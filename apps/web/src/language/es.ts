@@ -347,6 +347,9 @@ export const es: Catalog = {
     back: "Volver",
     copies: (amount, name) => `Quedan ${amount} copias de ${name}`,
     deck: (left) => (left === 0 ? "Mazo vacío" : `En el mazo: ${left}`),
+    giveUp: "Rendirse",
+    giveUpTitle: "¿Te rindes?",
+    giveUpWarning: "Perderás esta partida y no podrás recuperarla.",
     goals: "Puntos que pide cada ronda",
     open: "Ronda y mazo",
     title: (round) => `Ronda ${round} de ${Run.ROUNDS}`,
@@ -389,10 +392,13 @@ export const es: Catalog = {
     beatAll: `Has superado las ${Run.ROUNDS} rondas. Tu mazo final:`,
     fellShort: (amount) =>
       `${plural(amount, { one: "Te ha faltado", other: "Te han faltado" })} ${points(amount)}. Tu mazo:`,
+    gaveUp: (round) => `Te has rendido en la ronda ${round}`,
+    gaveUpAfter: (round) => `Te has rendido tras superar la ronda ${round}`,
     lost: (round) => `Has perdido en la ronda ${round}`,
     short: (amount) =>
       `${plural(amount, { one: "Te falta", other: "Te faltan" })} ${points(amount)}.`,
     won: "¡Has ganado!",
+    yourDeck: "Tu mazo:",
   },
   turnNumber: (turn) => `Turno ${turn}`,
   settings: {

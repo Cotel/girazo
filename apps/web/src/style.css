@@ -394,6 +394,7 @@ button {
 }
 
 #progress-open,
+.opener,
 #sound,
 #help {
   display: grid;
@@ -778,6 +779,19 @@ dialog > .primary {
   cursor: default;
 }
 
+/* A long deck scrolls behind the buttons, which stay in view. */
+#progress .buttons {
+  position: sticky;
+  bottom: -22px;
+  padding: 8px 0 22px;
+  margin: 12px 0 -22px;
+  background: var(--cream);
+}
+
+#progress p {
+  margin-top: 12px;
+}
+
 #farewell p {
   margin-top: 12px;
 }
@@ -863,6 +877,17 @@ body.choosing #game {
   gap: 4px;
   text-align: center;
   text-wrap: balance;
+}
+
+#choice .heading:has(> .opener) {
+  position: relative;
+  padding-inline: 64px;
+}
+
+.opener {
+  position: absolute;
+  top: 10px;
+  right: 10px;
 }
 
 .offer {

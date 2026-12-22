@@ -76,10 +76,16 @@ export const make = async ({
     scoreboard,
   });
 
-  const hud = Hud.make({ ask, setTableVisible: table.setVisible });
+  const progressDialog = ProgressDialog.make(ask);
+
+  const hud = Hud.make({
+    ask,
+    openProgress: progressDialog.open,
+    setTableVisible: table.setVisible,
+  });
+
   // After the others: it adds its own to the dialogs they have set up.
   const coach = Coach.make(ask);
-  const progressDialog = ProgressDialog.make();
   const viewer = Viewer.make({ ask, slotOf: table.slotOf });
   const agenda = Agenda.make();
 
