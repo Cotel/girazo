@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { assert, describe, it } from "@effect/vitest";
 import * as Activation from "@girazo/rules/activation";
 import * as Card from "@girazo/rules/card";
@@ -29,7 +31,20 @@ const outline = ({ cards, ...rest }: Catalog) => {
   );
 };
 
+/** The names in the code keep the words the texts no longer use. */
+const OLD_WORDS =
+  /(?<!sign\(")\b(?:tilt(?:ed|s|ing)?|straighten(?:ed|s|ing)?|upright)\b(?!\(|: | =)/giu;
+
 describe("the languages of the game", () => {
+  it("say tap and untap in English", () => {
+    const source = readFileSync(
+      new URL("../src/language/en.ts", import.meta.url),
+      "utf-8"
+    );
+
+    assert.deepStrictEqual(source.match(OLD_WORDS), null);
+  });
+
   it("say the same things", () => {
     assert.strictEqual(outline(es), outline(en));
   });
@@ -57,7 +72,7 @@ describe("the languages of the game", () => {
 
     assert.strictEqual(
       en.cards.choices.Freezing(bill).spoken,
-      "Tilt this card and freeze 3 tilted cards. Straighten 2 other cards."
+      "Tap this card and freeze 3 tapped cards. Untap 2 other cards."
     );
     assert.strictEqual(
       es.cards.choices.Freezing({ amount: 1, total: 1 }).spoken,
@@ -65,7 +80,7 @@ describe("the languages of the game", () => {
     );
     assert.strictEqual(
       en.cards.choices.Points({ amount: 1, total: 1 }).spoken,
-      "Tilt this card and pay 1 point. Straighten another card."
+      "Tap this card and pay 1 point. Untap another card."
     );
   });
 
@@ -100,9 +115,9 @@ describe("the languages of the game", () => {
     assert.deepStrictEqual(
       Array.map([sprout, costly, mouth], en.obstacles.explain),
       [
-        "You freeze 3. Counting Sprout, you need 1 more tilted card",
-        "You freeze 4. Counting Sprout, you need 2 more tilted cards",
-        "You remove 2 and straighten another. Counting Mouth, you need 1 more card",
+        "You freeze 3. Counting Sprout, you need 1 more tapped card",
+        "You freeze 4. Counting Sprout, you need 2 more tapped cards",
+        "You remove 2 and untap another. Counting Mouth, you need 1 more card",
       ]
     );
   });

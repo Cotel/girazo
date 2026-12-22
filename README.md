@@ -2,7 +2,7 @@
 
 **[Play it in your browser](https://girazo.cotel.workers.dev)**
 
-A card game for one player. Tilt your cards to score, straighten them to use them again, and beat eight rounds.
+A card game for one player. Tap your cards to score, untap them to use them again, and beat eight rounds.
 
 [![The last turn of a round: Cherry doubles Flower, and 28 points become 42](docs/girazo.gif)](docs/girazo.mp4)
 
@@ -11,14 +11,14 @@ A card game for one player. Tilt your cards to score, straighten them to use the
 ## How to play
 
 - A round lasts 4 turns. The first asks for 22 points and each one after that asks for 4 more. Fall short and the game is over.
-- Tilt an upright card to use it. Once tilted, it stays that way.
-- From the second turn on, a new card arrives and you straighten one for free.
-- Some cards straighten others, for a price: 1 the first time in a turn, 2 the second, 3 the third. Each card says what you pay with, such as points, other cards or freezing them.
+- Tap an untapped card to use it. Once tapped, it stays that way.
+- From the second turn on, a new card arrives and you untap one for free.
+- Some cards untap others, for a price: 1 the first time in a turn, 2 the second, 3 the third. Each card says what you pay with, such as points, other cards or freezing them. Bow does it for free.
 - Between rounds you add one of three cards to your deck, or remove one.
 
 ![Between rounds: add Rain, Cherry or Mouth to the deck, or remove a card](docs/between-rounds.jpg)
 
-The order matters: Flower scores a point per tilted card, so it is worth more at the end of a turn. The game has a playable tutorial.
+The order matters: Flower scores a point per tapped card, so it is worth more at the end of a turn. The game has a playable tutorial.
 
 ## Run it
 

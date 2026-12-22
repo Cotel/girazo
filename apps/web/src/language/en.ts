@@ -24,8 +24,8 @@ const moreCards = (amount: number) =>
 
 const moreTilted = (amount: number) =>
   plural(amount, {
-    one: `${amount} more tilted card`,
-    other: `${amount} more tilted cards`,
+    one: `${amount} more tapped card`,
+    other: `${amount} more tapped cards`,
   });
 
 const points = (amount: number) =>
@@ -36,8 +36,8 @@ const spaces = (amount: number) =>
 
 const tiltedCards = (amount: number) =>
   plural(amount, {
-    one: `${amount} tilted card`,
-    other: `${amount} tilted cards`,
+    one: `${amount} tapped card`,
+    other: `${amount} tapped cards`,
   });
 
 const names: Record<Card.Kind, string> = {
@@ -67,12 +67,12 @@ const captions: Record<Card.Kind, readonly Piece[]> = {
   Butterfly: line`this turn`,
   Cherry: line`next score ×2`,
   Cloud: line`from the deck`,
-  Eye: line`ends upright +3`,
-  Flower: line`per tilted`,
+  Eye: line`ends untapped +3`,
+  Flower: line`per tapped`,
   GreenArrows: [],
   Lightning: line`freeze this`,
   Moon: line`per space`,
-  Mountain: line`per upright`,
+  Mountain: line`per untapped`,
   Mouth: line`+4 points`,
   Rain: line`+1 point`,
   RedArrows: [],
@@ -83,7 +83,7 @@ const captions: Record<Card.Kind, readonly Piece[]> = {
   Wave: [],
 };
 
-/** What a card that only scores does when tilted, split where it reads best. */
+/** What a card that only scores does when tapped, split where it reads best. */
 const gains: Partial<Record<Card.Kind, readonly string[]>> = {
   Cherry: [
     "Score 2 points.",
@@ -91,9 +91,9 @@ const gains: Partial<Record<Card.Kind, readonly string[]>> = {
     "from a card this turn.",
   ],
   Eye: ["Score 2 points."],
-  Flower: ["Score 1 point per tilted", "card, including this one."],
+  Flower: ["Score 1 point per tapped", "card, including this one."],
   Moon: ["Score 1 point", "per space on the table."],
-  Mountain: ["Score 2 points", "per card still upright."],
+  Mountain: ["Score 2 points", "per card still untapped."],
   Spiral: ["Score twice", "the current price."],
   Star: ["Score 3 points."],
   Sun: ["Score 8 points,", "minus 1 per card", "left in the deck."],
@@ -102,19 +102,19 @@ const gains: Partial<Record<Card.Kind, readonly string[]>> = {
 /** The small print under the rules of a card. */
 const notes: Record<Card.Kind, string> = {
   Arch: "It neither pays nor raises the price.",
-  Butterfly: "The clone enters upright and leaves at the end of the turn.",
+  Butterfly: "The clone enters untapped and leaves at the end of the turn.",
   Cherry: "",
-  Cloud: "You can repeat this even while it is tilted or frozen.",
-  Eye: "At the end of each turn, if it is upright, score 3 points.",
+  Cloud: "You can repeat this even while it is tapped or frozen.",
+  Eye: "At the end of each turn, if it is untapped, score 3 points.",
   Flower: "",
   GreenArrows:
-    "You can freeze Sprout itself and the cards you straighten. Those stand up, but can’t tilt until next turn.",
+    "You can freeze Sprout itself and the cards you untap. Those stay untapped, but you can’t tap them until next turn.",
   Lightning: "Frozen until the end of the next turn.",
   Moon: "The table holds 9 cards.",
   Mountain: "",
   Mouth:
     "You can remove Mouth itself. Removed cards are gone for this round only.",
-  Rain: "Choose what to straighten before you draw.",
+  Rain: "Choose what to untap before you draw.",
   RedArrows: "The cost shown is the total.",
   Spider:
     "Choose one that is not frozen. It stays frozen until the round ends.",
@@ -130,11 +130,11 @@ const signs: Record<Glyph, string> = {
   FreezeRound: "freeze until the round ends",
   Pile: "card in the deck",
   Place: "draw",
-  PlaceTurned: "draw tilted",
+  PlaceTurned: "draw tapped",
   Purse: "points",
   Remove: "remove from the table",
-  Straighten: "straighten",
-  Turn: "tilt",
+  Straighten: "untap",
+  Turn: "tap",
 };
 
 export interface Wording {
@@ -144,69 +144,69 @@ export interface Wording {
   readonly spoken: string;
 }
 
-const straighten = (amount: number) => `Straighten ${otherCards(amount)}.`;
+const straighten = (amount: number) => `Untap ${otherCards(amount)}.`;
 
 const choices: Record<Activation.Means, (bill: Activation.Bill) => Wording> = {
   Freezing: ({ amount, total }) => ({
-    cost: line`${sign("Turn")}, ${sign("Freeze")} ${text(`${total} tilted:`)}`,
+    cost: line`${sign("Turn")}, ${sign("Freeze")} ${text(`${total} tapped:`)}`,
     effect: straighten(amount),
-    spoken: `Tilt this card and freeze ${tiltedCards(total)}. ${straighten(amount)}`,
+    spoken: `Tap this card and freeze ${tiltedCards(total)}. ${straighten(amount)}`,
   }),
   Cloning: () => ({
     cost: line`${sign("Turn")}:`,
     effect: "Clone another card.",
-    spoken: "Tilt this card. Clone another card.",
+    spoken: "Tap this card. Clone another card.",
   }),
   Drawing: ({ total }) => ({
     cost: line`${sign("Turn")}, ${sign("PlaceTurned")} ${text(`${tiltedCards(total)}:`)}`,
-    effect: "Straighten another card and score 1 point.",
-    spoken: `Tilt this card and draw ${tiltedCards(total)}. Straighten another card and score 1 point.`,
+    effect: "Untap another card and score 1 point.",
+    spoken: `Tap this card and draw ${tiltedCards(total)}. Untap another card and score 1 point.`,
   }),
   FreezingForRound: () => ({
-    cost: line`${sign("Turn")}, ${sign("FreezeRound")} another tilted card:`,
+    cost: line`${sign("Turn")}, ${sign("FreezeRound")} another tapped card:`,
     effect: "Score 7 points.",
     spoken:
-      "Tilt this card and freeze another tilted card until the round ends. Score 7 points.",
+      "Tap this card and freeze another tapped card until the round ends. Score 7 points.",
   }),
   Points: ({ amount, total }) => ({
     cost: line`${sign("Turn")}, ${text(`${total}`)} ${sign("Purse")}:`,
     effect: straighten(amount),
-    spoken: `Tilt this card and pay ${points(total)}. ${straighten(amount)}`,
+    spoken: `Tap this card and pay ${points(total)}. ${straighten(amount)}`,
   }),
   Removing: ({ total }) => ({
     cost: line`${sign("Turn")}, ${sign("Remove")} ${text(`${cards(total)}:`)}`,
-    effect: "Straighten another card and score 4 points.",
-    spoken: `Tilt this card and remove ${cards(total)}. Straighten another card and score 4 points.`,
+    effect: "Untap another card and score 4 points.",
+    spoken: `Tap this card and remove ${cards(total)}. Untap another card and score 4 points.`,
   }),
   Straightening: () => ({
     cost: line`${sign("Turn")}:`,
-    effect: "Straighten another card that is not a Bow.",
-    spoken: "Tilt this card. Straighten another card that is not a Bow.",
+    effect: "Untap another card that is not a Bow.",
+    spoken: "Tap this card. Untap another card that is not a Bow.",
   }),
 };
 
 const drawOne = (price: number): Wording => ({
   cost: line`${text(`${price}`)} ${sign("Purse")}:`,
-  effect: "Draw 1 card upright.",
-  spoken: `Pay ${points(price)}. Draw 1 card upright.`,
+  effect: "Draw 1 untapped card.",
+  spoken: `Pay ${points(price)}. Draw 1 untapped card.`,
 });
 
 const strike: Wording = {
   cost: line`${sign("Turn")}, ${sign("Freeze")} this:`,
   effect: "Score 7 points.",
-  spoken: "Tilt and freeze this card. Score 7 points.",
+  spoken: "Tap and freeze this card. Score 7 points.",
 };
 
 const breakWave: Wording = {
   cost: line`${sign("Turn")}:`,
   effect: "Score 2 points.",
-  spoken: "Tilt this card. Score 2 points.",
+  spoken: "Tap this card. Score 2 points.",
 };
 
 const liftWave = (price: number): Wording => ({
   cost: line`${sign("Straighten")} this, ${text(`${price}`)} ${sign("Purse")}:`,
   effect: "Score 1 point.",
-  spoken: `Straighten this card and pay ${points(price)}. Score 1 point.`,
+  spoken: `Untap this card and pay ${points(price)}. Score 1 point.`,
 });
 
 const explainObstacle = Activation.Obstructed.$match({
@@ -217,15 +217,15 @@ const explainObstacle = Activation.Obstructed.$match({
   FewPoints: ({ points: owned, total }) =>
     `You have ${points(owned)}. You need ${total}`,
   FewRemovable: ({ amount, missing, total }) =>
-    `You remove ${total} and straighten ${others(amount)}. Counting Mouth, you need ${moreCards(missing)}`,
+    `You remove ${total} and untap ${others(amount)}. Counting Mouth, you need ${moreCards(missing)}`,
   FewSpaces: ({ found, needed }) =>
     found === 0
       ? "The table is full"
       : `The table has ${spaces(found)}. You need ${needed}`,
   FewTargets: ({ found }) =>
     found === 0
-      ? "You can’t straighten another card"
-      : `You can only straighten ${cards(found)}`,
+      ? "You can’t untap another card"
+      : `You can only untap ${cards(found)}`,
   FewTurned: ({ missing, total }) =>
     `You freeze ${total}. Counting Sprout, you need ${moreTilted(missing)}`,
   NeverFits: ({ total }) => `There is no room to freeze ${cards(total)}`,
@@ -234,7 +234,7 @@ const explainObstacle = Activation.Obstructed.$match({
 const nothingToAim: Record<Card.Aim, string> = {
   Cloning: "There is no card you can clone",
   FreezingForRound: "You can’t freeze another card",
-  Straightening: "There is no card Bow can straighten",
+  Straightening: "There is no card Bow can untap",
 };
 
 export interface Purchase extends Activation.Bill {
@@ -250,31 +250,31 @@ export interface Deal {
 /** The choice under way: its button, and what it takes. */
 const deals: Record<Activation.Means, (purchase: Purchase) => Deal> = {
   Freezing: ({ amount, total }) => ({
-    confirm: `Freeze ${total} and straighten ${amount}`,
+    confirm: `Freeze ${total} and untap ${amount}`,
     cost: `You freeze ${tiltedCards(total)}.`,
   }),
   Cloning: () => ({
     confirm: "Clone",
-    cost: "The clone enters upright and lasts this turn.",
+    cost: "The clone enters untapped and lasts this turn.",
   }),
   Drawing: ({ amount, total }) => ({
-    confirm: `Draw ${total} and straighten ${amount}`,
+    confirm: `Draw ${total} and untap ${amount}`,
     cost: `You draw ${tiltedCards(total)}.`,
   }),
   FreezingForRound: () => ({
     confirm: "Freeze and score",
-    cost: "You freeze another tilted card until the round ends.",
+    cost: "You freeze another tapped card until the round ends.",
   }),
   Points: ({ amount, left, total }) => ({
-    confirm: `Pay ${total} and straighten ${amount}`,
+    confirm: `Pay ${total} and untap ${amount}`,
     cost: `You pay ${points(total)} and have ${left} left.`,
   }),
   Removing: ({ amount, total }) => ({
-    confirm: `Remove ${total} and straighten ${amount}`,
+    confirm: `Remove ${total} and untap ${amount}`,
     cost: `You remove ${cards(total)} for this round.`,
   }),
   Straightening: () => ({
-    confirm: "Straighten",
+    confirm: "Untap",
     cost: "Free: the price does not rise.",
   }),
 };
@@ -299,47 +299,47 @@ export const en = {
   },
   /** How a card stands, on its strip and read aloud. */
   state: {
-    alreadyTilted: "Already tilted.",
+    alreadyTilted: "Already tapped.",
     cannotCloneButterfly: "You can’t clone another Butterfly.",
-    chooseFree: "Choose a tilted card to straighten for free.",
+    chooseFree: "Choose a tapped card to untap for free.",
     chosen: "Chosen.",
     chosenToPay: "Chosen to pay.",
-    chosenToPayForItself: "Chosen to straighten and to freeze.",
-    heldUpright: "You can’t tilt it.",
+    chosenToPayForItself: "Chosen to untap and to freeze.",
+    heldUpright: "You can’t tap it.",
     frozenThroughRound: "Frozen until the round ends.",
     frozenThroughTurn: (turn: number) => `Frozen ${throughTurn(turn)}.`,
-    mayJustTilt: "You can also tilt it without using its effect.",
+    mayJustTilt: "You can also tap it without using its effect.",
     named: (name: string, isUpright: boolean) =>
-      `${name}, ${isUpright ? "upright" : "tilted"}.`,
+      `${name}, ${isUpright ? "untapped" : "tapped"}.`,
     orElse: "Or:",
     unavailable: (reason: string) => `Option not available. ${reason}.`,
-    whenTilted: "When tilted:",
+    whenTilted: "When tapped:",
   },
   obstacles: { explain: explainObstacle, nothingToAim },
   /** What pressing a card does. */
   acts: {
     clickToChoose: "Click to choose",
-    justTilt: "Just tilt",
+    justTilt: "Just tap",
     payAndDraw: (price: number) => `Pay ${price} and draw`,
     payAndStraightenWave: (price: number, gain: number) =>
-      `Pay ${price} and straighten Wave (+${gain})`,
-    straightenFree: "Straighten for free",
-    tiltAndScore: (gain: number) => `Tilt and score ${gain}`,
+      `Pay ${price} and untap Wave (+${gain})`,
+    straightenFree: "Untap for free",
+    tiltAndScore: (gain: number) => `Tap and score ${gain}`,
   },
   choosing: {
     aim: {
       Cloning: "Choose a card to clone.",
-      FreezingForRound: "Choose a tilted card to freeze.",
-      Straightening: "Choose a card to straighten.",
+      FreezingForRound: "Choose a tapped card to freeze.",
+      Straightening: "Choose a card to untap.",
     } satisfies Record<Card.Aim, string>,
     confirmOrChange: "Confirm or change your choice.",
     deals,
     freeze: (done: number, needed: number) =>
-      `Choose which: ${done} of ${needed}. The ones you straighten count.`,
+      `Choose which: ${done} of ${needed}. The ones you untap count.`,
     payWith: (done: number, needed: number) =>
       `Choose what to pay with: ${done} of ${needed}.`,
     straighten: (done: number, needed: number) =>
-      `Choose what to straighten: ${done} of ${needed}.`,
+      `Choose what to untap: ${done} of ${needed}.`,
   },
   arrival: {
     drawn: (name: string) => `You draw ${name}.`,
@@ -360,9 +360,9 @@ export const en = {
     inDeck: (amount: number) => `${amount} in the deck`,
     price: (price: number) => `price ${price}`,
     spaces,
-    stillUpright: "still upright",
-    tilted: (amount: number) => `${amount} tilted`,
-    upright: (amount: number) => `${amount} upright`,
+    stillUpright: "still untapped",
+    tilted: (amount: number) => `${amount} tapped`,
+    upright: (amount: number) => `${amount} untapped`,
   },
   scoreboard: {
     doubling: "The next score this turn is doubled.",
@@ -384,7 +384,7 @@ export const en = {
       readonly turn: number;
     }) =>
       `Round ${round} of ${Run.ROUNDS}. You have ${points(owned)}. The goal is ${goal}. Turn ${turn} of ${Round.TURNS}. ${
-        isFree ? "Straightening a card is free." : `Price: ${price}.`
+        isFree ? "Untapping a card is free." : `Price: ${price}.`
       }`,
     price: "Price",
     turn: "Turn",
@@ -402,11 +402,11 @@ export const en = {
   help: {
     rules: [
       `Beat ${Run.ROUNDS} rounds of ${Round.TURNS} turns. You need ${Run.goals[0]} points in the first and 4 more in each new round. End a round short and you lose.`,
-      "You start each round with 3 cards and 0 points. Use as many cards as you like, in any order. You can only tilt upright cards. End the turn whenever you want.",
-      "To draw, put the top card of the deck on the table. From turn 2 on, you draw one upright if there is a card and a space for it. Then, if you can, straighten one for free.",
+      "You start each round with 3 cards and 0 points. Use as many cards as you like, in any order. You can only tap untapped cards. End the turn whenever you want.",
+      "To draw, put the top card of the deck on the table. From turn 2 on, you draw one untapped if there is a card and a space for it. Then, if you can, untap one for free.",
       "Before the colon is the cost. After it, the effect.",
-      "The price starts at 1 each turn. It goes up by 1 for each card you pay to straighten and each time you use Cloud. Bow neither pays it nor raises it. Straightening two at the start costs 1 + 2 = 3. The card already shows the total.",
-      "A frozen card can’t be straightened until the end of the next turn. With Spider, until the round ends. If Sprout freezes a card it straightens, that card stands up but can’t tilt until the next turn.",
+      "The price starts at 1 each turn. It goes up by 1 for each card you pay to untap and each time you use Cloud. Bow neither pays it nor raises it. Untapping two at the start costs 1 + 2 = 3. The card already shows the total.",
+      "A frozen card can’t be untapped until the end of the next turn. With Spider, until the round ends. If Sprout freezes a card it untaps, that card stays untapped, but you can’t tap it until the next turn.",
       "Between rounds, add a card to your deck or remove one. With only 6, you must add.",
       "You can’t undo a draw, the end of a turn or the choice between rounds.",
       "Keyboard: arrows or 1 to 9 to move, Esc to go back, Z to undo and T to end the turn.",
@@ -478,20 +478,20 @@ export const en = {
       "Undo to try another order, or end the turn.",
     ],
     done: "Tutorial complete",
-    eye: ["Tilt Eye or leave it upright?", "Read it before you decide."],
+    eye: ["Tap Eye or leave it untapped?", "Read it before you decide."],
     farewell: `Now you start the first of ${Run.ROUNDS} rounds with the starting deck.`,
     farewellPaused: "Your game is right where you left it.",
     firstCard: [
-      "The card is now tilted. You can use it again once you straighten it.",
-      "Tilt another.",
+      "The card is now tapped. You can use it again once you untap it.",
+      "Tap another.",
     ],
     flameArrives: [
-      "You drew Flame. Choose a card to straighten for free.",
-      "Then you can tilt it again.",
+      "You drew Flame. Choose a card to untap for free.",
+      "Then you can tap it again.",
     ],
     goal: (goal: number) => [
       `Reach ${points(goal)} in ${Round.TURNS} turns.`,
-      "Tilt a card to score.",
+      "Tap a card to score.",
     ],
     lastTurn: ({
       goal,
@@ -504,7 +504,7 @@ export const en = {
       short > 0
         ? `Last turn. You are ${points(short)} short.`
         : `Last turn. You have reached ${goal}.`,
-      `Finish with at least ${goal}. Count the Eyes left upright.`,
+      `Finish with at least ${goal}. Count the Eyes left untapped.`,
     ],
     leave: "Start a game",
     leavePaused: "Back to my game",
@@ -513,19 +513,19 @@ export const en = {
     priceResets: ["The price goes back to 1 at the start of each turn."],
     priceRose: (price: number) => [
       `The price goes up to ${price}.`,
-      "You can tilt the cards you straightened again.",
+      "The cards you untapped can be tapped again.",
     ],
-    priceStays: ["You didn’t straighten any cards.", "The price is still 1."],
+    priceStays: ["You didn’t untap any cards.", "The price is still 1."],
     readFlame: (canHover: boolean) => [
       "What does Flame do?",
-      canHover ? "Point at the card to read it." : "Tap it to read it.",
+      canHover ? "Point at the card to read it." : "Touch it to read it.",
     ],
     retry: "Try again",
     skip: "Skip tutorial",
   },
   page: {
     description:
-      "A card game for one. Tilt your cards, chain their effects and beat eight rounds.",
+      "A card game for one. Tap your cards, chain their effects and beat eight rounds.",
     failure:
       "Girazo could not start. Check that WebGL is available in your browser.",
     play: "Your move",
