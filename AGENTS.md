@@ -12,8 +12,11 @@ Juego de cartas para navegador. Una partida son 8 rondas de 4 turnos.
 - `packages/rules/src/activation.ts`: las opciones de Llama, Arco y Semilla con su coste entero, y su traducción a las jugadas de `round.ts`. No añade reglas.
 - `packages/rules/src/run.ts`: las 8 rondas, sus objetivos y la elección de carta. `fate.ts` echa toda la suerte al empezar (ofertas y barajados), así lo demás es puro.
 - `apps/web/src/art`: el dibujo de las cartas y nada más. `card-text.ts` tiene lo escrito (mesa y visualizador), `svg/` los dibujos copiados de `cartas/`. Para cambiar su aspecto, solo aquí.
+- `apps/web/src/beats.ts`: en qué segundo pasa cada cosa de una jugada. De ahí salen a la vez la animación, el marcador y el sonido: los tiempos se cambian solo aquí. `tally.ts` dice por qué una carta da esos puntos.
+- `apps/web/src/sound`: los efectos se sintetizan (`cue.ts` tiene las recetas y su volumen; `soundtrack.ts`, cuál suena y cuándo; `speaker.ts` es lo único que toca el audio del navegador). `marea.js` es la partitura de la música, tal como llegó: se compone en otro hilo (`music.ts`) y no pasa por el lint.
+- `apps/web/src/audio-settings.ts` y `audio-store.ts`: volumen y silencio, guardados aparte de la partida.
 - `apps/web/src/selection.ts`: mirar, elegir y activar. Mirar nunca juega; con el dedo, tocar es mirar.
-- `apps/web/src/screen`: mesa, animación, marcador, visualizador (`viewer.ts`), elección entre rondas (`chooser.ts`) y controles. Las cartas se siguen por su `id`, no por su sitio: Boca y los clones quitan cartas.
+- `apps/web/src/screen`: mesa, animación, marcador, visualizador (`viewer.ts`), elección entre rondas (`chooser.ts`) y controles. `marks.ts` es la tinta que salta, `popups.ts` las cifras y `agenda.ts` lo que falta por pasar: una jugada nueva le da prisa y deshacer lo corta. Las cartas se siguen por su `id`, no por su sitio: Boca y los clones quitan cartas.
 - `apps/infra`: Alchemy para una web estática en Cloudflare. Solo declarado: no despliegues ni busques credenciales.
 
 Una partida es `{ seed, moves }`: la mesa sale de repetir las jugadas. Guardar, recargar, deshacer y repetir reparto son eso mismo.

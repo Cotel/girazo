@@ -1,0 +1,173 @@
+import * as Round from "@girazo/rules/round";
+import * as Run from "@girazo/rules/run";
+import { Array, Option, pipe } from "effect";
+import { gsap } from "gsap";
+
+import { palette } from "../art/palette.ts";
+import * as Beats from "../beats.ts";
+import type * as View from "../view.ts";
+import * as Agenda from "./agenda.ts";
+import { byId } from "./element.ts";
+import type * as Marks from "./marks.ts";
+import * as Motion from "./motion.ts";
+import * as Popups from "./popups.ts";
+
+/** Cuanto más caro es enderezar, más quema. */
+const heats = [palette.cream, palette.gold, palette.orange, "#ff7a6b"] as const;
+
+const HOTTEST = "#ff7a6b";
+
+const middleOf = (node: HTMLElement): Marks.Spot => {
+  const { height, width, x, y } = node.getBoundingClientRect();
+
+  return { x: x + width / 2, y: y + height / 2 };
+};
+
+const punch = (node: HTMLElement, scale: number) => {
+  if (!Motion.isReduced()) {
+    gsap.fromTo(
+      node,
+      { scale },
+      {
+        clearProps: "scale",
+        duration: 0.45,
+        ease: "elastic.out(1, 0.4)",
+        overwrite: "auto",
+        scale: 1,
+      }
+    );
+  }
+};
+
+/** Los números de arriba, que cambian cuando llega lo que los cambia. */
+export const make = () => {
+  const points = byId("points");
+  const goal = byId("goal");
+  const turn = byId("turn");
+  const price = byId("price");
+  const double = byId("double");
+  const agenda = Agenda.make();
+
+  let total = 0;
+  let goalPoints = 0;
+  let shown = 0;
+  let maybeSession: Option.Option<View.View["session"]> = Option.none();
+
+  const reached = () => shown >= goalPoints;
+
+  const write = (value: number) => {
+    shown = value;
+    points.textContent = `${value}`;
+    points.classList.toggle("reached", reached());
+  };
+
+  const writePrice = (value: number) => {
+    price.textContent = `${value}`;
+    price.style.color = heats[Math.max(0, value - 1)] ?? HOTTEST;
+  };
+
+  const showDouble = (isWaiting: boolean) => {
+    if (double.hidden === isWaiting) {
+      double.hidden = !isWaiting;
+      punch(double, 1.8);
+    }
+  };
+
+  const raise = (value: number) => () => {
+    writePrice(value);
+    punch(price, 1.3 + Math.min(value, 6) * 0.08);
+  };
+
+  return {
+    doubleSpot: () =>
+      double.hidden === true
+        ? { x: middleOf(goal).x + 30, y: middleOf(goal).y }
+        : middleOf(double),
+    /** Dice si con esto se ha llegado a la meta. */
+    pay: ({ color, points: paid }: Popups.Payment, owed: number) => {
+      const wasReached = reached();
+
+      write(total - owed);
+      punch(points, 1.25 + Math.min(Math.abs(paid), 14) * 0.045);
+
+      if (!Motion.isReduced()) {
+        gsap.fromTo(
+          points,
+          { color },
+          { clearProps: "color", duration: 0.45, ease: "power2.in" }
+        );
+      }
+
+      return !wasReached && reached();
+    },
+    pointsSpot: () => middleOf(points),
+    /** `owed` son los puntos que aún vuelan de las cartas al marcador. */
+    render: (
+      { session }: View.View,
+      { beats, owed }: { beats: readonly Beats.Beat[]; owed: number }
+    ) => {
+      if (Option.contains(maybeSession, session)) {
+        return;
+      }
+
+      const isFirst = Option.isNone(maybeSession);
+      const { run } = session;
+      const { round } = run;
+      const isFree = Round.PhaseSchema.guards.ChoosingFree(round.phase);
+      const turnText = `${round.turn}/${Round.TURNS}`;
+
+      agenda.cut();
+      maybeSession = Option.some(session);
+      total = round.points;
+      goalPoints = Run.goalOf(run);
+      goal.textContent = `${goalPoints}`;
+      write(total - owed);
+      byId("round").textContent = `${run.number}/${Run.ROUNDS}`;
+
+      if (turn.textContent !== turnText) {
+        turn.textContent = turnText;
+
+        if (!isFirst) {
+          punch(turn, 1.5);
+        }
+      }
+
+      const rises = Array.filter(
+        beats,
+        (beat) => Beats.Beating.$is("Straightens")(beat) && beat.price > 0
+      );
+
+      const settledPrice = isFree ? 0 : round.price;
+
+      writePrice(settledPrice - (isFree ? 0 : rises.length));
+
+      const doubled = pipe(
+        Array.filter(beats, Beats.Beating.$is("Scores")),
+        Array.findFirst(({ isDoubled }) => isDoubled)
+      );
+
+      agenda.add([
+        ...(isFree
+          ? []
+          : Array.map(rises, ({ at }, index) => ({
+              act: raise(settledPrice - rises.length + index + 1),
+              at,
+            }))),
+        {
+          act: () => {
+            showDouble(round.isDoubling);
+          },
+          at: Option.match(doubled, {
+            onNone: () =>
+              Beats.armsDouble(round, beats)
+                ? Beats.lastAt(beats) + Beats.ARM + Popups.ARMING
+                : 0,
+            onSome: Beats.settlesAt,
+          }),
+        },
+      ]);
+    },
+  };
+};
+
+export type Scoreboard = ReturnType<typeof make>;

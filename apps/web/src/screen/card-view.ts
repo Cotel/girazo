@@ -22,14 +22,15 @@ export type Role =
   | "Turner";
 
 interface Showing {
-  readonly delay: number;
+  readonly freezesAt: number;
   readonly role: Role;
   readonly turn: number;
+  readonly turnsAt: number;
 }
 
 export interface Landing {
   readonly color: string;
-  readonly isTurn: boolean;
+  readonly how: "Arrives" | "Straightens" | "Turns";
   readonly x: number;
   readonly y: number;
 }
@@ -85,9 +86,13 @@ export const make = ({
   const body = centered(art.bodies[card.id % art.bodies.length]);
   const face = art.makeFace(card.kind);
   const strap = centered(art.edge);
+  // El blanco de la silueta, teñido de hielo: solo se ve al congelar.
+  const chillness = centered(art.glow);
   const badge = centered(art.badges.Target);
 
-  frame.addChild(body, centered(face.texture));
+  chillness.alpha = 0;
+  chillness.tint = "#d4f4ff";
+  frame.addChild(body, centered(face.texture), chillness);
   root.addChild(edge, glow, frame, strap, badge);
 
   if (card.isClone) {
@@ -106,6 +111,7 @@ export const make = ({
     nudgeX: 0,
     nudgeY: 0,
     press: 0,
+    shrink: 0,
     spin: 0,
     squash: 0,
   };
@@ -117,12 +123,15 @@ export const make = ({
   let shown = card;
   let role: Role = "Idle";
   let flip: gsap.core.Timeline | null = null;
+  let entrance: gsap.core.Timeline | null = null;
 
   const apply = () => {
     const height = pose.lift + pose.hover * 0.16;
 
     const scale =
-      (spot.size / CardArt.HEIGHT) * (1 + height * 0.13 - pose.press * 0.06);
+      (spot.size / CardArt.HEIGHT) *
+      (1 + height * 0.13 - pose.press * 0.06) *
+      (1 - pose.shrink);
 
     const rotation = pose.angle * QUARTER + tilt + pose.spin;
 
@@ -141,7 +150,9 @@ export const make = ({
 
     strap.position.set(0, mix(-122, -176, pose.angle));
     strap.rotation = tilt;
-    strap.alpha = pose.frozen;
+    strap.alpha = Math.min(1, pose.frozen * 1.6);
+    // La cinta cae desde arriba y se pega de golpe.
+    strap.scale.set(1.5 - pose.frozen * 0.5);
     badge.position.set(mix(168, 244, pose.angle), mix(-236, -160, pose.angle));
     badge.scale.set(pose.badge * 0.95);
   };
@@ -167,10 +178,10 @@ export const make = ({
     });
   };
 
-  const land = (isTurn: boolean) => {
+  const land = (how: Landing["how"]) => {
     onLand({
       color: colorOf[shown.kind],
-      isTurn,
+      how,
       x: slot.x,
       y: slot.y,
     });
@@ -222,11 +233,11 @@ export const make = ({
         { duration: isTurn ? 0.13 : 0.18, ease: "power3.in", lift: 0 },
         "<0.14"
       )
-      .call(land, [isTurn])
+      .call(land, [isTurn ? "Turns" : "Straightens"])
       .set(root, { zIndex: 0 })
       .fromTo(
         pose,
-        { squash: isTurn ? 0.085 : 0.04 },
+        { squash: isTurn ? 0.11 : 0.055 },
         { duration: 0.55, ease: "elastic.out(1.1, 0.35)", squash: 0 }
       );
   };
@@ -313,15 +324,16 @@ export const make = ({
       animate({
         frozen: isFrozen ? 1 : 0,
         delay,
-        duration: 0.3,
-        ease: "back.out(1.6)",
+        duration: isFrozen ? 0.2 : 0.3,
+        ease: isFrozen ? "power3.in" : "power2.out",
       });
     }
   };
 
   const destroy = () => {
     flip?.kill();
-    gsap.killTweensOf([pose, spot, root]);
+    entrance?.kill();
+    gsap.killTweensOf([pose, spot, root, chillness]);
     root.destroy({ children: true });
     face.destroy();
   };
@@ -329,30 +341,60 @@ export const make = ({
   apply();
 
   return {
-    arrive: (delay: number) => {
+    /** Llega del mazo, o se despega de la carta que copia. */
+    arrive: (delay: number, maybeModel: Option.Option<Layout.Slot>) => {
       if (Motion.isReduced()) {
         return;
       }
 
+      const start = Option.match(maybeModel, {
+        onNone: () => ({
+          lift: 1.4,
+          nudgeX: 0,
+          nudgeY: -(slot.y / slot.size) - 1,
+          spin: -1.3,
+        }),
+        onSome: (model) => ({
+          lift: 0.5,
+          nudgeX: (model.x - slot.x) / slot.size,
+          nudgeY: (model.y - slot.y) / slot.size,
+          spin: 0.12,
+        }),
+      });
+
       root.zIndex = 20;
-      gsap
+      root.visible = false;
+      entrance = gsap
         .timeline({ delay, onUpdate: apply })
-        .fromTo(
-          pose,
-          { lift: 1.4, nudgeY: -(slot.y / slot.size) - 1, spin: -1.3 },
-          { duration: 0.46, ease: "power3.out", nudgeY: 0, spin: 0 }
-        )
+        .set(root, { visible: true })
+        .fromTo(pose, start, {
+          duration: 0.46,
+          ease: "power3.out",
+          nudgeX: 0,
+          nudgeY: 0,
+          spin: 0,
+        })
         .to(pose, { duration: 0.16, ease: "power3.in", lift: 0 }, "-=0.14")
-        .call(land, [false])
+        .call(land, ["Arrives"])
         .set(root, { zIndex: 0 })
         .fromTo(
           pose,
           { squash: 0.06 },
           { duration: 0.5, ease: "elastic.out(1, 0.35)", squash: 0 }
         );
-      // Hasta que le toca entrar, la carta espera fuera de la pantalla.
-      pose.nudgeY = -(slot.y / slot.size) - 1;
+      Object.assign(pose, start);
       apply();
+    },
+    /** El frío pasa por la carta entera al congelarse. */
+    chill: () => {
+      if (!Motion.isReduced()) {
+        gsap.killTweensOf(chillness);
+        gsap.fromTo(
+          chillness,
+          { alpha: 0.85 },
+          { alpha: 0, duration: 0.55, ease: "power2.in" }
+        );
+      }
     },
     destroy,
     hop: (delay: number) => {
@@ -378,19 +420,28 @@ export const make = ({
     isClone: card.isClone,
     isTurned: () => !shown.upright,
     kind: card.kind,
-    /** Se va de la mesa: quitada por Boca, o un clon que acaba. */
-    leave: (delay: number) => {
-      root.zIndex = 0;
+    /** Se va de la mesa: a la Boca que se la come, o al aire si era un clon. */
+    leave: (delay: number, maybeEater: Option.Option<Layout.Slot>) => {
       gsap.killTweensOf(pose);
       animate({ badge: 0, delay, duration: 0.2, glow: 0 });
-      gsap.to(root, { alpha: 0, delay: delay + 0.12, duration: 0.24 });
-      animate({
-        delay,
-        duration: 0.36,
-        ease: "power2.in",
-        nudgeY: Motion.isReduced() ? 0 : -0.5,
-        spin: Motion.isReduced() ? 0 : 0.5,
+
+      const way = Option.match(maybeEater, {
+        onNone: () => ({ nudgeY: -0.5, shrink: 0.2, spin: 0.5 }),
+        onSome: (eater) => ({
+          nudgeX: (eater.x - slot.x) / slot.size,
+          nudgeY: (eater.y - slot.y) / slot.size,
+          shrink: 0.88,
+          spin: 1.4,
+        }),
       });
+
+      root.zIndex = Option.isSome(maybeEater) ? 30 : 0;
+      gsap.to(root, { alpha: 0, delay: delay + 0.2, duration: 0.16 });
+
+      if (!Motion.isReduced()) {
+        animate({ ...way, delay, duration: 0.36, ease: "power2.in" });
+      }
+
       gsap.delayedCall(delay + 0.45, destroy);
     },
     /** Al cambiar la pantalla salta; al recolocarse la mesa, se desliza. */
@@ -464,15 +515,30 @@ export const make = ({
       }
     },
     root,
-    show: (next: Card.Card, { delay, role: nextRole, turn }: Showing) => {
+    /** Al perder, la carta se apaga y se vence. */
+    sag: () => {
+      root.tint = DIMMED_TINT;
+
+      if (!Motion.isReduced()) {
+        animate({
+          duration: 0.7,
+          ease: "bounce.out",
+          nudgeY: 0.05,
+          spin: tilt * 1.6,
+        });
+      }
+    },
+    show: (
+      next: Card.Card,
+      { freezesAt, role: nextRole, turn, turnsAt }: Showing
+    ) => {
       const isFlipping = next.upright !== shown.upright;
 
-      // Rayo se congela al girarse: la cinta espera a que caiga.
-      showFreeze(next, { delay: isFlipping ? delay + 0.34 : delay, turn });
+      showFreeze(next, { delay: freezesAt, turn });
       showRole(nextRole);
 
       if (isFlipping) {
-        turnTo(next.upright ? 0 : 1, delay);
+        turnTo(next.upright ? 0 : 1, turnsAt);
       }
 
       shown = next;

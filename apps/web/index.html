@@ -21,7 +21,16 @@
     <main id="game">
       <header>
         <h1>Girazo</h1>
-        <button id="help" type="button" aria-label="Cómo se juega">?</button>
+        <div id="tools">
+          <button id="sound" type="button" aria-haspopup="dialog">
+            <svg class="speaker" viewBox="0 0 28 24" aria-hidden="true">
+              <path class="body" d="M3 9h4l6-5v16l-6-5H3z" />
+              <path class="waves" d="M17 8.5q2.4 3.5 0 7M21 5.5q4.4 6.5 0 13" />
+              <path class="cross" d="m17.5 8.5 7 7m0-7-7 7" />
+            </svg>
+          </button>
+          <button id="help" type="button" aria-label="Cómo se juega">?</button>
+        </div>
         <dl id="stats" class="ink-panel">
           <div>
             <dt>Ronda</dt>
@@ -54,6 +63,7 @@
       <section id="viewer" class="paper" role="dialog" hidden></section>
     </main>
     <dialog id="intro" class="paper" aria-labelledby="intro-title"></dialog>
+    <dialog id="audio" class="paper" aria-labelledby="audio-title"></dialog>
     <dialog id="choice" aria-labelledby="choice-title"></dialog>
     <dialog id="result" class="paper" aria-labelledby="result-title"></dialog>
   </body>

@@ -143,8 +143,15 @@ dd {
   white-space: nowrap;
 }
 
-#points {
+#points,
+#turn,
+#price,
+#double {
   display: inline-block;
+}
+
+#points.reached {
+  color: var(--gold);
 }
 
 #stats .deck {
@@ -283,7 +290,13 @@ button {
   border-color: var(--ink);
 }
 
-#help {
+#tools {
+  display: flex;
+  gap: 8px;
+}
+
+#tools button {
+  display: grid;
   width: 44px;
   height: 44px;
   border: 0;
@@ -292,6 +305,67 @@ button {
   color: var(--ink);
   cursor: pointer;
   font: 400 1.5rem/1 var(--marker);
+  place-items: center;
+}
+
+.speaker {
+  width: 28px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.6;
+}
+
+.speaker .body {
+  fill: currentcolor;
+}
+
+.speaker .cross,
+.silent .speaker .waves {
+  display: none;
+}
+
+.silent .speaker .cross {
+  display: inline;
+}
+
+.channel {
+  display: grid;
+  align-items: center;
+  margin-top: 20px;
+  gap: 4px 14px;
+  grid-template-columns: 1fr auto;
+}
+
+.channel label {
+  font: 400 1.3rem/1.1 var(--marker);
+}
+
+.channel output {
+  font-weight: 600;
+}
+
+.channel input {
+  width: 100%;
+  height: 44px;
+  accent-color: var(--ink);
+  cursor: pointer;
+}
+
+.channel .plain {
+  min-width: 124px;
+}
+
+.channel .plain[aria-pressed="true"] {
+  outline: none;
+  background: var(--ink);
+  color: var(--cream);
+}
+
+.channel .plain:focus-visible {
+  outline: 4px solid var(--teal);
+  outline-offset: 3px;
 }
 
 /* La copia de pie de una carta. */
@@ -749,7 +823,7 @@ body.choosing #game {
     padding: 12px 20px;
   }
 
-  #help {
+  #tools {
     grid-column: 3;
   }
 

@@ -1,27 +1,32 @@
 import * as Activation from "@girazo/rules/activation";
 import * as Card from "@girazo/rules/card";
 import * as Round from "@girazo/rules/round";
-import { Array, Option, pipe } from "effect";
+import * as Run from "@girazo/rules/run";
+import { Array, Option, pipe, Predicate } from "effect";
 import { gsap } from "gsap";
 import { Application, Container, Graphics, Text } from "pixi.js";
 
 import * as CardArt from "../art/card-art.ts";
 import * as CardText from "../art/card-text.ts";
-import { palette } from "../art/palette.ts";
+import { colorOf, palette } from "../art/palette.ts";
+import * as Beats from "../beats.ts";
 import * as Selection from "../selection.ts";
+import * as Tally from "../tally.ts";
 import type { View } from "../view.ts";
+import * as Agenda from "./agenda.ts";
 import * as CardView from "./card-view.ts";
 import * as Ink from "./ink.ts";
 import * as Layout from "./layout.ts";
 import * as Limits from "./limits.ts";
+import * as Marks from "./marks.ts";
 import * as Motion from "./motion.ts";
+import * as Popups from "./popups.ts";
+import type { Scoreboard } from "./scoreboard.ts";
 
 const FONT = "Permanent Marker";
 
-const DROPS = 16;
-
-/** Lo que tarda en verse el pago de los ojos antes de que llegue la carta. */
-const EYES_PAUSE = 0.45;
+/** Con estas cartas usadas en un turno, todo pega ya lo más que puede. */
+const FULL_FORCE = 7;
 
 const paymentBy = (round: Round.Round, source: Card.Id) =>
   Option.flatMap(Round.findCard(round, source), ({ kind }) =>
@@ -94,46 +99,59 @@ const roleOf = (
   });
 };
 
-/** Primero gira la carta, luego se paga y al final se ve el efecto. */
-const PAY_DELAY = 0.28;
+const { $is } = Beats.Beating;
 
-const EFFECT_DELAY = 0.62;
+const isTurning = Predicate.or($is("Turns"), $is("Straightens"));
 
-/** Cuándo se mueve cada carta de una activación. */
-const delaysOf = (happenings: readonly Round.Happening[]) => {
-  const maybeSource = Array.findFirst(happenings, Round.Happened.$is("Turned"));
+const momentOf =
+  (isIt: (beat: Beats.Beat) => boolean) =>
+  (beats: readonly Beats.Beat[], id: Card.Id) =>
+    pipe(
+      Array.findFirst(beats, (beat) => isIt(beat) && beat.card === id),
+      Option.match({ onNone: () => 0, onSome: ({ at }) => at })
+    );
 
-  if (Option.isNone(maybeSource)) {
-    return new Map<Card.Id, number>();
-  }
+const turningAt = momentOf(isTurning);
 
-  const source = maybeSource.value.card;
+const freezingAt = momentOf($is("Freezes"));
 
-  const isEffect = Round.Happened.$match({
-    Arrived: () => false,
-    Frozen: () => false,
-    Cloned: () => true,
-    Penalized: () => false,
-    Removed: () => false,
-    Scored: () => false,
-    Spent: () => false,
-    Straightened: () => true,
-    Turned: () => false,
-  });
+const isLeaving = $is("Leaves");
 
-  const paidOrDone = Array.map(happenings, (happening): [Card.Id, number] => [
-    happening.card,
-    isEffect(happening) ? EFFECT_DELAY : PAY_DELAY,
-  ]);
+/** Un clon que se acaba con el turno se va cuando ya ha sumado. */
+const leavingAt = (beats: readonly Beats.Beat[], id: Card.Id) =>
+  pipe(
+    Array.findLast(beats, ({ card }) => card === id),
+    Option.match({
+      onNone: () => 0,
+      onSome: (beat) => beat.at + (isLeaving(beat) ? 0 : 0.35),
+    })
+  );
 
-  return new Map([...paidOrDone, [source, 0]]);
-};
+const eaterOf = (beats: readonly Beats.Beat[], id: Card.Id) =>
+  pipe(
+    Array.filter(beats, isLeaving),
+    Array.findFirst(({ card }) => card === id),
+    Option.map(({ eater }) => eater)
+  );
 
-/** Un suceso con puntos, listo para saltar de su carta. */
-interface Popup {
-  readonly card: Card.Id;
-  readonly delay: number;
-  readonly text: string;
+interface Place {
+  readonly color: string;
+  readonly slot: Layout.Slot;
+}
+
+const placesIn = (views: ReadonlyMap<Card.Id, CardView.CardView>) =>
+  new Map(
+    Array.map([...views], ([id, one]): [Card.Id, Place] => [
+      id,
+      { color: colorOf[one.kind], slot: one.place() },
+    ])
+  );
+
+/** Lo que hay que contar al pasar de una mesa a la siguiente. */
+export interface Told {
+  readonly beats: readonly Beats.Beat[];
+  readonly goesBack: boolean;
+  readonly isNewRound: boolean;
 }
 
 /** Una carta ya puesta sigue siendo la suya mientras no cambie de ronda. */
@@ -143,11 +161,11 @@ const isSameCard = (view: CardView.CardView, card: Card.Card) =>
 export const make = async ({
   area,
   host,
-  scoreAt,
+  scoreboard,
 }: {
   area: () => DOMRectReadOnly;
   host: HTMLElement;
-  scoreAt: () => DOMRectReadOnly;
+  scoreboard: Scoreboard;
 }) => {
   Limits.useOneTexturePerPixel();
 
@@ -171,10 +189,13 @@ export const make = async ({
   const table = new Container();
   const ghosts = new Container();
   const cards = new Container({ sortableChildren: true });
-  const splashes = new Container();
+  const below = new Container();
   const floating = new Container();
+  const above = new Container();
+  const agenda = Agenda.make();
+  const marks = Marks.make({ above, below });
 
-  table.addChild(ghosts, splashes, cards, floating);
+  table.addChild(ghosts, below, cards, floating, above);
   app.stage.addChild(ink.sprite, table);
   app.ticker.add((ticker) => {
     ink.advance(ticker.deltaMS / 1000);
@@ -185,123 +206,67 @@ export const make = async ({
   let slots = Layout.slots(area(), 0);
   let views: ReadonlyMap<Card.Id, CardView.CardView> = new Map();
   let shown: Round.Round | null = null;
-  let shownRound = "";
 
   const slotAt = (index: number) => slots[index] ?? nowhere;
 
   const slotOf = (id: Card.Id) => views.get(id)?.place() ?? nowhere;
 
-  const splash = ({ color, isTurn, x, y }: CardView.Landing) => {
-    const { size } = slotAt(0);
-    const reach = size * (isTurn ? 0.95 : 0.7);
+  const popups = Popups.make({
+    doubleAt: scoreboard.doubleSpot,
+    layer: floating,
+    marks,
+    onPaid: (payment) => {
+      if (scoreboard.pay(payment, popups.owed())) {
+        marks.burst(scoreboard.pointsSpot(), {
+          amount: 18,
+          colors: [palette.gold, palette.cream, palette.orange],
+          reach: 150,
+          size: 17,
+        });
+      }
+    },
+    scoreAt: scoreboard.pointsSpot,
+  });
 
-    for (let index = 0; index < (isTurn ? DROPS : DROPS / 2); index += 1) {
-      const drop = new Graphics()
-        .circle(0, 0, size * (0.018 + (index % 4) * 0.011))
-        .fill(index % 3 === 0 ? palette.cream : color);
+  const pulse = ({ x, y }: Marks.Spot) => {
+    ink.pulse(x / app.screen.width, y / app.screen.height);
+  };
 
-      const angle = index * 2.4 + x;
-      const far = reach * (0.72 + (index % 5) * 0.12);
-
-      drop.position.set(x, y);
-      splashes.addChild(drop);
-      gsap.to(drop, {
-        duration: 0.5,
-        ease: "power3.out",
-        x: x + Math.cos(angle) * far,
-        y: y + Math.sin(angle) * far,
-      });
-      gsap.to(drop.scale, {
-        delay: 0.2,
-        duration: 0.35,
-        ease: "power2.in",
-        onComplete: () => {
-          drop.destroy();
-        },
-        x: 0,
-        y: 0,
-      });
+  const shake = (reach: number) => {
+    if (!Motion.isReduced()) {
+      gsap.fromTo(
+        table,
+        { y: reach },
+        { duration: 0.4, ease: "elastic.out(1.2, 0.3)", y: 0 }
+      );
     }
   };
 
-  const land = (landing: CardView.Landing) => {
-    splash(landing);
+  /** Cuánto pega lo que pasa: crece con las cartas usadas en el turno. */
+  let force: Marks.Force = 0;
 
-    if (!landing.isTurn) {
-      return;
-    }
+  const land = ({ color, how, x, y }: CardView.Landing) => {
+    const hit = { color, force, size: slotAt(0).size, x, y };
 
-    ink.pulse(landing.x / app.screen.width, landing.y / app.screen.height);
-    gsap.fromTo(
-      table,
-      { y: 5 },
-      { duration: 0.35, ease: "elastic.out(1.2, 0.3)", y: 0 }
-    );
-
-    for (const view of views.values()) {
-      view.nudge(landing.x, landing.y);
-    }
-  };
-
-  const float = ({ card, delay, text }: Popup) => {
-    const { size, x, y } = slotOf(card);
-    const isGain = text.startsWith("+");
-
-    const popup = new Text({
-      anchor: 0.5,
-      style: {
-        fill: isGain ? palette.cream : "#ff8a7a",
-        fontFamily: FONT,
-        fontSize: Math.max(38, size * 0.32),
-        padding: 12,
-        stroke: { color: palette.ink, join: "round", width: 12 },
+    const landings: Record<CardView.Landing["how"], () => void> = {
+      Arrives: () => {
+        marks.dust(hit);
       },
-      text,
-    });
+      Straightens: () => {
+        marks.lift(hit);
+      },
+      Turns: () => {
+        marks.impact(hit);
+        pulse(hit);
+        shake(5 + force * 5);
 
-    popup.position.set(x, y - size * 0.1);
-    popup.alpha = 0;
-    floating.addChild(popup);
-
-    const done = () => {
-      popup.destroy();
+        for (const view of views.values()) {
+          view.nudge(x, y);
+        }
+      },
     };
 
-    if (Motion.isReduced()) {
-      gsap
-        .timeline({ delay, onComplete: done })
-        .to(popup, { alpha: 1, duration: 0.1 })
-        .to(popup, { alpha: 0, duration: 0.2 }, "+=0.7");
-
-      return;
-    }
-
-    const score = scoreAt();
-
-    gsap
-      .timeline({ delay, onComplete: done })
-      .set(popup, { alpha: 1 })
-      .fromTo(
-        popup.scale,
-        { x: 0.3, y: 0.3 },
-        { duration: 0.28, ease: "back.out(3)", x: 1, y: 1 }
-      )
-      .to(popup, { duration: 0.28, y: y - size * 0.34 }, "<")
-      .to(
-        popup,
-        {
-          duration: 0.34,
-          ease: "power2.in",
-          x: score.x + score.width / 2,
-          y: score.y + score.height / 2,
-        },
-        "+=0.16"
-      )
-      .to(
-        popup.scale,
-        { duration: 0.34, ease: "power2.in", x: 0.4, y: 0.4 },
-        "<"
-      );
+    landings[how]();
   };
 
   /** Los sitios de las cartas que aún llegarán, si caben y quedan. */
@@ -353,19 +318,9 @@ export const make = async ({
 
   const syncCards = (
     dealt: readonly Card.Card[],
-    {
-      delays,
-      hasHappened,
-      pause,
-    }: {
-      delays: ReadonlyMap<Card.Id, number>;
-      hasHappened: boolean;
-      pause: number;
-    }
+    { beats, isNewRound }: Told
   ) => {
     const next = new Map<Card.Id, CardView.CardView>();
-
-    let added = 0;
 
     for (const [index, card] of dealt.entries()) {
       const slot = slotAt(index);
@@ -378,17 +333,22 @@ export const make = async ({
         const view = CardView.make({ art, card, onLand: land, slot });
 
         cards.addChild(view.root);
-        view.arrive((delays.get(card.id) ?? pause) + added * 0.09);
         next.set(card.id, view);
-        added += 1;
+
+        if (isNewRound) {
+          view.arrive(index * Beats.DEAL_APART, Option.none());
+        }
       }
     }
 
     for (const [id, view] of views) {
       if (next.get(id) !== view) {
         // Al deshacer o empezar ronda no se va nadie: es otra mesa.
-        if (hasHappened) {
-          view.leave(delays.get(id) ?? pause);
+        if (Array.isReadonlyArrayNonEmpty(beats)) {
+          view.leave(
+            leavingAt(beats, id),
+            Option.map(eaterOf(beats, id), slotOf)
+          );
         } else {
           view.destroy();
         }
@@ -398,66 +358,138 @@ export const make = async ({
     views = next;
   };
 
-  /** Saltan las cartas por las que otra ha sumado. */
-  const hopCounted = (source: Card.Id) => {
-    const kind = views.get(source)?.kind;
+  /** Dónde está lo contado. Los huecos que no se pintan salen del último. */
+  const spotOf = Tally.Origins.$match({
+    Counted: ({ card }) => slotOf(card),
+    Hole: ({ index }) => slots[index] ?? slotAt(slots.length - 1),
+  });
 
-    if (kind !== "Flower" && kind !== "Mountain") {
-      return;
-    }
-
-    const counted = Array.filter(
-      [...views],
-      ([id, view]) => id !== source && view.isTurned() === (kind === "Flower")
-    );
-
-    for (const [index, [, view]] of counted.entries()) {
-      view.hop(0.36 + index * 0.05);
+  /** Las cartas contadas saltan una a una, con su cifra. */
+  const hopCounted = ({ at, card, tally }: Beats.Scoring) => {
+    for (const [index, origin] of tally.origins.entries()) {
+      if (Tally.Origins.$is("Counted")(origin) && origin.card !== card) {
+        views.get(origin.card)?.hop(at + index * Beats.COUNT_APART);
+      }
     }
   };
 
-  /** Al girar, los puntos saltan cuando la carta toca la mesa. */
-  const scoreDelay = (
-    happenings: readonly Round.Happening[],
-    card: Card.Id,
-    index: number
-  ) => {
-    const isFlip = Array.some(happenings, Round.Happened.$is("Turned"));
-    const hasPaid = Array.some(happenings, Round.Happened.$is("Spent"));
-    const kind = views.get(card)?.kind;
+  /** Lo que se ve de cada cosa que pasa, aparte de moverse la carta. */
+  const tell = (
+    beat: Beats.Beat,
+    placeOf: (id: Card.Id) => Place
+  ): readonly Agenda.Entry[] =>
+    Beats.Beating.$match(beat, {
+      Arrives: ({ at, card }) => {
+        views.get(card)?.arrive(at, Option.none());
 
-    if (isFlip) {
-      return kind !== undefined && Card.hasTargets(kind)
-        ? EFFECT_DELAY + 0.2
-        : 0.33;
+        return [];
+      },
+      Clones: ({ at, card, model }) => {
+        views.get(card)?.arrive(at, Option.some(slotOf(model)));
+
+        return [];
+      },
+      Freezes: ({ at, card, isForRound }) => [
+        {
+          act: () => {
+            const slot = slotOf(card);
+
+            views.get(card)?.chill();
+            marks.frost({ ...slot, force }, isForRound);
+
+            if (isForRound) {
+              pulse(slot);
+              shake(9);
+            }
+          },
+          // La cinta baja antes de pegarse: el golpe es el hielo.
+          at: at + 0.12,
+        },
+      ],
+      Leaves: ({ at, card, eater }) => {
+        const { color } = placeOf(card);
+
+        return [
+          {
+            act: () => {
+              marks.dust({ ...slotOf(eater), color, force });
+            },
+            at: at + 0.3,
+          },
+        ];
+      },
+      Loses: ({ at, card, points }) => {
+        popups.lose({ at, points }, placeOf(card).slot);
+
+        return [];
+      },
+      Scores: (scored) => {
+        popups.score({
+          beat: scored,
+          color: placeOf(scored.card).color,
+          from: Array.map(scored.tally.origins, spotOf),
+          slot: placeOf(scored.card).slot,
+        });
+        hopCounted(scored);
+
+        return [];
+      },
+      Straightens: () => [],
+      Turns: () => [],
+    });
+
+  const hopAll = () => {
+    for (const [index, view] of [...views.values()].entries()) {
+      view.hop(index * 0.05);
     }
-
-    return hasPaid ? EFFECT_DELAY : index * 0.12;
   };
 
-  const popupsOf = (happenings: readonly Round.Happening[]) => {
-    const scored = Array.filter(happenings, Round.Happened.$is("Scored"));
-    const spent = Array.filter(happenings, Round.Happened.$is("Spent"));
-    const penalized = Array.filter(happenings, Round.Happened.$is("Penalized"));
+  const cheer = (part: number) => {
+    const at = {
+      x: app.screen.width * part,
+      y: app.screen.height * (0.3 + ((part * 7) % 3) * 0.1),
+    };
 
-    return [
-      ...Array.map(scored, ({ card, points }, index): Popup => ({
-        card,
-        delay: scoreDelay(happenings, card, index),
-        text: `+${points}`,
-      })),
-      ...Array.map(spent, ({ card, points }, index): Popup => ({
-        card,
-        delay: PAY_DELAY + index * 0.12,
-        text: `-${points}`,
-      })),
-      ...Array.map(penalized, ({ card, points }, index): Popup => ({
-        card,
-        delay: EYES_PAUSE + index * 0.12,
-        text: `-${points}`,
-      })),
-    ];
+    pulse(at);
+    marks.burst(at, {
+      amount: 22,
+      colors: [palette.gold, palette.cream, palette.pink, palette.teal],
+      reach: Math.min(app.screen.width, app.screen.height) * 0.4,
+      size: 24,
+    });
   };
+
+  const winning = Array.map([0.5, 0.2, 0.8, 0.35, 0.65], (part, index) => ({
+    act: () => {
+      cheer(part);
+    },
+    at: index * 0.24,
+  }));
+
+  /** Cómo ha acabado la ronda. */
+  const verdict = Run.StageSchema.match({
+    Choosing: (): readonly Agenda.Entry[] => [
+      { act: hopAll, at: 0 },
+      {
+        act: () => {
+          cheer(0.5);
+        },
+        at: 0,
+      },
+    ],
+    Lost: () => [
+      {
+        act: () => {
+          for (const view of views.values()) {
+            view.sag();
+          }
+        },
+        at: 0,
+      },
+    ],
+    Playing: () => [],
+    Won: () => [{ act: hopAll, at: 0 }, ...winning],
+  });
 
   const writeFaces = () => {
     if (shown === null) {
@@ -475,53 +507,73 @@ export const make = async ({
     }
   };
 
-  const render = (view: View) => {
-    const { happenings, refused, session } = view;
-    const { number, round } = session.run;
+  const render = (view: View, told: Told) => {
+    const { refused, session } = view;
+    const { round, stage } = session.run;
+    const { beats, goesBack, isNewRound } = told;
+    const { moves } = session.game;
 
-    const roundKey = `${session.game.seed}/${number}`;
+    if (isNewRound || goesBack) {
+      agenda.cut();
+      popups.clear();
+    }
 
-    if (roundKey !== shownRound) {
+    if (isNewRound) {
       for (const old of views.values()) {
         old.destroy();
       }
 
       views = new Map();
-      shownRound = roundKey;
     }
 
-    const isTurnEnd = !Array.some(happenings, Round.Happened.$is("Turned"));
-    const hasEyes = Array.some(happenings, Round.Happened.$is("Scored"));
-    const delays = delaysOf(happenings);
-
-    // Un clon de Ojo suma y se va: sus puntos salen antes de quitarlo.
-    for (const popup of popupsOf(happenings)) {
-      if (views.has(popup.card)) {
-        float(popup);
-      }
-    }
-
-    for (const { card } of Array.filter(
-      happenings,
-      Round.Happened.$is("Scored")
-    )) {
-      if (!isTurnEnd) {
-        hopCounted(card);
-      }
-    }
+    // Un clon de Ojo suma y se va: su cifra sale de donde estaba.
+    const placesBefore = placesIn(views);
 
     slots = Layout.slots(area(), round.table.length);
-    syncCards(round.table, {
-      delays,
-      hasHappened: Array.isReadonlyArrayNonEmpty(happenings),
-      pause: isTurnEnd && hasEyes ? EYES_PAUSE : 0,
-    });
+    syncCards(round.table, told);
+
+    const places = new Map([...placesBefore, ...placesIn(views)]);
+
+    const placeOf = (id: Card.Id) =>
+      places.get(id) ?? { color: palette.cream, slot: nowhere };
+
+    if (Array.isReadonlyArrayNonEmpty(beats)) {
+      force = Math.min(1, (Beats.streak(moves) - 1) / FULL_FORCE);
+      agenda.hurry();
+      popups.hurry();
+      agenda.add([
+        ...Array.flatMap(beats, (beat) => tell(beat, placeOf)),
+        ...Array.map(verdict(stage), ({ act, at }) => ({
+          act,
+          at: at + Beats.lastAt(beats) + Beats.VERDICT,
+        })),
+      ]);
+
+      if (Beats.armsDouble(round, beats)) {
+        pipe(
+          Array.findLast(beats, $is("Scores")),
+          Option.map(({ card }) => {
+            popups.armDouble(
+              placeOf(card).slot,
+              Beats.lastAt(beats) + Beats.ARM
+            );
+
+            return card;
+          })
+        );
+      }
+
+      if (Beats.endsTurn(moves)) {
+        pulse({ x: app.screen.width / 2, y: app.screen.height });
+      }
+    }
 
     for (const card of round.table) {
       views.get(card.id)?.show(card, {
-        delay: delays.get(card.id) ?? 0,
+        freezesAt: freezingAt(beats, card.id),
         role: roleOf(view, card),
         turn: round.turn,
+        turnsAt: turningAt(beats, card.id),
       });
     }
 
@@ -551,6 +603,7 @@ export const make = async ({
   relayout();
 
   return {
+    owed: popups.owed,
     relayout,
     render,
     setVisible: (isVisible: boolean) => {

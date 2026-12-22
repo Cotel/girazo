@@ -6,6 +6,7 @@ import { Array, Option } from "effect";
 import { gsap } from "gsap";
 
 import type { Glyph } from "../art/drawings.ts";
+import * as Beats from "../beats.ts";
 import * as Selection from "../selection.ts";
 import * as Session from "../session.ts";
 import * as View from "../view.ts";
@@ -136,6 +137,19 @@ const forecast = (round: Round.Round) => {
     : `Si acabas ahora: ${Array.join(parts, ", ")}.`;
 };
 
+/** Lo que se celebra o se lamenta antes de tapar la mesa. */
+const savoring = Run.StageSchema.match({
+  Choosing: () => 0.75,
+  Lost: () => 0.95,
+  Playing: () => 0,
+  Won: () => 1.5,
+});
+
+const waitFor = ({ stage }: Run.Run, beats: readonly Beats.Beat[]) =>
+  Motion.isReduced()
+    ? 0.3
+    : Beats.lastAt(beats) + Beats.VERDICT + savoring(stage);
+
 const canHover = () => globalThis.matchMedia("(hover: hover)").matches;
 
 const signs: readonly (readonly [Glyph, string])[] = [
@@ -158,7 +172,6 @@ export const make = ({
   ask: Ask;
   setTableVisible: (isVisible: boolean) => void;
 }) => {
-  const points = byId("points");
   const message = byId("message");
   const deck = byId("deck");
   const intro = dialogById("intro");
@@ -206,28 +219,6 @@ export const make = ({
   };
 
   help.addEventListener("click", openIntro);
-
-  const counter = { value: 0 };
-
-  const countTo = (value: number, delay: number) => {
-    gsap.to(counter, {
-      delay: Motion.isReduced() ? 0 : delay,
-      duration: Motion.isReduced() ? 0 : 0.35,
-      onUpdate: () => {
-        points.textContent = `${Math.round(counter.value)}`;
-      },
-      overwrite: true,
-      value,
-    });
-
-    if (value > counter.value && !Motion.isReduced()) {
-      gsap.fromTo(
-        points,
-        { scale: 1.45 },
-        { delay, duration: 0.5, ease: "elastic.out(1, 0.4)", scale: 1 }
-      );
-    }
-  };
 
   const say = (kinds: readonly Card.Kind[], lines: readonly string[]) => {
     message.replaceChildren(
@@ -417,25 +408,10 @@ export const make = ({
       primary.node.focus();
     },
     openIntro,
-    render: (view: View.View) => {
+    render: (view: View.View, beats: readonly Beats.Beat[]) => {
       const { run } = view.session;
       const { round, stage } = run;
 
-      const isGain = Array.some(view.happenings, Round.Happened.$is("Scored"));
-
-      if (round.points !== counter.value) {
-        countTo(round.points, isGain ? 0.75 : 0);
-      }
-
-      byId("round").textContent = `${run.number}/${Run.ROUNDS}`;
-      byId("goal").textContent = `${Run.goalOf(run)}`;
-      byId("double").hidden = !round.isDoubling;
-      byId("turn").textContent = `${round.turn}/${Round.TURNS}`;
-      byId("price").textContent = Round.PhaseSchema.guards.ChoosingFree(
-        round.phase
-      )
-        ? "0"
-        : `${round.price}`;
       showDeck(round);
       Option.match(choosing(view), {
         onNone: () => {
@@ -466,10 +442,11 @@ export const make = ({
 
       if (isFinished) {
         // Al volver a una partida guardada no hay final que esperar a ver.
-        const wait = Motion.isReduced() ? 0.3 : 1.7;
-        const hasJustEnded = Array.isReadonlyArrayNonEmpty(view.happenings);
+        const wait = Array.isReadonlyArrayNonEmpty(beats)
+          ? waitFor(run, beats)
+          : 0.05;
 
-        finalTimer = gsap.delayedCall(hasJustEnded ? wait : 0.05, () => {
+        finalTimer = gsap.delayedCall(wait, () => {
           if (isOver(stage)) {
             showResult(view.session);
           } else {

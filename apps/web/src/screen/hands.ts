@@ -60,11 +60,13 @@ const describe = (round: Round.Round, card: Card.Card) => {
 export const make = ({
   ask,
   host,
+  onLook,
   table,
   viewer,
 }: {
   ask: Ask;
   host: HTMLElement;
+  onLook: (card: Card.Id) => void;
   table: Table;
   viewer: Viewer;
 }) => {
@@ -128,6 +130,7 @@ export const make = ({
     });
 
     const look = () => {
+      onLook(card);
       table.viewOf(card)?.hover(true);
       viewer.pass(Option.some(card));
     };

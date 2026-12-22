@@ -4,10 +4,14 @@ import * as Move from "@girazo/rules/move";
 import * as Round from "@girazo/rules/round";
 import { Effect, Option, pipe, Queue, Ref } from "effect";
 
+import * as AudioSettings from "./audio-settings.ts";
+import * as AudioStore from "./audio-store.ts";
 import * as SaveStore from "./save-store.ts";
 import * as Screen from "./screen/screen.ts";
 import * as Selection from "./selection.ts";
 import * as Session from "./session.ts";
+import * as Cue from "./sound/cue.ts";
+import * as Speaker from "./sound/speaker.ts";
 import * as View from "./view.ts";
 
 const quiet = (session: Session.Session): View.View => ({
@@ -105,6 +109,23 @@ const respond = (
   });
 };
 
+/** Hace los sonidos en los ratos muertos, para que el primero no tarde. */
+const rehearse = (speaker: Speaker.Speaker) =>
+  Effect.gen(function* rehearseCues() {
+    yield* Effect.sleep("1 second");
+    yield* Effect.forEach(
+      Cue.all,
+      (cue) =>
+        Effect.andThen(
+          Effect.sync(() => {
+            speaker.prepare(cue);
+          }),
+          Effect.sleep("40 millis")
+        ),
+      { discard: true }
+    );
+  });
+
 const program = Effect.gen(function* playGirazo() {
   const { load, store } = yield* SaveStore.SaveStore;
 
@@ -112,11 +133,49 @@ const program = Effect.gen(function* playGirazo() {
   const session = yield* Session.resume(maybeSave);
   const intents = yield* Queue.unbounded<View.Intent>();
 
+  const audioStore = yield* AudioStore.AudioStore;
+  const heard = yield* audioStore.load;
+  const audio = yield* Ref.make(heard);
+  const audioChanges = yield* Queue.unbounded<AudioSettings.Change>();
+  const speaker = Speaker.make(heard);
+
   const screen = yield* Effect.promise(() =>
-    Screen.make((intent) => {
-      Queue.offerUnsafe(intents, intent);
+    Screen.make({
+      ask: (intent) => {
+        Queue.offerUnsafe(intents, intent);
+      },
+      changeAudio: (change) => {
+        Queue.offerUnsafe(audioChanges, change);
+      },
+      speaker,
     })
   );
+
+  const showAudio = Effect.fn("showAudio")(function* showSettings(
+    settings: AudioSettings.Settings
+  ) {
+    yield* Effect.sync(() => {
+      speaker.tune(settings);
+      screen.showAudio(settings);
+    });
+  });
+
+  yield* showAudio(heard);
+  yield* Effect.forkChild(
+    Effect.forever(
+      Effect.gen(function* answerAudioChange() {
+        const change = yield* Queue.take(audioChanges);
+
+        const settings = yield* Ref.updateAndGet(audio, (current) =>
+          AudioSettings.apply(current, change)
+        );
+
+        yield* showAudio(settings);
+        yield* audioStore.store(settings);
+      })
+    )
+  );
+  yield* Effect.forkChild(rehearse(speaker));
 
   const current = yield* Ref.make(quiet(session));
 
@@ -156,7 +215,7 @@ const showFailure = Effect.sync(() => {
 
 Effect.runFork(
   program.pipe(
-    Effect.provide(SaveStore.layerLocalStorage),
+    Effect.provide([SaveStore.layerLocalStorage, AudioStore.layerLocalStorage]),
     Effect.tapCause((cause) =>
       Effect.andThen(Effect.logError(cause), showFailure)
     )

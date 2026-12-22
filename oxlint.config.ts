@@ -112,6 +112,8 @@ export default defineConfig({
     "moodboards/**",
     "oxlint/**",
     "tools/oxlint/anti-slop/**",
+    // Una partitura ajena, tal como llegó.
+    "apps/web/src/sound/marea.js",
   ],
   jsPlugins: [
     { name: "anti-slop", specifier: "./tools/oxlint/anti-slop/index.ts" },
