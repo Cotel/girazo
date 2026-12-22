@@ -4,6 +4,8 @@ import * as Round from "@girazo/rules/round";
 import * as Run from "@girazo/rules/run";
 import { Option, pipe } from "effect";
 
+import type { Lesson } from "./tutorial.ts";
+
 export const names: Record<Card.Kind, string> = {
   Arch: "Arco",
   Butterfly: "Mariposa",
@@ -45,6 +47,14 @@ export const howToPlay = [
   frozenRule,
   "Entre rondas añades una carta a tu mazo o quitas una.",
 ];
+
+export const leaveTutorial = ({ maybePaused }: Lesson) =>
+  Option.isSome(maybePaused) ? "Volver a mi partida" : "Empezar partida";
+
+export const farewell = ({ maybePaused }: Lesson) =>
+  Option.isSome(maybePaused)
+    ? "Tu partida sigue donde la dejaste."
+    : `La partida son ${Run.ROUNDS} rondas y cada una pide más. Empiezas en la primera, con el mazo inicial.`;
 
 const nothingToAim: Record<Card.Aim, string> = {
   Cloning: "No hay otra carta que clonar",

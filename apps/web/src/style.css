@@ -242,6 +242,52 @@ dd {
   background: var(--cream);
 }
 
+/* La hoja del tutorial ocupa el sitio del mensaje, sin mover la mesa. */
+#coach {
+  display: flex;
+  align-items: center;
+  min-height: 66px;
+  margin: -4px -6px;
+  padding: 7px 14px;
+  gap: 10px;
+}
+
+#coach::before {
+  border-width: 3px;
+}
+
+#coach .icon {
+  flex: none;
+  width: 48px;
+  height: 48px;
+}
+
+#coach p:first-child {
+  font: 400 1.05rem/1.15 var(--marker);
+}
+
+#coach p + p {
+  margin-top: 3px;
+  font-size: 0.95rem;
+  line-height: 1.2;
+}
+
+#message.waiting {
+  visibility: hidden;
+}
+
+/* Sobre lo dorado, los colores del marcador no se leerían. */
+#stats .spot :is(#points, #price) {
+  color: inherit !important;
+}
+
+#stats .spot {
+  border-radius: 3px;
+  background: var(--gold);
+  box-shadow: 0 0 0 6px var(--gold);
+  color: var(--ink);
+}
+
 .soft {
   opacity: 0.8;
 }
@@ -290,12 +336,19 @@ button {
   border-color: var(--ink);
 }
 
+#skip {
+  min-height: 44px;
+  background: var(--ink);
+}
+
 #tools {
   display: flex;
+  align-items: center;
   gap: 8px;
 }
 
-#tools button {
+#sound,
+#help {
   display: grid;
   width: 44px;
   height: 44px;
@@ -574,6 +627,15 @@ dialog > .primary {
   margin-top: 14px;
 }
 
+#intro > .plain {
+  width: 100%;
+  margin-top: 14px;
+}
+
+#farewell p {
+  margin-top: 12px;
+}
+
 .total {
   margin: 10px 0;
   font: 400 1.6rem/1 var(--marker);
@@ -731,6 +793,14 @@ body.choosing #game {
   gap: 10px;
 }
 
+#choice .footer:has(> .plain:not([hidden])) {
+  grid-template-columns: auto 1fr;
+}
+
+#choice .footer .detail {
+  grid-column: 1 / -1;
+}
+
 /* El texto cambia con cada carta marcada: el botón no debe moverse. */
 .detail {
   display: grid;
@@ -804,6 +874,14 @@ body.choosing #game {
     grid-template-columns: 1fr auto;
   }
 
+  #choice .footer:has(> .plain:not([hidden])) {
+    grid-template-columns: 1fr auto auto;
+  }
+
+  #choice .footer .detail {
+    grid-column: 1;
+  }
+
   #stats .deck {
     flex-basis: auto;
   }
@@ -829,6 +907,11 @@ body.choosing #game {
 
   dd {
     font-size: 1.7rem;
+  }
+
+  #coach {
+    min-width: min(560px, 100%);
+    justify-self: start;
   }
 
   #panel {

@@ -14,8 +14,9 @@ Juego de cartas para navegador. Una partida son 8 rondas de 4 turnos.
 - `apps/web/src/art`: el dibujo de las cartas y nada más. `card-text.ts` tiene lo escrito (mesa y visualizador), `svg/` los dibujos copiados de `cartas/`. Para cambiar su aspecto, solo aquí.
 - `apps/web/src/beats.ts`: en qué segundo pasa cada cosa de una jugada. De ahí salen a la vez la animación, el marcador y el sonido: los tiempos se cambian solo aquí. `tally.ts` dice por qué una carta da esos puntos.
 - `apps/web/src/sound`: los efectos se sintetizan (`cue.ts` tiene las recetas y su volumen; `soundtrack.ts`, cuál suena y cuándo; `speaker.ts` es lo único que toca el audio del navegador). `marea.js` es la partitura de la música, tal como llegó: se compone en otro hilo (`music.ts`) y no pasa por el lint.
-- `apps/web/src/audio-settings.ts` y `audio-store.ts`: volumen y silencio, guardados aparte de la partida.
+- `apps/web/src/audio-settings.ts` y `audio-store.ts`: volumen y silencio, guardados aparte de la partida. `audio-desk.ts` guarda antes de avisar a nadie: así recargar enseguida no pierde el cambio.
 - `apps/web/src/selection.ts`: mirar, elegir y activar. Mirar nunca juega; con el dedo, tocar es mirar.
+- `apps/web/src/tutorial.ts`: la semilla del tutorial y sus pasos. Añadir uno es añadir un elemento a `steps`: cuándo le toca y qué dice. Es una partida normal que no se guarda; lo pinta `screen/coach.ts`, que espera a que se entienda la jugada (`Beats.understoodAt`).
 - `apps/web/src/screen`: mesa, animación, marcador, visualizador (`viewer.ts`), elección entre rondas (`chooser.ts`) y controles. `marks.ts` es la tinta que salta, `popups.ts` las cifras y `agenda.ts` lo que falta por pasar: una jugada nueva le da prisa y deshacer lo corta. Las cartas se siguen por su `id`, no por su sitio: Boca y los clones quitan cartas.
 - `apps/infra`: Alchemy para una web estática en Cloudflare. Solo declarado: no despliegues ni busques credenciales.
 

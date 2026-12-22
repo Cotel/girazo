@@ -4,7 +4,7 @@ import * as Move from "@girazo/rules/move";
 import * as Round from "@girazo/rules/round";
 import { Effect, Option, pipe, Queue, Ref } from "effect";
 
-import * as AudioSettings from "./audio-settings.ts";
+import * as AudioDesk from "./audio-desk.ts";
 import * as AudioStore from "./audio-store.ts";
 import * as SaveStore from "./save-store.ts";
 import * as Screen from "./screen/screen.ts";
@@ -12,13 +12,28 @@ import * as Selection from "./selection.ts";
 import * as Session from "./session.ts";
 import * as Cue from "./sound/cue.ts";
 import * as Speaker from "./sound/speaker.ts";
+import * as Tutorial from "./tutorial.ts";
 import * as View from "./view.ts";
 
 const quiet = (session: Session.Session): View.View => ({
   attention: Selection.idle,
   happenings: [],
+  maybeLesson: Option.none(),
   refused: null,
   session,
+});
+
+const teach = (
+  session: Session.Session,
+  lesson: Tutorial.Lesson
+): View.View => ({ ...quiet(session), maybeLesson: Option.some(lesson) });
+
+/** La misma partida, más adelante o más atrás. */
+const carryOn = (view: View.View, session: Session.Session): View.View => ({
+  ...quiet(session),
+  maybeLesson: Option.map(view.maybeLesson, (lesson) =>
+    Tutorial.follow(lesson, session)
+  ),
 });
 
 const attend = (
@@ -29,7 +44,10 @@ const attend = (
 const playMoves = (view: View.View, moves: readonly Move.Move[]): View.View =>
   Option.match(Session.playAll(view.session, moves), {
     onNone: () => attend(view, view.attention),
-    onSome: ({ happenings, session }) => ({ ...quiet(session), happenings }),
+    onSome: ({ happenings, session }) => ({
+      ...carryOn(view, session),
+      happenings,
+    }),
   });
 
 const refuse = (view: View.View, card: Card.Id): View.View => ({
@@ -44,11 +62,31 @@ const tapCard = (view: View.View, tap: Selection.Tap): View.View =>
     Refuses: ({ card }) => refuse(view, card),
   });
 
-const undo = ({ session }: View.View) =>
+const undo = (view: View.View) =>
+  carryOn(
+    view,
+    Option.getOrElse(Session.undo(view.session), () => view.session)
+  );
+
+const startTutorial = ({ maybeLesson, session }: View.View) => {
+  const maybePaused = Option.match(maybeLesson, {
+    onNone: () => Option.some(session),
+    onSome: (lesson) => lesson.maybePaused,
+  });
+
+  return Effect.map(Tutorial.deal, (dealt) =>
+    teach(dealt, Tutorial.begin(maybePaused))
+  );
+};
+
+const leaveTutorial = ({ maybeLesson }: View.View) =>
   pipe(
-    Session.undo(session),
-    Option.map(quiet),
-    Option.getOrElse(() => quiet(session))
+    Option.flatMap(maybeLesson, ({ maybePaused }) => maybePaused),
+    Option.match({
+      onNone: () => Session.startNew,
+      onSome: Effect.succeed,
+    }),
+    Effect.map(quiet)
   );
 
 const respond = (
@@ -94,17 +132,21 @@ const respond = (
           ? view
           : playMoves(view, [Move.MoveSchema.cases.EndTurn.make({})])
       ),
+    LeavesTutorial: () => leaveTutorial(view),
     RemovesCard: ({ kind }) =>
       Effect.succeed(
         playMoves(view, [Move.MoveSchema.cases.RemoveCard.make({ kind })])
       ),
     StartsNew: () => Effect.map(Session.startNew, quiet),
+    StartsTutorial: () => startTutorial(view),
     StepsBack: () => Effect.succeed(attend(view, Selection.idle)),
     TapsCard: (tapped) =>
       Effect.succeed(tapCard(view, Selection.tap(round, attention, tapped))),
     Undoes: () =>
       Effect.succeed(
-        Selection.isAttending.Idle(attention) ? undo(view) : quiet(session)
+        Selection.isAttending.Idle(attention)
+          ? undo(view)
+          : carryOn(view, session)
       ),
   });
 };
@@ -130,68 +172,53 @@ const program = Effect.gen(function* playGirazo() {
   const { load, store } = yield* SaveStore.SaveStore;
 
   const maybeSave = yield* load;
-  const session = yield* Session.resume(maybeSave);
+
+  const opening = yield* Option.match(maybeSave, {
+    onNone: () =>
+      Effect.map(Tutorial.deal, (dealt) =>
+        teach(dealt, Tutorial.begin(Option.none()))
+      ),
+    onSome: () => Effect.map(Session.resume(maybeSave), quiet),
+  });
+
   const intents = yield* Queue.unbounded<View.Intent>();
 
-  const audioStore = yield* AudioStore.AudioStore;
-  const heard = yield* audioStore.load;
-  const audio = yield* Ref.make(heard);
-  const audioChanges = yield* Queue.unbounded<AudioSettings.Change>();
-  const speaker = Speaker.make(heard);
+  const audio = yield* AudioDesk.make;
+  const speaker = Speaker.make(audio.current());
 
   const screen = yield* Effect.promise(() =>
     Screen.make({
       ask: (intent) => {
         Queue.offerUnsafe(intents, intent);
       },
-      changeAudio: (change) => {
-        Queue.offerUnsafe(audioChanges, change);
-      },
+      changeAudio: audio.change,
       speaker,
     })
   );
 
-  const showAudio = Effect.fn("showAudio")(function* showSettings(
-    settings: AudioSettings.Settings
-  ) {
-    yield* Effect.sync(() => {
+  yield* Effect.sync(() => {
+    audio.watch((settings) => {
       speaker.tune(settings);
       screen.showAudio(settings);
     });
   });
-
-  yield* showAudio(heard);
-  yield* Effect.forkChild(
-    Effect.forever(
-      Effect.gen(function* answerAudioChange() {
-        const change = yield* Queue.take(audioChanges);
-
-        const settings = yield* Ref.updateAndGet(audio, (current) =>
-          AudioSettings.apply(current, change)
-        );
-
-        yield* showAudio(settings);
-        yield* audioStore.store(settings);
-      })
-    )
-  );
   yield* Effect.forkChild(rehearse(speaker));
 
-  const current = yield* Ref.make(quiet(session));
+  const current = yield* Ref.make(opening);
 
   const show = Effect.fn("show")(function* showView(view: View.View) {
     yield* Ref.set(current, view);
     yield* Effect.sync(() => {
       screen.render(view);
     });
-    yield* store(Session.toSave(view.session));
+
+    // El tutorial no se guarda: pisaría la partida que espera.
+    if (Option.isNone(view.maybeLesson)) {
+      yield* store(Session.toSave(view.session));
+    }
   });
 
-  yield* show(quiet(session));
-
-  if (Option.isNone(maybeSave)) {
-    yield* Effect.sync(screen.openIntro);
-  }
+  yield* show(opening);
 
   return yield* Effect.forever(
     Effect.gen(function* answerIntent() {

@@ -1,7 +1,7 @@
 import type * as Card from "@girazo/rules/card";
 import * as Move from "@girazo/rules/move";
 import * as Round from "@girazo/rules/round";
-import { Array, Data, Option, pipe } from "effect";
+import { Array, Data, Option, pipe, Predicate } from "effect";
 
 import * as Tally from "./tally.ts";
 
@@ -74,6 +74,9 @@ export const ARM = 0.2;
 
 /** Acabada la ronda, lo que se espera para decir cómo ha ido. */
 export const VERDICT = 0.5;
+
+/** Lo que se tarda en leer una cifra y verla llegar al marcador. */
+const READ = 0.8;
 
 const PAY = 0.28;
 
@@ -245,6 +248,17 @@ export const lastAt = (beats: readonly Beat[]) =>
   Array.reduce(beats, 0, (latest, beat) =>
     Math.max(latest, Beating.$is("Scores")(beat) ? settlesAt(beat) : beat.at)
   );
+
+const isCounted = Predicate.or(Beating.$is("Scores"), Beating.$is("Loses"));
+
+/** Cuándo se ha entendido la jugada: cifras leídas y cartas posadas. */
+export const understoodAt = (beats: readonly Beat[]) => {
+  if (Array.isReadonlyArrayEmpty(beats)) {
+    return 0;
+  }
+
+  return lastAt(beats) + (Array.some(beats, isCounted) ? READ : FALL);
+};
 
 /** Solo Cereza suma y deja un x2: las demás lo gastan al sumar. */
 export const armsDouble = (after: Round.Round, beats: readonly Beat[]) =>

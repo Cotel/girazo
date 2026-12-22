@@ -51,6 +51,7 @@ const scoresIn = Array.filter(Beating.$is("Scores"));
 const quiet = (session: Session.Session): View.View => ({
   attention: Selection.idle,
   happenings: [],
+  maybeLesson: Option.none(),
   refused: null,
   session,
 });
@@ -109,6 +110,26 @@ describe("cuándo pasa cada cosa", () => {
           );
         }
       }
+    })
+  );
+
+  it.effect("la jugada se entiende después de verse la cifra entera", () =>
+    Effect.gen(function* understoodLater() {
+      const session = yield* open;
+
+      const beats = arrange(withTable(session, table, true), [
+        Happened.Turned({ card: id(0) }),
+        Happened.Scored({ card: id(0), points: 6 }),
+      ]);
+
+      const [scored] = scoresIn(beats);
+
+      assert.isDefined(scored);
+      assert.isAbove(
+        Beats.understoodAt(beats),
+        scored === undefined ? 0 : Beats.settlesAt(scored) + 0.5
+      );
+      assert.strictEqual(Beats.understoodAt([]), 0);
     })
   );
 

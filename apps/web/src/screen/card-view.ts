@@ -333,7 +333,12 @@ export const make = ({
   const destroy = () => {
     flip?.kill();
     entrance?.kill();
-    gsap.killTweensOf([pose, spot, root, chillness]);
+
+    // De uno en uno: con una lista, GSAP deja viva la que aún no ha empezado.
+    for (const target of [pose, spot, root, chillness]) {
+      gsap.killTweensOf(target);
+    }
+
     root.destroy({ children: true });
     face.destroy();
   };

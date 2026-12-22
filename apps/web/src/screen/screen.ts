@@ -11,6 +11,7 @@ import type { Speaker } from "../sound/speaker.ts";
 import type * as View from "../view.ts";
 import * as Agenda from "./agenda.ts";
 import * as AudioDialog from "./audio-dialog.ts";
+import * as Coach from "./coach.ts";
 import { byId } from "./element.ts";
 import * as Hands from "./hands.ts";
 import * as Hud from "./hud.ts";
@@ -72,6 +73,8 @@ export const make = async ({
   });
 
   const hud = Hud.make({ ask, setTableVisible: table.setVisible });
+  // Después de los demás: añade lo suyo a las ventanas que ya montaron.
+  const coach = Coach.make(ask);
   const viewer = Viewer.make({ ask, slotOf: table.slotOf });
   const agenda = Agenda.make();
 
@@ -177,7 +180,6 @@ export const make = async ({
   let maybeConsulted: Option.Option<Card.Id> = Option.none();
 
   return {
-    openIntro: hud.openIntro,
     showAudio: audioDialog.show,
     render: (view: View.View) => {
       const wasInViewer = viewer.hasFocus();
@@ -196,6 +198,7 @@ export const make = async ({
       hands.render(view);
       scoreboard.render(view, { beats: told.beats, owed: table.owed() });
       hud.render(view, told.beats);
+      coach.render(view, told);
       viewer.render(view);
 
       Option.map(maybeShown, (before) => {
