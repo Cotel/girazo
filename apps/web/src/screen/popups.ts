@@ -64,9 +64,8 @@ const strip = (reason: string, size: number, widest: number) => {
     style: {
       align: "center",
       fill: palette.cream,
-      fontFamily: "Rubik",
+      fontFamily: FONT,
       fontSize: size,
-      fontWeight: "600",
       lineHeight: size * 1.15,
       wordWrap: true,
       wordWrapWidth: widest,

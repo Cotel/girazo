@@ -4,6 +4,7 @@ Juego de cartas para navegador. Una partida son 8 rondas de 4 turnos.
 
 - **Reglas:** mandan `reglas-primera-version.md` (la ronda y las 6 cartas iniciales) y `reglas-partida-completa.md` (las 8 rondas, los puntos que pide cada una y las 12 cartas nuevas). Donde se contradigan, vale la segunda. No se cambian sin permiso de Miguel; ante una duda, la opción más simple, y se cuenta al entregar.
 - **Aspecto:** mesa como `moodboards/tinta/Fuga.png`; cartas como la lámina A3 (`cartas/sistema.md`), con un solo borde y sin rayado. `moodboards/`, `icono/` y `cartas/` son de solo lectura y no están en git: añade ficheros por su nombre, nunca `git add -A`.
+- **Letra:** Permanent Marker (`--marker`) en cartas, rótulos, cifras y botones. Rubik (`--neutral`) solo para explicar: ayuda, tutorial y aclaraciones de una carta.
 - **Git:** repositorio solo local. Sin remoto y sin subirlo a ningún sitio.
 
 ## Dónde está cada cosa
@@ -11,7 +12,7 @@ Juego de cartas para navegador. Una partida son 8 rondas de 4 turnos.
 - `packages/rules`: las reglas, puras. No importan nada de la pantalla ni usan nada del navegador; lo impide el lint (`oxlint.config.ts`).
 - `packages/rules/src/activation.ts`: las opciones de Llama, Arco y Semilla con su coste entero, y su traducción a las jugadas de `round.ts`. No añade reglas.
 - `packages/rules/src/run.ts`: las 8 rondas, sus objetivos y la elección de carta. `fate.ts` echa toda la suerte al empezar (ofertas y barajados), así lo demás es puro.
-- `apps/web/src/art`: el dibujo de las cartas y nada más. `card-text.ts` tiene lo escrito (mesa y visualizador), `svg/` los dibujos copiados de `cartas/`. Para cambiar su aspecto, solo aquí.
+- `apps/web/src/art`: el dibujo de las cartas y nada más. `card-text.ts` tiene lo escrito (mesa y visualizador), `svg/` los dibujos copiados de `cartas/`. Para cambiar su aspecto, solo aquí. Fuera de la mesa, una carta sale de `CardArt.print`, con el mismo papel y borde: no la imites con CSS.
 - `apps/web/src/beats.ts`: en qué segundo pasa cada cosa de una jugada. De ahí salen a la vez la animación, el marcador y el sonido: los tiempos se cambian solo aquí. Las cifras viajan a `pointsSpot` (`screen/scoreboard.ts`): para mover el marcador, basta con eso. `tally.ts` dice por qué una carta da esos puntos.
 - `apps/web/src/sound`: los efectos se sintetizan (`cue.ts` tiene las recetas y su volumen; `soundtrack.ts`, cuál suena y cuándo; `speaker.ts` es lo único que toca el audio del navegador). `marea.js` es la partitura de la música, tal como llegó: se compone en otro hilo (`music.ts`) y no pasa por el lint.
 - `apps/web/src/settings.ts` y `settings-store.ts`: volumen, silencio y movimiento, guardados aparte de la partida. A `screen/motion.ts` se le pregunta si hay que moverse poco, y a nadie más. `settings-desk.ts` guarda antes de avisar a nadie: así recargar enseguida no pierde el cambio.

@@ -87,14 +87,23 @@ void main() {
 `;
 
 /** Lo que corre la tinta: que se vea fluir sin quitar ojo a las cartas. */
-const FLOW = 3;
+const FLOW = 1.5;
 
-/** La tinta se mueve despacio: no hace falta repintarla en cada fotograma. */
-const REPAINT_EVERY = 1 / 20;
+/** Más píxeles que en una pantalla de 1920 × 1080 no se notan en la tinta. */
+const MOST_PIXELS = 1920 * 1080;
+
+/** Un fotograma más largo que esto ya se nota: menos de unos 45 por segundo. */
+const SLOW = 1 / 45;
+
+/** Fotogramas que se miran antes de decidir que la pantalla va lenta. */
+const SAMPLE = 90;
+
+const LEAST_DENSITY = 0.5;
 
 /**
- * El fondo de tinta. Se pinta en una textura aparte, a un píxel por punto: en un
- * móvil es lo más caro de la pantalla, y así no frena a las cartas.
+ * El fondo de tinta, pintado en cada fotograma. Va en una textura aparte, a un
+ * píxel por punto como mucho: es lo más caro de la pantalla. Si aun así va
+ * lento, pierde detalle antes que fotogramas.
  */
 export const make = (renderer: Renderer) => {
   const ink = new UniformGroup({
@@ -121,11 +130,39 @@ export const make = (renderer: Renderer) => {
   const canvas = RenderTexture.create({ height: 1, width: 1 });
   const sprite = new Sprite(canvas);
 
-  let sincePaint = 0;
+  let width = 1;
+  let height = 1;
+  let density = 1;
+  let watched = 0;
+  let elapsed = 0;
 
   const paint = () => {
-    sincePaint = 0;
     renderer.render({ container: mesh, target: canvas });
+  };
+
+  const fit = () => {
+    const scale =
+      density * Math.min(1, Math.sqrt(MOST_PIXELS / (width * height)));
+
+    canvas.resize(Math.ceil(width * scale), Math.ceil(height * scale));
+    sprite.setSize(width, height);
+  };
+
+  const easeIfSlow = (seconds: number) => {
+    watched += 1;
+    elapsed += seconds;
+
+    if (watched < SAMPLE) {
+      return;
+    }
+
+    if (elapsed / watched > SLOW && density > LEAST_DENSITY) {
+      density = Math.max(LEAST_DENSITY, density * 0.7);
+      fit();
+    }
+
+    watched = 0;
+    elapsed = 0;
   };
 
   return {
@@ -135,13 +172,8 @@ export const make = (renderer: Renderer) => {
       }
 
       values.uTime += seconds * FLOW;
-      sincePaint += seconds;
-
-      const isPulsing = gsap.isTweening(values);
-
-      if (isPulsing || sincePaint >= REPAINT_EVERY) {
-        paint();
-      }
+      easeIfSlow(seconds);
+      paint();
     },
     /** Una onda en la tinta desde donde cae la carta. */
     pulse: (x: number, y: number) => {
@@ -156,9 +188,11 @@ export const make = (renderer: Renderer) => {
         { duration: 0.9, ease: "power2.out", overwrite: true, uPulse: 1 }
       );
     },
-    resize: (width: number, height: number) => {
+    resize: (nextWidth: number, nextHeight: number) => {
+      width = nextWidth;
+      height = nextHeight;
       values.uSize.set([width, height]);
-      canvas.resize(width, height);
+      fit();
       paint();
     },
     sprite,

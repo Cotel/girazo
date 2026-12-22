@@ -18,11 +18,9 @@
   --teal: #00c6ba;
   --gold: #ffbb22;
   --marker: "Permanent Marker", cursive;
+  --neutral: "Rubik", system-ui, sans-serif;
   color: var(--cream);
-  font:
-    600 1rem/1.35 "Rubik",
-    system-ui,
-    sans-serif;
+  font: 600 1rem/1.35 var(--neutral);
   background: var(--ink);
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
@@ -396,7 +394,7 @@ button {
 }
 
 .channel output {
-  font-weight: 600;
+  font: 400 1.1rem/1.1 var(--marker);
 }
 
 .channel input {
@@ -437,6 +435,8 @@ button {
   min-height: 44px;
   align-items: center;
   cursor: pointer;
+  font-family: var(--marker);
+  font-weight: 400;
   gap: 10px;
 }
 
@@ -474,8 +474,10 @@ button {
   grid-template-rows: auto 1fr;
 }
 
+/* El mismo borde gordo y la misma sombra que en la mesa. */
 #viewer::before {
-  border-width: 3px;
+  border-width: 6px;
+  box-shadow: -5px 7px 0 var(--ink);
 }
 
 #viewer[data-hold="Passing"] {
@@ -504,11 +506,11 @@ button {
   align-content: space-between;
 }
 
+/* Lo que hace la carta va con la letra de la carta; las aclaraciones, no. */
 #viewer .rules {
   align-self: start;
   padding-top: 10px;
-  font-size: 1.3rem;
-  line-height: 1.3;
+  font: 400 1.3rem/1.3 var(--marker);
 }
 
 .line {
@@ -523,8 +525,10 @@ button {
   height: 1.25em;
 }
 
-.effect {
+.effect,
+.note {
   display: block;
+  text-wrap: balance;
 }
 
 .choice {
@@ -544,10 +548,11 @@ button.choice {
   cursor: pointer;
 }
 
+/* Solo se raya el coste: una frase entera rayada no se lee. */
 .struck s {
   display: block;
   opacity: 0.62;
-  text-decoration-thickness: 3px;
+  text-decoration: none;
 }
 
 /* La raya cruza la fila entera, también los signos. */
@@ -560,8 +565,7 @@ button.choice {
   padding: 4px 10px;
   background: var(--ink);
   color: var(--cream);
-  font-size: 0.95rem;
-  line-height: 1.25;
+  font: 600 0.95rem/1.25 var(--neutral);
 }
 
 .strip.warning {
@@ -587,7 +591,7 @@ button.choice {
 
 #viewer .note {
   margin-top: 12px;
-  font-size: 0.95rem;
+  font: 600 0.95rem/1.3 var(--neutral);
 }
 
 .foot button {
@@ -701,7 +705,7 @@ dialog > .primary {
 
 .turns li {
   display: grid;
-  font-size: 0.85rem;
+  font: 400 0.85rem/1.35 var(--marker);
 }
 
 .turns b {
@@ -769,61 +773,47 @@ body.choosing #game {
   display: grid;
   width: 100%;
   max-width: 660px;
-  gap: 10px;
+  gap: 12px;
+  justify-items: center;
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.printed,
-.stamp {
-  border: 3px solid var(--ink);
-  border-radius: 4px;
-  background: var(--cream);
-  color: var(--ink);
+/* Una carta suelta: el botón mide lo que el papel y el lienzo le sobresale. */
+.printed {
+  position: relative;
+  width: min(100%, 28vh);
+  aspect-ratio: 5 / 7;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
   cursor: pointer;
 }
 
-.printed {
-  display: flex;
-  aspect-ratio: 5 / 7;
-  flex-direction: column;
-  align-items: center;
-  padding: 5% 2px;
-  gap: 3px;
-}
-
-.printed .icon {
-  width: 74%;
+.printed canvas {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 115%;
   height: auto;
-}
-
-.printed .line {
-  font-size: 1rem;
-  gap: 3px;
-}
-
-.printed .caption {
-  font-size: 0.85rem;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
 }
 
 .own {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: 9px 10px;
 }
 
 .stamp {
-  padding: 2px;
-}
-
-.stamp .icon {
   width: 52px;
-  height: 52px;
 }
 
 [aria-pressed="true"] {
   outline: 5px solid var(--teal);
-  outline-offset: 2px;
+  outline-offset: 5px;
 }
 
 /* Si no cabe todo, se desplazan las cartas: el botón queda siempre a la vista. */
@@ -856,6 +846,8 @@ body.choosing #game {
 }
 
 .detail .line {
+  font-family: var(--marker);
+  font-weight: 400;
   flex-wrap: wrap;
   justify-content: flex-start;
 }
@@ -897,21 +889,12 @@ body.choosing #game {
     gap: 26px;
   }
 
-  .printed {
-    max-height: 40vh;
+  .own {
+    gap: 14px;
   }
 
-  .printed .line {
-    font-size: 1.35rem;
-  }
-
-  .printed .caption {
-    font-size: 1.05rem;
-  }
-
-  .stamp .icon {
-    width: 66px;
-    height: 66px;
+  .stamp {
+    width: 62px;
   }
 
   #choice .footer {
@@ -992,18 +975,8 @@ body.choosing #game {
     padding-block: 8px;
   }
 
-  .printed {
-    padding-block: 6px;
-    aspect-ratio: auto;
-  }
-
-  .printed .icon {
-    width: 88px;
-  }
-
-  .stamp .icon {
-    width: 48px;
-    height: 48px;
+  .stamp {
+    width: 50px;
   }
 
   .detail {

@@ -42,8 +42,6 @@ const DIMMED_TINT = 0x8d_84_a6;
 /** El papel de un clon, para no confundirlo con la carta que copia. */
 const CLONE_TINT = "#ffc4e2";
 
-const tilts = [-0.05, 0.045, -0.03, 0.055, -0.045, 0.03, -0.035];
-
 const roleGlow: Record<Role, { alpha: number; tint: string }> = {
   Freezer: { alpha: 1, tint: "#9558f7" },
   Candidate: { alpha: 0.95, tint: "#12d6c0" },
@@ -99,7 +97,7 @@ export const make = ({
     body.tint = CLONE_TINT;
   }
 
-  const tilt = tilts[card.id % tilts.length] ?? 0;
+  const tilt = CardArt.tiltOf(card.id);
 
   const pose = {
     angle: card.upright ? 0 : 1,
