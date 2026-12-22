@@ -6,7 +6,7 @@ import * as Run from "@girazo/rules/run";
 import type { Glyph } from "../art/drawings.ts";
 import { line, sign, text } from "../art/piece.ts";
 import type { Piece } from "../art/piece.ts";
-import type { Catalog, Deal, Purchase, Wording } from "./en.ts";
+import type { Catalog, Deal, NeedyAim, Purchase, Wording } from "./en.ts";
 import * as Plural from "./plural.ts";
 
 const plural = Plural.make("es");
@@ -89,6 +89,7 @@ const gains: Partial<Record<Card.Kind, readonly string[]>> = {
   Flower: ["Suma 1 punto por carta", "girada, incluida esta."],
   Moon: ["Suma 1 punto", "por cada hueco de la mesa."],
   Mountain: ["Suma 2 puntos", "por cada carta que siga de pie."],
+  Spider: ["Suma 6 puntos."],
   Spiral: ["Suma el doble", "del precio actual."],
   Star: ["Suma 3 puntos."],
   Sun: ["Suma 8 puntos,", "menos 1 por cada carta", "que quede en el mazo."],
@@ -110,7 +111,8 @@ const notes: Record<Card.Kind, string> = {
   Mouth: "Puedes quitar la propia Boca. Quitas cartas solo esta ronda.",
   Rain: "Elige qué enderezar antes de robar.",
   RedArrows: "Ya ves el coste total.",
-  Spider: "Elige una girada que no esté congelada hasta fin de ronda.",
+  Spider:
+    "Congela otra girada, aunque ya esté congelada. Si no hay ninguna, suma igual.",
   Spiral: "Máximo 8 puntos.",
   Star: "",
   Sun: "Mínimo 0 puntos.",
@@ -149,10 +151,10 @@ const choices: Record<Activation.Means, (bill: Activation.Bill) => Wording> = {
     spoken: `Gira esta carta y roba ${tiltedCards(total)}. Endereza otra carta y suma 1 punto.`,
   }),
   FreezingForRound: () => ({
-    cost: line`${sign("Turn")}, ${sign("FreezeRound")} otra girada:`,
-    effect: "Suma 7 puntos.",
+    cost: line`${sign("Turn")}:`,
+    effect: "Congela otra girada hasta fin de ronda y suma 6 puntos.",
     spoken:
-      "Gira esta carta y congela otra girada hasta fin de ronda. Suma 7 puntos.",
+      "Gira esta carta. Congela otra girada hasta fin de ronda y suma 6 puntos.",
   }),
   Points: ({ amount, total }) => ({
     cost: line`${sign("Turn")}, ${text(`${total}`)} ${sign("Purse")}:`,
@@ -217,9 +219,8 @@ const explainObstacle = Activation.Obstructed.$match({
   NeverFits: ({ total }) => `No hay sitio para congelar ${cards(total)}`,
 });
 
-const nothingToAim: Record<Card.Aim, string> = {
+const nothingToAim: Record<NeedyAim, string> = {
   Cloning: "No hay cartas que puedas clonar",
-  FreezingForRound: "No puedes congelar otra carta",
   Straightening: "No hay cartas que Arco pueda enderezar",
 };
 

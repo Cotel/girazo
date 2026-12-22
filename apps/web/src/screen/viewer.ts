@@ -189,7 +189,7 @@ export const make = ({
     }
 
     const hasOptions =
-      Selection.hasOptions(card) &&
+      Selection.hasOptions(round, card) &&
       !Round.PhaseSchema.guards.ChoosingFree(round.phase);
 
     if (hold === "Passing") {

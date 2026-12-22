@@ -94,6 +94,7 @@ const gains: Partial<Record<Card.Kind, readonly string[]>> = {
   Flower: ["Score 1 point per tapped", "card, including this one."],
   Moon: ["Score 1 point", "per space on the table."],
   Mountain: ["Score 2 points", "per card still untapped."],
+  Spider: ["Score 6 points."],
   Spiral: ["Score twice", "the current price."],
   Star: ["Score 3 points."],
   Sun: ["Score 8 points,", "minus 1 per card", "left in the deck."],
@@ -117,7 +118,7 @@ const notes: Record<Card.Kind, string> = {
   Rain: "Choose what to untap before you draw.",
   RedArrows: "The cost shown is the total.",
   Spider:
-    "Choose a tapped card that is not already frozen until the round ends.",
+    "Freeze another tapped card, even a frozen one. If there is none, you still score.",
   Spiral: "8 points at most.",
   Star: "",
   Sun: "Never below 0 points.",
@@ -163,10 +164,11 @@ const choices: Record<Activation.Means, (bill: Activation.Bill) => Wording> = {
     spoken: `Tap this card and draw ${tiltedCards(total)}. Untap another card and score 1 point.`,
   }),
   FreezingForRound: () => ({
-    cost: line`${sign("Turn")}, ${sign("FreezeRound")} another tapped card:`,
-    effect: "Score 7 points.",
+    cost: line`${sign("Turn")}:`,
+    effect:
+      "Freeze another tapped card until the round ends and score 6 points.",
     spoken:
-      "Tap this card and freeze another tapped card until the round ends. Score 7 points.",
+      "Tap this card. Freeze another tapped card until the round ends and score 6 points.",
   }),
   Points: ({ amount, total }) => ({
     cost: line`${sign("Turn")}, ${text(`${total}`)} ${sign("Purse")}:`,
@@ -231,9 +233,11 @@ const explainObstacle = Activation.Obstructed.$match({
   NeverFits: ({ total }) => `There is no room to freeze ${cards(total)}`,
 });
 
-const nothingToAim: Record<Card.Aim, string> = {
+/** Spider scores all the same with nothing to freeze. */
+export type NeedyAim = Exclude<Card.Aim, "FreezingForRound">;
+
+const nothingToAim: Record<NeedyAim, string> = {
   Cloning: "There is no card you can clone",
-  FreezingForRound: "You can’t freeze another card",
   Straightening: "There is no card Bow can untap",
 };
 

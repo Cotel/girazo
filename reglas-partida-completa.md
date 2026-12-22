@@ -12,7 +12,7 @@ Estado: aprobada por Miguel el 22 de diciembre de 2026. Falta construirla.
 
 **El Arco solo se gira, y endereza otra carta que no sea un Arco.** Lo decidió Miguel el 22 de diciembre de 2026: antes pagaba el precio común girando otras cartas. La curva no cambia. Las cifras medidas de este documento son de antes de este cambio.
 
-**La Araña puede elegir una carta que ya esté congelada.** Lo decidió Miguel el 22 de diciembre de 2026: antes tenía que estar sin congelar. La curva no cambia. Las cifras medidas de este documento son de antes de este cambio.
+**La Araña suma 6, congela cualquier otra girada y suma igual si no hay ninguna.** Lo decidió Miguel el 22 de diciembre de 2026: antes sumaba 7 y pedía otra girada sin congelar. Las cifras medidas de este documento son de antes de este cambio.
 
 **Cómo leerlo.** «Medido» sale del simulador. «Supongo» es opinión mía. Un jugador simulado no dice si el juego divierte.
 
@@ -26,7 +26,7 @@ Símbolos del formato A3: ↷ girar esta carta, ↶ enderezar, 💰 puntos, ❄�
 | **Rayo** (idea de Miguel: girar y congelar) | ↷, ❄️ esta: +7 | Mucho ahora, y el turno siguiente no la tienes | Boca, Cereza, Mariposa |
 | **Cereza** (idea de Miguel: x2) | ↷: +2. Tu próxima puntuación de este turno vale el doble | Qué carta doblas y qué dejas para antes | Montaña, Araña, Sol, Rayo |
 | **Mariposa** (idea de Miguel: clonar un turno) | ↷: pon de pie un clon de otra carta. Desaparece al acabar el turno | Qué carta merece repetirse hoy | Rayo, Araña, Llama |
-| **Araña** (idea de Miguel: congelar el resto de la ronda) | ↷, congela otra carta girada para el resto de la ronda: +7 | Qué carta entregas para siempre | Cartas flojas, clones, Boca |
+| **Araña** (idea de Miguel: congelar el resto de la ronda) | ↷: congela otra carta girada para el resto de la ronda, si hay alguna, y +6 | Qué carta entregas para siempre | Cartas flojas, clones, Boca |
 | **Nube** (pagar puntos, sin girar) | N💰: pon en la mesa la carta de arriba del mazo, de pie | Pagar seguro por algo que no ves | Montaña, Flor, Sol |
 | **Lluvia** (pagar añadiendo) | ↷, pon N cartas del mazo, giradas: endereza otra y +1 | Gastas hoy las cartas de los turnos siguientes | Flor, Araña, Sol |
 | **Boca** (pagar quitando) | ↷, quita N cartas de la mesa, también ella misma: endereza otra y +4 | A qué carta renuncias hasta la próxima ronda | Luna, Rayo, Araña |
@@ -61,7 +61,7 @@ Las cinco ideas de Miguel están y las cinco funcionan. Un cambio y un aviso:
 
 **Mariposa.** El clon entra de pie y es una carta más: ocupa hueco, cuenta para Flor, Luna y Montaña, y sirve para pagar y congelarse. Desaparece al acabar el turno, también si estaba congelado. Un clon de Ojo de pie sí da su +3. No se puede clonar una Mariposa, así que no hay cadenas de clones.
 
-**Araña.** Aquí congelar el resto de la ronda es solo un coste. La carta elegida tiene que estar girada y puede estar ya congelada, por Brote o por Rayo: entonces pasa a estarlo hasta el final de la ronda. No puede elegir una que ya esté congelada hasta el final de la ronda, ni un clon congelado. En el turno 4 no tiene coste, y ninguna carta congelada resta puntos.
+**Araña.** Congelar el resto de la ronda es parte del efecto, no un coste. Vale cualquier otra carta girada, aunque ya esté congelada, incluso hasta el final de la ronda, y también un clon. No vale una carta de pie. Si hay alguna girada, tienes que elegir una para sumar. Si no hay ninguna, no eliges nada y suma igual. Como con las demás cartas que piden elegir, puedes solo girarla: entonces ni congela ni suma. En el turno 4 congelar no quita nada, y ninguna carta congelada resta puntos.
 
 **Nube.** No se gira. Se puede usar esté como esté y varias veces, mientras haya puntos, cartas en el mazo y sitio.
 
@@ -169,9 +169,9 @@ El mejor orden:
 2. Llama endereza Araña (1) y Cereza (2). Paga 3. Van 19 y el precio queda en 3.
 3. Montaña: hay otras dos de pie, son 4, y con el x2 son 8. Van 27.
 4. Cereza otra vez: +2 y otro x2. Van 29.
-5. Araña congela Estrella para el resto de la ronda: +7, y con el x2 son 14. **Van 43.**
+5. Araña congela Estrella para el resto de la ronda: +6, y con el x2 son 12. **Van 41.**
 
-Son 17 puntos más, a cambio de quedarse sin Estrella y con todas las cartas giradas. El simulador recorrió todas las jugadas posibles de este turno y 43 es el máximo. Una segunda versión de las reglas da lo mismo.
+Son 15 puntos más, a cambio de quedarse sin Estrella y con todas las cartas giradas. El simulador recorrió todas las jugadas posibles de este turno y 41 es el máximo. Una segunda versión de las reglas da lo mismo.
 
 ## 5. No hay bucles
 

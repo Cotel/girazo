@@ -27,7 +27,7 @@ const LIGHTNING_POINTS = 7;
 
 const CHERRY_POINTS = 2;
 
-const SPIDER_POINTS = 7;
+const SPIDER_POINTS = 6;
 
 const RAIN_POINTS = 1;
 
@@ -232,10 +232,7 @@ const isAffordable = (round: Round, target: Card.Id) => {
 
 const canAim: Record<Card.Aim, (round: Round, card: Card.Card) => boolean> = {
   Cloning: (round, { kind }) => kind !== "Butterfly" && freeSpaces(round) > 0,
-  // Like the simulator: a clone leaves with the turn, so it freezes only once.
-  FreezingForRound: (round, card) =>
-    canBeStraightened(round, card) ||
-    (!card.upright && !card.isClone && !isFrozenForRound(card)),
+  FreezingForRound: (_round, { upright }) => !upright,
   Straightening: (round, card) =>
     card.kind !== "Arch" && canBeStraightened(round, card),
 };
@@ -300,7 +297,8 @@ const basePoints: Record<Card.Kind, (round: Round) => number> = {
   Mouth: () => 0,
   Rain: () => 0,
   RedArrows: () => 0,
-  Spider: () => 0,
+  // With another card tilted, it scores once that card is frozen.
+  Spider: ({ table }) => (Card.countTurned(table) === 0 ? SPIDER_POINTS : 0),
   Spiral: ({ price }) => Math.min(SPIRAL_LIMIT, price * SPIRAL_POINTS),
   Star: () => STAR_POINTS,
   Sun: ({ drawPile }) => Math.max(0, SUN_POINTS - drawPile.length),

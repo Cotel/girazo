@@ -234,4 +234,31 @@ describe("choosing cards before paying", () => {
       ])
     );
   });
+
+  it("Spider only asks to confirm when there is nothing to freeze", () => {
+    const alone = tableOf([
+      ["Spider", "Upright"],
+      ["Star", "Upright"],
+    ]);
+
+    const [spider] = alone.table;
+
+    assert.isDefined(spider);
+    assert.isFalse(Selection.hasOptions(alone, spider));
+    assert.deepStrictEqual(
+      Selection.tap(alone, Selection.idle, direct(first)),
+      Tapped.Attends({ attention: Attending.Consulting.make({ card: first }) })
+    );
+    assert.deepStrictEqual(
+      Selection.directMoves(alone, spider),
+      Option.some([cases.Turn.make({ card: first })])
+    );
+
+    const accompanied = tableOf([
+      ["Spider", "Upright"],
+      ["Star", "Turned"],
+    ]);
+
+    assert.isTrue(Selection.hasOptions(accompanied, spider));
+  });
 });

@@ -147,14 +147,16 @@ export const directMoves = (
 };
 
 /** Whether playing it takes choosing on its large copy first. */
-export const hasOptions = ({ kind, upright }: Card.Card) =>
-  upright && Card.hasTargets(kind);
+export const hasOptions = (round: Round.Round, card: Card.Card) =>
+  card.upright &&
+  Array.isReadonlyArrayNonEmpty(Activation.choices(round, card));
 
 /**
  * What Cloud reveals cannot be undone: on a single click it would be a slip.
+ * Spider asks even with nothing to choose, so that it always works the same.
  */
 const asksFirst = (round: Round.Round, card: Card.Card) =>
-  hasOptions(card) ||
+  (card.upright && Card.hasTargets(card.kind)) ||
   (card.kind === "Cloud" && Round.PhaseSchema.guards.Playing(round.phase));
 
 const activate = (round: Round.Round, card: Card.Card): Tap =>

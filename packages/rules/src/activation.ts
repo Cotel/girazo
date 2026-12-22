@@ -244,12 +244,17 @@ const choicesAt = (
       }),
   });
 
-/** The activations of a card at the current price. */
+/**
+ * The activations of a card at the current price. Spider offers none with
+ * nothing to freeze: it only scores.
+ */
 export const choices = (
   round: Round.Round,
   { id, kind }: Card.Card
 ): readonly Choice[] =>
-  choicesAt(kind, round.price, (choice) => obstacle(round, id, choice));
+  kind === "Spider" && Array.isReadonlyArrayEmpty(targets(round, id))
+    ? []
+    : choicesAt(kind, round.price, (choice) => obstacle(round, id, choice));
 
 /** What stops Wave or Cloud from paying for their effect with points. */
 const soloObstacle = (

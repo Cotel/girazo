@@ -179,7 +179,7 @@ describe("Lightning and Spider freeze", () => {
         Card.isFrozen(card, 4)
       )
     );
-    assert.strictEqual(playAll(fourth, [end]).points, 3 + 7);
+    assert.strictEqual(playAll(fourth, [end]).points, 3 + 6);
   });
 
   it("freezing on the last turn costs no points either", () => {
@@ -191,7 +191,7 @@ describe("Lightning and Spider freeze", () => {
       end,
     ]);
 
-    assert.strictEqual(round.points, 3 + 7 + 7);
+    assert.strictEqual(round.points, 3 + 6 + 7);
   });
 
   it("Spider only takes another card that is tilted", () => {
@@ -213,23 +213,15 @@ describe("Lightning and Spider freeze", () => {
       end,
       free(1),
       turn(1),
+      aim(0),
       end,
     ]);
 
-    assert.strictEqual(third.points, 7 + 7);
+    assert.strictEqual(third.points, 7 + 6 + 6);
     assert.deepStrictEqual(Round.targets(third), [id(1)]);
   });
 
-  it("on the last turn Spider takes what was frozen then, but only once", () => {
-    const table = tableOf(["Lightning", "Spider", "Spider"], last);
-    const once = playAll(table, [turn(0), turn(1), aim(0)]);
-
-    assert.strictEqual(once.points, 7 + 7);
-    // Only the first Spider is left to pick.
-    assert.deepStrictEqual(Round.targets(playAll(once, [turn(2)])), [id(1)]);
-  });
-
-  it("Spider does not take a frozen clone", () => {
+  it("Spider takes a frozen clone", () => {
     const round = playAll(tableOf(["Lightning", "Butterfly", "Spider"]), [
       turn(1),
       aim(0),
@@ -237,7 +229,27 @@ describe("Lightning and Spider freeze", () => {
       turn(2),
     ]);
 
-    assert.deepStrictEqual(Round.targets(round), [id(1)]);
+    assert.deepStrictEqual(Round.targets(round), [id(1), id(3)]);
+  });
+
+  it("Spider scores with no other card tilted, and Cherry doubles it", () => {
+    const alone = playAll(tableOf(["Spider", "Star"]), [turn(0)]);
+
+    assert.strictEqual(alone.points, 6);
+    assert.isTrue(Round.PhaseSchema.guards.Playing(alone.phase));
+
+    const doubled = playAll(tableOf(["Spider"], { isDoubling: true }), [
+      turn(0),
+    ]);
+
+    assert.strictEqual(doubled.points, 12);
+  });
+
+  it("Spider does not score until the card to freeze is chosen", () => {
+    const round = playAll(tableOf(["Star", "Spider"]), [turn(0), turn(1)]);
+
+    assert.strictEqual(round.points, 3);
+    assert.strictEqual(playAll(round, [aim(0)]).points, 3 + 6);
   });
 });
 

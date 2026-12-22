@@ -100,21 +100,18 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
   }),
   Moon: () => plainFace("Moon", "+1"),
   Mountain: () => plainFace("Mountain", "+2"),
-  Spider: (terms) => ({
+  Spider: () => ({
     caption: cards.captions.Spider,
     hasCorner: false,
     lines: [
-      {
-        isStruck: isBlocked(terms),
-        pieces: [
-          sign("Turn"),
-          text(","),
-          text("1"),
-          sign("FreezeRound"),
-          text(":"),
-          text("+7"),
-        ],
-      },
+      clear(
+        sign("Turn"),
+        text(":"),
+        text("1"),
+        sign("FreezeRound"),
+        text(","),
+        text("+6")
+      ),
     ],
   }),
   Spiral: () => plainFace("Spiral", cards.spiralGain),

@@ -29,23 +29,26 @@ const LONG_PRESS_MS = 380;
 const effectsOf = (round: Round.Round, card: Card.Card) => {
   const terms = Activation.terms(round, card);
 
-  const spoken = Array.map(
-    CardText.clauses(card.kind, terms),
-    ({ maybeObstacle, spoken: rule }) =>
-      Option.match(maybeObstacle, {
-        onNone: () => rule,
-        onSome: (obstacle) =>
-          `${rule} ${state.unavailable(Words.obstacle(words, card.kind, obstacle))}`,
-      })
+  const clauses = CardText.clauses(card.kind, terms);
+
+  const spoken = Array.map(clauses, ({ maybeObstacle, spoken: rule }) =>
+    Option.match(maybeObstacle, {
+      onNone: () => rule,
+      onSome: (obstacle) =>
+        `${rule} ${state.unavailable(Words.obstacle(words, card.kind, obstacle))}`,
+    })
   );
 
-  const gains = cards.gains[card.kind];
+  const gains = Array.isReadonlyArrayEmpty(clauses)
+    ? (cards.gains[card.kind] ?? [])
+    : [];
 
   return [
-    ...(gains ? [state.whenTilted, ...gains] : []),
+    ...(Array.isReadonlyArrayEmpty(gains) ? [] : [state.whenTilted, ...gains]),
     Array.join(spoken, ` ${state.orElse} `),
     cards.notes[card.kind],
-    ...(Card.hasTargets(card.kind) && !Card.isHeldUpright(card, round.turn)
+    ...(Array.isReadonlyArrayNonEmpty(terms.choices) &&
+    !Card.isHeldUpright(card, round.turn)
       ? [state.mayJustTilt]
       : []),
     ...(card.isClone ? [cards.clone] : []),

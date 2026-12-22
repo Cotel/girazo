@@ -17,6 +17,7 @@ export const obstacle = (
   pipe(
     Card.aim(kind),
     Option.filter(() => Activation.Obstructed.$is("FewTargets")(reason)),
+    Option.filter((aim) => aim !== "FreezingForRound"),
     Option.match({
       onNone: () => obstacles.explain(reason),
       onSome: (aim) => obstacles.nothingToAim[aim],
