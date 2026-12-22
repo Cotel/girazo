@@ -37,7 +37,7 @@ Por ronda ves 6 de las 8 cartas. Sabes cuáles quedan en el mazo, pero no su ord
 | Arco | 1 | Endereza otra carta. Pagas girando otras cartas enderezadas, sin usar su efecto |
 | Flechas verdes | 1 | Endereza hasta otras dos cartas. Pagas congelando cartas giradas |
 
-Una carta congelada no se endereza de ninguna forma hasta que acabe el turno siguiente. Cada carta congelada en el último turno resta 2 puntos al final, para que congelar no salga gratis.
+Una carta congelada no se endereza de ninguna forma hasta que acabe el turno siguiente. En el turno 4 congelar no tiene coste: no resta puntos. Lo decidió Miguel el 22 de diciembre de 2026; antes restaba 2 por carta.
 
 Las tres dudas que pediste están así: Ojo es la renuncia, Flor es el orden, y el uso aparece al elegir qué endereza cada carta.
 
@@ -51,7 +51,7 @@ Simulación de 264 repartos al azar con tres formas de jugar:
 | Sacar el máximo de cada turno, sin pensar en el siguiente | 33 | 65 % |
 | Perfecta, sabiendo qué cartas van a llegar | 36 | 85 % |
 
-El 15 % restante son repartos en los que no se llega ni jugando perfecto. Es un punto de partida: la cifra se ajusta jugando.
+El 15 % restante son repartos en los que no se llega ni jugando perfecto. Es un punto de partida: la cifra se ajusta jugando. Esta tabla se midió cuando congelar en el último turno restaba 2.
 
 ## Qué queda fuera
 

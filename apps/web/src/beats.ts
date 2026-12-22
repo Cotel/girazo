@@ -27,8 +27,6 @@ export type Beat = Data.TaggedEnum<{
     readonly at: number;
     readonly card: Card.Id;
     readonly points: number;
-    /** Vacío cuando es un pago que se acaba de elegir. */
-    readonly reason: string;
   };
   Scores: {
     readonly at: number;
@@ -81,9 +79,6 @@ export const ARM = 0.2;
 /** Lo que se queda una cifra en su carta antes de irse al marcador. */
 const HOLD = 0.5;
 
-/** Una resta que nadie ha pedido se lee entera, con su motivo. */
-const HOLD_LOSS = 1.1;
-
 /** Lo que tarda una cifra de la carta al marcador. */
 export const FLIGHT = 0.45;
 
@@ -124,8 +119,6 @@ const modelOf = (moves: readonly Move.Move[], otherwise: Card.Id) =>
     Array.findLast(moves, isAim),
     Option.match({ onNone: () => otherwise, onSome: ({ target }) => target })
   );
-
-const PENALTY_REASON = `congelada en el turno ${Round.TURNS}`;
 
 /** Una carta que se usa: gira, se paga, hace lo suyo y suma. */
 const activation = ({
@@ -195,13 +188,6 @@ const activation = ({
           card,
           isForRound: isSpider,
         }),
-      Penalized: ({ card, points }): Beat =>
-        Beating.Loses({
-          at: payAt(index),
-          card,
-          points,
-          reason: PENALTY_REASON,
-        }),
       Removed: ({ card }): Beat =>
         Beating.Leaves({
           at: payAt(index),
@@ -217,7 +203,7 @@ const activation = ({
           tally: isSource(card) ? Tally.of(before, card) : Tally.fixed,
         }),
       Spent: ({ card, points }): Beat =>
-        Beating.Loses({ at: payAt(index), card, points, reason: "" }),
+        Beating.Loses({ at: payAt(index), card, points }),
       Straightened: ({ card }): Beat =>
         Beating.Straightens({
           at: effectAt(index),
@@ -230,12 +216,11 @@ const activation = ({
   );
 };
 
-/** Primero suman los ojos; luego se resta, o llega la carta nueva. */
+/** Eyes score first; then the new card arrives. */
 const turnEnd = ({ happenings }: Played): readonly Beat[] => {
   const eyes = Array.filter(happenings, isScored);
   const start = Array.isReadonlyArrayEmpty(eyes) ? 0.05 : EYES;
 
-  const lost = Array.filter(happenings, Round.Happened.$is("Penalized"));
   const arrived = Array.filter(happenings, isArrival);
 
   return [
@@ -246,14 +231,6 @@ const turnEnd = ({ happenings }: Played): readonly Beat[] => {
         isDoubled: false,
         points,
         tally: Tally.uprightEye,
-      })
-    ),
-    ...Array.map(lost, ({ card, points }, index) =>
-      Beating.Loses({
-        at: start + index * APART,
-        card,
-        points,
-        reason: PENALTY_REASON,
       })
     ),
     ...Array.map(arrived, ({ card }) => Beating.Arrives({ at: start, card })),
@@ -280,9 +257,7 @@ export const lastAt = (beats: readonly Beat[]) =>
 
 /** Cuándo deja la carta su cifra, ya leída, para irse al marcador. */
 export const leavesAt = (beat: Counted) =>
-  Beating.$is("Scores")(beat)
-    ? settlesAt(beat) + HOLD
-    : beat.at + (beat.reason === "" ? HOLD : HOLD_LOSS);
+  (Beating.$is("Scores")(beat) ? settlesAt(beat) : beat.at) + HOLD;
 
 /** Cuándo cambia el marcador. Sin movimiento no hay viaje que esperar. */
 export const paidAt = (beat: Counted, hasMotion: boolean) => {

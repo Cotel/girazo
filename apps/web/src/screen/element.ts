@@ -1,9 +1,11 @@
 import type * as Card from "@girazo/rules/card";
 import { Array, Schema } from "effect";
 
-import * as CardText from "../art/card-text.ts";
 import * as Drawings from "../art/drawings.ts";
-import * as Words from "../words.ts";
+import * as Piece from "../art/piece.ts";
+import * as Catalogs from "../language/catalogs.ts";
+
+const { cards } = Catalogs.words;
 
 export const element = <Tag extends keyof HTMLElementTagNameMap>(
   tag: Tag,
@@ -42,17 +44,25 @@ const image = (className: string, source: string, name: string) => {
 };
 
 export const picture = (kind: Card.Kind) =>
-  image("icon", Drawings.pictures[kind], Words.names[kind]);
+  image("icon", Drawings.pictures[kind], cards.names[kind]);
 
 export const glyph = (name: Drawings.Glyph) =>
-  image("glyph", Drawings.glyphs[name], CardText.speakGlyph(name));
+  image("glyph", Drawings.glyphs[name], cards.signs[name]);
 
 /** Letra y signos seguidos, como en la carta. */
-export const pieces = (line: readonly CardText.Piece[]) =>
+export const pieces = (line: readonly Piece.Piece[]) =>
   Array.map(
     line,
-    CardText.Pieced.$match({
+    Piece.Pieced.$match({
       Sign: ({ glyph: name }): Node | string => glyph(name),
       Text: ({ text }): Node | string => element("span", "", text),
     })
   );
+
+/** What is seen of a rule, and the sentence a screen reader gets instead. */
+export const ruled = (spoken: string, sight: HTMLElement) => {
+  sight.classList.add("sight");
+  sight.ariaHidden = "true";
+
+  return [sight, element("span", "spoken", spoken)];
+};

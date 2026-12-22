@@ -1,4 +1,5 @@
 import * as Card from "@girazo/rules/card";
+import * as Round from "@girazo/rules/round";
 import { Option } from "effect";
 import { gsap } from "gsap";
 import { Container, Sprite } from "pixi.js";
@@ -83,7 +84,7 @@ export const make = ({
   const glow = centered(art.glow);
   const body = centered(art.bodies[card.id % art.bodies.length]);
   const face = art.makeFace(card.kind);
-  const strap = centered(art.edge);
+  const freezeTag = centered(art.freezeTags.Turn);
   // El blanco de la silueta, teñido de hielo: solo se ve al congelar.
   const chillness = centered(art.glow);
   const badge = centered(art.badges.Target);
@@ -91,7 +92,7 @@ export const make = ({
   chillness.alpha = 0;
   chillness.tint = "#d4f4ff";
   frame.addChild(body, centered(face.texture), chillness);
-  root.addChild(edge, glow, frame, strap, badge);
+  root.addChild(edge, glow, frame, freezeTag, badge);
 
   if (card.isClone) {
     body.tint = CLONE_TINT;
@@ -146,11 +147,14 @@ export const make = ({
     edge.position.set(-13 - height * 34, 17 + height * 78);
     edge.alpha = 1 - height * 0.45;
 
-    strap.position.set(0, mix(-122, -176, pose.angle));
-    strap.rotation = tilt;
-    strap.alpha = Math.min(1, pose.frozen * 1.6);
-    // La cinta cae desde arriba y se pega de golpe.
-    strap.scale.set(1.5 - pose.frozen * 0.5);
+    freezeTag.position.set(
+      mix(150, 226, pose.angle),
+      mix(-222, -146, pose.angle)
+    );
+    freezeTag.rotation = tilt;
+    freezeTag.alpha = Math.min(1, pose.frozen * 1.6);
+    // The flake drops from above and sticks at once.
+    freezeTag.scale.set(1.8 - pose.frozen * 0.8);
     badge.position.set(mix(168, 244, pose.angle), mix(-236, -160, pose.angle));
     badge.scale.set(pose.badge * 0.95);
   };
@@ -298,8 +302,8 @@ export const make = ({
     });
   };
 
-  // Al abrir una partida guardada, la carta llega ya congelada y sin cinta.
-  let hasStrap = false;
+  // When a saved game opens, the card arrives already frozen and without a flake.
+  let hasFreezeTag = false;
 
   const showFreeze = (
     next: Card.Card,
@@ -308,16 +312,16 @@ export const make = ({
     const isFrozen = Card.isFrozen(next, turn);
 
     if (isFrozen) {
-      strap.texture = art.strap(
-        Option.match(next.maybeFreeze, {
-          onNone: () => turn,
-          onSome: ({ through }) => through,
-        })
+      const lastsRound = Option.exists(
+        next.maybeFreeze,
+        ({ through }) => through > Round.TURNS
       );
+
+      freezeTag.texture = art.freezeTags[lastsRound ? "Round" : "Turn"];
     }
 
-    if (isFrozen !== hasStrap) {
-      hasStrap = isFrozen;
+    if (isFrozen !== hasFreezeTag) {
+      hasFreezeTag = isFrozen;
       gsap.killTweensOf(pose, "frozen");
       animate({
         frozen: isFrozen ? 1 : 0,

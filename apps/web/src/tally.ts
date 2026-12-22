@@ -1,6 +1,6 @@
 import type * as Card from "@girazo/rules/card";
 import * as Round from "@girazo/rules/round";
-import { Array, Data, Option, pipe } from "effect";
+import { Array, Data, Option, pipe, Schema } from "effect";
 
 /** De dónde sale un trozo de los puntos: una carta o un hueco de la mesa. */
 export type Origin = Data.TaggedEnum<{
@@ -10,21 +10,41 @@ export type Origin = Data.TaggedEnum<{
 
 export const Origins = Data.taggedEnum<Origin>();
 
+/** What was counted, for the screen to say in the reader's language. */
+const ReasonSchema = Schema.TaggedUnion({
+  InDeck: { amount: Schema.Finite },
+  Price: { price: Schema.Finite },
+  Spaces: { amount: Schema.Finite },
+  StillUpright: {},
+  Tilted: { amount: Schema.Finite },
+  Upright: { amount: Schema.Finite },
+});
+
+export type Reason = typeof ReasonSchema.Type;
+
+export const { cases: Reasons, match: matchReason } = ReasonSchema;
+
 /** Por qué una carta da esos puntos. */
 export interface Tally {
+  readonly maybeReason: Option.Option<Reason>;
   /** Vacío cuando los puntos son fijos: no hay nada que contar. */
   readonly origins: readonly Origin[];
-  readonly reason: string;
   /** Lo que vale cada uno de `origins`. */
   readonly unit: number;
 }
 
-export const fixed: Tally = { origins: [], reason: "", unit: 0 };
+export const fixed: Tally = {
+  maybeReason: Option.none(),
+  origins: [],
+  unit: 0,
+};
 
-export const uprightEye: Tally = { ...fixed, reason: "sigue de pie" };
+const because = (reason: Reason): Tally => ({
+  ...fixed,
+  maybeReason: Option.some(reason),
+});
 
-const amountOf = (amount: number, one: string, many: string) =>
-  `${amount} ${amount === 1 ? one : many}`;
+export const uprightEye: Tally = because(Reasons.StillUpright.make({}));
 
 const others = (round: Round.Round, source: Card.Id, isUpright: boolean) =>
   pipe(
@@ -41,7 +61,9 @@ const tallies: Partial<
 
     return {
       origins: [Origins.Counted({ card }), ...turned],
-      reason: amountOf(turned.length + 1, "girada", "giradas"),
+      maybeReason: Option.some(
+        Reasons.Tilted.make({ amount: turned.length + 1 })
+      ),
       unit: 1,
     };
   },
@@ -53,7 +75,7 @@ const tallies: Partial<
         Array.take(Array.range(round.table.length, Round.CAPACITY), holes),
         (index) => Origins.Hole({ index })
       ),
-      reason: amountOf(holes, "hueco", "huecos"),
+      maybeReason: Option.some(Reasons.Spaces.make({ amount: holes })),
       unit: 1,
     };
   },
@@ -62,15 +84,15 @@ const tallies: Partial<
 
     return {
       origins: upright,
-      reason: `${upright.length} de pie`,
+      maybeReason: Option.some(
+        Reasons.Upright.make({ amount: upright.length })
+      ),
       unit: 2,
     };
   },
-  Spiral: ({ price }) => ({ ...fixed, reason: `precio ${price}` }),
-  Sun: ({ drawPile }) => ({
-    ...fixed,
-    reason: `${drawPile.length} en el mazo`,
-  }),
+  Spiral: ({ price }) => because(Reasons.Price.make({ price })),
+  Sun: ({ drawPile }) =>
+    because(Reasons.InDeck.make({ amount: drawPile.length })),
 };
 
 /** La cuenta de una carta al girarla, con la mesa tal como estaba. */

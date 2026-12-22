@@ -1,13 +1,13 @@
 import type * as Card from "@girazo/rules/card";
-import * as Round from "@girazo/rules/round";
 import { Array, Option, Record } from "effect";
 import { Texture } from "pixi.js";
 
-import * as CardText from "./card-text.ts";
+import type * as CardText from "./card-text.ts";
 import * as Drawings from "./drawings.ts";
 import type { Glyph } from "./drawings.ts";
 import * as Marker from "./marker.ts";
 import { palette } from "./palette.ts";
+import * as Piece from "./piece.ts";
 
 export const HEIGHT = 560;
 
@@ -115,7 +115,7 @@ const PAPER_SEEDS = [1, 4, 7];
 
 const TILTS = [-0.05, 0.045, -0.03, 0.055, -0.045, 0.03, -0.035];
 
-/** Lo torcida que queda una carta, en radianes: siempre igual para la misma. */
+/** How crooked a card lies, in radians: always the same for the same card. */
 export const tiltOf = (index: number) => TILTS[index % TILTS.length] ?? 0;
 
 type Glyphs = ReadonlyMap<string, Picture>;
@@ -132,10 +132,10 @@ const writeLine = (
   glyphs: Glyphs,
   { line, size, y }: { line: CardText.Line; size: number; y: number }
 ) => {
-  const widthAt = (fontSize: number) => (piece: CardText.Piece) => {
+  const widthAt = (fontSize: number) => (piece: Piece.Piece) => {
     setFont(context, fontSize);
 
-    return CardText.Pieced.$match(piece, {
+    return Piece.Pieced.$match(piece, {
       Sign: () => fontSize * 1.22,
       Text: ({ text }) => context.measureText(text).width,
     });
@@ -156,8 +156,8 @@ const writeLine = (
   context.textAlign = "left";
   context.textBaseline = "alphabetic";
 
-  const drawPiece = (piece: CardText.Piece, left: number, width: number) => {
-    CardText.Pieced.$match(piece, {
+  const drawPiece = (piece: Piece.Piece, left: number, width: number) => {
+    Piece.Pieced.$match(piece, {
       Sign: ({ glyph }) => {
         drawPicture(context, glyphs.get(glyph), {
           size: width,
@@ -263,7 +263,7 @@ const faceMaker =
     };
   };
 
-/** Un signo pintado de crema, para las cintas oscuras. */
+/** A sign painted in cream, for dark grounds. */
 const inCream = (picture: Picture | undefined, size: number) =>
   canvasOf(size, size, (context) => {
     drawPicture(context, picture, { size, x: size / 2, y: size / 2 });
@@ -272,25 +272,28 @@ const inCream = (picture: Picture | undefined, size: number) =>
     context.fillRect(0, 0, size, size);
   });
 
-const strapMaker = (glyphs: Glyphs) => {
-  const flake = inCream(glyphs.get("Freeze"), 72);
+/** The cards' own two freeze signs: an ink flake, or its negative. */
+const freezeTag = (flake: Picture | undefined, lasts: "Round" | "Turn") =>
+  textureOf(
+    canvasOf(190, 190, (context) => {
+      const edge = Marker.rectangle([95, 95], [160, 160], 6);
 
-  return (text: string) =>
-    textureOf(
-      canvasOf(HEIGHT + 40, 130, (context) => {
-        Marker.fill(
-          context,
-          Marker.rectangle([HEIGHT / 2 + 20, 65], [HEIGHT + 16, 96], 6),
-          { color: palette.ink, seed: 8, wobble: 5 }
-        );
-        context.drawImage(flake, 40, 29);
-        context.fillStyle = palette.cream;
-        context.font = '70px "Permanent Marker"';
-        context.textBaseline = "middle";
-        context.fillText(text, 126, 70, HEIGHT - 122);
-      })
-    );
-};
+      Marker.fill(context, edge, { color: palette.ink, seed: 8, wobble: 5 });
+
+      if (lasts === "Round") {
+        context.drawImage(inCream(flake, 124), 33, 33);
+
+        return;
+      }
+
+      Marker.fill(context, Marker.rectangle([95, 95], [136, 136], 6), {
+        color: palette.cream,
+        seed: 8,
+        wobble: 4,
+      });
+      drawPicture(context, flake, { size: 112, x: 95, y: 95 });
+    })
+  );
 
 const badge = (color: string, picture: Picture | undefined) =>
   textureOf(
@@ -323,12 +326,12 @@ const loadOnce = () => {
   return loading;
 };
 
-/** Sin texto, la carta va muy pequeña: el borde se engorda para que se vea. */
+/** Cards without text are shown tiny: a thicker border keeps it visible. */
 const BARE = { border: 20, picture: 372 };
 
 /**
- * Una carta de pie fuera de la mesa, con el mismo papel, borde, sombra y letra.
- * Va en un lienzo con margen alrededor, para que no se corte el borde.
+ * An upright card outside the table, with the same paper, border, shadow and
+ * lettering. The canvas has a margin around it so the border is never cut.
  */
 export const print = (
   kind: Card.Kind,
@@ -384,8 +387,6 @@ export const print = (
 export const paintAll = async () => {
   const [pictures, glyphs] = await loadOnce();
 
-  const strap = strapMaker(glyphs);
-
   return {
     badges: {
       Freeze: badge(palette.violet, glyphs.get("Freeze")),
@@ -396,14 +397,12 @@ export const paintAll = async () => {
     },
     bodies: Array.map(PAPER_SEEDS, (seed) => textureOf(paper(seed, BORDER))),
     edge: textureOf(silhouette(palette.ink, 10)),
+    freezeTags: {
+      Round: freezeTag(glyphs.get("Freeze"), "Round"),
+      Turn: freezeTag(glyphs.get("Freeze"), "Turn"),
+    },
     glow: textureOf(silhouette("#ffffff", 34)),
     makeFace: faceMaker(pictures, glyphs),
-    strap: (throughTurn: number) =>
-      strap(
-        throughTurn > Round.TURNS
-          ? "hasta el final"
-          : `fin turno ${throughTurn}`
-      ),
   };
 };
 

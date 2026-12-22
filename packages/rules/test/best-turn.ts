@@ -23,7 +23,7 @@ const poseOf = (round: Round.Round, card: Card.Card) => {
     ? "b"
     : Option.match(card.maybeFreeze, {
         onNone: () => "t",
-        onSome: ({ since, through }) => `b${since}${through}`,
+        onSome: ({ through }) => `b${through}`,
       });
 };
 

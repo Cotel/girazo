@@ -2,20 +2,24 @@ import { Array, Option, pipe } from "effect";
 import { gsap } from "gsap";
 
 import * as Beats from "../beats.ts";
+import * as Catalogs from "../language/catalogs.ts";
 import * as Tutorial from "../tutorial.ts";
 import * as View from "../view.ts";
-import * as Words from "../words.ts";
 import { byId, dialogById, element, picture } from "./element.ts";
 import type { Told } from "./table.ts";
 
 const { cases } = View.IntentSchema;
 
+const { tutorial } = Catalogs.words;
+
 const canHover = () => globalThis.matchMedia("(hover: hover)").matches;
 
-/** Dónde está en el marcador cada cosa de la que se habla. */
+/** Where on the screen each thing being talked about is. */
 const spots: Record<Tutorial.Spot, string> = {
+  EndTurn: "advance",
   Goal: "goal",
   Price: "price",
+  Undo: "undo",
 };
 
 const plainButton = (text: string, press: () => void) => {
@@ -30,7 +34,7 @@ const plainButton = (text: string, press: () => void) => {
 const point = (maybeSpot: Option.Option<Tutorial.Spot>) => {
   for (const [spot, id] of Object.entries(spots)) {
     byId(id)
-      .closest("div")
+      .closest("button, div")
       ?.classList.toggle(
         "spot",
         Option.exists(maybeSpot, (pointed) => pointed === spot)
@@ -45,17 +49,18 @@ export const make = (ask: (intent: View.Intent) => void) => {
   const farewell = dialogById("farewell");
   const intro = dialogById("intro");
   const skip = byId("skip");
+  const panel = byId("panel");
 
   const leave = () => {
     ask(cases.LeavesTutorial.make({}));
   };
 
-  const skipChoice = plainButton("Saltar tutorial", leave);
+  const skipChoice = plainButton(tutorial.skip, leave);
 
   skip.addEventListener("click", leave);
   dialogById("choice").querySelector(".footer > .primary")?.before(skipChoice);
 
-  const repeat = plainButton("Jugar el tutorial", () => {
+  const repeat = plainButton(tutorial.play, () => {
     intro.close();
     ask(cases.StartsTutorial.make({}));
   });
@@ -130,16 +135,22 @@ export const make = (ask: (intent: View.Intent) => void) => {
     );
   };
 
-  const sayFarewell = (lesson: Tutorial.Lesson) => {
-    const title = element("h2", "", "Ya sabes jugar");
-    const start = element("button", "primary", Words.leaveTutorial(lesson));
+  const sayFarewell = ({ maybePaused }: Tutorial.Lesson) => {
+    const hasPaused = Option.isSome(maybePaused);
+    const title = element("h2", "", tutorial.done);
+
+    const start = element(
+      "button",
+      "primary",
+      hasPaused ? tutorial.leavePaused : tutorial.leave
+    );
 
     title.id = "farewell-title";
     start.type = "button";
     start.addEventListener("click", leave);
     farewell.replaceChildren(
       title,
-      element("p", "", Words.farewell(lesson)),
+      element("p", "", hasPaused ? tutorial.farewellPaused : tutorial.farewell),
       start
     );
     farewell.showModal();
@@ -148,7 +159,13 @@ export const make = (ask: (intent: View.Intent) => void) => {
   return {
     render: ({ attention, maybeLesson, session }: View.View, told: Told) => {
       const maybeAdvice = Option.flatMap(maybeLesson, (lesson) =>
-        Tutorial.advise({ attention, canHover: canHover(), lesson, session })
+        Tutorial.advise({
+          attention,
+          canHover: canHover(),
+          lesson,
+          session,
+          words: Catalogs.words,
+        })
       );
 
       const maybeFinished = Option.filter(maybeLesson, () =>
@@ -156,6 +173,7 @@ export const make = (ask: (intent: View.Intent) => void) => {
       );
 
       skip.hidden = Option.isNone(maybeLesson);
+      panel.classList.toggle("teaching", Option.isSome(maybeLesson));
       skipChoice.hidden = Option.isNone(maybeLesson);
       sayInTime(maybeAdvice, told);
 

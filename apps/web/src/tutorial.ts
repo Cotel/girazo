@@ -5,9 +5,9 @@ import * as Round from "@girazo/rules/round";
 import * as Run from "@girazo/rules/run";
 import { Array, Option, pipe } from "effect";
 
+import type { Catalog } from "./language/en.ts";
 import * as Selection from "./selection.ts";
 import * as Session from "./session.ts";
-import * as Words from "./words.ts";
 
 /**
  * Con esta semilla salen Estrella, Flor y Estrella; después llegan Llama, Ojo y
@@ -25,8 +25,8 @@ export interface Lesson {
   readonly maybePaused: Option.Option<Session.Session>;
 }
 
-/** La parte del marcador de la que se habla. */
-export type Spot = "Goal" | "Price";
+/** The part of the screen being talked about. */
+export type Spot = "EndTurn" | "Goal" | "Price" | "Undo";
 
 export interface Advice {
   readonly lines: readonly string[];
@@ -39,6 +39,7 @@ export interface Scene {
   readonly canHover: boolean;
   readonly lesson: Lesson;
   readonly session: Session.Session;
+  readonly words: Catalog;
 }
 
 interface Facts {
@@ -49,6 +50,7 @@ interface Facts {
   /** Lo jugado este turno, sin contar la carta gratis. */
   readonly moves: readonly Move.Move[];
   readonly round: Round.Round;
+  readonly words: Catalog["tutorial"];
 }
 
 interface Step {
@@ -87,113 +89,65 @@ const steps: readonly Step[] = [
   {
     isDue: (facts) =>
       isPlaying(facts, 1) && !facts.hasTriedOrder && turned(facts) === 0,
-    say: ({ goal }) =>
-      advice(
-        [
-          `Llega a ${goal} puntos en ${Round.TURNS} turnos.`,
-          "Gira una carta para sumar.",
-        ],
-        { spot: "Goal" }
-      ),
+    say: ({ goal, words }) => advice(words.goal(goal), { spot: "Goal" }),
   },
   {
     isDue: (facts) => isPlaying(facts, 1) && !facts.hasTriedOrder,
-    say: () =>
-      advice(["Has sumado, pero la carta queda gastada.", "Gira otra."]),
+    say: ({ words }) => advice(words.firstCard),
   },
   {
     isDue: (facts) => isPlaying(facts, 1) && !isAllTurned(facts.round),
-    say: () =>
-      advice([
-        "¿Cuál conviene dejar para el final?",
-        "Mira lo que hace cada una.",
-      ]),
+    say: ({ words }) => advice(words.order),
   },
   {
     isDue: (facts) => isPlaying(facts, 1) && facts.round.points < BEST_OPENING,
-    say: ({ round }) =>
-      advice([
-        `Llevas ${round.points}. En otro orden sumabas ${BEST_OPENING}.`,
-        "Deshaz y búscalo, o termina el turno.",
-      ]),
+    say: ({ round, words }) =>
+      advice(words.betterOrder(round.points, BEST_OPENING), { spot: "Undo" }),
   },
   {
     isDue: (facts) => isPlaying(facts, 1),
-    say: ({ round }) =>
-      advice(
-        [
-          `${round.points} puntos: el mejor orden.`,
-          "La Flor cuenta las giradas. Termina el turno.",
-        ],
-        { card: "Flower" }
-      ),
+    say: ({ round, words }) =>
+      advice(words.best(round.points), { card: "Flower", spot: "EndTurn" }),
   },
   {
     isDue: ({ round }) =>
       round.turn === 2 && Round.PhaseSchema.guards.ChoosingFree(round.phase),
-    say: () =>
-      advice(
-        [
-          "Cada turno llega una carta y enderezas otra gratis.",
-          "Elige cuál: podrás volver a girarla.",
-        ],
-        { card: "RedArrows" }
-      ),
+    say: ({ words }) => advice(words.flameArrives, { card: "RedArrows" }),
   },
   {
     isDue: (facts) => isPlaying(facts, 2) && facts.isStanding("RedArrows"),
-    say: ({ canHover }) =>
-      advice(
-        [
-          "¿Qué hace la carta nueva?",
-          canHover
-            ? "Pasa por encima para leerla. Así con todas."
-            : "Tócala para leerla. Así con todas.",
-        ],
-        { card: "RedArrows" }
-      ),
+    say: ({ canHover, words }) =>
+      advice(words.readFlame(canHover), { card: "RedArrows" }),
   },
   {
     isDue: (facts) => isPlaying(facts, 2) && hasJustStraightened(facts),
-    say: ({ round }) =>
+    say: ({ round, words }) =>
       advice(
-        [
-          `Cada una cuesta más: la siguiente, ${round.price}.`,
-          "Ya puedes girar otra vez las enderezadas.",
-        ],
+        round.price === 1 ? words.priceStays : words.priceRose(round.price),
         { spot: "Price" }
       ),
   },
   {
     isDue: (facts) =>
       isPlaying(facts, 3) && Array.isReadonlyArrayEmpty(facts.moves),
-    say: () =>
-      advice(
-        [
-          "Enderezar vuelve a costar 1.",
-          "Sube con cada una y cada turno empieza de nuevo.",
-        ],
-        { spot: "Price" }
-      ),
+    say: ({ words }) =>
+      advice(words.priceResets, {
+        spot: "Price",
+      }),
   },
   {
     isDue: (facts) => isPlaying(facts, 3) && facts.isStanding("Eye"),
-    say: () =>
-      advice(["¿Giras el Ojo o lo dejas de pie?", "Léelo antes de decidir."], {
+    say: ({ words }) =>
+      advice(words.eye, {
         card: "Eye",
       }),
   },
   {
     isDue: (facts) =>
       isPlaying(facts, Round.TURNS) && Array.isReadonlyArrayEmpty(facts.moves),
-    say: ({ goal, round }) =>
+    say: ({ goal, round, words }) =>
       advice(
-        [
-          round.points < goal
-            ? `Último turno. ${Words.missing(goal - round.points)}`
-            : `Último turno, y ya tienes los ${goal}.`,
-          `Si acabas con menos de ${goal}, pierdes.`,
-        ],
+        words.lastTurn({ goal, short: Math.max(0, goal - round.points) }),
         { spot: "Goal" }
       ),
   },
@@ -211,7 +165,7 @@ const movesThisTurn = ({ game: { moves } }: Session.Session) => {
   );
 };
 
-const factsOf = ({ canHover, lesson, session }: Scene): Facts => {
+const factsOf = ({ canHover, lesson, session, words }: Scene): Facts => {
   const { round } = session.run;
 
   return {
@@ -222,6 +176,7 @@ const factsOf = ({ canHover, lesson, session }: Scene): Facts => {
       Array.some(round.table, (card) => card.kind === kind && card.upright),
     moves: movesThisTurn(session),
     round,
+    words: words.tutorial,
   };
 };
 

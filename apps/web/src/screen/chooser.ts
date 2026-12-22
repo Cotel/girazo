@@ -5,12 +5,15 @@ import { Array, Data, Option, pipe } from "effect";
 
 import * as CardArt from "../art/card-art.ts";
 import * as CardText from "../art/card-text.ts";
+import { line, sign } from "../art/piece.ts";
+import * as Catalogs from "../language/catalogs.ts";
 import * as View from "../view.ts";
-import * as Words from "../words.ts";
 import * as ActionButton from "./action-button.ts";
-import { dialogById, element, pieces } from "./element.ts";
+import { dialogById, element, pieces, ruled } from "./element.ts";
 
 const { cases } = View.IntentSchema;
+
+const { cards, chooser, state } = Catalogs.words;
 
 const PHONE_WIDTH = 700;
 
@@ -36,20 +39,20 @@ const actionFor = (
     onNone: () => ({
       intent: cases.StepsBack.make({}),
       isReady: false,
-      text: "Elige una carta",
+      text: chooser.chooseCard,
     }),
     onSome: Picked.$match({
       Offered: ({ kind }): ActionButton.Action => ({
         intent: cases.AddsCard.make({ kind }),
         isReady: true,
-        text: `Añadir ${Words.names[kind]}`,
+        text: chooser.add(cards.names[kind]),
       }),
       Owned: ({ kind }): ActionButton.Action => ({
         intent: cases.RemovesCard.make({ kind }),
         isReady: Run.canRemove(run),
         text: Run.canRemove(run)
-          ? `Quitar ${Words.names[kind]}`
-          : `Con ${Run.SMALLEST_DECK} no puedes quitar`,
+          ? chooser.remove(cards.names[kind])
+          : chooser.chooseOneToAdd,
       }),
     }),
   });
@@ -58,37 +61,50 @@ const actionFor = (
 const detailOf = (kind: Card.Kind): readonly Node[] => {
   const clauses = CardText.clauses(kind, Activation.printedTerms(kind));
 
+  const gain = Array.join(cards.gains[kind] ?? [], " ");
+
   const rules = Array.isReadonlyArrayEmpty(clauses)
     ? [
         element(
           "p",
           "line",
-          ...pieces([
-            CardText.Pieced.Sign({ glyph: "Turn" }),
-            CardText.Pieced.Text({
-              text: `: ${Array.join(CardText.gains[kind] ?? [], " ")}`,
-            }),
-          ])
+          ...ruled(
+            `${state.whenTilted} ${gain}`,
+            element(
+              "span",
+              "",
+              ...pieces(line`${sign("Turn")}:`),
+              element("span", "effect", gain)
+            )
+          )
         ),
       ]
-    : Array.map(clauses, ({ cost, effect }) =>
+    : Array.map(clauses, ({ cost, effect, spoken }) =>
         element(
           "p",
           "line",
-          ...pieces([...cost, CardText.Pieced.Text({ text: effect })])
+          ...ruled(
+            spoken,
+            element(
+              "span",
+              "",
+              ...pieces(cost),
+              element("span", "effect", effect)
+            )
+          )
         )
       );
 
-  const note = CardText.notes[kind];
+  const note = cards.notes[kind];
 
   return [
-    element("h3", "", Words.names[kind]),
+    element("h3", "", cards.names[kind]),
     ...rules,
     ...(note === "" ? [] : [element("p", "soft", note)]),
   ];
 };
 
-/** En el móvil van tan pequeñas como en la mesa: con el texto grande. */
+/** On phones they are as small as on the table, so they use the large text. */
 const printedFace = (kind: Card.Kind) =>
   CardText.face(
     kind,
@@ -117,7 +133,7 @@ export const make = ({
   detail.setAttribute("role", "status");
   node.append(
     heading,
-    element("h3", "", "Añade una"),
+    element("h3", "", chooser.addTitle),
     offered,
     ownedTitle,
     owned,
@@ -139,9 +155,7 @@ export const make = ({
     confirm.show(Option.some(actionFor(run, maybePick)));
     detail.replaceChildren(
       ...Option.match(maybePick, {
-        onNone: () => [
-          element("p", "soft", "Toca una carta para leerla y marcarla."),
-        ],
+        onNone: () => [element("p", "soft", chooser.hint)],
         onSome: ({ kind }) => detailOf(kind),
       })
     );
@@ -163,7 +177,7 @@ export const make = ({
 
     button.type = "button";
     button.style.rotate = `${CardArt.tiltOf(pick.index)}rad`;
-    button.setAttribute("aria-label", Words.names[pick.kind]);
+    button.setAttribute("aria-label", cards.names[pick.kind]);
     button.addEventListener("click", () => {
       mark(run, Option.some(pick));
     });
@@ -187,11 +201,7 @@ export const make = ({
     offered.replaceChildren(...Array.map(toAdd, ([, button]) => button));
     owned.replaceChildren(...Array.map(toRemove, ([, button]) => button));
 
-    const title = element(
-      "h2",
-      "",
-      `Ronda ${number} superada: ${round.points} de ${Run.goalOf(run)}`
-    );
+    const title = element("h2", "", chooser.beaten(number, round.points));
 
     title.id = "choice-title";
     title.tabIndex = -1;
@@ -200,16 +210,16 @@ export const make = ({
       element(
         "p",
         "",
-        `La ronda ${number + 1} pide ${Run.goals[number] ?? 0}. ${
-          Run.canRemove(run)
-            ? "Añade una carta o quita una."
-            : "Añade una carta."
-        }`
+        chooser.next({
+          canRemove: Run.canRemove(run),
+          goal: Run.goals[number] ?? 0,
+          round: number + 1,
+        })
       )
     );
     ownedTitle.textContent = Run.canRemove(run)
-      ? `O quita una de tus ${size}`
-      : `Tu mazo: con ${size} no se quita`;
+      ? chooser.removeTitle
+      : chooser.smallestDeck(size);
     mark(run, Option.none());
   };
 

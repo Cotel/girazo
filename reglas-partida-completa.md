@@ -4,6 +4,8 @@ Estado: aprobada por Miguel el 22 de diciembre de 2026. Falta construirla.
 
 **Lo decidido:** las 12 cartas, la curva de 22 a 50 puntos y **sin segunda oportunidad: si no llegas, pierdes**. Las cifras «con segunda oportunidad» de este documento quedan solo como comparación. Las que valen para el juego son las de «sin».
 
+**Congelar en el turno 4 no tiene coste.** Lo decidió Miguel el 22 de diciembre de 2026: antes restaba 2 puntos por carta. La curva no cambia. Las cifras medidas de este documento son de antes de quitarlo. Medido después, el jugador bueno pasa de ganar cerca del 73 % de las partidas a cerca del 79 %, con unos 5 puntos de margen.
+
 **Cómo leerlo.** «Medido» sale del simulador. «Supongo» es opinión mía. Un jugador simulado no dice si el juego divierte.
 
 ## 1. Las doce cartas nuevas
@@ -41,13 +43,13 @@ Las cinco ideas de Miguel están y las cinco funcionan. Un cambio y un aviso:
 
 **Ola.** Una carta sigue sin poder enderezarse con su propio efecto. Ola es la excepción porque en ella enderezarse es el coste. Tiene que estar girada y sin congelar, paga N puntos y sube el precio. Si no lo subiera, con un coste fijo de 1 ganaría 2 puntos por vuelta sin fin.
 
-**Rayo.** Congelar es lo mismo que ya hacen las Flechas verdes. Si es en el último turno, resta 2 al final como siempre.
+**Rayo.** Congelar es lo mismo que ya hacen las Flechas verdes. En el turno 4 tampoco resta puntos: congelar ahí no tiene coste.
 
-**Cereza.** Dobla todo lo que suma la siguiente activación que dé puntos: la Flor entera, por ejemplo. No dobla pagos, ni restas, ni el +3 de Ojo al acabar el turno. Dos Cerezas no hacen x4: la primera dobla el +2 de la segunda, y queda un solo x2 pendiente. Caduca al acabar el turno.
+**Cereza.** Dobla todo lo que suma la siguiente activación que dé puntos: la Flor entera, por ejemplo. No dobla pagos ni el +3 de Ojo al acabar el turno. Dos Cerezas no hacen x4: la primera dobla el +2 de la segunda, y queda un solo x2 pendiente. Caduca al acabar el turno.
 
-**Mariposa.** El clon entra de pie y es una carta más: ocupa hueco, cuenta para Flor, Luna y Montaña, y sirve para pagar y congelarse. Desaparece al acabar el turno y no resta puntos si estaba congelado. Un clon de Ojo de pie sí da su +3. No se puede clonar una Mariposa, así que no hay cadenas de clones.
+**Mariposa.** El clon entra de pie y es una carta más: ocupa hueco, cuenta para Flor, Luna y Montaña, y sirve para pagar y congelarse. Desaparece al acabar el turno, también si estaba congelado. Un clon de Ojo de pie sí da su +3. No se puede clonar una Mariposa, así que no hay cadenas de clones.
 
-**Araña.** Aquí congelar el resto de la ronda es solo un coste. La carta elegida tiene que estar girada y sin congelar. En el último turno resta 2, igual que cualquier carta congelada en ese turno. Las congeladas en turnos anteriores no restan.
+**Araña.** Aquí congelar el resto de la ronda es solo un coste. La carta elegida tiene que estar girada y sin congelar. En el turno 4 no tiene coste, y ninguna carta congelada resta puntos.
 
 **Nube.** No se gira. Se puede usar esté como esté y varias veces, mientras haya puntos, cartas en el mazo y sitio.
 

@@ -10,6 +10,7 @@ import * as CardArt from "../art/card-art.ts";
 import * as CardText from "../art/card-text.ts";
 import { colorOf, palette } from "../art/palette.ts";
 import * as Beats from "../beats.ts";
+import * as Catalogs from "../language/catalogs.ts";
 import * as Selection from "../selection.ts";
 import * as Tally from "../tally.ts";
 import type { View } from "../view.ts";
@@ -315,7 +316,7 @@ export const make = async ({
           fontFamily: FONT,
           fontSize: Math.max(14, size * 0.1),
         },
-        text: `Turno ${turn + index + 1}`,
+        text: Catalogs.words.turnNumber(turn + index + 1),
       });
 
       ghost.addChild(frame, text);

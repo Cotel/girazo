@@ -1,6 +1,7 @@
 import { Array } from "effect";
 import { gsap } from "gsap";
 
+import * as Catalogs from "../language/catalogs.ts";
 import * as Settings from "../settings.ts";
 import { byId, dialogById, element } from "./element.ts";
 import * as Motion from "./motion.ts";
@@ -9,6 +10,8 @@ type Change = (change: Settings.Change) => void;
 
 const { cases } = Settings.ChangeSchema;
 
+const words = Catalogs.words.settings;
+
 const STEP = 5;
 
 /** El volumen nuevo tarda un suspiro en entrar: la muestra va detrás. */
@@ -16,16 +19,12 @@ const SAMPLE_DELAY = 0.08;
 
 const makeChannel = (
   name: Settings.Name,
-  {
-    change,
-    label: text,
-    onSettled,
-  }: { change: Change; label: string; onSettled?: () => void }
+  { change, onSettled }: { change: Change; onSettled?: () => void }
 ) => {
-  const label = element("label", "", text);
+  const label = element("label", "", words[name]);
   const slider = element("input", "");
   const amount = element("output", "");
-  const mute = element("button", "plain", "Silenciar");
+  const mute = element("button", "plain", words.mute);
 
   slider.id = `volume-${name}`;
   slider.type = "range";
@@ -34,7 +33,7 @@ const makeChannel = (
   slider.step = `${STEP}`;
   label.htmlFor = slider.id;
   mute.type = "button";
-  mute.setAttribute("aria-label", `Silenciar ${text.toLowerCase()}`);
+  mute.setAttribute("aria-label", words.muteChannel[name]);
 
   slider.addEventListener("input", () => {
     change(cases.SetsVolume.make({ name, volume: slider.valueAsNumber }));
@@ -52,7 +51,9 @@ const makeChannel = (
   return {
     node: element("div", "channel", label, amount, slider, mute),
     show: (channel: Settings.Channel) => {
-      const spoken = channel.isMuted ? "en silencio" : `${channel.volume} %`;
+      const spoken = channel.isMuted
+        ? words.muted
+        : words.volume(channel.volume);
 
       slider.value = `${channel.volume}`;
       slider.setAttribute("aria-valuetext", spoken);
@@ -79,19 +80,19 @@ const makeMotion = (change: Change) => {
 
   const choices = [
     choice("System", system),
-    choice("Full", "Completo"),
-    choice("Reduced", "Reducido"),
+    choice("Full", words.full),
+    choice("Reduced", words.reduced),
   ];
 
   return {
     node: element(
       "fieldset",
       "motion",
-      element("legend", "", "Movimiento"),
+      element("legend", "", words.motion),
       ...Array.map(choices, ({ node }) => node)
     ),
     show: (chosen: Settings.Motion) => {
-      system.textContent = `Como el sistema (ahora, ${Motion.isReducedBySystem() ? "reducido" : "completo"})`;
+      system.textContent = words.system(Motion.isReducedBySystem());
 
       for (const { input, motion } of choices) {
         input.checked = motion === chosen;
@@ -110,17 +111,15 @@ export const make = ({
 }) => {
   const node = dialogById("audio");
   const opener = byId("sound");
-  const title = element("h2", "", "Sonido y movimiento");
-  const close = element("button", "primary", "Listo");
+  const title = element("h2", "", words.title);
+  const close = element("button", "primary", words.done);
 
   const music = makeChannel("music", {
     change,
-    label: "Música",
   });
 
   const effects = makeChannel("effects", {
     change,
-    label: "Efectos",
     onSettled: () => {
       gsap.delayedCall(SAMPLE_DELAY, playSample);
     },
@@ -150,9 +149,7 @@ export const make = ({
       opener.classList.toggle("silent", isSilent);
       opener.setAttribute(
         "aria-label",
-        isSilent
-          ? "Sonido y movimiento: todo en silencio"
-          : "Sonido y movimiento"
+        isSilent ? words.titleSilent : words.title
       );
     },
   };

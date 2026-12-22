@@ -5,6 +5,7 @@ import * as Move from "@girazo/rules/move";
 import * as Run from "@girazo/rules/run";
 import { Array, Effect, Option } from "effect";
 
+import { catalogs } from "../src/language/catalogs.ts";
 import * as Selection from "../src/selection.ts";
 import * as Session from "../src/session.ts";
 import * as Tutorial from "../src/tutorial.ts";
@@ -43,6 +44,7 @@ const linesAt = (
       canHover: true,
       lesson,
       session,
+      words: catalogs.es,
     }),
     { onNone: () => "", onSome: ({ lines }) => Array.join(lines, " ") }
   );
@@ -77,8 +79,8 @@ describe("el tutorial", () => {
       const best = playAll(session, opening);
       const undone = Option.getOrThrow(Session.undo(worse));
 
-      assert.include(linesAt(worse), "Llevas 8. En otro orden sumabas 9.");
-      assert.include(linesAt(best), "9 puntos: el mejor orden.");
+      assert.include(linesAt(worse), "Llevas 8. Puedes llegar a 9.");
+      assert.include(linesAt(best), "9 puntos, el máximo.");
       assert.include(
         linesAt(undone, { lesson: Tutorial.follow(start, worse) }),
         "para el final"
@@ -101,17 +103,23 @@ describe("el tutorial", () => {
         })
       );
 
+      const skipped = playAll(playing, [
+        turn(flame),
+        cases.StopStraightening.make({}),
+      ]);
+
       const paid = playAll(playing, straightening);
       const third = playAll(paid, [endTurn, free(flame)]);
       const decided = playAll(third, [turn(star)]);
       const fourth = playAll(decided, [endTurn, free(star)]);
 
       assert.include(linesAt(session), "Llega a 22 puntos en 4 turnos.");
-      assert.include(linesAt(playAll(session, [turn(star)])), "queda gastada");
-      assert.include(linesAt(second), "llega una carta");
-      assert.include(linesAt(playing), "¿Qué hace la carta nueva?");
-      assert.include(linesAt(paid), "la siguiente, 3");
-      assert.include(linesAt(third), "vuelve a costar 1");
+      assert.include(linesAt(playAll(session, [turn(star)])), "queda girada");
+      assert.include(linesAt(second), "Ha llegado Llama");
+      assert.include(linesAt(playing), "¿Qué hace Llama?");
+      assert.include(linesAt(skipped), "El precio sigue en 1");
+      assert.include(linesAt(paid), "El precio sube a 3");
+      assert.include(linesAt(third), "vuelve a 1");
       assert.include(linesAt(decided), "¿Giras el Ojo");
       assert.include(linesAt(fourth), "Último turno");
     })

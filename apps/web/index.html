@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta
@@ -10,18 +10,18 @@
     <title>Girazo</title>
     <meta
       name="description"
-      content="Juego de cartas para una persona. Gira tus cartas, encadena sus efectos y supera ocho rondas."
+      content="A card game for one. Tilt your cards, chain their effects and beat eight rounds."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:locale" content="es_ES" />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:title" content="Girazo" />
     <meta
       property="og:description"
-      content="Gira tus cartas, encadena sus efectos y supera ocho rondas."
+      content="A card game for one. Tilt your cards, chain their effects and beat eight rounds."
     />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="El icono y el nombre de Girazo" />
+    <meta property="og:image:alt" content="The Girazo icon and name" />
     <meta name="twitter:card" content="summary_large_image" />
     <script type="module" src="/src/main.ts"></script>
   </head>
@@ -37,9 +37,12 @@
       <header>
         <h1>Girazo</h1>
         <div id="tools">
-          <button id="skip" class="plain" type="button" hidden>
-            Saltar tutorial
-          </button>
+          <button id="skip" class="plain" type="button" hidden></button>
+          <button
+            id="progress-open"
+            type="button"
+            aria-haspopup="dialog"
+          ></button>
           <button id="sound" type="button" aria-haspopup="dialog">
             <svg class="speaker" viewBox="0 0 28 24" aria-hidden="true">
               <path class="body" d="M3 9h4l6-5v16l-6-5H3z" />
@@ -47,41 +50,41 @@
               <path class="cross" d="m17.5 8.5 7 7m0-7-7 7" />
             </svg>
           </button>
-          <button id="help" type="button" aria-label="Cómo se juega">?</button>
+          <button id="help" type="button">?</button>
         </div>
-        <dl id="stats" class="ink-panel">
+      </header>
+      <section id="table"></section>
+      <section id="panel" class="ink-panel">
+        <div id="coach" class="paper" role="status" hidden></div>
+        <div id="message" role="status"></div>
+        <p id="standing" class="spoken"></p>
+        <dl id="stats" aria-hidden="true">
           <div>
-            <dt>Ronda</dt>
-            <dd id="round"></dd>
+            <dt id="turn-label"></dt>
+            <dd id="turn"></dd>
           </div>
-          <div>
-            <dt>Puntos</dt>
-            <dd><span id="points">0</span>/<span id="goal"></span></dd>
+          <div class="score">
+            <dd>
+              <span id="points">0</span>
+              <span id="goal" class="of"></span>
+            </dd>
             <dd id="double" hidden>×2</dd>
           </div>
           <div>
-            <dt>Turno</dt>
-            <dd id="turn"></dd>
-          </div>
-          <div>
-            <dt>Enderezar</dt>
+            <dt id="price-label"></dt>
             <dd id="price"></dd>
           </div>
-          <div class="deck">
-            <dt>Mazo</dt>
-            <dd id="deck"></dd>
-          </div>
         </dl>
-      </header>
-      <section id="table" aria-label="Mesa"></section>
-      <section id="panel" class="ink-panel" aria-label="Jugada">
-        <div id="coach" class="paper" role="status" hidden></div>
-        <div id="message" role="status"></div>
         <div id="actions"></div>
       </section>
       <section id="viewer" class="paper" role="dialog" hidden></section>
     </main>
     <dialog id="intro" class="paper" aria-labelledby="intro-title"></dialog>
+    <dialog
+      id="progress"
+      class="paper"
+      aria-labelledby="progress-title"
+    ></dialog>
     <dialog id="audio" class="paper" aria-labelledby="audio-title"></dialog>
     <dialog id="choice" aria-labelledby="choice-title"></dialog>
     <dialog id="result" class="paper" aria-labelledby="result-title"></dialog>

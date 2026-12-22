@@ -4,6 +4,8 @@ import { Container, Graphics, Text } from "pixi.js";
 
 import { palette } from "../art/palette.ts";
 import * as Beats from "../beats.ts";
+import * as Catalogs from "../language/catalogs.ts";
+import * as Words from "../words.ts";
 import * as Agenda from "./agenda.ts";
 import * as Flier from "./flier.ts";
 import type * as Layout from "./layout.ts";
@@ -230,8 +232,10 @@ export const make = ({
 
     root.addChild(paint, swash, number);
 
-    if (tally.reason !== "") {
-      root.addChild(whyBelow(tally.reason, letters, size));
+    if (Option.isSome(tally.maybeReason)) {
+      const reason = Words.tally(Catalogs.words, tally.maybeReason.value);
+
+      root.addChild(whyBelow(reason, letters, size));
     }
 
     appear(popup, at);
@@ -331,7 +335,7 @@ export const make = ({
   };
 
   const lose = (beat: Beats.Losing, { size, x, y }: Layout.Slot) => {
-    const { at, points, reason } = beat;
+    const { at, points } = beat;
     const popup = open({ x, y: y - size * 0.1 }, -points);
     const letters = Math.max(34, size * 0.26);
     const number = lettering(written(-points), letters, LOSS);
@@ -340,10 +344,6 @@ export const make = ({
       Marks.draw("swash", letters * 0.85, palette.ink),
       number
     );
-
-    if (reason !== "") {
-      popup.root.addChild(whyBelow(reason, letters, size));
-    }
 
     appear(popup, at);
     send(popup, beat, {

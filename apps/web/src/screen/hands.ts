@@ -4,6 +4,7 @@ import type * as Round from "@girazo/rules/round";
 import { Array, Equivalence, Option } from "effect";
 
 import * as CardText from "../art/card-text.ts";
+import * as Catalogs from "../language/catalogs.ts";
 import * as Selection from "../selection.ts";
 import * as View from "../view.ts";
 import * as Words from "../words.ts";
@@ -14,6 +15,10 @@ import type { Viewer } from "./viewer.ts";
 type Ask = (intent: View.Intent) => void;
 
 const { cases } = View.IntentSchema;
+
+const { words } = Catalogs;
+
+const { cards, state } = words;
 
 const sameOrder = Array.makeEquivalence(Equivalence.strictEqual<Card.Id>());
 
@@ -26,32 +31,59 @@ const effectsOf = (round: Round.Round, card: Card.Card) => {
 
   const spoken = Array.map(
     CardText.clauses(card.kind, terms),
-    ({ cost, effect, maybeObstacle }) => {
-      const reason = Option.match(maybeObstacle, {
-        onNone: () => "",
+    ({ maybeObstacle, spoken: rule }) =>
+      Option.match(maybeObstacle, {
+        onNone: () => rule,
         onSome: (obstacle) =>
-          ` No se puede: ${Words.obstacle(card.kind, obstacle)}.`,
-      });
-
-      return `${CardText.speak(cost)} ${effect}${reason}`;
-    }
+          `${rule} ${state.unavailable(Words.obstacle(words, card.kind, obstacle))}`,
+      })
   );
 
+  const gains = cards.gains[card.kind];
+
   return [
-    ...(CardText.gains[card.kind] ?? []),
-    ...spoken,
-    CardText.notes[card.kind],
-    ...(card.isClone ? [Words.clone] : []),
+    ...(gains ? [state.whenTilted, ...gains] : []),
+    Array.join(spoken, ` ${state.orElse} `),
+    cards.notes[card.kind],
+    ...(Card.hasTargets(card.kind) ? [state.mayJustTilt] : []),
+    ...(card.isClone ? [cards.clone] : []),
   ];
 };
 
-const describe = (round: Round.Round, card: Card.Card) => {
-  const pose = card.upright ? "de pie" : "girada";
+const selectionOf = (attention: Selection.Attention, card: Card.Card) => {
+  if (!Selection.isAttending.Choosing(attention)) {
+    return "";
+  }
 
-  const frozen = Card.isFrozen(card, round.turn) ? ", congelada" : "";
+  const { plan } = attention;
 
-  return `${Words.names[card.kind]}, ${pose}${frozen}. ${Array.join(effectsOf(round, card), " ")}`.trim();
+  if (Array.contains(plan.payWith, card.id)) {
+    return state.chosenToPay;
+  }
+
+  return Array.contains(plan.targets, card.id) ? state.chosen : "";
 };
+
+const describe = (
+  round: Round.Round,
+  card: Card.Card,
+  attention: Selection.Attention
+) =>
+  Array.join(
+    Array.filter(
+      [
+        state.named(cards.names[card.kind], card.upright),
+        Words.explainCloning(round, card, attention)
+          ? state.cannotCloneButterfly
+          : "",
+        Card.isFrozen(card, round.turn) ? Words.frozen(words, card) : "",
+        selectionOf(attention, card),
+        ...effectsOf(round, card),
+      ],
+      (sentence) => sentence !== ""
+    ),
+    " "
+  );
 
 /**
  * Cada carta lleva encima un botón transparente: así ratón, dedo, teclado y
@@ -230,7 +262,9 @@ export const make = ({
       syncButtons(Array.map(round.table, ({ id }) => id));
 
       for (const card of round.table) {
-        buttons.get(card.id)?.setAttribute("aria-label", describe(round, card));
+        buttons
+          .get(card.id)
+          ?.setAttribute("aria-label", describe(round, card, attention));
       }
 
       place();
