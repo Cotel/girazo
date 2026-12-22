@@ -4,10 +4,8 @@ import { Effect, Option } from "effect";
 
 const webRoot = `${import.meta.dirname}/../web`;
 
-// La dirección pública, `Option.some("https://...")`. La primera vez no se sabe:
-// Cloudflare la dice al publicar, se escribe aquí y se publica otra vez. Sin
-// ella no sale la imagen al compartir el enlace.
-const maybeSiteUrl = Option.none<string>();
+// La dirección pública. Sin ella no sale la imagen al compartir el enlace.
+const maybeSiteUrl = Option.some("https://girazo.cotel.workers.dev");
 
 /** Solo ficheros estáticos: sin Worker propio, servidor ni base de datos. */
 export default Alchemy.Stack(
@@ -18,9 +16,10 @@ export default Alchemy.Stack(
   },
   Effect.gen(function* deployGirazo() {
     const site = yield* Cloudflare.Website.StaticSite("Web", {
+      // Sin terminal de por medio: la variable la pone `env`.
       command: Option.match(maybeSiteUrl, {
         onNone: () => "bun run build",
-        onSome: (siteUrl) => `SITE_URL=${siteUrl} bun run build`,
+        onSome: (siteUrl) => `env SITE_URL=${siteUrl} bun run build`,
       }),
       compatibility: { date: "2026-11-24" },
       cwd: webRoot,
