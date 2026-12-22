@@ -386,7 +386,7 @@ export const en = {
       `${amount} copies of ${name} left`,
     deck: (left: number) =>
       left === 0 ? "Empty deck" : `In the deck: ${left}`,
-    goals: "Points each round asks for",
+    goals: "Goal of each round",
     open: "Round and deck",
     title: (round: number) => `Round ${round} of ${Run.ROUNDS}`,
   },
@@ -394,7 +394,7 @@ export const en = {
     rules: [
       `Beat ${Run.ROUNDS} rounds of ${Round.TURNS} turns. You need ${Run.goals[0]} points in the first and 4 more in each new round. End a round short and you lose.`,
       "You start each round with 3 cards and 0 points. Use as many cards as you like, in any order. You can only tilt upright cards. End the turn whenever you want.",
-      "To draw is to put the top card of the deck on the table. From turn 2 on, you draw one upright if there is a card and a space for it. Then, if you can, straighten one for free.",
+      "To draw, put the top card of the deck on the table. From turn 2 on, you draw one upright if there is a card and a space for it. Then, if you can, straighten one for free.",
       "Before the colon is the cost. After it, the effect. Tilting a card to pay does not use it.",
       "The price starts at 1 each turn. It goes up by 1 for each card you pay to straighten and each time you use Cloud. Straightening two at the start costs 1 + 2 = 3. The card already shows the total.",
       "A frozen card can’t be straightened until the end of the next turn. With Spider, until the round ends.",
@@ -439,9 +439,10 @@ export const en = {
       `You were ${points(amount)} short. Your deck:`,
     lost: (round: number) => `You lost in round ${round}`,
     short: (amount: number) => `You are ${points(amount)} short.`,
-    turn: (turn: number) => `Turn ${turn}`,
     won: "You win!",
   },
+  /** A turn by its number, on the table and in the result. */
+  turnNumber: (turn: number) => `Turn ${turn}`,
   settings: {
     done: "Done",
     effects: "Effects",

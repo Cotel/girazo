@@ -327,7 +327,7 @@ export const make = ({
       return element(
         "li",
         "",
-        words.ending.turn(index + 1),
+        words.turnNumber(index + 1),
         element("b", "", gained < 0 ? `${gained}` : `+${gained}`)
       );
     });

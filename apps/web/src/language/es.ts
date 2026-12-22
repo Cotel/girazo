@@ -389,9 +389,9 @@ export const es: Catalog = {
     lost: (round) => `Has perdido en la ronda ${round}`,
     short: (amount) =>
       `${plural(amount, { one: "Te falta", other: "Te faltan" })} ${points(amount)}.`,
-    turn: (turn) => `Turno ${turn}`,
     won: "¡Has ganado!",
   },
+  turnNumber: (turn) => `Turno ${turn}`,
   settings: {
     done: "Listo",
     effects: "Efectos",
