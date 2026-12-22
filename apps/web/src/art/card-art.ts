@@ -202,10 +202,12 @@ const paintFace = (
   drawPicture(context, picture, { size: 318, x: WIDTH / 2, y: 180 });
 
   if (face.hasCorner) {
-    context.fillStyle = palette.cream;
+    // Se borra el hueco para que asome el papel, que en un clon es rosa.
+    context.globalCompositeOperation = "destination-out";
     context.beginPath();
     context.arc(CORNER.x, CORNER.y, 58, 0, Math.PI * 2);
     context.fill();
+    context.globalCompositeOperation = "source-over";
     drawPicture(context, glyphs.get("Turn"), CORNER);
   }
 
