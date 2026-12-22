@@ -506,7 +506,7 @@ button {
   align-content: space-between;
 }
 
-/* What a card does uses the card lettering; clarifications do not. */
+/* Costs use the card lettering; sentences that explain use the neutral one. */
 #viewer .rules {
   align-self: start;
   padding-top: 10px;
@@ -528,6 +528,8 @@ button {
 .effect,
 .note {
   display: block;
+  font-family: var(--neutral);
+  font-weight: 600;
   text-wrap: balance;
 }
 

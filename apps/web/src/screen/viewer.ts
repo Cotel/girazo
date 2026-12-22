@@ -47,8 +47,8 @@ export const gainNodes = (kind: Card.Kind): readonly Node[] => {
       ...pieces([
         CardText.Pieced.Sign({ glyph: "Turn" }),
         CardText.Pieced.Text({ text: ":" }),
-        CardText.Pieced.Text({ text: first }),
-      ])
+      ]),
+      element("span", "effect", first)
     ),
     ...Array.map(rest, (line) => element("p", "effect", line)),
   ];

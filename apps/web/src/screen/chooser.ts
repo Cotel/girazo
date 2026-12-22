@@ -65,18 +65,13 @@ const detailOf = (kind: Card.Kind): readonly Node[] => {
           "line",
           ...pieces([
             CardText.Pieced.Sign({ glyph: "Turn" }),
-            CardText.Pieced.Text({
-              text: `: ${Array.join(CardText.gains[kind] ?? [], " ")}`,
-            }),
-          ])
+            CardText.Pieced.Text({ text: ":" }),
+          ]),
+          element("span", "effect", Array.join(CardText.gains[kind] ?? [], " "))
         ),
       ]
     : Array.map(clauses, ({ cost, effect }) =>
-        element(
-          "p",
-          "line",
-          ...pieces([...cost, CardText.Pieced.Text({ text: effect })])
-        )
+        element("p", "line", ...pieces(cost), element("span", "effect", effect))
       );
 
   const note = CardText.notes[kind];
