@@ -61,6 +61,8 @@ body {
 #game {
   position: relative;
   display: grid;
+  /* The big score's line box hangs below its glyphs and would add a scroll. */
+  overflow-y: clip;
   height: 100dvh;
   max-width: 1500px;
   margin: 0 auto;
@@ -951,6 +953,17 @@ body.choosing #game {
   padding: 1px;
   border-radius: 3px;
   background: var(--cream);
+}
+
+/* On the narrowest phones the longest tutorial note still has to fit. */
+@media (max-width: 389px) {
+  #coach p:first-child {
+    font-size: 0.92rem;
+  }
+
+  #coach p + p {
+    font-size: 0.85rem;
+  }
 }
 
 @media (max-width: 699px) {
