@@ -84,8 +84,7 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
       },
     ],
   }),
-  Eye: () =>
-    plainFace("+2", text("Si\u200Aacaba"), text("de\u200Apie"), text("+3")),
+  Eye: () => plainFace("+2", text("Acaba de pie +3")),
   Flower: () => plainFace("+1", text("por girada")),
   Lightning: () => ({
     caption: [text("congela esta")],
