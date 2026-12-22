@@ -53,6 +53,8 @@ Types, lint, formatting and tests, plus a test that writes deliberate mistakes a
 
 The rules are also checked against two simulators written separately, in Python and C++, whose results are saved in the repository. `bun run test:python` compares the best possible score of 300 deals, and `bun run test:simulator` compares 800 random turns that use all 18 cards.
 
-## Credits
+## License
 
-Lettering in [Permanent Marker](https://fonts.google.com/specimen/Permanent+Marker) (Apache 2.0) and [Rubik](https://fonts.google.com/specimen/Rubik) (SIL OFL 1.1). Code copied from other projects is listed in [PROVENANCE.md](PROVENANCE.md).
+Girazo is [MIT](LICENSE), including its art, music and text.
+
+Work by other people is not covered by that license: it keeps its own license or, in one case, has none. [PROVENANCE.md](PROVENANCE.md) lists it. The lettering is [Permanent Marker](https://fonts.google.com/specimen/Permanent+Marker) (Apache 2.0) and [Rubik](https://fonts.google.com/specimen/Rubik) (SIL OFL 1.1).

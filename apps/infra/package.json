@@ -2,7 +2,7 @@
   "name": "@girazo/infra",
   "version": "0.0.0",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "plan": "DO_NOT_TRACK=1 alchemy plan --stage prod",
