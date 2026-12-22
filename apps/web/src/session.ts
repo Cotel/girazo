@@ -58,7 +58,11 @@ export const resume = Effect.fn("Session.resume")(function* resumeSave(
 
   const opened = yield* open(maybeSave.value);
 
-  return Result.isSuccess(opened) ? opened.success : yield* dealNew;
+  const isSettled =
+    Result.isSuccess(opened) &&
+    !Round.PhaseSchema.guards.Straightening(opened.success.round.phase);
+
+  return isSettled ? opened.success : yield* dealNew;
 });
 
 export const toSave = ({ best, game }: Session): Save => ({ best, game });
@@ -94,6 +98,23 @@ export const play = (
       };
     }),
     Result.getSuccess
+  );
+
+/** Una activación son varias jugadas: o entran todas, o ninguna. */
+export const playAll = (
+  session: Session,
+  moves: readonly Move.Move[]
+): Option.Option<Played> =>
+  Array.reduce(
+    moves,
+    Option.some<Played>({ happenings: [], session }),
+    (current: Option.Option<Played>, move) =>
+      Option.flatMap(current, (before) =>
+        Option.map(play(before.session, move), (after) => ({
+          happenings: [...before.happenings, ...after.happenings],
+          session: after.session,
+        }))
+      )
   );
 
 export const undo = (session: Session): Option.Option<Session> =>

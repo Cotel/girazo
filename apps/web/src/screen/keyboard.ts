@@ -1,4 +1,3 @@
-import * as Card from "@girazo/rules/card";
 import { Array, Option } from "effect";
 
 import * as View from "../view.ts";
@@ -14,7 +13,7 @@ const steps = new Map([
 ]);
 
 const intents = new Map<string, View.Intent>([
-  ["escape", cases.Undoes.make({})],
+  ["escape", cases.StepsBack.make({})],
   ["t", cases.EndsTurn.make({})],
   ["z", cases.Undoes.make({})],
 ]);
@@ -27,6 +26,11 @@ export const listen = ({
   hands: Hands;
 }) => {
   globalThis.addEventListener("keydown", (event) => {
+    // Intro mantenido no debe encadenar carta, opción y confirmar.
+    if (event.repeat && event.key === "Enter") {
+      event.preventDefault();
+    }
+
     const isOnDialog = document.querySelector("dialog[open]") !== null;
 
     if (isOnDialog || event.repeat || event.altKey) {
@@ -46,11 +50,7 @@ export const listen = ({
     }
 
     if (Array.contains(["1", "2", "3", "4", "5", "6"], event.key)) {
-      ask(
-        cases.TapsCard.make({
-          card: Card.IdSchema.make(Number(event.key) - 1),
-        })
-      );
+      hands.focusCard(Number(event.key) - 1);
 
       return;
     }

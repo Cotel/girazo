@@ -4,7 +4,8 @@ import { gsap } from "gsap";
 import { Container, Sprite } from "pixi.js";
 
 import * as CardArt from "../art/card-art.ts";
-import * as Pictograms from "../art/pictograms.ts";
+import type * as CardText from "../art/card-text.ts";
+import { colorOf } from "../art/palette.ts";
 import type * as Layout from "./layout.ts";
 import * as Motion from "./motion.ts";
 
@@ -12,10 +13,17 @@ import * as Motion from "./motion.ts";
 export type Role =
   | "Blocker"
   | "Candidate"
+  | "Consulted"
   | "Dimmed"
   | "Idle"
   | "Target"
   | "Turner";
+
+interface Showing {
+  readonly delay: number;
+  readonly role: Role;
+  readonly turn: number;
+}
 
 export interface Landing {
   readonly color: string;
@@ -33,6 +41,7 @@ const tilts = [-0.05, 0.045, -0.03, 0.055, -0.045, 0.03];
 const roleGlow: Record<Role, { alpha: number; tint: string }> = {
   Blocker: { alpha: 1, tint: "#9558f7" },
   Candidate: { alpha: 0.95, tint: "#12d6c0" },
+  Consulted: { alpha: 1, tint: "#fff2cd" },
   Dimmed: { alpha: 0, tint: "#ffffff" },
   Idle: { alpha: 0, tint: "#ffffff" },
   Target: { alpha: 1, tint: "#12d6c0" },
@@ -67,13 +76,12 @@ export const make = ({
   const edge = centered(art.edge);
   const glow = centered(art.glow);
   const body = centered(art.bodies[card.id % art.bodies.length]);
-  const pictogram = centered(art.pictograms[card.kind]);
-  const label = centered(art.labels[card.kind]);
+  const face = art.makeFace(card.kind);
   const strap = centered(art.edge);
   const badge = centered(art.badges.Target);
 
-  frame.addChild(body, pictogram);
-  root.addChild(edge, glow, frame, label, strap, badge);
+  frame.addChild(body, centered(face.texture));
+  root.addChild(edge, glow, frame, strap, badge);
 
   const tilt = tilts[card.id] ?? 0;
 
@@ -117,16 +125,7 @@ export const make = ({
     edge.position.set(-13 - height * 34, 17 + height * 78);
     edge.alpha = 1 - height * 0.45;
 
-    const up =
-      mix(62, 30, pose.angle) - pose.blocked * 48 * Math.abs(pose.angle);
-
-    pictogram.position.set(-Math.sin(rotation) * up, -Math.cos(rotation) * up);
-    pictogram.scale.set(
-      mix(1.02, 0.84, pose.angle) * (1 - pose.blocked * 0.22)
-    );
-    label.position.set(0, mix(196, 132, pose.angle));
-    label.rotation = tilt + pose.spin;
-    strap.position.set(0, -122);
+    strap.position.set(0, mix(-122, -176, pose.angle));
     strap.rotation = tilt;
     strap.alpha = pose.blocked;
     badge.position.set(mix(168, 244, pose.angle), mix(-236, -160, pose.angle));
@@ -134,14 +133,20 @@ export const make = ({
   };
 
   const animate = ({
+    delay = 0,
     duration,
     ease = "none",
     ...values
-  }: Partial<typeof pose> & { duration: number; ease?: string }) => {
+  }: Partial<typeof pose> & {
+    delay?: number;
+    duration: number;
+    ease?: string;
+  }) => {
     const isReduced = Motion.isReduced();
 
     gsap.to(pose, {
       ...values,
+      delay,
       duration: isReduced ? 0.1 : duration,
       ease: isReduced ? "none" : ease,
       onUpdate: apply,
@@ -150,14 +155,14 @@ export const make = ({
 
   const land = (isTurn: boolean) => {
     onLand({
-      color: Pictograms.colorOf(shown.kind),
+      color: colorOf[shown.kind],
       isTurn,
       x: slot.x,
       y: slot.y,
     });
   };
 
-  const turnTo = (angle: number) => {
+  const turnTo = (angle: number, delay: number) => {
     const isTurn = angle === 1;
 
     flip?.kill();
@@ -166,7 +171,7 @@ export const make = ({
     if (Motion.isReduced()) {
       Object.assign(pose, { lift: 0, press: 0, squash: 0 });
       flip = gsap
-        .timeline({ onUpdate: apply })
+        .timeline({ delay, onUpdate: apply })
         .to(pose, { angle, duration: 0.12, ease: "none" })
         .set(root, { zIndex: 0 });
 
@@ -176,7 +181,7 @@ export const make = ({
     // Se encoge y retrocede, salta girando, y cae de golpe: la caída es lo que
     // se nota en la mano, por eso todo lo demás sale de ahí.
     flip = gsap
-      .timeline({ onUpdate: apply })
+      .timeline({ delay, onUpdate: apply })
       .to(pose, {
         angle: isTurn ? -0.07 : 1.07,
         duration: 0.06,
@@ -248,6 +253,7 @@ export const make = ({
     const badges = {
       Blocker: art.badges.Block,
       Candidate: null,
+      Consulted: null,
       Dimmed: null,
       Idle: null,
       Target: art.badges.Target,
@@ -267,7 +273,10 @@ export const make = ({
     });
   };
 
-  const showBlock = (next: Card.Card, turn: number) => {
+  const showBlock = (
+    next: Card.Card,
+    { delay, turn }: { delay: number; turn: number }
+  ) => {
     const isBlocked = Card.isBlocked(next, turn);
 
     if (isBlocked) {
@@ -279,6 +288,7 @@ export const make = ({
     if (isBlocked !== Card.isBlocked(shown, turn) || !isBlocked) {
       animate({
         blocked: isBlocked ? 1 : 0,
+        delay,
         duration: 0.3,
         ease: "back.out(1.6)",
       });
@@ -317,6 +327,7 @@ export const make = ({
       flip?.kill();
       gsap.killTweensOf(pose);
       root.destroy({ children: true });
+      face.destroy();
     },
     hop: (delay: number) => {
       if (!Motion.isReduced()) {
@@ -389,15 +400,18 @@ export const make = ({
       }
     },
     root,
-    show: (next: Card.Card, turn: number, nextRole: Role) => {
-      showBlock(next, turn);
+    show: (next: Card.Card, { delay, role: nextRole, turn }: Showing) => {
+      showBlock(next, { delay, turn });
       showRole(nextRole);
 
       if (next.upright !== shown.upright) {
-        turnTo(next.upright ? 0 : 1);
+        turnTo(next.upright ? 0 : 1, delay);
       }
 
       shown = next;
+    },
+    write: (next: CardText.Face) => {
+      face.paint(next);
     },
   };
 };

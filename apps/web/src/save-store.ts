@@ -3,7 +3,8 @@ import type { Option } from "effect";
 
 import * as Session from "./session.ts";
 
-const KEY = "girazo:ronda";
+// Con otro nombre que la primera demo: abiertas como fichero, comparten sitio.
+const KEY = "girazo:ronda-a3";
 
 const StoredSchema = Schema.fromJsonString(Session.SaveSchema);
 

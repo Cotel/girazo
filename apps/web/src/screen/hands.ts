@@ -1,12 +1,15 @@
+import * as Activation from "@girazo/rules/activation";
 import * as Card from "@girazo/rules/card";
 import type * as Round from "@girazo/rules/round";
 import { Array, Option } from "effect";
 
+import * as CardText from "../art/card-text.ts";
+import * as Selection from "../selection.ts";
 import * as View from "../view.ts";
 import * as Words from "../words.ts";
-import type { Hud } from "./hud.ts";
-import { element } from "./legend.ts";
+import { element } from "./element.ts";
 import type { Table } from "./table.ts";
+import type { Viewer } from "./viewer.ts";
 
 type Ask = (intent: View.Intent) => void;
 
@@ -16,12 +19,27 @@ const UPRIGHT_WIDTH = 0.714;
 
 const LONG_PRESS_MS = 380;
 
+const effectsOf = (round: Round.Round, card: Card.Card) => {
+  const clauses = Array.map(Activation.choices(round, card), (choice) => {
+    const { cost, effect } = CardText.clause(choice);
+
+    const reason = Option.match(choice.maybeObstacle, {
+      onNone: () => "",
+      onSome: (obstacle) => ` No se puede: ${Words.obstacle(obstacle)}.`,
+    });
+
+    return `${CardText.speak(cost)} ${effect}${reason}`;
+  });
+
+  return [...CardText.gains[card.kind], ...clauses, CardText.notes[card.kind]];
+};
+
 const describe = (round: Round.Round, card: Card.Card) => {
   const pose = card.upright ? "de pie" : "girada";
 
   const blocked = Card.isBlocked(card, round.turn) ? ", bloqueada" : "";
 
-  return `${Words.names[card.kind]}, ${pose}${blocked}. ${Words.effects[card.kind]}`;
+  return `${Words.names[card.kind]}, ${pose}${blocked}. ${Array.join(effectsOf(round, card), " ")}`.trim();
 };
 
 /**
@@ -31,16 +49,17 @@ const describe = (round: Round.Round, card: Card.Card) => {
 export const make = ({
   ask,
   host,
-  hud,
   table,
+  viewer,
 }: {
   ask: Ask;
   host: HTMLElement;
-  hud: Hud;
   table: Table;
+  viewer: Viewer;
 }) => {
   let buttons: readonly HTMLButtonElement[] = [];
   let shown: Round.Round | null = null;
+  let isChoosing = false;
 
   const makeButton = (index: number) => {
     const button = element("button", "hand");
@@ -48,32 +67,46 @@ export const make = ({
 
     let pressTimer: ReturnType<typeof setTimeout> | undefined;
     let isLongPress = false;
+    let isTouch = false;
 
     const lift = () => {
       table.viewAt(index)?.press(false);
       globalThis.clearTimeout(pressTimer);
+
+      if (isTouch) {
+        viewer.pass(Option.none());
+      }
     };
 
     button.type = "button";
-    button.addEventListener("click", () => {
+    button.addEventListener("click", ({ detail }) => {
       if (isLongPress) {
         isLongPress = false;
 
         return;
       }
 
-      ask(cases.TapsCard.make({ card }));
+      // La copia se aparta para ver cómo gira la carta.
+      viewer.pass(Option.none());
+
+      // Con teclado (detail 0) la copia ya estaba a la vista al enfocar.
+      ask(
+        cases.TapsCard.make({
+          card,
+          reach: isTouch && detail > 0 ? "LookFirst" : "Direct",
+        })
+      );
     });
     button.addEventListener("pointerdown", (event) => {
       isLongPress = false;
+      isTouch = event.pointerType !== "mouse";
       table.viewAt(index)?.press(true);
 
-      if (event.pointerType === "touch") {
-        hud.peek(Option.some(card));
-        // Mantener el dedo enseña la carta sin girarla.
+      // Al elegir cartas, tocar elige; mantener el dedo las enseña.
+      if (isTouch && isChoosing) {
         pressTimer = globalThis.setTimeout(() => {
           isLongPress = true;
-          table.viewAt(index)?.press(false);
+          viewer.pass(Option.some(card));
         }, LONG_PRESS_MS);
       }
     });
@@ -86,21 +119,21 @@ export const make = ({
 
     const look = () => {
       table.viewAt(index)?.hover(true);
-      hud.peek(Option.some(card));
+      viewer.pass(Option.some(card));
     };
 
     const leave = () => {
       table.viewAt(index)?.hover(false);
-      hud.peek(Option.none());
+      viewer.pass(Option.none());
     };
 
     button.addEventListener("pointerenter", (event) => {
-      if (event.pointerType !== "touch") {
+      if (event.pointerType === "mouse") {
         look();
       }
     });
     button.addEventListener("pointerleave", (event) => {
-      if (event.pointerType !== "touch") {
+      if (event.pointerType === "mouse") {
         leave();
       }
     });
@@ -139,6 +172,9 @@ export const make = ({
   };
 
   return {
+    focusCard: (index: number) => {
+      buttons[index]?.focus();
+    },
     focusNear: (from: number, step: number) => {
       const next = (from + step + buttons.length) % buttons.length;
 
@@ -150,8 +186,9 @@ export const make = ({
         (button) => button === document.activeElement
       ),
     place,
-    render: ({ session: { round } }: View.View) => {
+    render: ({ attention, session: { round } }: View.View) => {
       shown = round;
+      isChoosing = Selection.isAttending.Choosing(attention);
 
       if (buttons.length !== round.table.length) {
         for (const extra of Array.drop(buttons, round.table.length)) {

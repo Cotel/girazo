@@ -1,34 +1,71 @@
-import type * as Card from "@girazo/rules/card";
+import * as Activation from "@girazo/rules/activation";
+import * as Card from "@girazo/rules/card";
 import * as Round from "@girazo/rules/round";
+import { Option } from "effect";
 
 export const names: Record<Card.Kind, string> = {
   Arch: "Arco",
   Eye: "Ojo",
   Flower: "Flor",
-  GreenArrows: "Flechas verdes",
-  RedArrows: "Flechas rojas",
+  GreenArrows: "Semilla",
+  RedArrows: "Llama",
   Star: "Estrella",
 };
 
-export const effects: Record<Card.Kind, string> = {
-  Arch: "Endereza otra. Pagas girando cartas de pie, sin usar su efecto.",
-  Eye: "+2 al girarla. Si acaba el turno de pie, +3.",
-  Flower: "+1 por cada carta girada en la mesa, contando esta.",
-  GreenArrows: "Endereza hasta 2 cartas. Pagas bloqueando giradas.",
-  RedArrows: "Endereza hasta 2 cartas. Pagas con puntos.",
-  Star: "+3 puntos.",
-};
+const amountOf = (amount: number, one: string, many: string) =>
+  `${amount} ${amount === 1 ? one : many}`;
 
-export const blockedRule = `Bloqueada: no se endereza hasta que acabe el turno siguiente. Cada una que bloquees en el turno ${Round.TURNS} resta 2 al final.`;
+export const points = (amount: number) => amountOf(amount, "punto", "puntos");
+
+export const cards = (amount: number) => amountOf(amount, "carta", "cartas");
+
+export const missing = (amount: number) =>
+  `${amount === 1 ? "Te falta" : "Te faltan"} ${points(amount)}.`;
+
+export const blockedRule = `Una carta bloqueada no se endereza hasta que acabe el turno siguiente. Cada una que bloquees en el turno ${Round.TURNS} resta 2 al final.`;
 
 export const howToPlay = [
-  `Toca una carta de pie para girarla y usar su efecto. Tienes ${Round.TURNS} turnos para llegar a ${Round.GOAL} puntos.`,
+  `Gira cartas enderezadas para sumar. Tienes ${Round.TURNS} turnos para llegar a ${Round.GOAL} puntos.`,
   "Las giradas se quedan giradas. En cada turno nuevo llega una carta y enderezas otra gratis.",
-  "Las cartas de flechas y el arco enderezan más: la primera del turno cuesta 1, la segunda 2, la tercera 3.",
+  "En cada carta, lo de antes de los dos puntos es lo que pagas. Lo de después, lo que hace.",
+  "La primera carta que enderezas en el turno cuesta 1, la segunda 2 y la tercera 3. Cada carta enseña ya la suma.",
+  blockedRule,
 ];
 
-export const points = (amount: number) =>
-  amount === 1 ? "1 punto" : `${amount} puntos`;
+/** Por qué una opción está tachada. */
+export const obstacle = Activation.Obstructed.$match({
+  FewPayers: ({ found, needed }) =>
+    `Hay ${found} de pie para pagar y hacen falta ${needed}`,
+  FewPoints: ({ points: owned, total }) =>
+    `Tienes ${points(owned)} y cuesta ${total}`,
+  FewTargets: ({ found }) =>
+    found === 0
+      ? "No hay otra girada que enderezar"
+      : `Solo hay ${cards(found)} que enderezar`,
+  FewTurned: ({ found, needed }) =>
+    `Hacen falta ${needed} giradas y habría ${found}`,
+  NeverFits: ({ amount, total }) =>
+    `No caben ${amountOf(total, "bloqueo", "bloqueos")} y ${amountOf(amount, "objetivo", "objetivos")}`,
+});
 
-export const cards = (amount: number) =>
-  amount === 1 ? "1 carta" : `${amount} cartas`;
+/** Cómo está la carta, cuando no se puede usar ahora. */
+export const standing = (round: Round.Round, card: Card.Card) => {
+  if (Card.isBlocked(card, round.turn)) {
+    const through = Option.getOrElse(
+      card.maybeBlockedThrough,
+      () => round.turn
+    );
+
+    return through > Round.TURNS
+      ? "Bloqueada hasta el final: resta 2."
+      : `Bloqueada hasta el fin del turno ${through}.`;
+  }
+
+  if (!card.upright) {
+    return "Ya está girada.";
+  }
+
+  return Round.PhaseSchema.guards.ChoosingFree(round.phase)
+    ? "Antes endereza una girada gratis."
+    : "";
+};

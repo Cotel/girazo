@@ -1,0 +1,207 @@
+import { assert, describe, it } from "@effect/vitest";
+import { Array, Effect, Option, Order, Random, Result } from "effect";
+
+import * as Activation from "../src/activation.ts";
+import * as Card from "../src/card.ts";
+import * as Game from "../src/game.ts";
+import * as Move from "../src/move.ts";
+import * as Round from "../src/round.ts";
+import { choose, movesFrom } from "./best-score.ts";
+
+const after = (round: Round.Round, move: Move.Move) =>
+  Result.getOrThrow(Round.play(round, move)).round;
+
+/** Todas las mesas a las que se llega con las jugadas de una en una. */
+const endings = (round: Round.Round): readonly Round.Round[] =>
+  Round.PhaseSchema.guards.Straightening(round.phase)
+    ? Array.flatMap(movesFrom(round), (move) => endings(after(round, move)))
+    : [round];
+
+/** Todas las mesas a las que se llega eligiéndolo todo antes de pagar. */
+const plannedEndings = (round: Round.Round, card: Card.Card) => {
+  const affordable = Array.filter(
+    Activation.choices(round, card),
+    ({ maybeObstacle }) => Option.isNone(maybeObstacle)
+  );
+
+  const plans = Array.flatMap(affordable, ({ amount }) => {
+    const plan = Activation.start(card.id, amount);
+
+    return Array.flatMap(
+      choose(Activation.targets(round, card.id), amount),
+      (targets) =>
+        Array.map(
+          choose(
+            Activation.payers(round, { source: card.id, targets }),
+            Activation.cardsToPay(round, plan)
+          ),
+          (payWith) => ({ ...plan, payWith, targets })
+        )
+    );
+  });
+
+  return Array.map([Activation.start(card.id, 0), ...plans], (plan) =>
+    Array.reduce(Option.getOrThrow(Activation.moves(round, plan)), round, after)
+  );
+};
+
+const keysOf = (rounds: readonly Round.Round[]) =>
+  Array.sort(
+    Array.dedupe(Array.map(rounds, (round) => JSON.stringify(round))),
+    Order.String
+  );
+
+/** Las mesas de unas cuantas rondas jugadas al azar. */
+const wander = Effect.fn("wander")(function* wanderRound(seed: number) {
+  const seen: Round.Round[] = [];
+
+  const order = yield* Game.shuffle(seed);
+
+  let round = Round.deal(order);
+
+  while (!Round.PhaseSchema.guards.Finished(round.phase)) {
+    seen.push(round);
+
+    const moves = movesFrom(round);
+    const pick = yield* Random.nextIntBetween(0, moves.length);
+    const move = moves[pick] ?? moves[0];
+
+    if (move === undefined) {
+      break;
+    }
+
+    round = after(round, move);
+  }
+
+  return Array.filter(seen, ({ phase }) =>
+    Round.PhaseSchema.guards.Playing(phase)
+  );
+});
+
+describe("activar pagándolo todo antes", () => {
+  it.effect("lleva a las mismas mesas que las jugadas de una en una", () =>
+    Effect.gen(function* sameEndings() {
+      const walks = yield* Effect.forEach(Array.range(1, 150), wander);
+      const rounds = Array.flatten(walks);
+
+      let compared = 0;
+
+      for (const round of rounds) {
+        const sources = Array.filter(
+          round.table,
+          ({ kind, upright }) =>
+            upright && Option.isSome(Card.straightener(kind))
+        );
+
+        for (const card of sources) {
+          const turned = after(
+            round,
+            Move.MoveSchema.cases.Turn.make({ card: card.id })
+          );
+
+          assert.deepStrictEqual(
+            keysOf(plannedEndings(round, card)),
+            keysOf(endings(turned))
+          );
+          compared += 1;
+        }
+      }
+
+      assert.isAbove(compared, 300);
+    }).pipe(Random.withSeed(1))
+  );
+});
+
+const tableOf = (
+  cards: readonly (readonly [Card.Kind, "Turned" | "Upright"])[],
+  changes: Partial<Round.Round> = {}
+): Round.Round => ({
+  ...Round.deal([]),
+  table: Array.map(cards, ([kind, pose], index) => ({
+    ...Card.arrive(kind, index),
+    upright: pose === "Upright",
+  })),
+  ...changes,
+});
+
+const obstacles = (round: Round.Round) =>
+  Array.map(
+    Array.flatMap(Array.take(round.table, 1), (card) =>
+      Activation.choices(round, card)
+    ),
+    ({ maybeObstacle, total }) => [
+      total,
+      Option.getOrNull(Option.map(maybeObstacle, ({ _tag }) => _tag)),
+    ]
+  );
+
+describe("las opciones de una carta", () => {
+  it("la Llama cobra el total y avisa si faltan puntos o cartas", () => {
+    const cards = [
+      ["RedArrows", "Upright"],
+      ["Star", "Turned"],
+      ["Star", "Turned"],
+    ] as const;
+
+    assert.deepStrictEqual(obstacles(tableOf(cards, { points: 4, price: 2 })), [
+      [2, null],
+      [5, "FewPoints"],
+    ]);
+    assert.deepStrictEqual(
+      obstacles(tableOf(Array.take(cards, 2), { points: 9 })),
+      [
+        [1, null],
+        [3, "FewTargets"],
+      ]
+    );
+  });
+
+  it("la Semilla se cuenta para pagar, y a precio 2 no caben dos", () => {
+    const cards = [
+      ["GreenArrows", "Upright"],
+      ["Star", "Turned"],
+      ["Star", "Turned"],
+      ["Eye", "Turned"],
+    ] as const;
+
+    assert.deepStrictEqual(obstacles(tableOf(cards)), [
+      [1, null],
+      [3, "FewTurned"],
+    ]);
+    assert.deepStrictEqual(obstacles(tableOf(cards, { price: 2 })), [
+      [2, null],
+      [5, "NeverFits"],
+    ]);
+  });
+
+  it("el Arco necesita otras de pie", () => {
+    const cards = [
+      ["Arch", "Upright"],
+      ["Star", "Turned"],
+      ["Eye", "Upright"],
+    ] as const;
+
+    assert.deepStrictEqual(obstacles(tableOf(cards)), [[1, null]]);
+    assert.deepStrictEqual(obstacles(tableOf(cards, { price: 2 })), [
+      [2, "FewPayers"],
+    ]);
+  });
+
+  it("lo que no deja elegir se elige solo", () => {
+    const round = tableOf([
+      ["GreenArrows", "Upright"],
+      ["Star", "Turned"],
+    ]);
+
+    const [seed, star] = Array.map(round.table, ({ id }) => id);
+
+    assert.isDefined(seed);
+    assert.isDefined(star);
+    assert.deepStrictEqual(Activation.fill(round, Activation.start(seed, 1)), {
+      amount: 1,
+      payWith: [seed],
+      source: seed,
+      targets: [star],
+    });
+  });
+});

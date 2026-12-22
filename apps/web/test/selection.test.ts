@@ -2,78 +2,157 @@ import { assert, describe, it } from "@effect/vitest";
 import * as Card from "@girazo/rules/card";
 import * as Move from "@girazo/rules/move";
 import * as Round from "@girazo/rules/round";
-import { Array, Option, Result } from "effect";
+import { Array, Option } from "effect";
 
 import * as Selection from "../src/selection.ts";
 
 const { cases } = Move.MoveSchema;
 
-const star = Card.IdSchema.make(0);
+const { Attending, isAttending, Tapped } = Selection;
 
-const arch = Card.IdSchema.make(1);
+const id = (position: number) => Card.IdSchema.make(position);
 
-const eye = Card.IdSchema.make(2);
+const [first, second, third, fourth] = [id(0), id(1), id(2), id(3)];
 
-const order: readonly Card.Kind[] = ["Star", "Arch", "Eye", "Eye", "Star"];
+/** Una mesa a mano. */
+const tableOf = (
+  cards: readonly (readonly [Card.Kind, "Turned" | "Upright"])[],
+  changes: Partial<Round.Round> = {}
+): Round.Round => ({
+  ...Round.deal([]),
+  table: Array.map(cards, ([kind, pose], index) => ({
+    ...Card.arrive(kind, index),
+    upright: pose === "Upright",
+  })),
+  ...changes,
+});
 
-const after = (...moves: readonly Move.Move[]) =>
-  Array.reduce(
-    moves,
-    Round.deal(order),
-    (round, move) => Result.getOrThrow(Round.play(round, move)).round
-  );
+const direct = (card: Card.Id) => ({ card, reach: "Direct" }) as const;
 
-const selectionAfter = (
+const touch = (card: Card.Id) => ({ card, reach: "LookFirst" }) as const;
+
+const tapAll = (
   round: Round.Round,
-  selection: Selection.Selection,
-  card: Card.Id
-) => {
-  const tapped = Selection.tap(round, selection, card);
+  start: Selection.Attention,
+  cards: readonly Card.Id[]
+) =>
+  Array.reduce(cards, start, (attention, card) => {
+    const tap = Selection.tap(round, attention, touch(card));
 
-  assert.isTrue(Selection.Tapped.$is("Selects")(tapped));
+    return Tapped.$is("Attends")(tap) ? tap.attention : attention;
+  });
 
-  return Selection.Tapped.$is("Selects")(tapped) ? tapped.selection : selection;
-};
+const choose = (round: Round.Round, amount: number) =>
+  Option.getOrThrow(Selection.chooseOption(round, first, amount));
 
-describe("elegir con toques", () => {
-  it("tocar una carta de pie la gira y tocar una girada se rechaza", () => {
-    const turned = after(cases.Turn.make({ card: star }));
+describe("mirar y activar", () => {
+  const round = tableOf([
+    ["Star", "Upright"],
+    ["RedArrows", "Upright"],
+    ["Eye", "Turned"],
+  ]);
 
+  it("tocar con el dedo solo enseña la carta, también si ya está girada", () => {
+    for (const card of [first, second, third]) {
+      assert.deepStrictEqual(
+        Selection.tap(round, Selection.idle, touch(card)),
+        Tapped.Attends({ attention: Attending.Consulting.make({ card }) })
+      );
+    }
+  });
+
+  it("el clic gira una carta que suma, y abre la que da a elegir", () => {
     assert.deepStrictEqual(
-      Selection.tap(Round.deal(order), Selection.empty, star),
-      Selection.Tapped.Plays({ move: cases.Turn.make({ card: star }) })
+      Selection.tap(round, Selection.idle, direct(first)),
+      Tapped.Plays({ moves: [cases.Turn.make({ card: first })] })
     );
     assert.deepStrictEqual(
-      Selection.tap(turned, Selection.empty, star),
-      Selection.Tapped.Refuses({ card: star })
+      Selection.tap(round, Selection.idle, direct(second)),
+      Tapped.Attends({ attention: Attending.Consulting.make({ card: second }) })
+    );
+    assert.deepStrictEqual(
+      Selection.tap(round, Selection.idle, direct(third)),
+      Tapped.Refuses({ card: third })
     );
   });
 
-  it("no hay nada que confirmar hasta elegir carta y pago", () => {
-    const round = after(
-      cases.Turn.make({ card: star }),
-      cases.Turn.make({ card: arch })
+  it("una carta que no puede pagar todavía se puede girar sola", () => {
+    assert.isTrue(Option.isNone(Selection.chooseOption(round, second, 1)));
+    assert.deepStrictEqual(
+      Option.flatMap(Round.findCard(round, second), (card) =>
+        Selection.directMoves(round, card)
+      ),
+      Option.some([cases.Turn.make({ card: second })])
+    );
+  });
+});
+
+describe("elegir cartas antes de pagar", () => {
+  it("la Llama pide dos objetivos y no juega nada hasta confirmar", () => {
+    const round = tableOf(
+      [
+        ["RedArrows", "Upright"],
+        ["Star", "Turned"],
+        ["Star", "Turned"],
+        ["Eye", "Turned"],
+      ],
+      { points: 9 }
     );
 
-    const withTarget = selectionAfter(round, Selection.empty, star);
-    const withPayment = selectionAfter(round, withTarget, eye);
+    const start = choose(round, 2);
+    const one = tapAll(round, start, [second]);
+    const two = tapAll(round, one, [fourth]);
 
-    assert.isTrue(Option.isNone(Selection.readyMove(round, Selection.empty)));
-    assert.isTrue(Option.isNone(Selection.readyMove(round, withTarget)));
+    assert.isTrue(Option.isNone(Selection.readyMoves(round, one)));
     assert.deepStrictEqual(
-      Selection.readyMove(round, withPayment),
-      Option.some(cases.Straighten.make({ payWith: [eye], target: star }))
+      Selection.readyMoves(round, two),
+      Option.some([
+        cases.Turn.make({ card: first }),
+        cases.Straighten.make({ payWith: [], target: second }),
+        cases.Straighten.make({ payWith: [], target: fourth }),
+      ])
+    );
+
+    // Con las dos elegidas, tocar otra cambia la primera.
+    const changed = tapAll(round, two, [third]);
+
+    assert.deepStrictEqual(
+      isAttending.Choosing(changed) ? changed.plan.targets : [],
+      [fourth, third]
     );
   });
 
-  it("volver a tocar la carta elegida la suelta", () => {
-    const round = after(
-      cases.Turn.make({ card: star }),
-      cases.Turn.make({ card: arch })
+  it("la Semilla separa objetivo y pago, y se puede bloquear a sí misma", () => {
+    const round = tableOf([
+      ["GreenArrows", "Upright"],
+      ["Star", "Turned"],
+      ["Star", "Turned"],
+    ]);
+
+    const ready = tapAll(round, choose(round, 1), [second, first]);
+
+    assert.deepStrictEqual(
+      Selection.readyMoves(round, ready),
+      Option.some([
+        cases.Turn.make({ card: first }),
+        cases.Straighten.make({ payWith: [first], target: second }),
+      ])
     );
+  });
 
-    const withTarget = selectionAfter(round, Selection.empty, star);
+  it("sin nada que decidir, solo queda confirmar", () => {
+    const round = tableOf([
+      ["Arch", "Upright"],
+      ["Star", "Turned"],
+      ["Eye", "Upright"],
+    ]);
 
-    assert.isTrue(Selection.isEmpty(selectionAfter(round, withTarget, star)));
+    assert.deepStrictEqual(
+      Selection.readyMoves(round, choose(round, 1)),
+      Option.some([
+        cases.Turn.make({ card: first }),
+        cases.Straighten.make({ payWith: [third], target: second }),
+      ])
+    );
   });
 });

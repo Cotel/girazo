@@ -1,14 +1,15 @@
+import * as Activation from "@girazo/rules/activation";
 import * as Card from "@girazo/rules/card";
-import * as Move from "@girazo/rules/move";
 import * as Round from "@girazo/rules/round";
-import { Array, Option, pipe, Result, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
 import { gsap } from "gsap";
 
+import type { Glyph } from "../art/drawings.ts";
 import * as Selection from "../selection.ts";
 import * as Session from "../session.ts";
 import * as View from "../view.ts";
 import * as Words from "../words.ts";
-import * as Legend from "./legend.ts";
+import { byId, element, glyph, picture } from "./element.ts";
 import * as Motion from "./motion.ts";
 
 type Ask = (intent: View.Intent) => void;
@@ -26,20 +27,8 @@ interface Actions {
 
 const { cases } = View.IntentSchema;
 
-const { element } = Legend;
-
 /** Un segundo toque sin querer no debe pulsar el botón que acaba de cambiar. */
 const SETTLE_MS = 350;
-
-const byId = (id: string) => {
-  const found = document.querySelector<HTMLElement>(`#${id}`);
-
-  if (found === null) {
-    throw new Error(`Falta #${id} en index.html`);
-  }
-
-  return found;
-};
 
 const dialogById = (id: string) =>
   Schema.decodeUnknownSync(Schema.instanceOf(HTMLDialogElement))(byId(id));
@@ -80,21 +69,26 @@ const makeButton = (className: string, ask: Ask) => {
   };
 };
 
-const payWords = (round: Round.Round, payment: Card.Payment) => {
-  const { price } = round;
+const payWords = (
+  round: Round.Round,
+  plan: Activation.Plan,
+  payment: Card.Payment
+) => {
+  const { amount } = plan;
+  const total = Activation.totalFor(round.price, amount);
 
-  const words: Record<Card.Payment, { choose: string; confirm: string }> = {
+  const words: Record<Card.Payment, { confirm: string; cost: string }> = {
     Blocking: {
-      choose: `Bloquea ${Words.cards(price)} girada${price === 1 ? "" : "s"}.`,
-      confirm: `Bloquear ${price} y enderezar`,
+      confirm: `Bloquear ${total} y enderezar ${amount}`,
+      cost: `Bloqueas ${total} ${total === 1 ? "girada" : "giradas"}.`,
     },
     Points: {
-      choose: `Pagas ${Words.points(price)}. Te quedarán ${round.points - price}.`,
-      confirm: `Pagar ${Words.points(price)}`,
+      confirm: `Pagar ${total} y enderezar ${amount}`,
+      cost: `Pagas ${Words.points(total)}. Te quedarán ${round.points - total}.`,
     },
     Turning: {
-      choose: `Gira ${Words.cards(price)} de pie, sin su efecto.`,
-      confirm: `Girar ${price} y enderezar`,
+      confirm: `Girar ${total} y enderezar ${amount}`,
+      cost: `Giras ${total === 1 ? "otra carta" : `otras ${total} cartas`} sin activar.`,
     },
   };
 
@@ -104,36 +98,54 @@ const payWords = (round: Round.Round, payment: Card.Payment) => {
 const some = (text: string, intent: View.Intent, isReady = true) =>
   Option.some({ intent, isReady, text });
 
-const actionsOf = ({ selection, session }: View.View): Actions => {
-  const { round } = session;
+/** Lo que se está eligiendo, con sus palabras de pago. */
+const choosing = ({ attention, session: { round } }: View.View) =>
+  Option.gen(function* choosingWords() {
+    const { plan } = yield* Option.liftPredicate(
+      attention,
+      Selection.isAttending.Choosing
+    );
 
-  return Round.PhaseSchema.match(round.phase, {
-    ChoosingFree: () => ({
-      maybePrimary: Option.none(),
+    const { kind } = yield* Round.findCard(round, plan.source);
+    const { payment } = yield* Card.straightener(kind);
+
+    return { kind, plan, words: payWords(round, plan, payment) };
+  });
+
+const actionsOf = (view: View.View): Actions => {
+  const { round } = view.session;
+
+  const maybeChoosing = choosing(view);
+
+  if (Option.isSome(maybeChoosing)) {
+    const { plan, words } = maybeChoosing.value;
+
+    return {
+      maybePrimary: some(
+        words.confirm,
+        cases.Confirms.make({}),
+        Activation.isComplete(round, plan)
+      ),
       maybeSecondary: Option.none(),
-    }),
-    Finished: () => ({
+    };
+  }
+
+  if (Round.PhaseSchema.guards.Finished(round.phase)) {
+    return {
       maybePrimary: some("Repetir reparto", cases.Repeats.make({})),
       maybeSecondary: some("Otro reparto", cases.DealsNew.make({})),
-    }),
-    Playing: () => ({
-      maybePrimary: some(
-        round.turn === Round.TURNS ? "Terminar ronda" : "Terminar turno",
-        cases.EndsTurn.make({})
-      ),
-      maybeSecondary: Option.none(),
-    }),
-    Straightening: () => ({
-      maybePrimary: Option.flatMap(Round.payment(round), (payment) =>
-        some(
-          payWords(round, payment).confirm,
-          cases.Confirms.make({}),
-          Option.isSome(Selection.readyMove(round, selection))
+    };
+  }
+
+  return {
+    maybePrimary: Round.PhaseSchema.guards.Playing(round.phase)
+      ? some(
+          round.turn === Round.TURNS ? "Terminar ronda" : "Terminar turno",
+          cases.EndsTurn.make({})
         )
-      ),
-      maybeSecondary: some("Dejarlo", cases.StopsStraightening.make({})),
-    }),
-  });
+      : Option.none(),
+    maybeSecondary: Option.none(),
+  };
 };
 
 /** Lo que cambiaría el marcador si el turno acabara ahora. */
@@ -153,36 +165,16 @@ const forecast = (round: Round.Round) => {
     : `Si acabas ahora: ${Array.join(parts, ", ")}.`;
 };
 
-/** Si girar esta carta daría algo que enderezar y con qué pagarlo. */
-const canStraightenWith = (round: Round.Round, card: Card.Card) =>
-  pipe(
-    Round.play(round, Move.MoveSchema.cases.Turn.make({ card: card.id })),
-    Result.getSuccess,
-    Option.exists(({ round: { phase } }) =>
-      Round.PhaseSchema.guards.Straightening(phase)
-    )
-  );
+const canHover = () => globalThis.matchMedia("(hover: hover)").matches;
 
-const now = (round: Round.Round, card: Card.Card) => {
-  if (Card.isBlocked(card, round.turn)) {
-    return `Bloqueada hasta que acabe el turno ${Option.getOrElse(card.maybeBlockedThrough, () => round.turn)}.`;
-  }
-
-  if (!card.upright) {
-    return "Ya está girada.";
-  }
-
-  if (Option.isNone(Card.straightener(card.kind))) {
-    return `Ahora: +${Round.pointsForTurning(round, card)}.`;
-  }
-
-  return canStraightenWith(round, card)
-    ? `Ahora enderezar cuesta ${round.price}.`
-    : "Ahora no enderezaría nada.";
-};
+const signs: readonly (readonly [Glyph, string])[] = [
+  ["Turn", "girar"],
+  ["Straighten", "enderezar"],
+  ["Purse", "puntos"],
+  ["Block", "bloquear"],
+];
 
 export const make = (ask: Ask) => {
-  const icons = Legend.makeIcons();
   const points = byId("points");
   const message = byId("message");
   const deck = byId("deck");
@@ -196,10 +188,6 @@ export const make = (ask: Ask) => {
 
   byId("actions").append(undo.node, secondary.node, primary.node);
   byId("goal").textContent = `${Round.GOAL}`;
-  byId("legend").append(
-    element("h2", "", "Qué hace cada carta"),
-    Legend.make(icons)
-  );
 
   const close = element("button", "primary", "A jugar");
 
@@ -218,7 +206,13 @@ export const make = (ask: Ask) => {
       "",
       ...Array.map(Words.howToPlay, (line) => element("li", "", line))
     ),
-    Legend.make(icons),
+    element(
+      "ul",
+      "signs",
+      ...Array.map(signs, ([name, meaning]) =>
+        element("li", "", glyph(name), meaning)
+      )
+    ),
     close
   );
 
@@ -230,9 +224,6 @@ export const make = (ask: Ask) => {
   };
 
   help.addEventListener("click", openIntro);
-
-  let shown: View.View | null = null;
-  let maybePeeked: Option.Option<Card.Id> = Option.none();
 
   const counter = { value: 0 };
 
@@ -258,7 +249,7 @@ export const make = (ask: Ask) => {
 
   const say = (kinds: readonly Card.Kind[], lines: readonly string[]) => {
     message.replaceChildren(
-      ...Array.map(kinds, icons),
+      ...Array.map(kinds, picture),
       element(
         "div",
         "",
@@ -270,97 +261,64 @@ export const make = (ask: Ask) => {
     );
   };
 
-  const sayStraightening = (view: View.View, source: Card.Id) => {
-    const { round } = view.session;
+  const sayChoosing = (
+    round: Round.Round,
+    { kind, plan, words }: Option.Option.Value<ReturnType<typeof choosing>>
+  ) => {
+    const isAiming = plan.targets.length < plan.amount;
 
-    const kinds = Array.map(
-      Option.toArray(Round.findCard(round, source)),
-      ({ kind }) => kind
+    const next = isAiming
+      ? `Elige qué enderezas: ${plan.targets.length} de ${plan.amount}.`
+      : `Elige con qué pagas: ${plan.payWith.length} de ${Activation.cardsToPay(round, plan)}.`;
+
+    say(
+      [kind],
+      [
+        words.cost,
+        Activation.isComplete(round, plan)
+          ? "Confirma, o toca otra carta para cambiar."
+          : next,
+      ]
     );
+  };
 
-    const words = Option.map(Round.payment(round), (payment) =>
-      payWords(round, payment)
-    );
+  const sayPhase = (round: Round.Round) => {
+    if (Round.PhaseSchema.guards.ChoosingFree(round.phase)) {
+      const arrived = Array.map(
+        Array.takeRight(round.table, 1),
+        ({ kind }) => kind
+      );
 
-    if (Selection.isEmpty(view.selection)) {
-      say(kinds, [
-        "Elige qué carta enderezas.",
-        Option.match(words, {
-          onNone: () => "",
-          onSome: ({ choose }) => choose,
-        }),
+      say(arrived, [
+        `Turno ${round.turn}: llega esta carta.`,
+        "Elige una girada: se endereza gratis.",
       ]);
 
       return;
     }
 
-    const isPoints = Option.contains(Round.payment(round), "Points");
-
-    say(kinds, [
-      Option.match(words, { onNone: () => "", onSome: ({ choose }) => choose }),
-      isPoints
-        ? "Confirma, o toca otra carta para cambiar."
-        : `Elegidas: ${view.selection.payWith.length} de ${round.price}.`,
-    ]);
-  };
-
-  const sayPlaying = (round: Round.Round) => {
-    const maybeCard = Option.flatMap(maybePeeked, (id) =>
-      Round.findCard(round, id)
-    );
-
-    if (Option.isNone(maybeCard)) {
+    if (Round.PhaseSchema.guards.Finished(round.phase)) {
       say(
         [],
         [
-          "Toca una carta de pie para girarla.",
-          forecast(round) || "Termina el turno cuando quieras.",
+          Round.hasWon(round)
+            ? `Ganas con ${Words.points(round.points)}.`
+            : Words.missing(Round.GOAL - round.points),
         ]
       );
 
       return;
     }
 
-    const card = maybeCard.value;
-
     say(
-      [card.kind],
-      [`${Words.effects[card.kind]} ${now(round, card)}`, forecast(round)]
+      [],
+      [
+        canHover()
+          ? "Pasa por una carta para verla. Clic para usarla."
+          : "Toca una carta para verla y usarla.",
+        forecast(round) || "Termina el turno cuando quieras.",
+      ]
     );
-  };
-
-  const sayPhase = (view: View.View) => {
-    const { round } = view.session;
-
-    Round.PhaseSchema.match(round.phase, {
-      ChoosingFree: () => {
-        const arrived = Array.map(
-          Array.takeRight(round.table, 1),
-          ({ kind }) => kind
-        );
-
-        say(arrived, [
-          `Turno ${round.turn}: llega esta carta.`,
-          "Elige una girada: se endereza gratis.",
-        ]);
-      },
-      Finished: () => {
-        say(
-          [],
-          [
-            Round.hasWon(round)
-              ? `Ganas con ${Words.points(round.points)}.`
-              : `Te faltan ${Words.points(Round.GOAL - round.points)}.`,
-          ]
-        );
-      },
-      Playing: () => {
-        sayPlaying(round);
-      },
-      Straightening: ({ source }) => {
-        sayStraightening(view, source);
-      },
-    });
   };
 
   const showDeck = (round: Round.Round) => {
@@ -375,7 +333,12 @@ export const make = (ask: Ask) => {
           (other) => other === kind
         ).length;
 
-        return element("span", "", icons(kind), copies > 1 ? `x${copies}` : "");
+        return element(
+          "span",
+          "",
+          picture(kind),
+          copies > 1 ? `x${copies}` : ""
+        );
       })
     );
   };
@@ -449,18 +412,9 @@ export const make = (ask: Ask) => {
       primary.node.focus();
     },
     openIntro,
-    peek: (next: Option.Option<Card.Id>) => {
-      maybePeeked = next;
-
-      if (shown !== null) {
-        sayPhase(shown);
-      }
-    },
     pointsBox: () => points.getBoundingClientRect(),
     render: (view: View.View) => {
       const { round } = view.session;
-
-      shown = view;
 
       const isGain = Array.some(view.happenings, Round.Happened.$is("Scored"));
 
@@ -475,11 +429,18 @@ export const make = (ask: Ask) => {
         ? "0"
         : `${round.price}`;
       showDeck(round);
-      sayPhase(view);
+      Option.match(choosing(view), {
+        onNone: () => {
+          sayPhase(round);
+        },
+        onSome: (chosen) => {
+          sayChoosing(round, chosen);
+        },
+      });
 
       const { maybePrimary, maybeSecondary } = actionsOf(view);
 
-      const hasSelection = !Selection.isEmpty(view.selection);
+      const hasSelection = Selection.isAttending.Choosing(view.attention);
 
       const isFinished = Round.PhaseSchema.guards.Finished(round.phase);
 

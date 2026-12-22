@@ -9,6 +9,9 @@ export const GOAL = 32;
 
 const OPENING_HAND = 3;
 
+/** Cartas en la mesa en el último turno. */
+export const FULL_TABLE = OPENING_HAND + TURNS - 1;
+
 const STAR_POINTS = 3;
 
 const EYE_POINTS = 2;
@@ -85,7 +88,7 @@ const updateCards = (
     Array.contains(ids, card.id) ? update(card) : card
   );
 
-const canBeStraightened = (round: Round, card: Card.Card) =>
+export const canBeStraightened = (round: Round, card: Card.Card) =>
   !card.upright && !Card.isBlocked(card, round.turn);
 
 /** Cómo se paga ahora mismo, si hay una carta enderezando otras. */
@@ -97,7 +100,7 @@ export const payment = (round: Round) =>
     Option.map((straightener) => straightener.payment)
   );
 
-const canPay = {
+export const canPay = {
   Blocking: (round: Round, card: Card.Card) =>
     !card.upright && !Card.wasBlockedIn(card, round.turn),
   Points: () => false,

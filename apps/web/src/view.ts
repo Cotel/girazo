@@ -2,17 +2,24 @@ import * as Card from "@girazo/rules/card";
 import type * as Round from "@girazo/rules/round";
 import { Schema } from "effect";
 
-import type { Selection } from "./selection.ts";
+import type { Attention } from "./selection.ts";
 import type { Session } from "./session.ts";
 
 /** Lo que pide quien juega. */
 export const IntentSchema = Schema.TaggedUnion({
+  /** Hace lo que la carta hace sin elegir nada más. */
+  Activates: { card: Card.IdSchema },
+  ChoosesOption: { amount: Schema.Int, card: Card.IdSchema },
   Confirms: {},
   DealsNew: {},
   EndsTurn: {},
   Repeats: {},
-  StopsStraightening: {},
-  TapsCard: { card: Card.IdSchema },
+  /** Cierra el visualizador o abandona la elección, sin jugar nada. */
+  StepsBack: {},
+  TapsCard: {
+    card: Card.IdSchema,
+    reach: Schema.Literals(["Direct", "LookFirst"]),
+  },
   Undoes: {},
 });
 
@@ -20,8 +27,8 @@ export type Intent = typeof IntentSchema.Type;
 
 /** Cuanto necesita la pantalla para pintarse. */
 export interface View {
+  readonly attention: Attention;
   readonly happenings: readonly Round.Happening[];
   readonly refused: Card.Id | null;
-  readonly selection: Selection;
   readonly session: Session;
 }

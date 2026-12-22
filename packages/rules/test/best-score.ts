@@ -6,7 +6,7 @@ import * as Round from "../src/round.ts";
 
 const { cases } = Move.MoveSchema;
 
-const choose = (
+export const choose = (
   ids: readonly Card.Id[],
   size: number
 ): readonly (readonly Card.Id[])[] => {
@@ -27,7 +27,7 @@ const paymentsFor = (round: Round.Round, target: Card.Id) =>
     ? [[]]
     : choose(Round.payers(round, target), round.price);
 
-const movesFrom = (round: Round.Round): readonly Move.Move[] =>
+export const movesFrom = (round: Round.Round): readonly Move.Move[] =>
   Round.PhaseSchema.match(round.phase, {
     ChoosingFree: () =>
       Array.map(Round.targets(round), (target) =>

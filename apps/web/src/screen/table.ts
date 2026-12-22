@@ -1,11 +1,14 @@
-import type * as Card from "@girazo/rules/card";
+import * as Activation from "@girazo/rules/activation";
+import * as Card from "@girazo/rules/card";
 import * as Round from "@girazo/rules/round";
 import { Array, Option } from "effect";
 import { gsap } from "gsap";
 import { Application, Container, Graphics, Text } from "pixi.js";
 
 import * as CardArt from "../art/card-art.ts";
+import * as CardText from "../art/card-text.ts";
 import { palette } from "../art/palette.ts";
+import * as Selection from "../selection.ts";
 import type { View } from "../view.ts";
 import * as CardView from "./card-view.ts";
 import * as Ink from "./ink.ts";
@@ -20,39 +23,82 @@ const DROPS = 16;
 /** Lo que tarda en verse el pago de los ojos antes de que llegue la carta. */
 const EYES_PAUSE = 0.45;
 
-const roleOf = (
-  { selection, session: { round } }: View,
-  card: Card.Id
+const paymentBy = (round: Round.Round, source: Card.Id) =>
+  Option.flatMap(Round.findCard(round, source), ({ kind }) =>
+    Option.map(Card.straightener(kind), ({ payment }) => payment)
+  );
+
+const roleWhileChoosing = (
+  round: Round.Round,
+  plan: Activation.Plan,
+  { id }: Card.Card
 ): CardView.Role => {
-  const isChoosing = Round.PhaseSchema.isAnyOf([
-    "ChoosingFree",
-    "Straightening",
-  ])(round.phase);
-
-  if (!isChoosing) {
-    return "Idle";
-  }
-
-  if (Option.contains(selection.maybeTarget, card)) {
+  if (Array.contains(plan.targets, id)) {
     return "Target";
   }
 
-  if (Array.contains(selection.payWith, card)) {
-    return Option.contains(Round.payment(round), "Turning")
+  // Antes que «se gira»: la Semilla también puede bloquearse a sí misma.
+  if (Array.contains(plan.payWith, id)) {
+    return Option.contains(paymentBy(round, plan.source), "Turning")
       ? "Turner"
       : "Blocker";
   }
 
-  // Con puntos no hay cartas que elegir para pagar: se puede cambiar de carta.
-  const candidates = Option.match(selection.maybeTarget, {
-    onNone: () => Round.targets(round),
-    onSome: (target) =>
-      Option.contains(Round.payment(round), "Points")
-        ? Round.targets(round)
-        : Round.payers(round, target),
+  if (Array.contains(Selection.candidates(round, plan), id)) {
+    return "Candidate";
+  }
+
+  return id === plan.source ? "Turner" : "Dimmed";
+};
+
+const roleOf = (
+  { attention, session: { round } }: View,
+  card: Card.Card
+): CardView.Role =>
+  Selection.AttentionSchema.match(attention, {
+    Choosing: ({ plan }) => roleWhileChoosing(round, plan, card),
+    Consulting: ({ card: consulted }) =>
+      consulted === card.id ? "Consulted" : "Idle",
+    Idle: () => {
+      if (!Round.PhaseSchema.guards.ChoosingFree(round.phase)) {
+        return "Idle";
+      }
+
+      return Array.contains(Round.targets(round), card.id)
+        ? "Candidate"
+        : "Dimmed";
+    },
   });
 
-  return Array.contains(candidates, card) ? "Candidate" : "Dimmed";
+/** Primero gira la carta, luego se paga y al final se ve el efecto. */
+const PAY_DELAY = 0.28;
+
+const EFFECT_DELAY = 0.62;
+
+/** Cuándo se mueve cada carta de una activación. */
+const delaysOf = (happenings: readonly Round.Happening[]) => {
+  const isActivation = Array.some(
+    happenings,
+    Round.Happened.$is("Straightened")
+  );
+
+  const maybeSource = Array.findFirst(happenings, Round.Happened.$is("Turned"));
+
+  if (!isActivation || Option.isNone(maybeSource)) {
+    return new Map<Card.Id, number>();
+  }
+
+  return new Map(
+    Array.map(happenings, (happening): [Card.Id, number] => {
+      const isEffect = Round.Happened.$is("Straightened")(happening);
+
+      const isSource = happening === maybeSource.value;
+
+      const payment = isSource ? 0 : PAY_DELAY;
+
+      return [happening.card, isEffect ? EFFECT_DELAY : payment];
+    })
+  );
 };
 
 export const make = async ({
@@ -81,7 +127,7 @@ export const make = async ({
   app.canvas.setAttribute("aria-hidden", "true");
   host.append(app.canvas);
 
-  const art = CardArt.paintAll();
+  const art = await CardArt.paintAll();
   const ink = Ink.make(app.renderer);
   const table = new Container();
   const ghosts = new Container();
@@ -97,6 +143,7 @@ export const make = async ({
 
   let slots = Layout.slots(area());
   let views: readonly CardView.CardView[] = [];
+  let shown: Round.Round | null = null;
 
   const slotAt = (index: number) => slots[index] ?? { size: 1, x: 0, y: 0 };
 
@@ -300,7 +347,7 @@ export const make = async ({
       happenings,
       Round.Happened.$is("Spent")
     )) {
-      float(card, `-${points}`, 0);
+      float(card, `-${points}`, PAY_DELAY);
     }
 
     for (const [index, { card, points }] of Array.filter(
@@ -311,6 +358,20 @@ export const make = async ({
     }
   };
 
+  const writeFaces = () => {
+    for (const [index, card] of (shown?.table ?? []).entries()) {
+      if (shown !== null) {
+        views[index]?.write(
+          CardText.face(
+            card.kind,
+            Activation.choices(shown, card),
+            slotAt(index).size < CardArt.SMALL_SIZE
+          )
+        );
+      }
+    }
+  };
+
   const render = (view: View) => {
     const { round } = view.session;
 
@@ -318,9 +379,18 @@ export const make = async ({
 
     syncCards(round.table, hasEyes ? EYES_PAUSE : 0);
 
+    const delays = delaysOf(view.happenings);
+
     for (const [index, card] of round.table.entries()) {
-      views[index]?.show(card, round.turn, roleOf(view, card.id));
+      views[index]?.show(card, {
+        delay: delays.get(card.id) ?? 0,
+        role: roleOf(view, card),
+        turn: round.turn,
+      });
     }
+
+    shown = round;
+    writeFaces();
 
     drawGhosts(round.table.length);
     play(view.happenings);
@@ -338,6 +408,7 @@ export const make = async ({
       view.move(slotAt(index));
     }
 
+    writeFaces();
     drawGhosts(views.length);
   };
 

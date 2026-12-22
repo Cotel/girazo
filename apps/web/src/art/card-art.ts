@@ -1,11 +1,13 @@
 import type * as Card from "@girazo/rules/card";
 import * as Round from "@girazo/rules/round";
-import { Record } from "effect";
+import { Array, Record } from "effect";
 import { Texture } from "pixi.js";
 
+import * as CardText from "./card-text.ts";
+import * as Drawings from "./drawings.ts";
+import type { Glyph } from "./drawings.ts";
 import * as Marker from "./marker.ts";
 import { palette } from "./palette.ts";
-import * as Pictograms from "./pictograms.ts";
 
 export const HEIGHT = 560;
 
@@ -13,14 +15,42 @@ export const WIDTH = 400;
 
 const MARGIN = 30;
 
-/** Lo que va escrito en la carta. */
-const labels: Record<Card.Kind, string> = {
-  Arch: "1 / giro",
-  Eye: "+2 / +3",
-  Flower: "+1 x N",
-  GreenArrows: "1-2 / X",
-  RedArrows: "1-2 / pts",
-  Star: "+3",
+/** Por debajo de este largo, en píxeles, la carta usa la letra grande. */
+export const SMALL_SIZE = 210;
+
+const FONT = '"Rubik", sans-serif';
+
+type Picture = HTMLImageElement;
+
+const pictureFrom = async (source: string): Promise<Picture> => {
+  const image = new Image();
+
+  image.src = source;
+  await image.decode();
+
+  return image;
+};
+
+const loadPictures = async <Name extends string>(
+  sources: Record<Name, string>
+) => {
+  const loaded = await Promise.all(
+    Array.map(
+      Record.toEntries(sources),
+      async ([name, source]) => [name, await pictureFrom(source)] as const
+    )
+  );
+
+  return new Map<string, Picture>(loaded);
+};
+
+const blankCanvas = (width: number, height: number) => {
+  const canvas = document.createElement("canvas");
+
+  canvas.width = width;
+  canvas.height = height;
+
+  return canvas;
 };
 
 const canvasOf = (
@@ -28,11 +58,7 @@ const canvasOf = (
   height: number,
   paint: (context: CanvasRenderingContext2D) => void
 ) => {
-  const canvas = document.createElement("canvas");
-
-  canvas.width = width;
-  canvas.height = height;
-
+  const canvas = blankCanvas(width, height);
   const context = canvas.getContext("2d");
 
   if (context !== null) {
@@ -53,6 +79,16 @@ const cardOutline = (grow: number) =>
 const cardCanvas = (paint: (context: CanvasRenderingContext2D) => void) =>
   canvasOf(WIDTH + MARGIN * 2, HEIGHT + MARGIN * 2, paint);
 
+const drawPicture = (
+  context: CanvasRenderingContext2D,
+  picture: Picture | undefined,
+  { size, x, y }: { size: number; x: number; y: number }
+) => {
+  if (picture !== undefined) {
+    context.drawImage(picture, x - size / 2, y - size / 2, size, size);
+  }
+};
+
 const body = (seed: number) =>
   textureOf(
     cardCanvas((context) => {
@@ -64,14 +100,9 @@ const body = (seed: number) =>
       Marker.stroke(context, cardOutline(0), {
         color: palette.ink,
         seed,
-        width: 13,
+        width: 8,
         wobble: 4,
       });
-      Marker.stroke(
-        context,
-        Marker.rectangle(center, [WIDTH - 54, HEIGHT - 54]),
-        { color: palette.ink, seed: seed + 20, width: 4, wobble: 3 }
-      );
     })
   );
 
@@ -82,49 +113,179 @@ const flat = (color: string, grow: number) =>
     })
   );
 
-const label = (text: string) =>
-  textureOf(
-    canvasOf(400, 110, (context) => {
-      context.fillStyle = palette.ink;
-      context.font = '58px "Permanent Marker"';
-      context.textAlign = "center";
-      context.textBaseline = "middle";
-      context.fillText(text, 200, 58);
-    })
-  );
+type Glyphs = ReadonlyMap<string, Picture>;
 
-const padlock = (context: CanvasRenderingContext2D, x: number, y: number) => {
-  const color = palette.cream;
+const GAP = 0.18;
 
-  Marker.stroke(context, Marker.arc([x, y - 12], [15, 20], [3.1, 6.3]), {
-    color,
-    seed: 2,
-    width: 8,
-  });
-  Marker.fill(context, Marker.rectangle([x, y + 10], [48, 36]), {
-    color,
-    seed: 5,
-    wobble: 2,
-  });
+const setFont = (context: CanvasRenderingContext2D, size: number) => {
+  context.font = `600 ${size}px ${FONT}`;
 };
 
-const strap = (text: string) =>
-  textureOf(
-    canvasOf(HEIGHT + 40, 130, (context) => {
-      Marker.fill(
-        context,
-        Marker.rectangle([HEIGHT / 2 + 20, 65], [HEIGHT + 16, 96], 6),
-        { color: palette.ink, seed: 8, wobble: 5 }
-      );
-      padlock(context, 74, 66);
-      context.fillStyle = palette.cream;
-      context.font = '70px "Permanent Marker"';
-      context.textBaseline = "middle";
-      context.fillText(text, 116, 70);
-    })
-  );
+/** Escribe letra y signos seguidos y centrados, sin salirse de la carta. */
+const writeLine = (
+  context: CanvasRenderingContext2D,
+  glyphs: Glyphs,
+  { line, size, y }: { line: CardText.Line; size: number; y: number }
+) => {
+  const widthAt = (fontSize: number) => (piece: CardText.Piece) => {
+    setFont(context, fontSize);
 
-const badge = (color: string, draw: "Block" | "Target" | "Turn") =>
+    return CardText.Pieced.$match(piece, {
+      Sign: () => fontSize * 1.22,
+      Text: ({ text }) => context.measureText(text).width,
+    });
+  };
+
+  const spanAt = (fontSize: number) =>
+    Array.reduce(
+      line.pieces,
+      (line.pieces.length - 1) * fontSize * GAP,
+      (sum, piece) => sum + widthAt(fontSize)(piece)
+    );
+
+  const fitted = size * Math.min(1, (WIDTH - 36) / spanAt(size));
+
+  let x = WIDTH / 2 - spanAt(fitted) / 2;
+
+  context.fillStyle = palette.ink;
+  context.textAlign = "left";
+  context.textBaseline = "alphabetic";
+
+  const drawPiece = (piece: CardText.Piece, left: number, width: number) => {
+    CardText.Pieced.$match(piece, {
+      Sign: ({ glyph }) => {
+        drawPicture(context, glyphs.get(glyph), {
+          size: width,
+          x: left + width / 2,
+          y,
+        });
+      },
+      Text: ({ text }) => {
+        context.fillText(text, left, y + fitted * 0.36);
+      },
+    });
+  };
+
+  // Tachada, la fila se apaga un poco para que la raya no se coma la cifra.
+  context.globalAlpha = line.isStruck ? 0.62 : 1;
+
+  for (const piece of line.pieces) {
+    const width = widthAt(fitted)(piece);
+
+    drawPiece(piece, x, width);
+    x += width + fitted * GAP;
+  }
+
+  context.globalAlpha = 1;
+
+  if (line.isStruck) {
+    context.fillRect(22, y - 3, WIDTH - 44, 7);
+  }
+};
+
+const FIRST_LINE = 392;
+
+const CORNER = { size: 92, x: 74, y: 76 };
+
+const paintFace = (
+  context: CanvasRenderingContext2D,
+  {
+    face,
+    glyphs,
+    picture,
+  }: { face: CardText.Face; glyphs: Glyphs; picture: Picture | undefined }
+) => {
+  const hasTwo = face.lines.length > 1;
+
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.clearRect(0, 0, WIDTH, HEIGHT);
+  drawPicture(context, picture, { size: 318, x: WIDTH / 2, y: 180 });
+
+  if (face.hasCorner) {
+    context.fillStyle = palette.cream;
+    context.beginPath();
+    context.arc(CORNER.x, CORNER.y, 58, 0, Math.PI * 2);
+    context.fill();
+    drawPicture(context, glyphs.get("Turn"), CORNER);
+  }
+
+  const size = hasTwo && !face.hasCorner ? 56 : 70;
+
+  for (const [index, line] of face.lines.entries()) {
+    writeLine(context, glyphs, { line, size, y: FIRST_LINE + index * 94 });
+  }
+
+  if (face.caption !== "") {
+    writeLine(context, glyphs, {
+      line: {
+        isStruck: false,
+        pieces: [CardText.Pieced.Text({ text: face.caption })],
+      },
+      size: 58,
+      y: FIRST_LINE + 92,
+    });
+  }
+};
+
+/** Lo dibujado y escrito en una carta: se repinta cuando cambia el precio. */
+const faceMaker =
+  (pictures: ReadonlyMap<string, Picture>, glyphs: Glyphs) =>
+  (kind: Card.Kind) => {
+    const canvas = blankCanvas(WIDTH, HEIGHT);
+    const context = canvas.getContext("2d");
+    const texture = textureOf(canvas);
+
+    let painted = "";
+
+    return {
+      destroy: () => {
+        texture.destroy(true);
+      },
+      paint: (face: CardText.Face) => {
+        const key = JSON.stringify(face);
+
+        if (key === painted || context === null) {
+          return;
+        }
+
+        painted = key;
+        paintFace(context, { face, glyphs, picture: pictures.get(kind) });
+        texture.source.update();
+      },
+      texture,
+    };
+  };
+
+/** Un signo pintado de crema, para las cintas oscuras. */
+const inCream = (picture: Picture | undefined, size: number) =>
+  canvasOf(size, size, (context) => {
+    drawPicture(context, picture, { size, x: size / 2, y: size / 2 });
+    context.globalCompositeOperation = "source-in";
+    context.fillStyle = palette.cream;
+    context.fillRect(0, 0, size, size);
+  });
+
+const strapMaker = (glyphs: Glyphs) => {
+  const lock = inCream(glyphs.get("Block"), 72);
+
+  return (text: string) =>
+    textureOf(
+      canvasOf(HEIGHT + 40, 130, (context) => {
+        Marker.fill(
+          context,
+          Marker.rectangle([HEIGHT / 2 + 20, 65], [HEIGHT + 16, 96], 6),
+          { color: palette.ink, seed: 8, wobble: 5 }
+        );
+        context.drawImage(lock, 40, 29);
+        context.fillStyle = palette.cream;
+        context.font = '70px "Permanent Marker"';
+        context.textBaseline = "middle";
+        context.fillText(text, 126, 70);
+      })
+    );
+};
+
+const badge = (color: string, picture: Picture | undefined) =>
   textureOf(
     canvasOf(160, 160, (context) => {
       Marker.fill(context, Marker.arc([80, 80], [66, 66], [0, 6.28]), {
@@ -135,83 +296,38 @@ const badge = (color: string, draw: "Block" | "Target" | "Turn") =>
       Marker.stroke(context, Marker.arc([80, 80], [66, 66], [0, 6.4]), {
         color: palette.ink,
         seed: 6,
-        width: 10,
+        width: 8,
       });
-
-      if (draw === "Block") {
-        for (const [from, to] of [
-          [
-            [54, 54],
-            [106, 106],
-          ],
-          [
-            [106, 54],
-            [54, 106],
-          ],
-        ] as const) {
-          Marker.stroke(context, [from, to], {
-            color: palette.ink,
-            seed: from[0],
-            width: 16,
-          });
-        }
-
-        return;
-      }
-
-      const isTarget = draw === "Target";
-
-      Marker.stroke(
-        context,
-        isTarget
-          ? [
-              [80, 116],
-              [80, 48],
-            ]
-          : Marker.arc([80, 86], [32, 32], [3, 6.1]),
-        { color: palette.ink, seed: 4, width: 15 }
-      );
-      Marker.stroke(
-        context,
-        isTarget
-          ? [
-              [54, 74],
-              [80, 44],
-              [106, 74],
-            ]
-          : [
-              [88, 74],
-              [113, 92],
-              [130, 66],
-            ],
-        { color: palette.ink, seed: 5, width: 14 }
-      );
+      drawPicture(context, picture, { size: 84, x: 80, y: 78 });
     })
   );
 
-export const pictogramCanvas = (kind: Card.Kind) =>
-  canvasOf(Pictograms.SIZE, Pictograms.SIZE, (context) => {
-    Pictograms.paint(context, kind);
-  });
+/** Todas las texturas, pintadas cuando ya han cargado letras y dibujos. */
+export const paintAll = async () => {
+  const [pictures, glyphs] = await Promise.all([
+    loadPictures(Drawings.pictures),
+    loadPictures<Glyph>(Drawings.glyphs),
+  ]);
 
-/** Todas las texturas, pintadas una vez cuando ya han cargado las letras. */
-export const paintAll = () => ({
-  badges: {
-    Block: badge(palette.violet, "Block"),
-    Target: badge(palette.teal, "Target"),
-    Turn: badge(palette.gold, "Turn"),
-  },
-  bodies: [body(1), body(4), body(7)],
-  edge: flat(palette.ink, 14),
-  glow: flat("#ffffff", 34),
-  labels: Record.map(labels, (text) => label(text)),
-  pictograms: Record.map(labels, (_text, kind) =>
-    textureOf(pictogramCanvas(kind))
-  ),
-  strap: (throughTurn: number) =>
-    strap(
-      throughTurn > Round.TURNS ? "hasta el final" : `fin turno ${throughTurn}`
-    ),
-});
+  const strap = strapMaker(glyphs);
 
-export type CardArt = ReturnType<typeof paintAll>;
+  return {
+    badges: {
+      Block: badge(palette.violet, glyphs.get("Block")),
+      Target: badge(palette.teal, glyphs.get("Straighten")),
+      Turn: badge(palette.gold, glyphs.get("Turn")),
+    },
+    bodies: [body(1), body(4), body(7)],
+    edge: flat(palette.ink, 10),
+    glow: flat("#ffffff", 34),
+    makeFace: faceMaker(pictures, glyphs),
+    strap: (throughTurn: number) =>
+      strap(
+        throughTurn > Round.TURNS
+          ? "hasta el final"
+          : `fin turno ${throughTurn}`
+      ),
+  };
+};
+
+export type CardArt = Awaited<ReturnType<typeof paintAll>>;

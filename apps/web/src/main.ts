@@ -1,5 +1,7 @@
 import "./style.css";
+import type * as Card from "@girazo/rules/card";
 import * as Move from "@girazo/rules/move";
+import * as Round from "@girazo/rules/round";
 import { Effect, Option, pipe, Queue, Ref } from "effect";
 
 import * as SaveStore from "./save-store.ts";
@@ -8,65 +10,90 @@ import * as Selection from "./selection.ts";
 import * as Session from "./session.ts";
 import * as View from "./view.ts";
 
-const { cases } = Move.MoveSchema;
-
 const quiet = (session: Session.Session): View.View => ({
+  attention: Selection.idle,
   happenings: [],
   refused: null,
-  selection: Selection.empty,
   session,
 });
 
-const playMove = (view: View.View, move: Move.Move): View.View =>
-  Option.match(Session.play(view.session, move), {
-    onNone: () => ({ ...view, happenings: [], refused: null }),
+const attend = (
+  view: View.View,
+  attention: Selection.Attention
+): View.View => ({ ...view, attention, happenings: [], refused: null });
+
+const playMoves = (view: View.View, moves: readonly Move.Move[]): View.View =>
+  Option.match(Session.playAll(view.session, moves), {
+    onNone: () => attend(view, view.attention),
     onSome: ({ happenings, session }) => ({ ...quiet(session), happenings }),
   });
 
+const refuse = (view: View.View, card: Card.Id): View.View => ({
+  ...attend(view, view.attention),
+  refused: card,
+});
+
 const tapCard = (view: View.View, tap: Selection.Tap): View.View =>
   Selection.Tapped.$match(tap, {
-    Plays: ({ move }) => playMove(view, move),
-    Refuses: ({ card }) => ({ ...view, happenings: [], refused: card }),
-    Selects: ({ selection }) => ({
-      ...view,
-      happenings: [],
-      refused: null,
-      selection,
-    }),
+    Attends: ({ attention }) => attend(view, attention),
+    Plays: ({ moves }) => playMoves(view, moves),
+    Refuses: ({ card }) => refuse(view, card),
   });
+
+const undo = ({ session }: View.View) =>
+  pipe(
+    Session.undo(session),
+    Option.map(quiet),
+    Option.getOrElse(() => quiet(session))
+  );
 
 const respond = (
   view: View.View,
   intent: View.Intent
 ): Effect.Effect<View.View> => {
-  const { selection, session } = view;
+  const { attention, session } = view;
+  const { round } = session;
 
   return View.IntentSchema.match(intent, {
+    Activates: ({ card }) =>
+      Effect.succeed(
+        pipe(
+          Round.findCard(round, card),
+          Option.flatMap((found) => Selection.directMoves(round, found)),
+          Option.match({
+            onNone: () => refuse(view, card),
+            onSome: (moves) => playMoves(view, moves),
+          })
+        )
+      ),
+    ChoosesOption: ({ amount, card }) =>
+      Effect.succeed(
+        Option.match(Selection.chooseOption(round, card, amount), {
+          onNone: () => refuse(view, card),
+          onSome: (next) => attend(view, next),
+        })
+      ),
     Confirms: () =>
       Effect.succeed(
-        Option.match(Selection.readyMove(session.round, selection), {
+        Option.match(Selection.readyMoves(round, attention), {
           onNone: () => view,
-          onSome: (move) => playMove(view, move),
+          onSome: (moves) => playMoves(view, moves),
         })
       ),
     DealsNew: () => Effect.map(Session.dealNew, quiet),
-    EndsTurn: () => Effect.succeed(playMove(view, cases.EndTurn.make({}))),
-    Repeats: () => Effect.succeed(quiet(Session.repeat(session))),
-    StopsStraightening: () =>
-      Effect.succeed(playMove(view, cases.StopStraightening.make({}))),
-    TapsCard: ({ card }) =>
+    EndsTurn: () =>
       Effect.succeed(
-        tapCard(view, Selection.tap(session.round, selection, card))
+        Selection.isAttending.Choosing(attention)
+          ? view
+          : playMoves(view, [Move.MoveSchema.cases.EndTurn.make({})])
       ),
+    Repeats: () => Effect.succeed(quiet(Session.repeat(session))),
+    StepsBack: () => Effect.succeed(attend(view, Selection.idle)),
+    TapsCard: (tapped) =>
+      Effect.succeed(tapCard(view, Selection.tap(round, attention, tapped))),
     Undoes: () =>
       Effect.succeed(
-        Selection.isEmpty(selection)
-          ? pipe(
-              Session.undo(session),
-              Option.map(quiet),
-              Option.getOrElse(() => quiet(session))
-            )
-          : quiet(session)
+        Selection.isAttending.Idle(attention) ? undo(view) : quiet(session)
       ),
   });
 };

@@ -38,6 +38,23 @@ describe("la partida", () => {
     assert.isTrue(Option.isNone(Game.undo(Game.start(1))));
   });
 
+  it("deshacer quita la activación entera, con lo que enderezó", () => {
+    const activated = {
+      ...Game.start(1),
+      moves: [
+        cases.Turn.make({ card: first }),
+        cases.Turn.make({ card: Card.IdSchema.make(1) }),
+        cases.Straighten.make({ payWith: [], target: first }),
+        cases.StopStraightening.make({}),
+      ],
+    };
+
+    assert.deepStrictEqual(
+      Game.undo(activated),
+      Option.some({ ...activated, moves: Array.take(activated.moves, 1) })
+    );
+  });
+
   it("una partida guardada con una jugada ilegal no se reproduce", () => {
     const move = cases.Turn.make({ card: first });
 

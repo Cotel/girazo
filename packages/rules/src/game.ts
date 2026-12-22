@@ -36,10 +36,20 @@ export const replay = (
   );
 };
 
-/** Quita la última jugada. Un turno terminado no se deshace: enseña carta. */
+/** Lo que solo sigue a girar una carta: se deshace junto con ella. */
+const isFollowUp = Move.MoveSchema.isAnyOf(["StopStraightening", "Straighten"]);
+
+/**
+ * Quita la última activación entera, con su pago y sus efectos. Un turno
+ * terminado no se deshace: enseña carta.
+ */
 export const undo = (game: Game): Option.Option<Game> =>
   pipe(
-    Array.last(game.moves),
-    Option.filter((move) => !Move.MoveSchema.guards.EndTurn(move)),
-    Option.map(() => ({ ...game, moves: Array.dropRight(game.moves, 1) }))
+    Array.findLastIndex(game.moves, (move) => !isFollowUp(move)),
+    Option.filter((index) => {
+      const move = game.moves[index];
+
+      return move !== undefined && !Move.MoveSchema.guards.EndTurn(move);
+    }),
+    Option.map((index) => ({ ...game, moves: Array.take(game.moves, index) }))
   );

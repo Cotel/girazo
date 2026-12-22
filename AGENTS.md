@@ -3,14 +3,16 @@
 Juego de cartas para navegador. Esta versión es una sola ronda de 4 turnos.
 
 - **Reglas:** `reglas-primera-version.md` manda. No se cambia sin permiso de Miguel; ante una duda, la opción más simple, y se cuenta al entregar.
-- **Aspecto:** `moodboards/tinta/Fuga.png`, sin rayado en el borde de las cartas. No toques `moodboards/`, `icono/` ni `cartas/` (ahí trabaja otro agente en el dibujo de las cartas). No están en git: añade ficheros por su nombre, nunca `git add -A`.
+- **Aspecto:** mesa como `moodboards/tinta/Fuga.png`; cartas como la lámina A3 (`cartas/sistema.md`), con un solo borde y sin rayado. `moodboards/`, `icono/` y `cartas/` son de solo lectura y no están en git: añade ficheros por su nombre, nunca `git add -A`.
 - **Git:** repositorio solo local. Sin remoto y sin subirlo a ningún sitio.
 
 ## Dónde está cada cosa
 
 - `packages/rules`: las reglas, puras. No importan nada de la pantalla ni usan nada del navegador; lo impide el lint (`oxlint.config.ts`).
-- `apps/web/src/art`: el dibujo de las cartas (pictogramas, textos, colores, insignias) y nada más. Para cambiar su aspecto, solo aquí.
-- `apps/web/src/screen`: mesa, animación, marcador y controles.
+- `packages/rules/src/activation.ts`: las opciones de Llama, Arco y Semilla con su coste entero, y su traducción a las jugadas de `round.ts`. No añade reglas.
+- `apps/web/src/art`: el dibujo de las cartas y nada más. `card-text.ts` tiene lo escrito (mesa y visualizador), `svg/` los dibujos copiados de `cartas/`. Para cambiar su aspecto, solo aquí.
+- `apps/web/src/selection.ts`: mirar, elegir y activar. Mirar nunca juega; con el dedo, tocar es mirar.
+- `apps/web/src/screen`: mesa, animación, marcador, visualizador (`viewer.ts`) y controles.
 - `apps/infra`: Alchemy para una web estática en Cloudflare. Solo declarado: no despliegues ni busques credenciales.
 
 Una partida es `{ seed, moves }`: la mesa sale de repetir las jugadas. Guardar, recargar, deshacer y repetir reparto son eso mismo.
