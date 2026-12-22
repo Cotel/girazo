@@ -251,7 +251,7 @@ export interface Deal {
 const deals: Record<Activation.Means, (purchase: Purchase) => Deal> = {
   Freezing: ({ amount, total }) => ({
     confirm: `Freeze ${total} and untap ${amount}`,
-    cost: `You freeze ${tiltedCards(total)}.`,
+    cost: `You freeze ${cards(total)}.`,
   }),
   Cloning: () => ({
     confirm: "Clone",
@@ -263,7 +263,7 @@ const deals: Record<Activation.Means, (purchase: Purchase) => Deal> = {
   }),
   FreezingForRound: () => ({
     confirm: "Freeze and score",
-    cost: "You freeze another tapped card until the round ends.",
+    cost: "You freeze it until the round ends.",
   }),
   Points: ({ amount, left, total }) => ({
     confirm: `Pay ${total} and untap ${amount}`,
@@ -332,7 +332,7 @@ export const en = {
       FreezingForRound: "Choose a tapped card to freeze.",
       Straightening: "Choose a card to untap.",
     } satisfies Record<Card.Aim, string>,
-    confirmOrChange: "Confirm or change your choice.",
+    confirmOrChange: "Confirm or change.",
     deals,
     freeze: (done: number, needed: number) =>
       `Choose which: ${done} of ${needed}. The ones you untap count.`,
