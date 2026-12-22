@@ -69,25 +69,6 @@ const choiceWords = (
   return words[means];
 };
 
-/** Cuántas de las que se van a congelar restarán al final. */
-const willCost = (round: Round.Round, plan: Activation.Plan) => {
-  const means = Activation.meansOf(round, plan.source);
-
-  if (round.turn !== Round.TURNS || !Option.exists(means, Activation.freezes)) {
-    return 0;
-  }
-
-  const chosen = Option.contains(means, "Freezing")
-    ? plan.payWith
-    : plan.targets;
-
-  // Un clon se va antes de la cuenta: no resta.
-  return Array.filter(
-    round.table,
-    ({ id, isClone }) => !isClone && Array.contains(chosen, id)
-  ).length;
-};
-
 const aimWords: Record<Card.Aim, string> = {
   Cloning: "Elige qué carta clonas.",
   FreezingForRound: "Elige qué girada congelas.",
@@ -167,16 +148,7 @@ const actionOf = (view: View.View): Option.Option<Action> => {
 const forecast = (round: Round.Round) => {
   const eyes = Round.uprightEyes(round).length;
 
-  const frozen = round.turn === Round.TURNS ? Round.penalized(round).length : 0;
-
-  const parts = [
-    ...(eyes > 0 ? [`+${eyes * 3} por ojos de pie`] : []),
-    ...(frozen > 0 ? [`-${frozen * Round.FROZEN_PENALTY} por congeladas`] : []),
-  ];
-
-  return Array.isReadonlyArrayEmpty(parts)
-    ? ""
-    : `Si acabas ahora: ${Array.join(parts, ", ")}.`;
+  return eyes > 0 ? `Si acabas ahora: +${eyes * 3} por ojos de pie.` : "";
 };
 
 /** Lo que se celebra o se lamenta antes de tapar la mesa. */
@@ -291,12 +263,10 @@ export const make = ({
       ? aiming
       : `Elige con qué pagas: ${plan.payWith.length} de ${Activation.cardsToPay(round, plan)}.`;
 
-    const cost = willCost(round, plan);
-
     say(
       [kind],
       [
-        cost > 0 ? `${words.cost} ${Words.freezeCost(cost)}` : words.cost,
+        words.cost,
         Activation.isComplete(round, plan)
           ? "Confirma, o toca otra carta para cambiar."
           : next,

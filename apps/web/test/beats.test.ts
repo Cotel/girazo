@@ -62,9 +62,6 @@ const arrange = (
   moves: readonly Move.Move[] = [cases.Turn.make({ card: id(0) })]
 ) => Beats.arrange({ before, happenings, land: Beats.LAND, moves });
 
-const reasons = (beats: readonly Beats.Beat[]) =>
-  Array.map(Array.filter(beats, Beating.$is("Loses")), ({ reason }) => reason);
-
 describe("cuándo pasa cada cosa", () => {
   it.effect("la Flor cuenta sus giradas, ella incluida", () =>
     Effect.gen(function* countsFlower() {
@@ -202,33 +199,6 @@ describe("cuándo pasa cada cosa", () => {
 
         assert.isAbove(Beats.understoodAt(beats), Beats.allPaidAt(beats, true));
       })
-  );
-
-  it.effect("la resta de una congelada dice por qué, y un pago no", () =>
-    Effect.gen(function* explainsPenalty() {
-      const session = yield* open;
-      const before = withTable(session, table);
-
-      assert.deepStrictEqual(
-        reasons(
-          arrange(
-            before,
-            [Happened.Penalized({ card: id(1), points: 2 })],
-            [cases.EndTurn.make({})]
-          )
-        ),
-        ["congelada en el turno 4"]
-      );
-      assert.deepStrictEqual(
-        reasons(
-          arrange(before, [
-            Happened.Turned({ card: id(0) }),
-            Happened.Spent({ card: id(0), points: 1 }),
-          ])
-        ),
-        [""]
-      );
-    })
   );
 
   it.effect("cada carta usada en el turno sube un peldaño", () =>

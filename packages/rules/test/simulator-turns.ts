@@ -37,8 +37,8 @@ const roundOf = ({ isLast, pile, points, table }: Turn): Round.Round => {
   const turn = isLast ? Round.TURNS : 2;
 
   const freezes: Record<typeof PoseSchema.Type, Card.Card["maybeFreeze"]> = {
-    BlockedBefore: Option.some({ since: turn - 1, through: turn }),
-    LockedBefore: Option.some({ since: turn - 1, through: ALL_ROUND }),
+    BlockedBefore: Option.some({ through: turn }),
+    LockedBefore: Option.some({ through: ALL_ROUND }),
     Turned: Option.none(),
     Upright: Option.none(),
   };

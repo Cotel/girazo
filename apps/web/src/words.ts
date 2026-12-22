@@ -37,20 +37,12 @@ export const cards = (amount: number) => amountOf(amount, "carta", "cartas");
 export const missing = (amount: number) =>
   `${amount === 1 ? "Te falta" : "Te faltan"} ${points(amount)}.`;
 
-const frozenRule = `Una carta congelada no se endereza hasta que acabe el turno siguiente. Cada una que congeles en el turno ${Round.TURNS} resta ${Round.FROZEN_PENALTY} al final.`;
-
-/** Solo en el último turno, y antes de que tenga remedio. */
-export const freezeWarning = `Turno ${Round.TURNS}: cada carta que congeles resta ${Round.FROZEN_PENALTY} al final.`;
-
-export const freezeCost = (amount: number) =>
-  `${amount === 1 ? "Restará" : "Restarán"} ${amount * Round.FROZEN_PENALTY} al final.`;
-
 export const howToPlay = [
   `Son ${Run.ROUNDS} rondas de ${Round.TURNS} turnos. La primera pide ${Run.goals[0]} puntos y cada una pide 4 más. Si no llegas, pierdes.`,
   "Gira cartas de pie para sumar. En cada turno nuevo llega una carta y enderezas otra gratis.",
   "En cada carta, lo de antes de los dos puntos es lo que pagas. Lo de después, lo que hace.",
   "La primera vez que pagas en el turno cuesta 1, la segunda 2 y la tercera 3. Cada carta enseña ya la suma.",
-  frozenRule,
+  "Una carta congelada no se endereza hasta que acabe el turno siguiente.",
   "Entre rondas añades una carta a tu mazo o quitas una.",
 ];
 
@@ -109,18 +101,16 @@ const frozenUntil = (round: Round.Round, card: Card.Card) => {
     ({ through }) => through > Round.TURNS
   );
 
-  if (!isForever) {
-    const through = Option.match(card.maybeFreeze, {
-      onNone: () => round.turn,
-      onSome: (freeze) => freeze.through,
-    });
-
-    return `Congelada hasta el fin del turno ${through}.`;
+  if (isForever) {
+    return "Congelada hasta el final de la ronda.";
   }
 
-  return Card.wasFrozenIn(card, Round.TURNS) && !card.isClone
-    ? `Congelada en el turno ${Round.TURNS}: resta ${Round.FROZEN_PENALTY} al final.`
-    : "Congelada hasta el final de la ronda.";
+  const through = Option.match(card.maybeFreeze, {
+    onNone: () => round.turn,
+    onSome: (freeze) => freeze.through,
+  });
+
+  return `Congelada hasta el fin del turno ${through}.`;
 };
 
 /** Cómo está la carta, cuando no se puede usar ahora. */

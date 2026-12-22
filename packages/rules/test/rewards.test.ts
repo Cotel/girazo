@@ -182,7 +182,7 @@ describe("Rayo y Araña congelan", () => {
     assert.strictEqual(playAll(fourth, [end]).points, 3 + 7);
   });
 
-  it("en el último turno las dos restan 2 al final", () => {
+  it("en el último turno congelar tampoco resta", () => {
     const round = playAll(tableOf(["Star", "Spider", "Lightning"], last), [
       turn(0),
       turn(1),
@@ -191,7 +191,7 @@ describe("Rayo y Araña congelan", () => {
       end,
     ]);
 
-    assert.strictEqual(round.points, 3 + 7 + 7 - 4);
+    assert.strictEqual(round.points, 3 + 7 + 7);
   });
 
   it("Araña solo toma otra girada y sin congelar", () => {
@@ -235,7 +235,7 @@ describe("Mariposa", () => {
     assert.isTrue(Round.PhaseSchema.guards.Playing(full.phase));
   });
 
-  it("un clon de Ojo de pie da 3 y uno congelado no resta", () => {
+  it("un clon de Ojo de pie da 3 y uno de Rayo, sus 7", () => {
     const eye = playAll(tableOf(["Eye", "Butterfly"]), [
       turn(0),
       turn(1),

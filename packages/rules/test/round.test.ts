@@ -242,7 +242,7 @@ describe("la congelación", () => {
     assert.isNull(refusal(third, free(1)));
   });
 
-  it("resta 2 por cada carta congelada en el último turno, no antes", () => {
+  it("no resta puntos, tampoco en el último turno", () => {
     const quiet: Card.Kind[] = [
       "Star",
       "Star",
@@ -272,7 +272,7 @@ describe("la congelación", () => {
       end,
     ]);
 
-    assert.strictEqual(lastTurn.points, 3 - 2);
+    assert.strictEqual(lastTurn.points, 3);
     assert.strictEqual(thirdTurn.points, 3);
   });
 });
@@ -300,8 +300,8 @@ describe("una ronda entera", () => {
     // 17 + 5 (Flor, 5 giradas) = 22
     const third = [free(1), turn(4), straighten(3, [1]), turn(3), end];
 
-    // Gratis la Flor. Las verdes enderezan la Estrella congelando 1 y el Ojo
-    // congelando 2. 22 + 3 + 5 (Flor) + 3 (Ojo de pie) - 3 x 2 = 27
+    // Free: the Flower. Green arrows straighten the Star by freezing 1 and the
+    // Eye by freezing 2. 22 + 3 + 5 (Flower) + 3 (upright Eye) = 33
     const fourth = [
       free(3),
       turn(5),
@@ -320,7 +320,7 @@ describe("una ronda entera", () => {
 
     const finished = playAll(order, [...afterThree, ...fourth]);
 
-    assert.strictEqual(finished.points, 27);
+    assert.strictEqual(finished.points, 33);
     assert.isTrue(Round.PhaseSchema.guards.Finished(finished.phase));
   });
 });

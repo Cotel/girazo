@@ -331,7 +331,7 @@ export const make = ({
   };
 
   const lose = (beat: Beats.Losing, { size, x, y }: Layout.Slot) => {
-    const { at, points, reason } = beat;
+    const { at, points } = beat;
     const popup = open({ x, y: y - size * 0.1 }, -points);
     const letters = Math.max(34, size * 0.26);
     const number = lettering(written(-points), letters, LOSS);
@@ -340,10 +340,6 @@ export const make = ({
       Marks.draw("swash", letters * 0.85, palette.ink),
       number
     );
-
-    if (reason !== "") {
-      popup.root.addChild(whyBelow(reason, letters, size));
-    }
 
     appear(popup, at);
     send(popup, beat, {
