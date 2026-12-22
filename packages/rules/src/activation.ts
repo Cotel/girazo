@@ -114,7 +114,7 @@ export const payers = (
 /** Cuántas cartas hay que elegir para pagar. */
 export const cardsToPay = (round: Round.Round, { amount, source }: Plan) => {
   const isPaidWithCards = Option.exists(paymentOf(round, source), (payment) =>
-    Array.contains(["Blocking", "Removing", "Turning"], payment)
+    Array.contains(["Freezing", "Removing", "Turning"], payment)
   );
 
   return isPaidWithCards ? totalFor(round.price, amount) : 0;
@@ -155,7 +155,7 @@ const fewToDraw = (
 };
 
 const paymentObstacle: Record<Means, FindObstacle> = {
-  Blocking: (round, source, { amount, total }) => {
+  Freezing: (round, source, { amount, total }) => {
     const found = payers(round, { source, targets: [] }).length;
     const needed = total + amount;
 
@@ -165,7 +165,7 @@ const paymentObstacle: Record<Means, FindObstacle> = {
   },
   Cloning: () => Option.none(),
   Drawing: (round, _source, { total }) => fewToDraw(round, total),
-  Locking: () => Option.none(),
+  FreezingForRound: () => Option.none(),
   Points: (round, _source, { total }) => fewPoints(round, total),
   Removing: (round, source, { amount, total }) => {
     const found = payers(round, { source, targets: [] }).length - amount;
@@ -188,7 +188,7 @@ const obstacle = (
   source: Card.Id,
   { amount, means, total }: Omit<Choice, "maybeObstacle">
 ): Option.Option<Obstacle> => {
-  if (means === "Blocking" && total + amount > Round.CAPACITY) {
+  if (means === "Freezing" && total + amount > Round.CAPACITY) {
     return Option.some(Obstructed.NeverFits({ amount, total }));
   }
 

@@ -87,10 +87,10 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
   Eye: () => plainFace("+2", text("Fin* +3")),
   Flower: () => plainFace("+1", text("por girada")),
   Lightning: () => ({
-    caption: [text("bloquea esta")],
+    caption: [text("congela esta")],
     hasCorner: false,
     lines: [
-      clear(sign("Turn"), text(","), sign("Block"), text(":"), text("+7")),
+      clear(sign("Turn"), text(","), sign("Freeze"), text(":"), text("+7")),
     ],
   }),
   Moon: () => plainFace("+1", text("por hueco")),
@@ -107,7 +107,7 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
           sign("Turn"),
           text(","),
           text("1"),
-          sign("Lock"),
+          sign("FreezeRound"),
           text(":"),
           text("+7"),
         ],
@@ -138,7 +138,7 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
 };
 
 const paidWith: Record<Card.Payment, Glyph> = {
-  Blocking: "Block",
+  Freezing: "Freeze",
   Drawing: "PlaceTurned",
   Points: "Purse",
   Removing: "Remove",
@@ -156,7 +156,7 @@ const captions: Record<Exclude<Card.Kind, SoloKind>, string> = {
 const isSolo = (kind: Card.Kind): kind is SoloKind => !(kind in captions);
 
 const isAim = (means: Activation.Means): means is Card.Aim =>
-  Array.contains(["Cloning", "Locking"], means);
+  Array.contains(["Cloning", "FreezingForRound"], means);
 
 const straightenerLine = (
   { amount, maybeObstacle, means, total }: Activation.Choice,
@@ -189,9 +189,9 @@ export const face = (
       };
 
 const costOf: Record<Activation.Means, (total: number) => readonly Piece[]> = {
-  Blocking: (total) => [
+  Freezing: (total) => [
     text(","),
-    sign("Block"),
+    sign("Freeze"),
     text(`${total} ${plural(total, "girada", "giradas")}:`),
   ],
   Cloning: () => [text(":")],
@@ -200,7 +200,11 @@ const costOf: Record<Activation.Means, (total: number) => readonly Piece[]> = {
     sign("PlaceTurned"),
     text(`${total} del mazo:`),
   ],
-  Locking: () => [text(","), sign("Lock"), text("otra girada:")],
+  FreezingForRound: () => [
+    text(","),
+    sign("FreezeRound"),
+    text("otra girada:"),
+  ],
   Points: (total) => [text(","), text(`${total}`), sign("Purse"), text(":")],
   Removing: (total) => [
     text(","),
@@ -218,10 +222,10 @@ const straightens = (amount: number) =>
   amount === 1 ? "Endereza otra carta." : `Endereza otras ${amount} cartas.`;
 
 const effectOf: Record<Activation.Means, (amount: number) => string> = {
-  Blocking: straightens,
+  Freezing: straightens,
   Cloning: () => "Pon de pie un clon de otra carta.",
   Drawing: () => "Endereza otra carta y suma 1 punto.",
-  Locking: () => "Suma 7 puntos.",
+  FreezingForRound: () => "Suma 7 puntos.",
   Points: straightens,
   Removing: () => "Endereza otra carta y suma 4 puntos.",
   Turning: straightens,
@@ -257,7 +261,7 @@ const soloClauses: Partial<
   ],
   Lightning: () => [
     soloClause(
-      [sign("Turn"), text(","), sign("Block"), text("esta:")],
+      [sign("Turn"), text(","), sign("Freeze"), text("esta:")],
       "Suma 7 puntos."
     ),
   ],
@@ -308,14 +312,14 @@ export const notes: Record<Card.Kind, string> = {
   Cloud: "No se gira al usarla.",
   Eye: "Si acaba el turno enderezado, suma 3 puntos.",
   Flower: "Cuenta también esta.",
-  GreenArrows: "Bloquea hasta el fin del próximo turno.",
-  Lightning: "Bloquea hasta el fin del próximo turno.",
+  GreenArrows: "Congela hasta el fin del próximo turno.",
+  Lightning: "Congela hasta el fin del próximo turno.",
   Moon: "En la mesa caben 9 cartas.",
   Mountain: "",
   Mouth: "Las cartas que quitas vuelven en la ronda siguiente.",
   Rain: "Las cartas del mazo entran giradas.",
   RedArrows: "Paga el total indicado en puntos.",
-  Spider: "La bloquea para el resto de la ronda.",
+  Spider: "La congela para el resto de la ronda.",
   Spiral: "Máximo, 8 puntos.",
   Star: "",
   Sun: "",
@@ -323,9 +327,9 @@ export const notes: Record<Card.Kind, string> = {
 };
 
 const spoken: Record<Glyph, string> = {
-  Block: "bloquear",
+  Freeze: "congelar",
   Clone: "clon",
-  Lock: "bloquear toda la ronda",
+  FreezeRound: "congelar toda la ronda",
   Pile: "mazo",
   Place: "poner",
   PlaceTurned: "poner giradas",

@@ -29,7 +29,7 @@ const paymentBy = (round: Round.Round, source: Card.Id) =>
   );
 
 const payerRole: Record<Card.Payment, CardView.Role> = {
-  Blocking: "Blocker",
+  Freezing: "Freezer",
   Drawing: "Turner",
   Points: "Turner",
   Removing: "Removed",
@@ -38,7 +38,7 @@ const payerRole: Record<Card.Payment, CardView.Role> = {
 
 const aimRole: Record<Card.Aim, CardView.Role> = {
   Cloning: "Model",
-  Locking: "Blocker",
+  FreezingForRound: "Freezer",
 };
 
 const targetRole = (round: Round.Round, source: Card.Id): CardView.Role =>
@@ -57,7 +57,7 @@ const roleWhileChoosing = (
     return targetRole(round, plan.source);
   }
 
-  // Antes que «se gira»: la Semilla también puede bloquearse a sí misma.
+  // Antes que «se gira»: la Semilla también puede congelarse a sí misma.
   if (Array.contains(plan.payWith, id)) {
     return Option.match(paymentBy(round, plan.source), {
       onNone: () => "Turner",
@@ -111,7 +111,7 @@ const delaysOf = (happenings: readonly Round.Happening[]) => {
 
   const isEffect = Round.Happened.$match({
     Arrived: () => false,
-    Blocked: () => false,
+    Frozen: () => false,
     Cloned: () => true,
     Penalized: () => false,
     Removed: () => false,

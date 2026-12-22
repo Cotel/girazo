@@ -2,13 +2,13 @@ import type * as Card from "@girazo/rules/card";
 
 import spider from "./svg/arana.svg";
 import arch from "./svg/arco.svg";
-import lock from "./svg/bloquear-ronda.svg";
-import block from "./svg/bloquear.svg";
 import mouth from "./svg/boca.svg";
 import purse from "./svg/bolsa.svg";
 import greenArrows from "./svg/brote.svg";
 import cherry from "./svg/cereza.svg";
 import clone from "./svg/clon.svg";
+import freezeRound from "./svg/congelar-ronda.svg";
+import freeze from "./svg/congelar.svg";
 import straighten from "./svg/enderezar.svg";
 import spiral from "./svg/espiral.svg";
 import star from "./svg/estrella.svg";
@@ -52,9 +52,9 @@ export const pictures: Record<Card.Kind, string> = {
 
 /** Los signos pequeños con los que se escriben costes y efectos. */
 export const glyphs = {
-  Block: block,
+  Freeze: freeze,
   Clone: clone,
-  Lock: lock,
+  FreezeRound: freezeRound,
   Pile: pile,
   Place: place,
   PlaceTurned: placeTurned,

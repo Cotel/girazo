@@ -11,7 +11,7 @@ import * as Motion from "./motion.ts";
 
 /** Qué papel tiene la carta en la elección en curso. */
 export type Role =
-  | "Blocker"
+  | "Freezer"
   | "Candidate"
   | "Consulted"
   | "Dimmed"
@@ -44,7 +44,7 @@ const CLONE_TINT = "#ffc4e2";
 const tilts = [-0.05, 0.045, -0.03, 0.055, -0.045, 0.03, -0.035];
 
 const roleGlow: Record<Role, { alpha: number; tint: string }> = {
-  Blocker: { alpha: 1, tint: "#9558f7" },
+  Freezer: { alpha: 1, tint: "#9558f7" },
   Candidate: { alpha: 0.95, tint: "#12d6c0" },
   Consulted: { alpha: 1, tint: "#fff2cd" },
   Dimmed: { alpha: 0, tint: "#ffffff" },
@@ -99,7 +99,7 @@ export const make = ({
   const pose = {
     angle: card.upright ? 0 : 1,
     badge: 0,
-    blocked: 0,
+    frozen: 0,
     glow: 0,
     hover: 0,
     lift: 0,
@@ -141,7 +141,7 @@ export const make = ({
 
     strap.position.set(0, mix(-122, -176, pose.angle));
     strap.rotation = tilt;
-    strap.alpha = pose.blocked;
+    strap.alpha = pose.frozen;
     badge.position.set(mix(168, 244, pose.angle), mix(-236, -160, pose.angle));
     badge.scale.set(pose.badge * 0.95);
   };
@@ -265,7 +265,7 @@ export const make = ({
     breathe();
 
     const badges = {
-      Blocker: art.badges.Block,
+      Freezer: art.badges.Freeze,
       Candidate: null,
       Consulted: null,
       Dimmed: null,
@@ -289,24 +289,29 @@ export const make = ({
     });
   };
 
-  const showBlock = (
+  // Al abrir una partida guardada, la carta llega ya congelada y sin cinta.
+  let hasStrap = false;
+
+  const showFreeze = (
     next: Card.Card,
     { delay, turn }: { delay: number; turn: number }
   ) => {
-    const isBlocked = Card.isBlocked(next, turn);
+    const isFrozen = Card.isFrozen(next, turn);
 
-    if (isBlocked) {
+    if (isFrozen) {
       strap.texture = art.strap(
-        Option.match(next.maybeBlock, {
+        Option.match(next.maybeFreeze, {
           onNone: () => turn,
           onSome: ({ through }) => through,
         })
       );
     }
 
-    if (isBlocked !== Card.isBlocked(shown, turn) || !isBlocked) {
+    if (isFrozen !== hasStrap) {
+      hasStrap = isFrozen;
+      gsap.killTweensOf(pose, "frozen");
       animate({
-        blocked: isBlocked ? 1 : 0,
+        frozen: isFrozen ? 1 : 0,
         delay,
         duration: 0.3,
         ease: "back.out(1.6)",
@@ -462,8 +467,8 @@ export const make = ({
     show: (next: Card.Card, { delay, role: nextRole, turn }: Showing) => {
       const isFlipping = next.upright !== shown.upright;
 
-      // Rayo se bloquea al girarse: la cinta espera a que caiga.
-      showBlock(next, { delay: isFlipping ? delay + 0.34 : delay, turn });
+      // Rayo se congela al girarse: la cinta espera a que caiga.
+      showFreeze(next, { delay: isFlipping ? delay + 0.34 : delay, turn });
       showRole(nextRole);
 
       if (isFlipping) {

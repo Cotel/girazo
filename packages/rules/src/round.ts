@@ -19,7 +19,7 @@ const EYE_POINTS = 2;
 
 const UPRIGHT_EYE_POINTS = 3;
 
-const BLOCKED_PENALTY = 2;
+const FROZEN_PENALTY = 2;
 
 const WAVE_POINTS = 2;
 
@@ -72,7 +72,7 @@ export type Round = typeof RoundSchema.Type;
 /** Lo que ha pasado en una jugada, para que la pantalla lo cuente. */
 export type Happening = Data.TaggedEnum<{
   Arrived: { readonly card: Card.Id };
-  Blocked: { readonly card: Card.Id };
+  Frozen: { readonly card: Card.Id };
   Cloned: { readonly card: Card.Id; readonly from: Card.Id };
   Penalized: { readonly card: Card.Id; readonly points: number };
   Removed: { readonly card: Card.Id };
@@ -114,11 +114,11 @@ export const deal = (order: readonly Card.Kind[]): Round => ({
 export const findCard = (round: Round, id: Card.Id) =>
   Array.findFirst(round.table, (card) => card.id === id);
 
-/** Pasado el último turno: bloqueada hasta que acabe la ronda. */
+/** Pasado el último turno: congelada hasta que acabe la ronda. */
 const ROUND_END = TURNS + 1;
 
-const blockNow = (card: Card.Card, turn: number) =>
-  Card.block(card, { since: turn, through: turn + 1 });
+const freezeNow = (card: Card.Card, turn: number) =>
+  Card.freeze(card, { since: turn, through: turn + 1 });
 
 const updateCards = (
   round: Round,
@@ -175,7 +175,7 @@ const saidArrived = (cards: readonly Card.Card[]) =>
 export const freeSpaces = (round: Round) => CAPACITY - round.table.length;
 
 export const canBeStraightened = (round: Round, card: Card.Card) =>
-  !card.upright && !Card.isBlocked(card, round.turn);
+  !card.upright && !Card.isFrozen(card, round.turn);
 
 /** Cómo se paga ahora mismo, si hay una carta enderezando otras. */
 export const payment = (round: Round) =>
@@ -187,15 +187,15 @@ export const payment = (round: Round) =>
   );
 
 export const canPay = {
-  Blocking: (round: Round, card: Card.Card) =>
-    !card.upright && !Card.isBlockedPast(card, round.turn),
+  Freezing: (round: Round, card: Card.Card) =>
+    !card.upright && !Card.isFrozenPast(card, round.turn),
   Drawing: () => false,
   Points: () => false,
   Removing: () => true,
   Turning: (_round: Round, card: Card.Card) => card.upright,
 };
 
-/** Boca se come otras, nunca a sí misma. Semilla sí puede bloquearse. */
+/** Boca se come otras, nunca a sí misma. Semilla sí puede congelarse. */
 export const canPayFor = (source: Card.Id, kind: Card.Payment, card: Card.Id) =>
   kind !== "Removing" || card !== source;
 
@@ -227,7 +227,7 @@ export const canDraw = (round: Round, amount: number) =>
 
 const isAffordable = (round: Round, target: Card.Id) => {
   const affords: Record<Card.Payment, () => boolean> = {
-    Blocking: () => payers(round, target).length >= round.price,
+    Freezing: () => payers(round, target).length >= round.price,
     Drawing: () => canDraw(round, round.price),
     Points: () => round.points >= round.price,
     Removing: () => payers(round, target).length >= round.price,
@@ -239,10 +239,10 @@ const isAffordable = (round: Round, target: Card.Id) => {
 
 const canAim: Record<Card.Aim, (round: Round, card: Card.Card) => boolean> = {
   Cloning: (round, { kind }) => kind !== "Butterfly" && freeSpaces(round) > 0,
-  Locking: canBeStraightened,
+  FreezingForRound: canBeStraightened,
 };
 
-/** Cartas que Mariposa puede clonar o Araña bloquear. */
+/** Cartas que Mariposa puede clonar o Araña congelar. */
 export const aimTargets = (round: Round, source: Card.Id): readonly Card.Id[] =>
   pipe(
     findCard(round, source),
@@ -289,7 +289,7 @@ export const uprightEyes = (round: Round) =>
 export const penalized = (round: Round) =>
   Array.filter(
     round.table,
-    (card) => !card.isClone && Card.wasBlockedIn(card, round.turn)
+    (card) => !card.isClone && Card.wasFrozenIn(card, round.turn)
   );
 
 /** Puntos que da una carta al girarla, sin contar un doble pendiente. */
@@ -362,7 +362,7 @@ const turnCard = (round: Round, id: Card.Id): Result.Result<Step, Refusal> => {
     Option.filter(canBeTurned),
     Result.fromOption(() => Refused.CannotTurn({ card: id })),
     Result.map((card) => {
-      const blocksItself = card.kind === "Lightning";
+      const freezesItself = card.kind === "Lightning";
 
       const scored = score(round, id, basePoints[card.kind](round));
 
@@ -373,14 +373,14 @@ const turnCard = (round: Round, id: Card.Id): Result.Result<Step, Refusal> => {
         table: updateCards(round, [id], (current) => {
           const flat = { ...current, upright: false };
 
-          return blocksItself ? blockNow(flat, round.turn) : flat;
+          return freezesItself ? freezeNow(flat, round.turn) : flat;
         }),
       };
 
       return {
         happenings: [
           Happened.Turned({ card: id }),
-          ...(blocksItself ? [Happened.Blocked({ card: id })] : []),
+          ...(freezesItself ? [Happened.Frozen({ card: id })] : []),
           ...scored.happenings,
         ],
         round: settle(turned),
@@ -484,15 +484,15 @@ const aimEffect: Record<
       },
     };
   },
-  Locking: (round, { source, target: { id } }) => {
+  FreezingForRound: (round, { source, target: { id } }) => {
     const scored = score(round, source, SPIDER_POINTS);
 
     return {
-      happenings: [Happened.Blocked({ card: id }), ...scored.happenings],
+      happenings: [Happened.Frozen({ card: id }), ...scored.happenings],
       round: {
         ...scored.round,
         table: updateCards(round, [id], (card) =>
-          Card.block(card, { since: round.turn, through: ROUND_END })
+          Card.freeze(card, { since: round.turn, through: ROUND_END })
         ),
       },
     };
@@ -555,11 +555,11 @@ const charge: Record<
   Card.Payment,
   (round: Round, source: Card.Id, payWith: readonly Card.Id[]) => Step
 > = {
-  Blocking: (round, _source, payWith) => ({
-    happenings: Array.map(payWith, (card) => Happened.Blocked({ card })),
+  Freezing: (round, _source, payWith) => ({
+    happenings: Array.map(payWith, (card) => Happened.Frozen({ card })),
     round: {
       ...round,
-      table: updateCards(round, payWith, (card) => blockNow(card, round.turn)),
+      table: updateCards(round, payWith, (card) => freezeNow(card, round.turn)),
     },
   }),
   Drawing: (round) => {
@@ -612,7 +612,7 @@ const isExactPayment = (
 };
 
 const bonus: Record<Card.Payment, number> = {
-  Blocking: 0,
+  Freezing: 0,
   Drawing: RAIN_POINTS,
   Points: 0,
   Removing: MOUTH_POINTS,
@@ -676,12 +676,12 @@ const finish = (round: Round): Step => {
 
   return {
     happenings: Array.map(penalties, ({ id }) =>
-      Happened.Penalized({ card: id, points: BLOCKED_PENALTY })
+      Happened.Penalized({ card: id, points: FROZEN_PENALTY })
     ),
     round: {
       ...round,
       phase: PhaseSchema.cases.Finished.make({}),
-      points: round.points - penalties.length * BLOCKED_PENALTY,
+      points: round.points - penalties.length * FROZEN_PENALTY,
     },
   };
 };
