@@ -365,6 +365,7 @@ export const es: Catalog = {
       "Una carta congelada no se endereza hasta que acabe el turno siguiente. Con Araña, hasta el final de la ronda. Si Semilla congela una que endereza, esa queda de pie, pero no gira hasta el turno siguiente.",
       "Entre rondas, añade una carta al mazo o quita una. Con 6, debes añadir.",
       "No puedes deshacer un robo, el fin de turno ni la elección entre rondas.",
+      "Puedes rendirte desde el menú «Ronda y mazo».",
       "Teclado: flechas o números del 1 al 9 para moverte, Esc para volver, Z para deshacer y T para terminar el turno.",
     ],
     signs: {

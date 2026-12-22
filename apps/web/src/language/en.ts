@@ -412,6 +412,7 @@ export const en = {
       "A frozen card can’t be untapped until the end of the next turn. With Spider, until the round ends. If Sprout freezes a card it untaps, that card stays untapped, but you can’t tap it until the next turn.",
       "Between rounds, add a card to your deck or remove one. With only 6, you must add.",
       "You can’t undo a draw, the end of a turn or the choice between rounds.",
+      "You can give up from the “Round and deck” menu.",
       "Keyboard: arrows or 1 to 9 to move, Esc to go back, Z to undo and T to end the turn.",
     ],
     signs: {
