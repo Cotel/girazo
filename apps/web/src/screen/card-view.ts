@@ -16,8 +16,12 @@ export type Role =
   | "Candidate"
   | "Consulted"
   | "Dimmed"
+  /** Straightened and frozen at once. */
+  | "FrozenTarget"
   | "Idle"
   | "Model"
+  /** Straightened, and it can still be frozen too. */
+  | "PayingTarget"
   | "Removed"
   | "Target"
   | "Turner";
@@ -48,12 +52,19 @@ const roleGlow: Record<Role, { alpha: number; tint: string }> = {
   Candidate: { alpha: 0.95, tint: "#12d6c0" },
   Consulted: { alpha: 1, tint: "#fff2cd" },
   Dimmed: { alpha: 0, tint: "#ffffff" },
+  FrozenTarget: { alpha: 1, tint: "#12d6c0" },
   Idle: { alpha: 0, tint: "#ffffff" },
   Model: { alpha: 1, tint: "#ff7cbc" },
+  PayingTarget: { alpha: 0.95, tint: "#12d6c0" },
   Removed: { alpha: 1, tint: "#ff4236" },
   Target: { alpha: 1, tint: "#12d6c0" },
   Turner: { alpha: 1, tint: "#f6ad14" },
 };
+
+const breathing: ReadonlySet<Role> = new Set(["Candidate", "PayingTarget"]);
+
+/** How icy an upright frozen card stays, to look stuck rather than ready. */
+const HELD_CHILL = 0.42;
 
 const mix = (from: number, to: number, part: number) =>
   from + (to - from) * part;
@@ -89,10 +100,13 @@ export const make = ({
   const chillness = centered(art.glow);
   const badge = centered(art.badges.Target);
 
+  // Only for a card that is both straightened and frozen.
+  const secondBadge = centered(art.badges.Freeze);
+
   chillness.alpha = 0;
   chillness.tint = "#d4f4ff";
   frame.addChild(body, centered(face.texture), chillness);
-  root.addChild(edge, glow, frame, freezeTag, badge);
+  root.addChild(edge, glow, frame, freezeTag, secondBadge, badge);
 
   if (card.isClone) {
     body.tint = CLONE_TINT;
@@ -110,6 +124,7 @@ export const make = ({
     nudgeX: 0,
     nudgeY: 0,
     press: 0,
+    secondBadge: 0,
     shrink: 0,
     spin: 0,
     squash: 0,
@@ -158,6 +173,8 @@ export const make = ({
     freezeTag.scale.set(1.8 - pose.frozen * 0.8);
     badge.position.set(mix(168, 244, pose.angle), mix(-236, -160, pose.angle));
     badge.scale.set(pose.badge * 0.95);
+    secondBadge.position.set(badge.x - 132, badge.y);
+    secondBadge.scale.set(pose.secondBadge * 0.95);
   };
 
   const animate = ({
@@ -248,7 +265,7 @@ export const make = ({
   const breathe = () => {
     gsap.killTweensOf(pose, "glow");
 
-    if (role === "Candidate" && !Motion.isReduced()) {
+    if (breathing.has(role) && !Motion.isReduced()) {
       gsap.fromTo(
         pose,
         { glow: 0.95 },
@@ -283,8 +300,10 @@ export const make = ({
       Candidate: null,
       Consulted: null,
       Dimmed: null,
+      FrozenTarget: art.badges.Target,
       Idle: null,
       Model: art.badges.Clone,
+      PayingTarget: art.badges.Target,
       Removed: art.badges.Remove,
       Target: art.badges.Target,
       Turner: art.badges.Turn,
@@ -298,6 +317,7 @@ export const make = ({
 
     animate({
       badge: picked === null ? 0 : 1,
+      secondBadge: role === "FrozenTarget" ? 1 : 0,
       duration: 0.28,
       ease: "back.out(2.4)",
     });
@@ -305,6 +325,7 @@ export const make = ({
 
   // When a saved game opens, the card arrives already frozen and without a flake.
   let hasFreezeTag = false;
+  let restingChill = 0;
 
   const showFreeze = (
     next: Card.Card,
@@ -319,6 +340,13 @@ export const make = ({
       );
 
       freezeTag.texture = art.freezeTags[lastsRound ? "Round" : "Turn"];
+    }
+
+    const nextChill = Card.isHeldUpright(next, turn) ? HELD_CHILL : 0;
+
+    if (nextChill !== restingChill) {
+      restingChill = nextChill;
+      gsap.to(chillness, { alpha: restingChill, delay, duration: 0.2 });
     }
 
     if (isFrozen !== hasFreezeTag) {
@@ -403,7 +431,7 @@ export const make = ({
         gsap.fromTo(
           chillness,
           { alpha: 0.85 },
-          { alpha: 0, duration: 0.55, ease: "power2.in" }
+          { alpha: restingChill, duration: 0.55, ease: "power2.in" }
         );
       }
     },
@@ -437,7 +465,7 @@ export const make = ({
      */
     leave: (delay: number, maybeEater: Option.Option<Layout.Slot>) => {
       gsap.killTweensOf(pose);
-      animate({ badge: 0, delay, duration: 0.2, glow: 0 });
+      animate({ badge: 0, delay, duration: 0.2, glow: 0, secondBadge: 0 });
 
       const way = Option.match(maybeEater, {
         onNone: () => ({ nudgeY: -0.5, shrink: 0.2, spin: 0.5 }),

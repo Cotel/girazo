@@ -60,19 +60,31 @@ const roleWhileChoosing = (
   plan: Activation.Plan,
   { id }: Card.Card
 ): CardView.Role => {
+  const isPaying = Array.contains(plan.payWith, id);
+  const isCandidate = Array.contains(Selection.candidates(round, plan), id);
+
   if (Array.contains(plan.targets, id)) {
-    return targetRole(round, plan.source);
+    if (isPaying) {
+      return "FrozenTarget";
+    }
+
+    const canStillPay = isCandidate && !Activation.isComplete(round, plan);
+    const isPaidWithCards = Activation.cardsToPay(round, plan) > 0;
+
+    return canStillPay && isPaidWithCards
+      ? "PayingTarget"
+      : targetRole(round, plan.source);
   }
 
   // Before "will tilt": Sprout can also freeze itself.
-  if (Array.contains(plan.payWith, id)) {
+  if (isPaying) {
     return Option.match(paymentBy(round, plan.source), {
       onNone: () => "Turner",
       onSome: (payment) => payerRole[payment],
     });
   }
 
-  if (Array.contains(Selection.candidates(round, plan), id)) {
+  if (isCandidate) {
     return "Candidate";
   }
 

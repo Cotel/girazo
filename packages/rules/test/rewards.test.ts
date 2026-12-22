@@ -361,3 +361,54 @@ describe("the full table", () => {
     );
   });
 });
+
+const held = (...others: readonly Card.Kind[]) =>
+  playAll(tableOf(["Star", "GreenArrows", ...others]), [
+    turn(0),
+    turn(1),
+    straighten(0, [0]),
+  ]);
+
+describe("a card Sprout straightens and freezes at once", () => {
+  it("stands up but does not tilt until the next turn", () => {
+    const round = held();
+
+    assert.strictEqual(refusal(round, turn(0)), "CannotTurn");
+    assert.strictEqual(playAll(round, [end, free(1), turn(0)]).points, 3 + 3);
+  });
+
+  it("does not pay for Bow, nor can Spider pick it", () => {
+    const bow = playAll(held("Arch", "Eye", "Eye"), [turn(2)]);
+    const spider = playAll(held("Spider"), [turn(2)]);
+
+    assert.deepStrictEqual(Round.payers(bow, id(1)), [id(3), id(4)]);
+    assert.deepStrictEqual(Round.targets(spider), [id(1)]);
+  });
+
+  it("counts as upright for Mountain and for Eye", () => {
+    const round = playAll(tableOf(["Eye", "GreenArrows", "Mountain"]), [
+      turn(0),
+      turn(1),
+      straighten(0, [0]),
+      turn(2),
+      end,
+    ]);
+
+    assert.strictEqual(round.points, 2 + 2 + 3);
+  });
+
+  it("can be cloned, and the clone arrives free", () => {
+    const round = playAll(held("Butterfly"), [turn(2), aim(0), turn(3)]);
+
+    assert.strictEqual(round.points, 3 + 3);
+  });
+
+  it("can be removed by Mouth", () => {
+    const round = playAll(held("Mouth", "Eye"), [
+      turn(2),
+      straighten(1, [0, 3]),
+    ]);
+
+    assert.deepStrictEqual(kindsOf(round), ["GreenArrows", "Mouth"]);
+  });
+});

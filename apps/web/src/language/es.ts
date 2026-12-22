@@ -103,7 +103,7 @@ const notes: Record<Card.Kind, string> = {
   Eye: "Al final de cada turno, si está de pie, suma 3 puntos.",
   Flower: "",
   GreenArrows:
-    "Puedes congelar la propia Semilla. Dura hasta el final del turno siguiente.",
+    "Puedes congelar la propia Semilla y las que enderezas. Estas quedan de pie, pero no giran hasta el turno siguiente.",
   Lightning: "Congela hasta el fin del próximo turno.",
   Moon: "En la mesa caben 9 cartas.",
   Mountain: "",
@@ -214,10 +214,9 @@ const explainObstacle = Activation.Obstructed.$match({
     found === 0
       ? "No puedes enderezar otra carta"
       : `Solo puedes enderezar ${cards(found)}`,
-  FewTurned: ({ amount, missing, total }) =>
-    `Congelas ${total} y enderezas ${others(amount)}. Contando Semilla, ${plural(missing, { one: "te falta", other: "te faltan" })} ${tilted(missing)}`,
-  NeverFits: ({ amount, total }) =>
-    `No hay sitio para congelar ${cards(total)} y enderezar ${amount}`,
+  FewTurned: ({ missing, total }) =>
+    `Congelas ${total}. Contando Semilla, ${plural(missing, { one: "te falta", other: "te faltan" })} ${tilted(missing)}`,
+  NeverFits: ({ total }) => `No hay sitio para congelar ${cards(total)}`,
 });
 
 const nothingToAim: Record<Card.Aim, string> = {
@@ -280,6 +279,8 @@ export const es: Catalog = {
     chooseFree: "Elige una girada para enderezarla gratis.",
     chosen: "Elegida.",
     chosenToPay: "Elegida para pagar.",
+    chosenToPayForItself: "Elegida para enderezar y para congelar.",
+    heldUpright: "No puedes girarla.",
     frozenThroughRound: "Congelada hasta el final de la ronda.",
     frozenThroughTurn: (turn) => `Congelada ${throughTurn(turn)}.`,
     mayJustTilt: "También puedes girarla sin aplicar el efecto.",
@@ -305,6 +306,8 @@ export const es: Catalog = {
     },
     confirmOrChange: "Confirma o cambia.",
     deals,
+    freeze: (done, needed) =>
+      `Elige cuáles: ${done} de ${needed}. Valen las que enderezas.`,
     payWith: (done, needed) => `Elige con qué pagas: ${done} de ${needed}.`,
     straighten: (done, needed) => `Elige qué enderezas: ${done} de ${needed}.`,
   },
@@ -358,7 +361,7 @@ export const es: Catalog = {
       "Robar es poner la primera carta del mazo en la mesa. Desde el turno 2, roba una de pie si queda alguna y hay sitio. Después, si puedes, endereza una gratis.",
       "Antes de los dos puntos ves el coste. Después, el efecto. Girar para pagar no activa la carta.",
       "El precio empieza en 1 cada turno. Sube 1 por cada carta que enderezas pagando y por cada uso de Nube. Enderezar dos al principio cuesta 1 + 2 = 3. Ya ves el total en la carta.",
-      "Una carta congelada no se endereza hasta que acabe el turno siguiente. Con Araña, hasta el final de la ronda.",
+      "Una carta congelada no se endereza hasta que acabe el turno siguiente. Con Araña, hasta el final de la ronda. Si Semilla congela una que endereza, esa queda de pie, pero no gira hasta el turno siguiente.",
       "Entre rondas, añade una carta al mazo o quita una. Con 6, debes añadir.",
       "No puedes deshacer un robo, el fin de turno ni la elección entre rondas.",
       "Teclado: flechas o números del 1 al 9 para moverte, Esc para volver, Z para deshacer y T para terminar el turno.",

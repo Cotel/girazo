@@ -35,9 +35,11 @@ Por ronda ves 6 de las 8 cartas. Sabes cuáles quedan en el mazo, pero no su ord
 | Flor | 1 | +1 punto por cada carta girada en la mesa, contándose a sí misma |
 | Flechas rojas | 1 | Endereza hasta otras dos cartas. Pagas con puntos de la ronda |
 | Arco | 1 | Endereza otra carta. Pagas girando otras cartas enderezadas, sin usar su efecto |
-| Flechas verdes | 1 | Endereza hasta otras dos cartas. Pagas congelando cartas giradas |
+| Flechas verdes | 1 | Endereza hasta otras dos cartas. Pagas congelando cartas giradas, también las que enderezas |
 
 Una carta congelada no se endereza de ninguna forma hasta que acabe el turno siguiente. En el turno 4 congelar no tiene coste: no resta puntos. Lo decidió Miguel el 22 de diciembre de 2026; antes restaba 2 por carta.
+
+Las Flechas verdes pueden congelar también las cartas que enderezan. Esas quedan de pie y congeladas: no se giran en ese turno, tampoco para pagar al Arco, y al acabar el turno quedan libres. Lo decidió Miguel el 22 de diciembre de 2026; antes tenían que ser cartas distintas. Las cifras de abajo son de antes de este cambio.
 
 Las tres dudas que pediste están así: Ojo es la renuncia, Flor es el orden, y el uso aparece al elegir qué endereza cada carta.
 

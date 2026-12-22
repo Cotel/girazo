@@ -235,12 +235,18 @@ export const make = ({
       onSome: (aim) => words.choosing.aim[aim],
     });
 
+    const canPayWithTargets = Option.exists(
+      Card.straightener(kind),
+      ({ payment }) => Round.paysForItself(payment)
+    );
+
+    const askPayment = canPayWithTargets
+      ? words.choosing.freeze
+      : words.choosing.payWith;
+
     const next = isAiming
       ? aiming
-      : words.choosing.payWith(
-          plan.payWith.length,
-          Activation.cardsToPay(round, plan)
-        );
+      : askPayment(plan.payWith.length, Activation.cardsToPay(round, plan));
 
     say({
       shown: [

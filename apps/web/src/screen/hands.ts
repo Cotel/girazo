@@ -45,7 +45,9 @@ const effectsOf = (round: Round.Round, card: Card.Card) => {
     ...(gains ? [state.whenTilted, ...gains] : []),
     Array.join(spoken, ` ${state.orElse} `),
     cards.notes[card.kind],
-    ...(Card.hasTargets(card.kind) ? [state.mayJustTilt] : []),
+    ...(Card.hasTargets(card.kind) && !Card.isHeldUpright(card, round.turn)
+      ? [state.mayJustTilt]
+      : []),
     ...(card.isClone ? [cards.clone] : []),
   ];
 };
@@ -57,11 +59,13 @@ const selectionOf = (attention: Selection.Attention, card: Card.Card) => {
 
   const { plan } = attention;
 
+  const isTarget = Array.contains(plan.targets, card.id);
+
   if (Array.contains(plan.payWith, card.id)) {
-    return state.chosenToPay;
+    return isTarget ? state.chosenToPayForItself : state.chosenToPay;
   }
 
-  return Array.contains(plan.targets, card.id) ? state.chosen : "";
+  return isTarget ? state.chosen : "";
 };
 
 const describe = (

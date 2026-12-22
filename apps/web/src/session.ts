@@ -1,7 +1,7 @@
 import type * as Fate from "@girazo/rules/fate";
 import * as Game from "@girazo/rules/game";
 import * as Move from "@girazo/rules/move";
-import * as Round from "@girazo/rules/round";
+import type * as Round from "@girazo/rules/round";
 import * as Run from "@girazo/rules/run";
 import { Array, Effect, Option, pipe, Random, Result, Schema } from "effect";
 
@@ -45,8 +45,6 @@ export const startNew = Effect.gen(function* startNewGame() {
   return session;
 });
 
-const isMidway = Round.PhaseSchema.isAnyOf(["Aiming", "Straightening"]);
-
 /** A saved game that no longer fits the rules is discarded. */
 export const resume = Effect.fn("Session.resume")(function* resumeSave(
   maybeSave: Option.Option<Save>
@@ -57,10 +55,7 @@ export const resume = Effect.fn("Session.resume")(function* resumeSave(
 
   const opened = yield* open(maybeSave.value);
 
-  const isSettled =
-    Result.isSuccess(opened) && !isMidway(opened.success.run.round.phase);
-
-  return isSettled ? opened.success : yield* startNew;
+  return Result.isSuccess(opened) ? opened.success : yield* startNew;
 });
 
 export const toSave = ({ game }: Session): Save => ({ game });

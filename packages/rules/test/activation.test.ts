@@ -95,7 +95,8 @@ describe("activating with everything paid up front", () => {
         for (const round of rounds) {
           const sources = Array.filter(
             round.table,
-            ({ kind, upright }) => upright && Card.hasTargets(kind)
+            (card) =>
+              Round.canBeTurned(round, card) && Card.hasTargets(card.kind)
           );
 
           for (const card of sources) {
@@ -167,7 +168,7 @@ describe("the choices of a card", () => {
     );
   });
 
-  it("Sprout counts towards its own payment, and two never fit at price 4", () => {
+  it("Sprout counts towards its own payment, and two never fit at price 5", () => {
     const cards = [
       ["GreenArrows", "Upright"],
       ["Star", "Turned"],
@@ -177,11 +178,11 @@ describe("the choices of a card", () => {
 
     assert.deepStrictEqual(obstacles(tableOf(cards)), [
       [1, null],
-      [3, "FewTurned"],
+      [3, null],
     ]);
-    assert.deepStrictEqual(obstacles(tableOf(cards, { price: 4 })), [
-      [4, "FewTurned"],
-      [9, "NeverFits"],
+    assert.deepStrictEqual(obstacles(tableOf(cards, { price: 5 })), [
+      [5, "FewTurned"],
+      [11, "NeverFits"],
     ]);
   });
 
@@ -190,13 +191,46 @@ describe("the choices of a card", () => {
       ["GreenArrows", "Upright"],
       ["Eye", "Turned"],
       ["Flower", "Turned"],
-      ["Arch", "Turned"],
       ["Star", "Upright"],
     ]);
 
-    assert.deepStrictEqual(reasons(round), [
-      Activation.Obstructed.FewTurned({ amount: 2, missing: 1, total: 3 }),
+    assert.deepStrictEqual(reasons({ ...round, price: 2 }), [
+      Activation.Obstructed.FewTurned({ missing: 2, total: 5 }),
     ]);
+  });
+
+  it("Sprout can freeze the two it straightens, whatever the order", () => {
+    const round = tableOf([
+      ["GreenArrows", "Upright"],
+      ["Star", "Turned"],
+      ["Eye", "Turned"],
+    ]);
+
+    const ids = Array.map(round.table, ({ id }) => id);
+    const [source = Card.IdSchema.make(0), ...targets] = ids;
+
+    for (const chosen of [targets, Array.reverse(targets)]) {
+      const plan = { amount: 2, payWith: ids, source, targets: chosen };
+
+      const played = Array.reduce(
+        Option.getOrThrow(Activation.moves(round, plan)),
+        round,
+        after
+      );
+
+      assert.deepStrictEqual(
+        Array.map(played.table, (card) => [
+          card.upright,
+          Card.isFrozen(card, 1),
+          Card.isFrozen(card, 2),
+        ]),
+        [
+          [false, true, true],
+          [true, true, false],
+          [true, true, false],
+        ]
+      );
+    }
   });
 
   it("Mouth cannot remove the card it straightens", () => {
@@ -229,17 +263,15 @@ describe("the choices of a card", () => {
     const round = tableOf([
       ["GreenArrows", "Upright"],
       ["Star", "Turned"],
+      ["Eye", "Turned"],
     ]);
 
-    const [seed, star] = Array.map(round.table, ({ id }) => id);
+    const ids = Array.map(round.table, ({ id }) => id);
+    const [source = Card.IdSchema.make(0), ...targets] = ids;
 
-    assert.isDefined(seed);
-    assert.isDefined(star);
-    assert.deepStrictEqual(Activation.fill(round, Activation.start(seed, 1)), {
-      amount: 1,
-      payWith: [seed],
-      source: seed,
-      targets: [star],
-    });
+    assert.deepStrictEqual(
+      Activation.fill(round, Activation.start(source, 2)),
+      { amount: 2, payWith: ids, source, targets }
+    );
   });
 });

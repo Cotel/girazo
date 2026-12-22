@@ -189,12 +189,16 @@ export const canPay = {
   Drawing: () => false,
   Points: () => false,
   Removing: () => true,
-  Turning: (_round: Round, card: Card.Card) => card.upright,
+  Turning: ({ turn }: Round, card: Card.Card) =>
+    card.upright && !Card.isHeldUpright(card, turn),
 };
 
 /** Mouth eats others, never itself. Sprout can freeze itself. */
 export const canPayFor = (source: Card.Id, kind: Card.Payment, card: Card.Id) =>
   kind !== "Removing" || card !== source;
+
+/** Whether the card being straightened can be one of those that pay for it. */
+export const paysForItself = (kind: Card.Payment) => kind === "Freezing";
 
 /** Cards that can pay for straightening `target`. */
 export const payers = (round: Round, target: Card.Id): readonly Card.Id[] =>
@@ -210,7 +214,7 @@ export const payers = (round: Round, target: Card.Id): readonly Card.Id[] =>
           round.table,
           Array.filter(
             (card) =>
-              card.id !== target &&
+              (card.id !== target || paysForItself(kind)) &&
               canPayFor(source, kind, card.id) &&
               canPay[kind](round, card)
           ),
@@ -310,16 +314,21 @@ const basePoints: Record<Card.Kind, (round: Round) => number> = {
 export const pointsForTurning = (round: Round, { kind }: Card.Card) =>
   basePoints[kind](round) * (round.isDoubling ? 2 : 1);
 
-const settle = (round: Round): Round => {
-  const isChoosing = PhaseSchema.isAnyOf(["Aiming", "Straightening"])(
-    round.phase
-  );
+const isChoosing = ({ phase }: Round) =>
+  PhaseSchema.isAnyOf(["Aiming", "Straightening"])(phase);
 
+/** Straightens or aims at no more cards. */
+export const stopChoosing = (round: Round): Round =>
+  isChoosing(round)
+    ? { ...round, phase: PhaseSchema.cases.Playing.make({}) }
+    : round;
+
+const settle = (round: Round): Round => {
   const isSpent =
     PhaseSchema.guards.Straightening(round.phase) && round.phase.left === 0;
 
-  return isChoosing && (isSpent || Array.isReadonlyArrayEmpty(targets(round)))
-    ? { ...round, phase: PhaseSchema.cases.Playing.make({}) }
+  return isSpent || Array.isReadonlyArrayEmpty(targets(round))
+    ? stopChoosing(round)
     : round;
 };
 
@@ -339,8 +348,8 @@ const phaseAfterTurning = ({ id, kind }: Card.Card): Phase => {
 };
 
 /** Cloud does not tilt for its effect: it only pays and puts a card down. */
-export const canBeTurned = ({ kind, upright }: Card.Card) =>
-  upright && kind !== "Cloud";
+export const canBeTurned = ({ turn }: Round, card: Card.Card) =>
+  card.upright && card.kind !== "Cloud" && !Card.isHeldUpright(card, turn);
 
 const turnCard = (round: Round, id: Card.Id): Result.Result<Step, Refusal> => {
   if (!PhaseSchema.guards.Playing(round.phase)) {
@@ -349,7 +358,7 @@ const turnCard = (round: Round, id: Card.Id): Result.Result<Step, Refusal> => {
 
   return pipe(
     findCard(round, id),
-    Option.filter(canBeTurned),
+    Option.filter((card) => canBeTurned(round, card)),
     Result.fromOption(() => Refused.CannotTurn({ card: id })),
     Result.map((card) => {
       const freezesItself = card.kind === "Lightning";
@@ -648,20 +657,21 @@ const straighten = (
         source: phase.source,
       }),
       price: round.price + 1,
-      table: updateCards(paid.round, [move.target], (card) => ({
-        ...card,
-        upright: true,
-      })),
+      table: updateCards(paid.round, [move.target], (card) => {
+        const standing = { ...card, upright: true };
+
+        // Having paid for itself it stays frozen, but only for this turn.
+        return Array.contains(move.payWith, card.id)
+          ? Card.freeze(standing, { through: round.turn })
+          : standing;
+      }),
     }),
   });
 };
 
 const stopStraightening = (round: Round): Result.Result<Step, Refusal> =>
-  PhaseSchema.isAnyOf(["Aiming", "Straightening"])(round.phase)
-    ? Result.succeed({
-        happenings: [],
-        round: { ...round, phase: PhaseSchema.cases.Playing.make({}) },
-      })
+  isChoosing(round)
+    ? Result.succeed({ happenings: [], round: stopChoosing(round) })
     : Result.fail(Refused.WrongPhase({ phase: round.phase }));
 
 const finish = (round: Round): Step => ({

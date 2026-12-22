@@ -6,6 +6,8 @@ Estado: aprobada por Miguel el 22 de diciembre de 2026. Falta construirla.
 
 **Congelar en el turno 4 no tiene coste.** Lo decidió Miguel el 22 de diciembre de 2026: antes restaba 2 puntos por carta. La curva no cambia. Las cifras medidas de este documento son de antes de quitarlo. Medido después, el jugador bueno pasa de ganar cerca del 73 % de las partidas a cerca del 79 %, con unos 5 puntos de margen.
 
+**Brote puede congelar lo que endereza.** Lo decidió Miguel el 22 de diciembre de 2026: antes tenían que ser cartas distintas. La curva no cambia. Las cifras medidas de este documento son de antes de este cambio.
+
 **Cómo leerlo.** «Medido» sale del simulador. «Supongo» es opinión mía. Un jugador simulado no dice si el juego divierte.
 
 ## 1. Las doce cartas nuevas
@@ -44,6 +46,8 @@ Las cinco ideas de Miguel están y las cinco funcionan. Un cambio y un aviso:
 **Ola.** Una carta sigue sin poder enderezarse con su propio efecto. Ola es la excepción porque en ella enderezarse es el coste. Tiene que estar girada y sin congelar, paga N puntos y sube el precio. Si no lo subiera, con un coste fijo de 1 ganaría 2 puntos por vuelta sin fin.
 
 **Rayo.** Congelar es lo mismo que ya hacen las Flechas verdes. En el turno 4 tampoco resta puntos: congelar ahí no tiene coste.
+
+**Brote.** Son las Flechas verdes de la primera versión. Paga congelando cartas giradas: la propia Brote, otras o las mismas que endereza. Con precio 1, enderezar dos pide 3 cartas giradas. La que endereza y congela a la vez queda de pie, pero no se gira en ese turno, tampoco para pagar al Arco. Al acabar el turno queda libre. Mientras tanto cuenta como carta de pie para Ojo y Montaña, Boca puede quitarla, Mariposa puede clonarla (el clon llega sin congelar) y Araña no puede elegirla.
 
 **Cereza.** Dobla todo lo que suma la siguiente activación que dé puntos: la Flor entera, por ejemplo. No dobla pagos ni el +3 de Ojo al acabar el turno. Dos Cerezas no hacen x4: la primera dobla el +2 de la segunda, y queda un solo x2 pendiente. Caduca al acabar el turno.
 

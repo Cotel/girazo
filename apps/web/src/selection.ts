@@ -36,18 +36,26 @@ const { cases } = Move.MoveSchema;
 const without = (ids: readonly Card.Id[], card: Card.Id) =>
   Array.filter(ids, (id) => id !== card);
 
+const canPay = (round: Round.Round, plan: Activation.Plan, card: Card.Id) =>
+  Array.contains(Activation.payers(round, plan), card);
+
 /** What tapping a card does while choosing targets and payment. */
 const pick = (
   round: Round.Round,
   plan: Activation.Plan,
   card: Card.Id
 ): Option.Option<Activation.Plan> => {
-  if (Array.contains(plan.targets, card)) {
-    return Option.some({ ...plan, targets: without(plan.targets, card) });
-  }
+  const isTarget = Array.contains(plan.targets, card);
+  const isPaying = Array.contains(plan.payWith, card);
+  const isAiming = plan.targets.length < plan.amount;
 
-  if (Array.contains(plan.payWith, card)) {
-    return Option.some({ ...plan, payWith: without(plan.payWith, card) });
+  // Sprout's targets can also pay: one tap adds that, and the next lets go.
+  if (isTarget && (isPaying || isAiming || !canPay(round, plan, card))) {
+    return Option.some({
+      ...plan,
+      payWith: without(plan.payWith, card),
+      targets: without(plan.targets, card),
+    });
   }
 
   const canTarget = Array.contains(
@@ -55,14 +63,18 @@ const pick = (
     card
   );
 
-  if (canTarget && plan.targets.length < plan.amount) {
-    return Option.some(
-      Activation.fill(round, { ...plan, targets: [...plan.targets, card] })
-    );
+  const aimed = { ...plan, targets: [...plan.targets, card] };
+
+  if (canTarget && isAiming && (!isPaying || canPay(round, aimed, card))) {
+    return Option.some(Activation.fill(round, aimed));
+  }
+
+  if (isPaying) {
+    return Option.some({ ...plan, payWith: without(plan.payWith, card) });
   }
 
   // With everything chosen, the new one replaces the first.
-  if (Array.contains(Activation.payers(round, plan), card)) {
+  if (canPay(round, plan, card)) {
     return Option.some({
       ...plan,
       payWith: Array.takeRight(
@@ -88,9 +100,11 @@ export const candidates = (
   plan: Activation.Plan
 ): readonly Card.Id[] => {
   if (plan.targets.length < plan.amount) {
-    return Array.difference(
+    return Array.filter(
       Activation.targets(round, plan.source),
-      plan.payWith
+      (card) =>
+        !Array.contains(plan.payWith, card) ||
+        canPay(round, { ...plan, targets: [...plan.targets, card] }, card)
     );
   }
 
@@ -111,7 +125,7 @@ const movesWhilePlaying = (
     return Option.some([cases.StraightenItself.make({ card: card.id })]);
   }
 
-  return Round.canBeTurned(card)
+  return Round.canBeTurned(round, card)
     ? Activation.moves(round, Activation.start(card.id, 0))
     : Option.none();
 };

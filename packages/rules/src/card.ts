@@ -120,6 +120,10 @@ export const isFrozen = (card: Card, turn: number) =>
 export const isFrozenPast = (card: Card, turn: number) =>
   Option.exists(card.maybeFreeze, ({ through }) => through > turn);
 
+/** Frozen while upright: it cannot be tilted, not even to pay. */
+export const isHeldUpright = (card: Card, turn: number) =>
+  card.upright && isFrozen(card, turn);
+
 export const freeze = (card: Card, { through }: Freeze): Card => ({
   ...card,
   maybeFreeze: Option.some({ through }),

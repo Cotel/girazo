@@ -108,7 +108,7 @@ const notes: Record<Card.Kind, string> = {
   Eye: "At the end of each turn, if it is upright, score 3 points.",
   Flower: "",
   GreenArrows:
-    "You can freeze Sprout itself. Lasts until the end of the next turn.",
+    "You can freeze Sprout itself and the cards you straighten. Those stand up, but can’t tilt until next turn.",
   Lightning: "Frozen until the end of the next turn.",
   Moon: "The table holds 9 cards.",
   Mountain: "",
@@ -227,10 +227,9 @@ const explainObstacle = Activation.Obstructed.$match({
     found === 0
       ? "You can’t straighten another card"
       : `You can only straighten ${cards(found)}`,
-  FewTurned: ({ amount, missing, total }) =>
-    `You freeze ${total} and straighten ${others(amount)}. Counting Sprout, you need ${moreTilted(missing)}`,
-  NeverFits: ({ amount, total }) =>
-    `There is no room to freeze ${cards(total)} and straighten ${amount}`,
+  FewTurned: ({ missing, total }) =>
+    `You freeze ${total}. Counting Sprout, you need ${moreTilted(missing)}`,
+  NeverFits: ({ total }) => `There is no room to freeze ${cards(total)}`,
 });
 
 const nothingToAim: Record<Card.Aim, string> = {
@@ -305,6 +304,8 @@ export const en = {
     chooseFree: "Choose a tilted card to straighten for free.",
     chosen: "Chosen.",
     chosenToPay: "Chosen to pay.",
+    chosenToPayForItself: "Chosen to straighten and to freeze.",
+    heldUpright: "You can’t tilt it.",
     frozenThroughRound: "Frozen until the round ends.",
     frozenThroughTurn: (turn: number) => `Frozen ${throughTurn(turn)}.`,
     mayJustTilt: "You can also tilt it without using its effect.",
@@ -332,6 +333,8 @@ export const en = {
     } satisfies Record<Card.Aim, string>,
     confirmOrChange: "Confirm or change your choice.",
     deals,
+    freeze: (done: number, needed: number) =>
+      `Choose which: ${done} of ${needed}. The ones you straighten count.`,
     payWith: (done: number, needed: number) =>
       `Choose what to pay with: ${done} of ${needed}.`,
     straighten: (done: number, needed: number) =>
@@ -404,7 +407,7 @@ export const en = {
       "To draw, put the top card of the deck on the table. From turn 2 on, you draw one upright if there is a card and a space for it. Then, if you can, straighten one for free.",
       "Before the colon is the cost. After it, the effect. Tilting a card to pay does not use it.",
       "The price starts at 1 each turn. It goes up by 1 for each card you pay to straighten and each time you use Cloud. Straightening two at the start costs 1 + 2 = 3. The card already shows the total.",
-      "A frozen card can’t be straightened until the end of the next turn. With Spider, until the round ends.",
+      "A frozen card can’t be straightened until the end of the next turn. With Spider, until the round ends. If Sprout freezes a card it straightens, that card stands up but can’t tilt until the next turn.",
       "Between rounds, add a card to your deck or remove one. With only 6, you must add.",
       "You can’t undo a draw, the end of a turn or the choice between rounds.",
       "Keyboard: arrows or 1 to 9 to move, Esc to go back, Z to undo and T to end the turn.",

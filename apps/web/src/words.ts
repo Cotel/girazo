@@ -24,7 +24,7 @@ export const obstacle = (
   );
 
 /** How long the ice lasts, which the flake only tells by its color. */
-export const frozen = ({ state }: Catalog, card: Card.Card) =>
+const thaw = ({ state }: Catalog, card: Card.Card) =>
   pipe(
     card.maybeFreeze,
     Option.filter(({ through }) => through <= Round.TURNS),
@@ -33,6 +33,11 @@ export const frozen = ({ state }: Catalog, card: Card.Card) =>
       onSome: ({ through }) => state.frozenThroughTurn(through),
     })
   );
+
+export const frozen = (words: Catalog, card: Card.Card) =>
+  card.upright
+    ? `${thaw(words, card)} ${words.state.heldUpright}`
+    : thaw(words, card);
 
 /** How the card stands, when it cannot be used now. */
 export const standing = (

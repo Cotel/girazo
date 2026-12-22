@@ -193,6 +193,32 @@ describe("choosing cards before paying", () => {
     );
   });
 
+  it("Sprout can freeze the card it straightens with a second tap", () => {
+    const round = tableOf([
+      ["GreenArrows", "Upright"],
+      ["Star", "Turned"],
+      ["Eye", "Turned"],
+    ]);
+
+    const both = tapAll(round, choose(round, 1), [second, second]);
+    const none = tapAll(round, both, [second]);
+
+    assert.deepStrictEqual(
+      Selection.readyMoves(round, both),
+      Option.some([
+        cases.Turn.make({ card: first }),
+        cases.Straighten.make({ payWith: [second], target: second }),
+        cases.StopStraightening.make({}),
+      ])
+    );
+    assert.deepStrictEqual(isAttending.Choosing(none) ? none.plan : null, {
+      amount: 1,
+      payWith: [],
+      source: first,
+      targets: [],
+    });
+  });
+
   it("with nothing to decide, only confirming is left", () => {
     const round = tableOf([
       ["Arch", "Upright"],

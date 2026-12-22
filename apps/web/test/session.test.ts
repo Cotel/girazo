@@ -128,6 +128,34 @@ describe("the game in progress", () => {
     })
   );
 
+  it.effect("a game reopens even if Sprout could straighten more now", () =>
+    Effect.gen(function* oldSprout() {
+      // Saved when Sprout could not freeze what it straightens: at price 2
+      // nothing was left to choose, so the save does not say it stopped.
+      const moves = [
+        turn(0),
+        turn(1),
+        cases.Straighten.make({ payWith: [], target: id(0) }),
+        turn(2),
+        turn(0),
+      ];
+
+      for (const [length, points] of [
+        [4, 2],
+        [5, 5],
+      ] as const) {
+        const game = { moves: Array.take(moves, length), seed: 101_229 };
+        const session = yield* Session.resume(Option.some({ game }));
+
+        assert.deepStrictEqual(session.game, game);
+        assert.strictEqual(session.run.round.points, points);
+        assert.isTrue(
+          Round.PhaseSchema.guards.Playing(session.run.round.phase)
+        );
+      }
+    })
+  );
+
   it.effect("points per turn are only those of the current round", () =>
     Effect.gen(function* onlyThisRound() {
       const session = yield* Session.resume(Option.some(save));

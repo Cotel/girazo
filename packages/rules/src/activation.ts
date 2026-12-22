@@ -24,24 +24,17 @@ export interface Bill {
   readonly total: number;
 }
 
-/**
- * What is short when the cards paid with and the ones straightened come out of
- * the same pile: only the first figure is written on the card.
- */
-interface Shortage extends Bill {
-  readonly missing: number;
-}
-
 /** Why an option cannot be paid for. */
 export type Obstacle = Data.TaggedEnum<{
   FewInPile: { readonly found: number; readonly needed: number };
   FewPayers: { readonly found: number; readonly needed: number };
   FewPoints: { readonly points: number; readonly total: number };
-  FewRemovable: Shortage;
+  /** The card straightened stays, so it is needed besides the ones removed. */
+  FewRemovable: Bill & { readonly missing: number };
   FewSpaces: { readonly found: number; readonly needed: number };
   FewTargets: { readonly found: number };
-  FewTurned: Shortage;
-  NeverFits: { readonly amount: number; readonly total: number };
+  FewTurned: { readonly missing: number; readonly total: number };
+  NeverFits: { readonly total: number };
 }>;
 
 export const Obstructed = Data.taggedEnum<Obstacle>();
@@ -107,7 +100,7 @@ export const targets = (
         )
       );
 
-/** Cards that can pay without touching the chosen ones. */
+/** Cards that can pay once these targets are chosen. */
 export const payers = (
   round: Round.Round,
   { source, targets: chosen }: Pick<Plan, "source" | "targets">
@@ -119,7 +112,8 @@ export const payers = (
         Array.filter(
           tableAfterTurning(round, source),
           (card) =>
-            !Array.contains(chosen, card.id) &&
+            (!Array.contains(chosen, card.id) ||
+              Round.paysForItself(payment)) &&
             Round.canPayFor(source, payment, card.id) &&
             Round.canPay[payment](round, card)
         )
@@ -169,27 +163,29 @@ const fewToDraw = (
     : Option.none();
 };
 
-/** One card cannot both pay and be straightened. */
-const shortage = (
+const missingCards = (
   round: Round.Round,
   source: Card.Id,
-  { amount, total }: Bill
-): Option.Option<Shortage> => {
+  needed: number
+): Option.Option<number> => {
   const found = payers(round, { source, targets: [] }).length;
-  const missing = total + amount - found;
 
-  return missing > 0 ? Option.some({ amount, missing, total }) : Option.none();
+  return found < needed ? Option.some(needed - found) : Option.none();
 };
 
 const paymentObstacle: Record<Means, FindObstacle> = {
-  Freezing: (round, source, bill) =>
-    Option.map(shortage(round, source, bill), Obstructed.FewTurned),
+  Freezing: (round, source, { total }) =>
+    Option.map(missingCards(round, source, total), (missing) =>
+      Obstructed.FewTurned({ missing, total })
+    ),
   Cloning: () => Option.none(),
   Drawing: (round, _source, { total }) => fewToDraw(round, total),
   FreezingForRound: () => Option.none(),
   Points: (round, _source, { total }) => fewPoints(round, total),
-  Removing: (round, source, bill) =>
-    Option.map(shortage(round, source, bill), Obstructed.FewRemovable),
+  Removing: (round, source, { amount, total }) =>
+    Option.map(missingCards(round, source, total + amount), (missing) =>
+      Obstructed.FewRemovable({ amount, missing, total })
+    ),
   Turning: (round, source, { total }) => {
     const found = payers(round, { source, targets: [] }).length;
 
@@ -204,8 +200,8 @@ const obstacle = (
   source: Card.Id,
   { amount, means, total }: Omit<Choice, "maybeObstacle">
 ): Option.Option<Obstacle> => {
-  if (means === "Freezing" && total + amount > Round.CAPACITY) {
-    return Option.some(Obstructed.NeverFits({ amount, total }));
+  if (means === "Freezing" && total > Round.CAPACITY) {
+    return Option.some(Obstructed.NeverFits({ total }));
   }
 
   if (means === "Cloning" && Round.freeSpaces(round) === 0) {
@@ -317,6 +313,26 @@ export const fill = (round: Round.Round, plan: Plan): Plan => {
     : withTargets;
 };
 
+/**
+ * What pays for each target. One that pays has to do it for itself: frozen by
+ * an earlier payment, it could no longer be straightened.
+ */
+const payments = (
+  { price }: Round.Round,
+  { payWith, targets: chosen }: Plan
+): readonly (readonly Card.Id[])[] => {
+  const others = Array.difference(payWith, chosen);
+
+  const [, shares] = Array.mapAccum(chosen, 0, (used, target, index) => {
+    const own = Array.contains(payWith, target) ? [target] : [];
+    const next = used + price + index - own.length;
+
+    return [next, [...own, ...others.slice(used, next)]];
+  });
+
+  return shares;
+};
+
 /** The moves of a plan. Without targets, it only tilts the card. */
 export const moves = (
   round: Round.Round,
@@ -324,18 +340,11 @@ export const moves = (
 ): Option.Option<readonly Move.Move[]> => {
   const isAiming = Option.isSome(aimOf(round, plan.source));
 
-  const followUps = Array.map(plan.targets, (target, index): Move.Move => {
-    if (isAiming) {
-      return cases.Aim.make({ target });
-    }
-
-    const paidBefore = totalFor(round.price, index);
-
-    return cases.Straighten.make({
-      payWith: plan.payWith.slice(paidBefore, totalFor(round.price, index + 1)),
-      target,
-    });
-  });
+  const followUps = isAiming
+    ? Array.map(plan.targets, (target) => cases.Aim.make({ target }))
+    : Array.zipWith(plan.targets, payments(round, plan), (target, payWith) =>
+        cases.Straighten.make({ payWith, target })
+      );
 
   const planned: readonly Move.Move[] = [
     cases.Turn.make({ card: plan.source }),
