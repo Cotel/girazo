@@ -56,15 +56,15 @@ const captions: Record<Card.Kind, readonly Piece[]> = {
   Cherry: line`next score ×2`,
   Cloud: line`from the deck`,
   Eye: line`ends upright +3`,
-  Flower: line`per tilted card`,
+  Flower: line`per tilted`,
   GreenArrows: [],
   Lightning: line`freeze this`,
   Moon: line`per space`,
-  Mountain: line`per upright card`,
+  Mountain: line`per upright`,
   Mouth: line`+4 points`,
   Rain: line`+1 point`,
   RedArrows: [],
-  Spider: line`until round ends`,
+  Spider: line`this round`,
   Spiral: line`max. 8`,
   Star: line`points`,
   Sun: line`−1 per ${sign("Pile")}`,
@@ -221,7 +221,7 @@ const explainObstacle = Activation.Obstructed.$match({
       ? "You can’t straighten another card"
       : `You can only straighten ${cards(found)}`,
   FewTurned: ({ found, needed }) =>
-    `With Sprout tilted, you can freeze ${cards(found)}. You need ${needed}`,
+    `With Sprout tilted, there would be ${tiltedCards(found)}. You need ${needed}`,
   NeverFits: ({ amount, total }) =>
     `There is no room to freeze ${cards(total)} and straighten ${amount}`,
 });
