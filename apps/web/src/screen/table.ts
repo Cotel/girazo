@@ -20,6 +20,7 @@ import * as Layout from "./layout.ts";
 import * as Limits from "./limits.ts";
 import * as Marks from "./marks.ts";
 import * as Motion from "./motion.ts";
+import * as Pile from "./pile.ts";
 import * as Popups from "./popups.ts";
 import type { Scoreboard } from "./scoreboard.ts";
 
@@ -151,6 +152,8 @@ const placesIn = (views: ReadonlyMap<Card.Id, CardView.CardView>) =>
 export interface Told {
   readonly beats: readonly Beats.Beat[];
   readonly goesBack: boolean;
+  /** Se ha jugado algo en esta ronda, aunque no haya nada que contar. */
+  readonly goesOn: boolean;
   readonly isNewRound: boolean;
 }
 
@@ -194,8 +197,9 @@ export const make = async ({
   const above = new Container();
   const agenda = Agenda.make();
   const marks = Marks.make({ above, below });
+  const pile = Pile.make(art);
 
-  table.addChild(ghosts, below, cards, floating, above);
+  table.addChild(ghosts, pile.root, below, cards, floating, above);
   app.stage.addChild(ink.sprite, table);
   app.ticker.add((ticker) => {
     ink.advance(ticker.deltaMS / 1000);
@@ -208,6 +212,8 @@ export const make = async ({
   let shown: Round.Round | null = null;
 
   const slotAt = (index: number) => slots[index] ?? nowhere;
+
+  const pileSpot = () => Layout.pile(area(), slots, app.screen.width);
 
   const slotOf = (id: Card.Id) => views.get(id)?.place() ?? nowhere;
 
@@ -281,6 +287,8 @@ export const make = async ({
 
     const { drawPile, table: dealt, turn } = shown;
 
+    pile.show(pileSpot(), drawPile.length);
+
     const coming = Math.min(
       Round.TURNS - turn,
       drawPile.length,
@@ -336,7 +344,10 @@ export const make = async ({
         next.set(card.id, view);
 
         if (isNewRound) {
-          view.arrive(index * Beats.DEAL_APART, Option.none());
+          view.arrive(index * Beats.DEAL_APART, {
+            from: pileSpot(),
+            isClone: false,
+          });
         }
       }
     }
@@ -380,12 +391,12 @@ export const make = async ({
   ): readonly Agenda.Entry[] =>
     Beats.Beating.$match(beat, {
       Arrives: ({ at, card }) => {
-        views.get(card)?.arrive(at, Option.none());
+        views.get(card)?.arrive(at, { from: pileSpot(), isClone: false });
 
         return [];
       },
       Clones: ({ at, card, model }) => {
-        views.get(card)?.arrive(at, Option.some(slotOf(model)));
+        views.get(card)?.arrive(at, { from: slotOf(model), isClone: true });
 
         return [];
       },
@@ -418,8 +429,8 @@ export const make = async ({
           },
         ];
       },
-      Loses: ({ at, card, points }) => {
-        popups.lose({ at, points }, placeOf(card).slot);
+      Loses: (lost) => {
+        popups.lose(lost, placeOf(lost.card).slot);
 
         return [];
       },
@@ -510,7 +521,7 @@ export const make = async ({
   const render = (view: View, told: Told) => {
     const { refused, session } = view;
     const { round, stage } = session.run;
-    const { beats, goesBack, isNewRound } = told;
+    const { beats, goesBack, goesOn, isNewRound } = told;
     const { moves } = session.game;
 
     if (isNewRound || goesBack) {
@@ -537,7 +548,7 @@ export const make = async ({
     const placeOf = (id: Card.Id) =>
       places.get(id) ?? { color: palette.cream, slot: nowhere };
 
-    if (Array.isReadonlyArrayNonEmpty(beats)) {
+    if (goesOn) {
       force = Math.min(1, (Beats.streak(moves) - 1) / FULL_FORCE);
       agenda.hurry();
       popups.hurry();
@@ -545,7 +556,7 @@ export const make = async ({
         ...Array.flatMap(beats, (beat) => tell(beat, placeOf)),
         ...Array.map(verdict(stage), ({ act, at }) => ({
           act,
-          at: at + Beats.lastAt(beats) + Beats.VERDICT,
+          at: at + Beats.understoodAt(beats),
         })),
       ]);
 

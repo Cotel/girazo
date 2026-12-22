@@ -15,6 +15,7 @@ import * as ActionButton from "./action-button.ts";
 import * as Chooser from "./chooser.ts";
 import { byId, dialogById, element, glyph, picture } from "./element.ts";
 import * as Motion from "./motion.ts";
+import type { Told } from "./table.ts";
 
 type Ask = ActionButton.Ask;
 
@@ -66,6 +67,25 @@ const choiceWords = (
   };
 
   return words[means];
+};
+
+/** Cuántas de las que se van a congelar restarán al final. */
+const willCost = (round: Round.Round, plan: Activation.Plan) => {
+  const means = Activation.meansOf(round, plan.source);
+
+  if (round.turn !== Round.TURNS || !Option.exists(means, Activation.freezes)) {
+    return 0;
+  }
+
+  const chosen = Option.contains(means, "Freezing")
+    ? plan.payWith
+    : plan.targets;
+
+  // Un clon se va antes de la cuenta: no resta.
+  return Array.filter(
+    round.table,
+    ({ id, isClone }) => !isClone && Array.contains(chosen, id)
+  ).length;
 };
 
 const aimWords: Record<Card.Aim, string> = {
@@ -151,7 +171,7 @@ const forecast = (round: Round.Round) => {
 
   const parts = [
     ...(eyes > 0 ? [`+${eyes * 3} por ojos de pie`] : []),
-    ...(frozen > 0 ? [`-${frozen * 2} por congeladas`] : []),
+    ...(frozen > 0 ? [`-${frozen * Round.FROZEN_PENALTY} por congeladas`] : []),
   ];
 
   return Array.isReadonlyArrayEmpty(parts)
@@ -168,9 +188,8 @@ const savoring = Run.StageSchema.match({
 });
 
 const waitFor = ({ stage }: Run.Run, beats: readonly Beats.Beat[]) =>
-  Motion.isReduced()
-    ? 0.3
-    : Beats.lastAt(beats) + Beats.VERDICT + savoring(stage);
+  // Sin fiestas que ver, el final sale en cuanto se han leído las cifras.
+  Beats.understoodAt(beats) + (Motion.isReduced() ? 0 : savoring(stage));
 
 const canHover = () => globalThis.matchMedia("(hover: hover)").matches;
 
@@ -272,10 +291,12 @@ export const make = ({
       ? aiming
       : `Elige con qué pagas: ${plan.payWith.length} de ${Activation.cardsToPay(round, plan)}.`;
 
+    const cost = willCost(round, plan);
+
     say(
       [kind],
       [
-        words.cost,
+        cost > 0 ? `${words.cost} ${Words.freezeCost(cost)}` : words.cost,
         Activation.isComplete(round, plan)
           ? "Confirma, o toca otra carta para cambiar."
           : next,
@@ -436,7 +457,7 @@ export const make = ({
       primary.node.focus();
     },
     openIntro,
-    render: (view: View.View, beats: readonly Beats.Beat[]) => {
+    render: (view: View.View, { beats, goesOn }: Told) => {
       const { run } = view.session;
       const { round, stage } = run;
 
@@ -470,9 +491,7 @@ export const make = ({
 
       if (isFinished) {
         // Al volver a una partida guardada no hay final que esperar a ver.
-        const wait = Array.isReadonlyArrayNonEmpty(beats)
-          ? waitFor(run, beats)
-          : 0.05;
+        const wait = goesOn ? waitFor(run, beats) : 0.05;
 
         finalTimer = gsap.delayedCall(wait, () => {
           if (isOver(stage)) {

@@ -1,10 +1,11 @@
-import { Array } from "effect";
+import { Array, Option } from "effect";
 import { gsap } from "gsap";
 import { Container, Graphics, Text } from "pixi.js";
 
 import { palette } from "../art/palette.ts";
 import * as Beats from "../beats.ts";
 import * as Agenda from "./agenda.ts";
+import * as Flier from "./flier.ts";
 import type * as Layout from "./layout.ts";
 import * as Marks from "./marks.ts";
 import * as Motion from "./motion.ts";
@@ -13,10 +14,6 @@ const FONT = "Permanent Marker";
 
 /** Lo que tarda el destello de una carta contada en llegar. */
 const COUNT_FLIGHT = 0.16;
-
-const PAY_FLIGHT = 0.27;
-
-const LINGER = 0.8;
 
 /** Lo que tarda el x2 en ir de Cereza al marcador. */
 export const ARMING = 0.64;
@@ -29,6 +26,7 @@ export interface Payment {
 }
 
 interface Popup {
+  maybeFlier: Option.Option<Flier.Flier>;
   owed: number;
   readonly root: Container;
   readonly timeline: gsap.core.Timeline;
@@ -55,23 +53,29 @@ const lettering = (text: string, size: number, fill: string) =>
     text,
   });
 
-/** El porqué, en una tira de tinta. */
-const strip = (reason: string, size: number) => {
+const written = (points: number) => (points < 0 ? `-${-points}` : `+${points}`);
+
+/** El porqué, en una tira de tinta que no se sale de su carta. */
+const strip = (reason: string, size: number, widest: number) => {
   const root = new Container();
 
   const text = new Text({
     anchor: 0.5,
     style: {
+      align: "center",
       fill: palette.cream,
       fontFamily: "Rubik",
       fontSize: size,
       fontWeight: "600",
+      lineHeight: size * 1.15,
+      wordWrap: true,
+      wordWrapWidth: widest,
     },
     text: reason,
   });
 
   const width = text.width + size;
-  const height = size * 1.6;
+  const height = text.height + size * 0.45;
   const tape = new Graphics();
 
   tape.poly([
@@ -89,6 +93,15 @@ const strip = (reason: string, size: number) => {
   root.addChild(tape, text);
 
   return root;
+};
+
+const whyBelow = (reason: string, letters: number, size: number) => {
+  const why = strip(reason, Math.max(13, size * 0.07), size * 0.85);
+
+  // Crece hacia abajo: con dos líneas no tapa la cifra.
+  why.position.set(0, letters * 0.62 + why.height / 2);
+
+  return why;
 };
 
 /** Las cifras que saltan de las cartas y pagan al marcador. */
@@ -110,6 +123,9 @@ export const make = ({
   const close = (popup: Popup) => {
     popup.timeline.kill();
     popup.root.destroy({ children: true });
+    Option.map(popup.maybeFlier, (flier) => {
+      flier.remove();
+    });
     popups = Array.filter(popups, (other) => other !== popup);
   };
 
@@ -117,6 +133,7 @@ export const make = ({
     const root = new Container();
 
     const popup: Popup = {
+      maybeFlier: Option.none(),
       owed,
       root,
       timeline: gsap.timeline({
@@ -152,16 +169,48 @@ export const make = ({
     }
   };
 
-  const fade = ({ root, timeline }: Popup, at: number) => {
-    timeline.to(
-      root,
-      {
-        alpha: 0,
-        duration: 0.2,
-        y: Motion.isReduced() ? root.y : root.y - 14,
-      },
-      at
-    );
+  /** La cifra deja su mancha y su motivo en la carta y se va a pagar. */
+  const send = (
+    popup: Popup,
+    beat: Beats.Counted,
+    {
+      number,
+      payment,
+      size,
+    }: {
+      readonly number: Text;
+      readonly payment: Payment;
+      readonly size: number;
+    }
+  ) => {
+    const { root, timeline } = popup;
+    const hasMotion = !Motion.isReduced();
+    const leaves = Beats.leavesAt(beat);
+
+    if (hasMotion) {
+      popup.maybeFlier = Option.some(
+        Flier.launch(timeline, {
+          at: leaves,
+          color: payment.points < 0 ? LOSS : palette.cream,
+          from: { x: root.x, y: root.y },
+          lasts: Beats.FLIGHT,
+          size,
+          text: written(payment.points),
+          to: scoreAt,
+        })
+      );
+      timeline.set(number, { visible: false }, leaves);
+    }
+
+    timeline
+      .to(root, { alpha: 0, duration: 0.2 }, hasMotion ? leaves : leaves + 0.4)
+      .call(
+        () => {
+          pay(popup, payment);
+        },
+        [],
+        Beats.paidAt(beat, hasMotion)
+      );
   };
 
   const score = ({ beat, color, from, slot }: Scored) => {
@@ -174,7 +223,7 @@ export const make = ({
     const settled = Beats.settlesAt(beat);
     const letters = Math.max(38, size * 0.3);
     const beforeDouble = isDoubled ? points / 2 : points;
-    const counts = isMoving && Array.isReadonlyArrayNonEmpty(from);
+    const counts = Array.isReadonlyArrayNonEmpty(from);
     const first = counts ? tally.unit : beforeDouble;
     const number = lettering(`+${first}`, letters, palette.cream);
     const paint = Marks.draw("swash", letters * 1.12, color);
@@ -183,10 +232,7 @@ export const make = ({
     root.addChild(paint, swash, number);
 
     if (tally.reason !== "") {
-      const why = strip(tally.reason, Math.max(13, size * 0.07));
-
-      why.position.set(0, letters * 0.92);
-      root.addChild(why);
+      root.addChild(whyBelow(tally.reason, letters, size));
     }
 
     appear(popup, at);
@@ -217,18 +263,20 @@ export const make = ({
         );
       }
 
-      timeline.fromTo(
-        number.scale,
-        { x: 1.35, y: 1.35 },
-        {
-          duration: 0.22,
-          ease: "power2.out",
-          immediateRender: false,
-          x: 1,
-          y: 1,
-        },
-        at + (from.length - 1) * Beats.COUNT_APART
-      );
+      if (isMoving) {
+        timeline.fromTo(
+          number.scale,
+          { x: 1.35, y: 1.35 },
+          {
+            duration: 0.22,
+            ease: "power2.out",
+            immediateRender: false,
+            x: 1,
+            y: 1,
+          },
+          at + (from.length - 1) * Beats.COUNT_APART
+        );
+      }
     }
 
     if (isDoubled) {
@@ -276,64 +324,34 @@ export const make = ({
       }
     }
 
-    const leaves = settled + 0.12;
-
-    if (isMoving) {
-      timeline.call(
-        () => {
-          marks.spark({
-            color,
-            from: { x: root.x, y: root.y },
-            lasts: PAY_FLIGHT / timeline.timeScale(),
-            size: Math.max(14, letters * 0.34),
-            to: scoreAt(),
-          });
-        },
-        [],
-        leaves
-      );
-    }
-
-    timeline.call(
-      () => {
-        pay(popup, { color: palette.gold, points });
-      },
-      [],
-      isMoving ? leaves + PAY_FLIGHT : settled
-    );
-    fade(popup, settled + LINGER);
+    send(popup, beat, {
+      number,
+      payment: { color: palette.gold, points },
+      size: letters,
+    });
   };
 
-  const lose = (
-    { at, points }: { at: number; points: number },
-    { size, x, y }: Layout.Slot
-  ) => {
+  const lose = (beat: Beats.Losing, { size, x, y }: Layout.Slot) => {
+    const { at, points, reason } = beat;
     const popup = open({ x, y: y - size * 0.1 }, -points);
-
     const letters = Math.max(34, size * 0.26);
+    const number = lettering(written(-points), letters, LOSS);
 
     popup.root.addChild(
       Marks.draw("swash", letters * 0.85, palette.ink),
-      lettering(`-${points}`, letters, LOSS)
-    );
-    appear(popup, at);
-    popup.timeline.call(
-      () => {
-        pay(popup, { color: LOSS, points: -points });
-      },
-      [],
-      at
+      number
     );
 
-    if (!Motion.isReduced()) {
-      popup.timeline.to(
-        popup.root,
-        { duration: 0.5, ease: "power1.in", y: y + size * 0.12 },
-        at + 0.2
-      );
+    if (reason !== "") {
+      popup.root.addChild(whyBelow(reason, letters, size));
     }
 
-    popup.timeline.to(popup.root, { alpha: 0, duration: 0.2 }, at + 0.55);
+    appear(popup, at);
+    send(popup, beat, {
+      number,
+      payment: { color: LOSS, points: -points },
+      size: letters,
+    });
   };
 
   /** El x2 de Cereza va de la carta al marcador, donde se queda esperando. */

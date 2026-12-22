@@ -13,6 +13,40 @@ const FILL = 0.93;
 const placesFor = (cards: number) =>
   cards > Round.DEALT ? Round.CAPACITY : Round.DEALT;
 
+/** Lo que asoma el mazo cuando no hay sitio para verlo entero. */
+const PEEK = 30;
+
+const PILE_SCALE = 0.8;
+
+const CARD_WIDTH = 0.714;
+
+/** El mazo va a la derecha de las cartas, o asoma por el borde. */
+export const pile = (
+  { height, y }: DOMRectReadOnly,
+  places: readonly Slot[],
+  screenWidth: number
+): Slot => {
+  const cards = Array.reduce(
+    places,
+    { right: 0, size: 1 },
+    ({ right }, place) => ({
+      right: Math.max(right, place.x + place.size / 2),
+      size: place.size,
+    })
+  );
+
+  const size = cards.size * PILE_SCALE;
+  const width = size * CARD_WIDTH;
+  const whole = cards.right + (screenWidth - cards.right) / 2;
+  const hidden = screenWidth + width / 2 - PEEK;
+
+  return {
+    size,
+    x: screenWidth - cards.right > width * 1.15 ? whole : hidden,
+    y: y + height / 2,
+  };
+};
+
 /** Reparte los sitios de la mesa con las cartas lo más grandes posible. */
 export const slots = (
   area: DOMRectReadOnly,

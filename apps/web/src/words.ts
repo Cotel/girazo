@@ -37,7 +37,13 @@ export const cards = (amount: number) => amountOf(amount, "carta", "cartas");
 export const missing = (amount: number) =>
   `${amount === 1 ? "Te falta" : "Te faltan"} ${points(amount)}.`;
 
-const frozenRule = `Una carta congelada no se endereza hasta que acabe el turno siguiente. Cada una que congeles en el turno ${Round.TURNS} resta 2 al final.`;
+const frozenRule = `Una carta congelada no se endereza hasta que acabe el turno siguiente. Cada una que congeles en el turno ${Round.TURNS} resta ${Round.FROZEN_PENALTY} al final.`;
+
+/** Solo en el último turno, y antes de que tenga remedio. */
+export const freezeWarning = `Turno ${Round.TURNS}: cada carta que congeles resta ${Round.FROZEN_PENALTY} al final.`;
+
+export const freezeCost = (amount: number) =>
+  `${amount === 1 ? "Restará" : "Restarán"} ${amount * Round.FROZEN_PENALTY} al final.`;
 
 export const howToPlay = [
   `Son ${Run.ROUNDS} rondas de ${Round.TURNS} turnos. La primera pide ${Run.goals[0]} puntos y cada una pide 4 más. Si no llegas, pierdes.`,
@@ -113,7 +119,7 @@ const frozenUntil = (round: Round.Round, card: Card.Card) => {
   }
 
   return Card.wasFrozenIn(card, Round.TURNS) && !card.isClone
-    ? "Congelada hasta el final: resta 2."
+    ? `Congelada en el turno ${Round.TURNS}: resta ${Round.FROZEN_PENALTY} al final.`
     : "Congelada hasta el final de la ronda.";
 };
 

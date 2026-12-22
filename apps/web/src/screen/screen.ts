@@ -1,16 +1,15 @@
 import type * as Card from "@girazo/rules/card";
 import { Array, Option } from "effect";
 
-import type * as AudioSettings from "../audio-settings.ts";
 import * as Beats from "../beats.ts";
 import * as Change from "../change.ts";
 import * as Selection from "../selection.ts";
+import type * as Settings from "../settings.ts";
 import { Cued } from "../sound/cue.ts";
 import * as Soundtrack from "../sound/soundtrack.ts";
 import type { Speaker } from "../sound/speaker.ts";
 import type * as View from "../view.ts";
 import * as Agenda from "./agenda.ts";
-import * as AudioDialog from "./audio-dialog.ts";
 import * as Coach from "./coach.ts";
 import { byId } from "./element.ts";
 import * as Hands from "./hands.ts";
@@ -18,6 +17,7 @@ import * as Hud from "./hud.ts";
 import * as Keyboard from "./keyboard.ts";
 import * as Motion from "./motion.ts";
 import * as Scoreboard from "./scoreboard.ts";
+import * as SettingsDialog from "./settings-dialog.ts";
 import * as Table from "./table.ts";
 import * as Viewer from "./viewer.ts";
 
@@ -27,7 +27,9 @@ const landing = () => (Motion.isReduced() ? Beats.LAND_STILL : Beats.LAND);
 const tellFrom = (after: View.View, before: View.View): Table.Told => {
   const change = { after, before };
 
-  const beats = Change.goesOn(change)
+  const goesOn = Change.goesOn(change) && !Change.isNewRound(change);
+
+  const beats = goesOn
     ? Beats.arrange({
         before: before.session.run.round,
         happenings: after.happenings,
@@ -39,6 +41,7 @@ const tellFrom = (after: View.View, before: View.View): Table.Told => {
   return {
     beats,
     goesBack: Change.goesBack(change),
+    goesOn,
     isNewRound: Change.isNewRound(change),
   };
 };
@@ -48,11 +51,11 @@ const WIDTH = 0.35;
 
 export const make = async ({
   ask,
-  changeAudio,
+  changeSettings,
   speaker,
 }: {
   ask: (intent: View.Intent) => void;
-  changeAudio: (change: AudioSettings.Change) => void;
+  changeSettings: (change: Settings.Change) => void;
   speaker: Speaker;
 }) => {
   // El lienzo no espera a las letras por sí solo: sin esto, las cartas se
@@ -91,8 +94,8 @@ export const make = async ({
     viewer,
   });
 
-  const audioDialog = AudioDialog.make({
-    change: changeAudio,
+  const settingsDialog = SettingsDialog.make({
+    change: changeSettings,
     playSample: () => {
       speaker.play(Cued.Scores.make({ step: 2, weight: 1 }), {
         level: 1,
@@ -180,7 +183,7 @@ export const make = async ({
   let maybeConsulted: Option.Option<Card.Id> = Option.none();
 
   return {
-    showAudio: audioDialog.show,
+    showSettings: settingsDialog.show,
     render: (view: View.View) => {
       const wasInViewer = viewer.hasFocus();
 
@@ -190,14 +193,19 @@ export const make = async ({
         ) === true;
 
       const told = Option.match(maybeShown, {
-        onNone: () => ({ beats: [], goesBack: false, isNewRound: true }),
+        onNone: () => ({
+          beats: [],
+          goesBack: false,
+          goesOn: false,
+          isNewRound: true,
+        }),
         onSome: (before) => tellFrom(view, before),
       });
 
       table.render(view, told);
       hands.render(view);
       scoreboard.render(view, { beats: told.beats, owed: table.owed() });
-      hud.render(view, told.beats);
+      hud.render(view, told);
       coach.render(view, told);
       viewer.render(view);
 

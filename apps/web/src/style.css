@@ -421,6 +421,47 @@ button {
   outline-offset: 3px;
 }
 
+.motion {
+  padding: 0;
+  border: 0;
+  margin: 20px 0 0;
+}
+
+.motion legend {
+  padding: 0;
+  font: 400 1.3rem/1.1 var(--marker);
+}
+
+.motion label {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  cursor: pointer;
+  gap: 10px;
+}
+
+.motion input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+/* La cifra de una carta de camino al marcador. */
+.flier {
+  position: fixed;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  font-family: var(--marker);
+  line-height: 1;
+  paint-order: stroke fill;
+  pointer-events: none;
+  visibility: hidden;
+  -webkit-text-stroke: 0.24em var(--ink);
+  white-space: nowrap;
+}
+
 /* La copia de pie de una carta. */
 #viewer {
   position: fixed;
@@ -521,6 +562,11 @@ button.choice {
   color: var(--cream);
   font-size: 0.95rem;
   line-height: 1.25;
+}
+
+.strip.warning {
+  margin-top: 8px;
+  color: #ff8a7a;
 }
 
 .or {

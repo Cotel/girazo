@@ -1,20 +1,20 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Effect, Layer } from "effect";
 
-import * as AudioDesk from "../src/audio-desk.ts";
-import * as AudioSettings from "../src/audio-settings.ts";
-import { AudioStore } from "../src/audio-store.ts";
+import * as SettingsDesk from "../src/settings-desk.ts";
+import { SettingsStore } from "../src/settings-store.ts";
+import * as Settings from "../src/settings.ts";
 
-const { cases } = AudioSettings.ChangeSchema;
+const { cases } = Settings.ChangeSchema;
 
 const silence = cases.Silences.make({ isMuted: true, name: "effects" });
 
 /** Lo que quedaría en el navegador. */
 const makeShelf = () => {
-  let stored = AudioSettings.initial;
+  let stored = Settings.initial;
 
   return {
-    layer: Layer.succeed(AudioStore, {
+    layer: Layer.succeed(SettingsStore, {
       load: Effect.sync(() => stored),
       store: (settings) =>
         Effect.sync(() => {
@@ -25,17 +25,17 @@ const makeShelf = () => {
   };
 };
 
-describe("el mando del sonido", () => {
+describe("los ajustes", () => {
   it.effect("al volver del cambio ya está guardado, sin esperar a nada", () => {
     const shelf = makeShelf();
 
     return Effect.gen(function* changeAndLeave() {
-      const desk = yield* AudioDesk.make;
+      const desk = yield* SettingsDesk.make;
 
       desk.change(silence);
       assert.isTrue(shelf.stored().effects.isMuted);
 
-      const afterReload = yield* AudioDesk.make;
+      const afterReload = yield* SettingsDesk.make;
 
       assert.isTrue(afterReload.current().effects.isMuted);
     }).pipe(Effect.provide(shelf.layer));
@@ -45,7 +45,7 @@ describe("el mando del sonido", () => {
     const shelf = makeShelf();
 
     return Effect.gen(function* watchChanges() {
-      const desk = yield* AudioDesk.make;
+      const desk = yield* SettingsDesk.make;
       const seen: boolean[] = [];
 
       desk.watch(({ effects }) => {

@@ -1,16 +1,16 @@
 import { Effect } from "effect";
 
-import * as AudioSettings from "./audio-settings.ts";
-import { AudioStore } from "./audio-store.ts";
+import { SettingsStore } from "./settings-store.ts";
+import * as Settings from "./settings.ts";
 
-type Listener = (settings: AudioSettings.Settings) => void;
+type Listener = (settings: Settings.Settings) => void;
 
 /**
- * El volumen de ahora. Un cambio se guarda en el mismo toque que lo hace, sin
+ * Los ajustes de ahora. Un cambio se guarda en el mismo toque que lo hace, sin
  * pasar por una cola: así no se pierde aunque la página se recargue al momento.
  */
-export const make = Effect.gen(function* makeAudioDesk() {
-  const { load, store } = yield* AudioStore;
+export const make = Effect.gen(function* makeSettingsDesk() {
+  const { load, store } = yield* SettingsStore;
 
   const context = yield* Effect.context();
   const runSync = Effect.runSyncWith(context);
@@ -19,8 +19,8 @@ export const make = Effect.gen(function* makeAudioDesk() {
   let listeners: readonly Listener[] = [];
 
   return {
-    change: (change: AudioSettings.Change) => {
-      settings = AudioSettings.apply(settings, change);
+    change: (change: Settings.Change) => {
+      settings = Settings.apply(settings, change);
       runSync(store(settings));
 
       for (const listen of listeners) {

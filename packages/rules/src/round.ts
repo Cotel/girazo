@@ -19,7 +19,8 @@ const EYE_POINTS = 2;
 
 const UPRIGHT_EYE_POINTS = 3;
 
-const FROZEN_PENALTY = 2;
+/** Lo que resta al final cada carta congelada en el último turno. */
+export const FROZEN_PENALTY = 2;
 
 const WAVE_POINTS = 2;
 

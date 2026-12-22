@@ -1,28 +1,28 @@
 import { Context, Effect, Layer, Schema } from "effect";
 
-import * as AudioSettings from "./audio-settings.ts";
+import * as Settings from "./settings.ts";
 
-const KEY = "girazo:sonido";
+const KEY = "girazo:ajustes";
 
-const StoredSchema = Schema.fromJsonString(AudioSettings.SettingsSchema);
+const StoredSchema = Schema.fromJsonString(Settings.SettingsSchema);
 
-/** Los volúmenes elegidos en este navegador, para todas las partidas. */
-export class AudioStore extends Context.Service<
-  AudioStore,
+/** El sonido y el movimiento elegidos en este navegador, para siempre. */
+export class SettingsStore extends Context.Service<
+  SettingsStore,
   {
-    readonly load: Effect.Effect<AudioSettings.Settings>;
-    readonly store: (settings: AudioSettings.Settings) => Effect.Effect<void>;
+    readonly load: Effect.Effect<Settings.Settings>;
+    readonly store: (settings: Settings.Settings) => Effect.Effect<void>;
   }
->()("girazo/AudioStore") {}
+>()("girazo/SettingsStore") {}
 
 // Como la partida: si el navegador niega localStorage, se juega sin guardar.
-export const layerLocalStorage = Layer.succeed(AudioStore, {
+export const layerLocalStorage = Layer.succeed(SettingsStore, {
   load: Effect.try({
     catch: () => null,
     try: () => localStorage.getItem(KEY),
   }).pipe(
     Effect.flatMap(Schema.decodeUnknownEffect(StoredSchema)),
-    Effect.orElseSucceed(() => AudioSettings.initial)
+    Effect.orElseSucceed(() => Settings.initial)
   ),
   store: (settings) =>
     Schema.encodeEffect(StoredSchema)(settings).pipe(

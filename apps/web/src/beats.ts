@@ -27,6 +27,8 @@ export type Beat = Data.TaggedEnum<{
     readonly at: number;
     readonly card: Card.Id;
     readonly points: number;
+    /** Vacío cuando es un pago que se acaba de elegir. */
+    readonly reason: string;
   };
   Scores: {
     readonly at: number;
@@ -46,6 +48,10 @@ export type Beat = Data.TaggedEnum<{
 
 export type Scoring = Data.TaggedEnum.Value<Beat, "Scores">;
 
+export type Losing = Data.TaggedEnum.Value<Beat, "Loses">;
+
+export type Counted = Losing | Scoring;
+
 export const Beating = Data.taggedEnum<Beat>();
 
 /** Lo que tarda en caer una carta que gira, en segundos. */
@@ -64,7 +70,7 @@ const PAY_APART = 0.06;
 export const COUNT_APART = 0.055;
 
 /** Entre las cartas del reparto. */
-export const DEAL_APART = 0.09;
+export const DEAL_APART = 0.12;
 
 /** Lo que tarda en posarse una carta que llega del mazo. */
 export const FALL = 0.48;
@@ -72,11 +78,17 @@ export const FALL = 0.48;
 /** De los puntos de Cereza a su x2, y de los que faltaban a la meta. */
 export const ARM = 0.2;
 
-/** Acabada la ronda, lo que se espera para decir cómo ha ido. */
-export const VERDICT = 0.5;
+/** Lo que se queda una cifra en su carta antes de irse al marcador. */
+const HOLD = 0.5;
 
-/** Lo que se tarda en leer una cifra y verla llegar al marcador. */
-const READ = 0.8;
+/** Una resta que nadie ha pedido se lee entera, con su motivo. */
+const HOLD_LOSS = 1.1;
+
+/** Lo que tarda una cifra de la carta al marcador. */
+export const FLIGHT = 0.45;
+
+/** Del último punto que llega a hablar de la jugada: se ve antes el total. */
+const BREATH = 0.35;
 
 const PAY = 0.28;
 
@@ -102,6 +114,8 @@ const isTurned = Round.Happened.$is("Turned");
 
 const isScored = Round.Happened.$is("Scored");
 
+const isArrival = Round.Happened.$is("Arrived");
+
 const isEffect = (happening: Round.Happening) =>
   isScored(happening) || Round.Happened.$is("Straightened")(happening);
 
@@ -110,6 +124,8 @@ const modelOf = (moves: readonly Move.Move[], otherwise: Card.Id) =>
     Array.findLast(moves, isAim),
     Option.match({ onNone: () => otherwise, onSome: ({ target }) => target })
   );
+
+const PENALTY_REASON = `congelada en el turno ${Round.TURNS}`;
 
 /** Una carta que se usa: gira, se paga, hace lo suyo y suma. */
 const activation = ({
@@ -143,8 +159,11 @@ const activation = ({
   const isPayment = (happening: Round.Happening) =>
     !isEffect(happening) && happening !== happenings[0];
 
+  // Las que llegan del mazo se ven venir de una en una.
+  const apart = Array.some(happenings, isArrival) ? DEAL_APART : PAY_APART;
+
   const payAt = (index: number) =>
-    payStart + countBefore(index, isPayment) * PAY_APART;
+    payStart + countBefore(index, isPayment) * apart;
 
   // El efecto espera a que se vea el pago entero, aunque sea de muchas cartas.
   const effectStart = Option.isSome(maybeSource)
@@ -177,7 +196,12 @@ const activation = ({
           isForRound: isSpider,
         }),
       Penalized: ({ card, points }): Beat =>
-        Beating.Loses({ at: payAt(index), card, points }),
+        Beating.Loses({
+          at: payAt(index),
+          card,
+          points,
+          reason: PENALTY_REASON,
+        }),
       Removed: ({ card }): Beat =>
         Beating.Leaves({
           at: payAt(index),
@@ -193,7 +217,7 @@ const activation = ({
           tally: isSource(card) ? Tally.of(before, card) : Tally.fixed,
         }),
       Spent: ({ card, points }): Beat =>
-        Beating.Loses({ at: payAt(index), card, points }),
+        Beating.Loses({ at: payAt(index), card, points, reason: "" }),
       Straightened: ({ card }): Beat =>
         Beating.Straightens({
           at: effectAt(index),
@@ -212,7 +236,7 @@ const turnEnd = ({ happenings }: Played): readonly Beat[] => {
   const start = Array.isReadonlyArrayEmpty(eyes) ? 0.05 : EYES;
 
   const lost = Array.filter(happenings, Round.Happened.$is("Penalized"));
-  const arrived = Array.filter(happenings, Round.Happened.$is("Arrived"));
+  const arrived = Array.filter(happenings, isArrival);
 
   return [
     ...Array.map(eyes, ({ card, points }, index) =>
@@ -225,7 +249,12 @@ const turnEnd = ({ happenings }: Played): readonly Beat[] => {
       })
     ),
     ...Array.map(lost, ({ card, points }, index) =>
-      Beating.Loses({ at: start + index * APART, card, points })
+      Beating.Loses({
+        at: start + index * APART,
+        card,
+        points,
+        reason: PENALTY_REASON,
+      })
     ),
     ...Array.map(arrived, ({ card }) => Beating.Arrives({ at: start, card })),
   ];
@@ -249,16 +278,37 @@ export const lastAt = (beats: readonly Beat[]) =>
     Math.max(latest, Beating.$is("Scores")(beat) ? settlesAt(beat) : beat.at)
   );
 
-const isCounted = Predicate.or(Beating.$is("Scores"), Beating.$is("Loses"));
+/** Cuándo deja la carta su cifra, ya leída, para irse al marcador. */
+export const leavesAt = (beat: Counted) =>
+  Beating.$is("Scores")(beat)
+    ? settlesAt(beat) + HOLD
+    : beat.at + (beat.reason === "" ? HOLD : HOLD_LOSS);
 
-/** Cuándo se ha entendido la jugada: cifras leídas y cartas posadas. */
-export const understoodAt = (beats: readonly Beat[]) => {
-  if (Array.isReadonlyArrayEmpty(beats)) {
-    return 0;
+/** Cuándo cambia el marcador. Sin movimiento no hay viaje que esperar. */
+export const paidAt = (beat: Counted, hasMotion: boolean) => {
+  if (hasMotion) {
+    return leavesAt(beat) + FLIGHT;
   }
 
-  return lastAt(beats) + (Array.some(beats, isCounted) ? READ : FALL);
+  return Beating.$is("Scores")(beat) ? settlesAt(beat) : beat.at;
 };
+
+const isCounted = Predicate.or(Beating.$is("Scores"), Beating.$is("Loses"));
+
+/** Cuándo está el marcador al día con lo que ha pasado. */
+export const allPaidAt = (beats: readonly Beat[], hasMotion: boolean) =>
+  Array.reduce(Array.filter(beats, isCounted), 0, (latest, beat) =>
+    Math.max(latest, paidAt(beat, hasMotion))
+  );
+
+/**
+ * Cuándo se ha entendido la jugada: cifras leídas y cartas posadas. Vale igual
+ * con movimiento que sin él, porque leer cuesta lo mismo.
+ */
+export const understoodAt = (beats: readonly Beat[]) =>
+  Array.isReadonlyArrayEmpty(beats)
+    ? 0
+    : Math.max(lastAt(beats) + FALL, allPaidAt(beats, true) + BREATH);
 
 /** Solo Cereza suma y deja un x2: las demás lo gastan al sumar. */
 export const armsDouble = (after: Round.Round, beats: readonly Beat[]) =>

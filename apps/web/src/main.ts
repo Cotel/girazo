@@ -4,12 +4,13 @@ import * as Move from "@girazo/rules/move";
 import * as Round from "@girazo/rules/round";
 import { Effect, Option, pipe, Queue, Ref } from "effect";
 
-import * as AudioDesk from "./audio-desk.ts";
-import * as AudioStore from "./audio-store.ts";
 import * as SaveStore from "./save-store.ts";
+import * as Motion from "./screen/motion.ts";
 import * as Screen from "./screen/screen.ts";
 import * as Selection from "./selection.ts";
 import * as Session from "./session.ts";
+import * as SettingsDesk from "./settings-desk.ts";
+import * as SettingsStore from "./settings-store.ts";
 import * as Cue from "./sound/cue.ts";
 import * as Speaker from "./sound/speaker.ts";
 import * as Tutorial from "./tutorial.ts";
@@ -183,23 +184,24 @@ const program = Effect.gen(function* playGirazo() {
 
   const intents = yield* Queue.unbounded<View.Intent>();
 
-  const audio = yield* AudioDesk.make;
-  const speaker = Speaker.make(audio.current());
+  const desk = yield* SettingsDesk.make;
+  const speaker = Speaker.make(desk.current());
 
   const screen = yield* Effect.promise(() =>
     Screen.make({
       ask: (intent) => {
         Queue.offerUnsafe(intents, intent);
       },
-      changeAudio: audio.change,
+      changeSettings: desk.change,
       speaker,
     })
   );
 
   yield* Effect.sync(() => {
-    audio.watch((settings) => {
+    desk.watch((settings) => {
+      Motion.choose(settings.motion);
       speaker.tune(settings);
-      screen.showAudio(settings);
+      screen.showSettings(settings);
     });
   });
   yield* Effect.forkChild(rehearse(speaker));
@@ -242,7 +244,10 @@ const showFailure = Effect.sync(() => {
 
 Effect.runFork(
   program.pipe(
-    Effect.provide([SaveStore.layerLocalStorage, AudioStore.layerLocalStorage]),
+    Effect.provide([
+      SaveStore.layerLocalStorage,
+      SettingsStore.layerLocalStorage,
+    ]),
     Effect.tapCause((cause) =>
       Effect.andThen(Effect.logError(cause), showFailure)
     )

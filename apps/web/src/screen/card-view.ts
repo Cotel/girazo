@@ -347,36 +347,39 @@ export const make = ({
 
   return {
     /** Llega del mazo, o se despega de la carta que copia. */
-    arrive: (delay: number, maybeModel: Option.Option<Layout.Slot>) => {
+    arrive: (
+      delay: number,
+      { from, isClone }: { from: Layout.Slot; isClone: boolean }
+    ) => {
+      root.visible = false;
+
       if (Motion.isReduced()) {
+        entrance = gsap
+          .timeline({ delay })
+          .set(root, { visible: true })
+          .fromTo(root, { alpha: 0 }, { alpha: 1, duration: 0.1 });
+
         return;
       }
 
-      const start = Option.match(maybeModel, {
-        onNone: () => ({
-          lift: 1.4,
-          nudgeX: 0,
-          nudgeY: -(slot.y / slot.size) - 1,
-          spin: -1.3,
-        }),
-        onSome: (model) => ({
-          lift: 0.5,
-          nudgeX: (model.x - slot.x) / slot.size,
-          nudgeY: (model.y - slot.y) / slot.size,
-          spin: 0.12,
-        }),
-      });
+      const start = {
+        lift: isClone ? 0.5 : 1.2,
+        nudgeX: (from.x - slot.x) / slot.size,
+        nudgeY: (from.y - slot.y) / slot.size,
+        shrink: 1 - from.size / slot.size,
+        spin: isClone ? 0.12 : 1.1,
+      };
 
       root.zIndex = 20;
-      root.visible = false;
       entrance = gsap
         .timeline({ delay, onUpdate: apply })
         .set(root, { visible: true })
         .fromTo(pose, start, {
           duration: 0.46,
-          ease: "power3.out",
+          ease: "power2.out",
           nudgeX: 0,
           nudgeY: 0,
+          shrink: 0,
           spin: 0,
         })
         .to(pose, { duration: 0.16, ease: "power3.in", lift: 0 }, "-=0.14")

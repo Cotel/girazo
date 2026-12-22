@@ -13,9 +13,15 @@ export const ChannelSchema = Schema.Struct({
 
 export type Channel = typeof ChannelSchema.Type;
 
+/** `System` hace lo que pida el dispositivo. */
+export const MotionSchema = Schema.Literals(["System", "Full", "Reduced"]);
+
+export type Motion = typeof MotionSchema.Type;
+
 /** Música y efectos van por separado. */
 export const SettingsSchema = Schema.Struct({
   effects: ChannelSchema,
+  motion: MotionSchema,
   music: ChannelSchema,
 });
 
@@ -26,6 +32,7 @@ export const NameSchema = Schema.Literals(["effects", "music"]);
 export type Name = typeof NameSchema.Type;
 
 export const ChangeSchema = Schema.TaggedUnion({
+  SetsMotion: { motion: MotionSchema },
   SetsVolume: { name: NameSchema, volume: VolumeSchema },
   Silences: { isMuted: Schema.Boolean, name: NameSchema },
 });
@@ -37,12 +44,14 @@ export const USUAL = 70;
 
 export const initial: Settings = {
   effects: { isMuted: false, volume: USUAL },
+  motion: "System",
   music: { isMuted: false, volume: USUAL },
 };
 
 /** Mover el volumen también quita el silencio: si no, parecería roto. */
 export const apply = (settings: Settings, change: Change): Settings =>
   ChangeSchema.match(change, {
+    SetsMotion: ({ motion }) => ({ ...settings, motion }),
     SetsVolume: ({ name, volume }) => ({
       ...settings,
       [name]: { isMuted: false, volume },

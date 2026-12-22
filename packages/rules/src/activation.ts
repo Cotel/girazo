@@ -71,6 +71,10 @@ export const meansOf = (
 ): Option.Option<Means> =>
   Option.orElse(paymentOf(round, source), () => aimOf(round, source));
 
+/** Si usarla deja congelada alguna carta. */
+export const freezes = (means: Means) =>
+  means === "Freezing" || means === "FreezingForRound";
+
 /** La mesa con la carta ya girada, que es como se elige y se paga. */
 const tableAfterTurning = (round: Round.Round, source: Card.Id) =>
   Array.map(round.table, (card) =>

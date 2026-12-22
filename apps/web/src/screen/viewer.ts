@@ -148,12 +148,22 @@ export const make = ({
   ): readonly Node[] => {
     const clauses = CardText.clauses(card.kind, Activation.terms(round, card));
 
-    return Array.isReadonlyArrayEmpty(clauses)
-      ? gainNodes(card.kind)
-      : Array.flatMap(clauses, (clause, index) => [
-          ...(index > 0 ? [element("p", "or", "o")] : []),
-          clauseNode(card, clause, canChoose),
-        ]);
+    if (Array.isReadonlyArrayEmpty(clauses)) {
+      return gainNodes(card.kind);
+    }
+
+    const warns =
+      card.upright &&
+      round.turn === Round.TURNS &&
+      Option.exists(Activation.meansOf(round, card.id), Activation.freezes);
+
+    return [
+      ...Array.flatMap(clauses, (clause, index) => [
+        ...(index > 0 ? [element("p", "or", "o")] : []),
+        clauseNode(card, clause, canChoose),
+      ]),
+      ...(warns ? [element("p", "strip warning", Words.freezeWarning)] : []),
+    ];
   };
 
   const footOf = (

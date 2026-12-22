@@ -1,11 +1,11 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Schema } from "effect";
 
-import * as AudioSettings from "../src/audio-settings.ts";
+import * as Settings from "../src/settings.ts";
 
-const { cases } = AudioSettings.ChangeSchema;
+const { cases } = Settings.ChangeSchema;
 
-const { apply, gainOf, initial, isSilent } = AudioSettings;
+const { apply, gainOf, initial, isSilent } = Settings;
 
 describe("el volumen", () => {
   it("silenciar los efectos no toca la música", () => {
@@ -58,7 +58,7 @@ describe("el volumen", () => {
 
   it("un volumen guardado imposible no vale", () => {
     assert.isFalse(
-      Schema.is(AudioSettings.SettingsSchema)({
+      Schema.is(Settings.SettingsSchema)({
         ...initial,
         music: { isMuted: false, volume: 400 },
       })

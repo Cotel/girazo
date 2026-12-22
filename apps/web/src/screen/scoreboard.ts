@@ -100,6 +100,7 @@ export const make = () => {
 
       return !wasReached && reached();
     },
+    /** El único sitio que dice adónde viajan los puntos. */
     pointsSpot: () => middleOf(points),
     /** `owed` son los puntos que aún vuelan de las cartas al marcador. */
     render: (
@@ -160,7 +161,9 @@ export const make = () => {
           at: Option.match(doubled, {
             onNone: () =>
               Beats.armsDouble(round, beats)
-                ? Beats.lastAt(beats) + Beats.ARM + Popups.ARMING
+                ? Beats.lastAt(beats) +
+                  Beats.ARM +
+                  (Motion.isReduced() ? 0 : Popups.ARMING)
                 : 0,
             onSome: Beats.settlesAt,
           }),

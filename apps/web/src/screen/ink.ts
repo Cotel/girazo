@@ -86,6 +86,9 @@ void main() {
 }
 `;
 
+/** Lo que corre la tinta: que se vea fluir sin quitar ojo a las cartas. */
+const FLOW = 3;
+
 /** La tinta se mueve despacio: no hace falta repintarla en cada fotograma. */
 const REPAINT_EVERY = 1 / 20;
 
@@ -131,7 +134,7 @@ export const make = (renderer: Renderer) => {
         return;
       }
 
-      values.uTime += seconds;
+      values.uTime += seconds * FLOW;
       sincePaint += seconds;
 
       const isPulsing = gsap.isTweening(values);

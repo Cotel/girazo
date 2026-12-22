@@ -67,6 +67,13 @@ const scoring = (beat: Beats.Scoring, step: number): readonly Note[] => {
   ];
 };
 
+/** Suena al posarse la carta o, si no vuela, al aparecer. */
+const arrival = (card: Card.Id, at: number, hasMotion: boolean) =>
+  note(Cued.Arrives.make({}), {
+    at: hasMotion ? at + Beats.FALL - SLIDE : at,
+    card,
+  });
+
 interface Stage {
   readonly hasMotion: boolean;
   readonly land: number;
@@ -81,12 +88,7 @@ const notesOf = (
   { hasMotion, land, step }: Stage
 ): readonly Note[] =>
   Beats.Beating.$match(beat, {
-    Arrives: ({ at, card }) => [
-      note(Cued.Arrives.make({}), {
-        at: hasMotion ? at + Beats.FALL - SLIDE : at,
-        card,
-      }),
-    ],
+    Arrives: ({ at, card }) => [arrival(card, at, hasMotion)],
     Clones: ({ at, card }) => [note(Cued.Clones.make({}), { at, card })],
     Freezes: ({ at, card, isForRound }) => [
       note(isForRound ? Cued.FreezesForRound.make({}) : Cued.Freezes.make({}), {
@@ -139,6 +141,7 @@ const playing = ({
   const { run } = after.session;
   const step = stepOf(after);
   const last = Beats.lastAt(beats);
+  const paid = Beats.allPaidAt(beats, hasMotion);
   const goal = Run.goalOf(run);
 
   const isOver = !Run.StageSchema.guards.Playing(run.stage);
@@ -154,10 +157,10 @@ const playing = ({
     ...(Beats.armsDouble(roundOf(after), beats)
       ? [note(Cued.DoublingWaits.make({}), { at: last + Beats.ARM })]
       : []),
-    ...(reaches ? [note(Cued.ReachesGoal.make({}), { at: last + 0.3 })] : []),
+    ...(reaches ? [note(Cued.ReachesGoal.make({}), { at: paid })] : []),
     ...pipe(
       verdictOf(run.stage),
-      Option.map((cue) => note(cue, { at: last + Beats.VERDICT })),
+      Option.map((cue) => note(cue, { at: Beats.understoodAt(beats) })),
       Option.toArray
     ),
   ];
@@ -207,10 +210,7 @@ export const between = (heard: Heard): readonly Note[] => {
 
   if (Change.isNewRound(heard)) {
     return Array.map(roundOf(after).table, ({ id }, index) =>
-      note(Cued.Arrives.make({}), {
-        at: Beats.FALL - SLIDE + index * Beats.DEAL_APART,
-        card: id,
-      })
+      arrival(id, index * Beats.DEAL_APART, heard.hasMotion)
     );
   }
 

@@ -1,6 +1,6 @@
 import { Array, Effect, Option } from "effect";
 
-import * as AudioSettings from "../audio-settings.ts";
+import * as Settings from "../settings.ts";
 import * as Cue from "./cue.ts";
 import * as Music from "./music.ts";
 import * as Synth from "./synth.ts";
@@ -115,7 +115,7 @@ const mixWithOthers = () => {
   }
 };
 
-export const make = (initial: AudioSettings.Settings) => {
+export const make = (initial: Settings.Settings) => {
   const buffers = new Map<string, AudioBuffer>();
   const playedAt = new Map<string, number>();
 
@@ -201,7 +201,7 @@ export const make = (initial: AudioSettings.Settings) => {
 
   /** La música solo gasta cuando alguien va a oírla. */
   const wantMusic = () => {
-    if (graph === null || AudioSettings.isSilent(settings.music)) {
+    if (graph === null || Settings.isSilent(settings.music)) {
       return;
     }
 
@@ -213,12 +213,12 @@ export const make = (initial: AudioSettings.Settings) => {
     gain.setTargetAtTime(value, context.currentTime, FADE / 4);
   };
 
-  const tune = (next: AudioSettings.Settings) => {
+  const tune = (next: Settings.Settings) => {
     settings = next;
 
     if (graph !== null) {
-      setGain(graph, graph.effects, AudioSettings.gainOf(next.effects));
-      setGain(graph, graph.music, AudioSettings.gainOf(next.music));
+      setGain(graph, graph.effects, Settings.gainOf(next.effects));
+      setGain(graph, graph.music, Settings.gainOf(next.music));
       wantMusic();
     }
   };
@@ -247,8 +247,8 @@ export const make = (initial: AudioSettings.Settings) => {
     track = null;
     sounding = 0;
     isStuck = false;
-    opened.effects.gain.value = AudioSettings.gainOf(settings.effects);
-    opened.music.gain.value = AudioSettings.gainOf(settings.music);
+    opened.effects.gain.value = Settings.gainOf(settings.effects);
+    opened.music.gain.value = Settings.gainOf(settings.music);
     opened.context.addEventListener("statechange", () => {
       if (opened === graph && opened.context.state === "running") {
         playWaiting();
@@ -336,7 +336,7 @@ export const make = (initial: AudioSettings.Settings) => {
         document.hidden ||
         isRepeated ||
         sounding >= CROWD ||
-        AudioSettings.isSilent(settings.effects)
+        Settings.isSilent(settings.effects)
       ) {
         return;
       }

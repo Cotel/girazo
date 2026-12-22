@@ -62,6 +62,9 @@ const arrange = (
   moves: readonly Move.Move[] = [cases.Turn.make({ card: id(0) })]
 ) => Beats.arrange({ before, happenings, land: Beats.LAND, moves });
 
+const reasons = (beats: readonly Beats.Beat[]) =>
+  Array.map(Array.filter(beats, Beating.$is("Loses")), ({ reason }) => reason);
+
 describe("cuándo pasa cada cosa", () => {
   it.effect("la Flor cuenta sus giradas, ella incluida", () =>
     Effect.gen(function* countsFlower() {
@@ -171,6 +174,63 @@ describe("cuándo pasa cada cosa", () => {
     })
   );
 
+  it.effect(
+    "el marcador cambia al llegar la cifra, y sin viaje, al verse",
+    () =>
+      Effect.gen(function* paysOnArrival() {
+        const session = yield* open;
+
+        const beats = arrange(withTable(session, table), [
+          Happened.Turned({ card: id(0) }),
+          Happened.Scored({ card: id(0), points: 3 }),
+        ]);
+
+        const [scored] = scoresIn(beats);
+
+        assert.isDefined(scored);
+
+        if (scored !== undefined) {
+          assert.strictEqual(
+            Beats.paidAt(scored, true),
+            Beats.leavesAt(scored) + Beats.FLIGHT
+          );
+          assert.strictEqual(
+            Beats.paidAt(scored, false),
+            Beats.settlesAt(scored)
+          );
+        }
+
+        assert.isAbove(Beats.understoodAt(beats), Beats.allPaidAt(beats, true));
+      })
+  );
+
+  it.effect("la resta de una congelada dice por qué, y un pago no", () =>
+    Effect.gen(function* explainsPenalty() {
+      const session = yield* open;
+      const before = withTable(session, table);
+
+      assert.deepStrictEqual(
+        reasons(
+          arrange(
+            before,
+            [Happened.Penalized({ card: id(1), points: 2 })],
+            [cases.EndTurn.make({})]
+          )
+        ),
+        ["congelada en el turno 4"]
+      );
+      assert.deepStrictEqual(
+        reasons(
+          arrange(before, [
+            Happened.Turned({ card: id(0) }),
+            Happened.Spent({ card: id(0), points: 1 }),
+          ])
+        ),
+        [""]
+      );
+    })
+  );
+
   it.effect("cada carta usada en el turno sube un peldaño", () =>
     Effect.gen(function* climbs() {
       const session = yield* open;
@@ -207,6 +267,43 @@ const hearing = (after: View.View, before: View.View) =>
   );
 
 describe("lo que suena", () => {
+  it.effect("al repartir, cada carta suena cuando cae o cuando aparece", () =>
+    Effect.gen(function* dealsOneByOne() {
+      const session = yield* open;
+
+      const redealt = yield* Session.resume(
+        Option.some({ game: { moves: [], seed: 8 } })
+      );
+
+      const first = quiet(session);
+      const other = quiet(redealt);
+
+      const heardAt = (hasMotion: boolean) =>
+        Array.map(
+          Soundtrack.between({
+            after: other,
+            beats: [],
+            before: first,
+            hasMotion,
+            land: Beats.LAND,
+          }),
+          ({ at }) => at
+        );
+
+      const { table: dealt } = other.session.run.round;
+
+      const appear = Array.map(
+        dealt,
+        (_card, index) => index * Beats.DEAL_APART
+      );
+
+      assert.deepStrictEqual(heardAt(false), appear);
+      assert.isTrue(
+        Array.every(heardAt(true), (at, index) => at > (appear[index] ?? 0))
+      );
+    })
+  );
+
   it.effect("girar suena, y deshacer también, pero distinto", () =>
     Effect.gen(function* undoSounds() {
       const session = yield* open;
