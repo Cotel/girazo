@@ -4,7 +4,9 @@
 
 A card game for one player. Tilt your cards to score, straighten them to use them again, and beat eight rounds.
 
-![A game of Girazo: hand-drawn cards on a swirling ink table](docs/girazo.jpg)
+[![The last turn of a round: Cherry doubles Flower, and 28 points become 42](docs/girazo.gif)](docs/girazo.mp4)
+
+[Watch 20 seconds with music](docs/girazo.mp4)
 
 ## How to play
 
@@ -13,6 +15,8 @@ A card game for one player. Tilt your cards to score, straighten them to use the
 - From the second turn on, a new card arrives and you straighten one for free.
 - Some cards straighten others, for a price: 1 the first time in a turn, 2 the second, 3 the third. Each card says what you pay with, such as points, other cards or freezing them.
 - Between rounds you add one of three cards to your deck, or remove one.
+
+![Between rounds: add Rain, Cherry or Mouth to the deck, or remove a card](docs/between-rounds.jpg)
 
 The order matters: Flower scores a point per tilted card, so it is worth more at the end of a turn. The game has a playable tutorial.
 
