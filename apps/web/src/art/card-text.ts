@@ -84,7 +84,8 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
       },
     ],
   }),
-  Eye: () => plainFace("+2 · De pie al", text("acabar el turno +3")),
+  Eye: () =>
+    plainFace("+2", text("Si\u200Aacaba"), text("de\u200Apie"), text("+3")),
   Flower: () => plainFace("+1", text("por girada")),
   Lightning: () => ({
     caption: [text("congela esta")],
@@ -310,7 +311,7 @@ export const notes: Record<Card.Kind, string> = {
   Butterfly: "El clon entra de pie y se va al final del turno.",
   Cherry: "",
   Cloud: "Puedes repetir aunque esté girada o congelada.",
-  Eye: "De pie al acabar el turno +3",
+  Eye: "Al final de cada turno, si está de pie, suma 3 puntos.",
   Flower: "",
   GreenArrows:
     "Puedes congelar la propia Semilla. Dura hasta el final del turno siguiente.",
