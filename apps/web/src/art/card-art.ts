@@ -2,11 +2,12 @@ import type * as Card from "@girazo/rules/card";
 import { Array, Option, Record } from "effect";
 import { Texture } from "pixi.js";
 
-import * as CardText from "./card-text.ts";
+import type * as CardText from "./card-text.ts";
 import * as Drawings from "./drawings.ts";
 import type { Glyph } from "./drawings.ts";
 import * as Marker from "./marker.ts";
 import { palette } from "./palette.ts";
+import * as Piece from "./piece.ts";
 
 export const HEIGHT = 560;
 
@@ -131,10 +132,10 @@ const writeLine = (
   glyphs: Glyphs,
   { line, size, y }: { line: CardText.Line; size: number; y: number }
 ) => {
-  const widthAt = (fontSize: number) => (piece: CardText.Piece) => {
+  const widthAt = (fontSize: number) => (piece: Piece.Piece) => {
     setFont(context, fontSize);
 
-    return CardText.Pieced.$match(piece, {
+    return Piece.Pieced.$match(piece, {
       Sign: () => fontSize * 1.22,
       Text: ({ text }) => context.measureText(text).width,
     });
@@ -155,8 +156,8 @@ const writeLine = (
   context.textAlign = "left";
   context.textBaseline = "alphabetic";
 
-  const drawPiece = (piece: CardText.Piece, left: number, width: number) => {
-    CardText.Pieced.$match(piece, {
+  const drawPiece = (piece: Piece.Piece, left: number, width: number) => {
+    Piece.Pieced.$match(piece, {
       Sign: ({ glyph }) => {
         drawPicture(context, glyphs.get(glyph), {
           size: width,

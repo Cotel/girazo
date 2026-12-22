@@ -194,6 +194,11 @@ dd {
   white-space: nowrap;
 }
 
+/* A rule drawn with signs: the wrapper only hides it from screen readers. */
+.sight {
+  display: contents;
+}
+
 .icon {
   display: block;
   width: 30px;

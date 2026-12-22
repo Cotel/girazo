@@ -4,10 +4,12 @@ import * as Round from "@girazo/rules/round";
 import { Array, Option, pipe } from "effect";
 
 import * as CardText from "../art/card-text.ts";
+import { line, sign, text } from "../art/piece.ts";
+import * as Catalogs from "../language/catalogs.ts";
 import * as Selection from "../selection.ts";
 import * as View from "../view.ts";
 import * as Words from "../words.ts";
-import { byId, element, picture, pieces } from "./element.ts";
+import { byId, element, picture, pieces, ruled } from "./element.ts";
 import type * as Layout from "./layout.ts";
 
 type Ask = (intent: View.Intent) => void;
@@ -16,6 +18,8 @@ type Ask = (intent: View.Intent) => void;
 type Hold = "Passing" | "Pinned";
 
 const { cases } = View.IntentSchema;
+
+const { words } = Catalogs;
 
 /** Quien toca dos veces seguidas no debe pulsar lo que acaba de aparecer. */
 const SETTLE_MS = 350;
@@ -37,36 +41,36 @@ const clamp = (value: number, low: number, high: number) =>
   Math.max(low, Math.min(value, high));
 
 /** La carta que solo suma al girarse, dicha en una frase partida en líneas. */
-export const gainNodes = (kind: Card.Kind): readonly Node[] => {
-  const [first = "", ...rest] = CardText.gains[kind] ?? [];
+const gainNodes = (kind: Card.Kind): readonly Node[] => {
+  const lines = words.cards.gains[kind] ?? [];
+  const [first = "", ...rest] = lines;
 
-  return [
+  return ruled(
+    `${words.state.whenTilted} ${Array.join(lines, " ")}`,
     element(
-      "p",
-      "line",
-      ...pieces([
-        CardText.Pieced.Sign({ glyph: "Turn" }),
-        CardText.Pieced.Text({ text: ":" }),
-        CardText.Pieced.Text({ text: first }),
-      ])
-    ),
-    ...Array.map(rest, (line) => element("p", "effect", line)),
-  ];
+      "div",
+      "",
+      element("p", "line", ...pieces(line`${sign("Turn")}: ${text(first)}`)),
+      ...Array.map(rest, (part) => element("p", "effect", part))
+    )
+  );
 };
 
 /** Lo que pasa al pulsar una carta sin nada que elegir. */
 const actWords = (round: Round.Round, card: Card.Card) => {
+  const { acts } = words;
+
   if (Round.PhaseSchema.guards.ChoosingFree(round.phase)) {
-    return "Enderezar gratis";
+    return acts.straightenFree;
   }
 
   if (card.kind === "Cloud") {
-    return `Pagar ${round.price} y robar`;
+    return acts.payAndDraw(round.price);
   }
 
   return card.upright
-    ? `Girar y sumar ${Round.pointsForTurning(round, card)}`
-    : `Pagar ${round.price} y enderezar Ola (+${round.isDoubling ? 2 : 1})`;
+    ? acts.tiltAndScore(Round.pointsForTurning(round, card))
+    : acts.payAndStraightenWave(round.price, round.isDoubling ? 2 : 1);
 };
 
 export const make = ({
@@ -103,13 +107,18 @@ export const make = ({
 
   const clauseNode = (
     card: Card.Card,
-    { cost, effect, maybeAmount, maybeObstacle }: CardText.Clause,
+    { cost, effect, maybeAmount, maybeObstacle, spoken }: CardText.Clause,
     canChoose: boolean
   ) => {
-    const lines = [
-      element("span", "line", ...pieces(cost)),
-      element("span", "effect", effect),
-    ];
+    const lines = ruled(
+      spoken,
+      element(
+        "span",
+        "",
+        element("span", "line", ...pieces(cost)),
+        element("span", "effect", effect)
+      )
+    );
 
     return Option.match(maybeObstacle, {
       onNone: () =>
@@ -131,7 +140,7 @@ export const make = ({
           "div",
           "choice struck",
           element("s", "", ...lines),
-          element("span", "strip", Words.obstacle(card.kind, reason))
+          element("span", "strip", Words.obstacle(words, card.kind, reason))
         ),
     });
   };
@@ -148,7 +157,7 @@ export const make = ({
     }
 
     return Array.flatMap(clauses, (clause, index) => [
-      ...(index > 0 ? [element("p", "or", "o")] : []),
+      ...(index > 0 ? [element("p", "or", words.cards.or)] : []),
       clauseNode(card, clause, canChoose),
     ]);
   };
@@ -159,7 +168,7 @@ export const make = ({
     hold: Hold
   ): readonly Node[] => {
     const { round } = session.run;
-    const standing = Words.standing(round, card);
+    const standing = Words.standing(words, round, card);
 
     const canAct =
       Option.isSome(Selection.directMoves(round, card)) &&
@@ -178,7 +187,7 @@ export const make = ({
         element(
           "p",
           "hint",
-          hasOptions ? "Clic para elegir" : actWords(round, card)
+          hasOptions ? words.acts.clickToChoose : actWords(round, card)
         ),
       ];
     }
@@ -187,7 +196,7 @@ export const make = ({
 
     return [
       hasOptions
-        ? button("plain", activates, "Solo girar")
+        ? button("plain", activates, words.acts.justTilt)
         : button("primary", activates, actWords(round, card)),
     ];
   };
@@ -270,9 +279,9 @@ export const make = ({
 
     const note = Array.join(
       [
-        CardText.notes[card.kind],
-        card.isClone ? Words.clone : "",
-        choosingClone ? Words.cannotCloneButterfly : "",
+        words.cards.notes[card.kind],
+        card.isClone ? words.cards.clone : "",
+        choosingClone ? words.state.cannotCloneButterfly : "",
       ],
       " "
     ).trim();
@@ -280,11 +289,11 @@ export const make = ({
     maybeShown = Option.some(card.id);
     node.dataset.hold = hold;
     node.dataset.kind = card.kind;
-    node.setAttribute("aria-label", Words.names[card.kind]);
+    node.setAttribute("aria-label", words.cards.names[card.kind]);
 
     const close = button("close", cases.StepsBack.make({}), "×");
 
-    close.setAttribute("aria-label", "Cerrar");
+    close.setAttribute("aria-label", words.buttons.close);
     node.replaceChildren(
       picture(card.kind),
       element(

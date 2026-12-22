@@ -4,8 +4,10 @@ import * as Move from "@girazo/rules/move";
 import * as Round from "@girazo/rules/round";
 import { Effect, Option, pipe, Queue, Ref } from "effect";
 
+import * as Catalogs from "./language/catalogs.ts";
 import * as SaveStore from "./save-store.ts";
 import * as Motion from "./screen/motion.ts";
+import * as Page from "./screen/page.ts";
 import * as Screen from "./screen/screen.ts";
 import * as Selection from "./selection.ts";
 import * as Session from "./session.ts";
@@ -237,13 +239,13 @@ const showFailure = Effect.sync(() => {
   const message = document.querySelector("#message");
 
   if (message !== null) {
-    message.textContent =
-      "No se ha podido abrir Girazo. Comprueba que WebGL esté disponible en tu navegador.";
+    message.textContent = Catalogs.words.page.failure;
   }
 });
 
 Effect.runFork(
-  program.pipe(
+  Effect.sync(Page.write).pipe(
+    Effect.andThen(program),
     Effect.provide([
       SaveStore.layerLocalStorage,
       SettingsStore.layerLocalStorage,

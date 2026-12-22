@@ -8,6 +8,7 @@ import * as Beats from "../src/beats.ts";
 import * as Selection from "../src/selection.ts";
 import * as Session from "../src/session.ts";
 import * as Soundtrack from "../src/sound/soundtrack.ts";
+import * as Tally from "../src/tally.ts";
 import type * as View from "../src/view.ts";
 
 const { Beating } = Beats;
@@ -74,7 +75,10 @@ describe("cuándo pasa cada cosa", () => {
         ])
       );
 
-      assert.strictEqual(scored?.tally.reason, "3 giradas");
+      assert.deepStrictEqual(
+        scored?.tally.maybeReason,
+        Option.some(Tally.Reasons.Tilted.make({ amount: 3 }))
+      );
       assert.strictEqual(scored?.tally.origins.length, 3);
       assert.strictEqual(scored?.at, Beats.LAND);
     })

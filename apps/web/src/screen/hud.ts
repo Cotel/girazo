@@ -5,12 +5,11 @@ import * as Run from "@girazo/rules/run";
 import { Array, Option } from "effect";
 import { gsap } from "gsap";
 
-import type { Glyph } from "../art/drawings.ts";
 import * as Beats from "../beats.ts";
+import * as Catalogs from "../language/catalogs.ts";
 import * as Selection from "../selection.ts";
 import * as Session from "../session.ts";
 import * as View from "../view.ts";
-import * as Words from "../words.ts";
 import * as ActionButton from "./action-button.ts";
 import * as Chooser from "./chooser.ts";
 import { byId, dialogById, element, glyph, picture } from "./element.ts";
@@ -24,55 +23,21 @@ type Action = ActionButton.Action;
 
 const { cases } = View.IntentSchema;
 
-interface ChoiceWords {
-  readonly confirm: string;
-  readonly cost: string;
-}
+const { words } = Catalogs;
 
-const choiceWords = (
+/** What the choice under way takes, and what its button says. */
+const dealOf = (
   round: Round.Round,
   { amount }: Activation.Plan,
   means: Activation.Means
-): ChoiceWords => {
+) => {
   const total = Activation.totalFor(round.price, amount);
 
-  const words: Record<Activation.Means, ChoiceWords> = {
-    Freezing: {
-      confirm: `Congelar ${total} y enderezar ${amount}`,
-      cost: `Congelas ${total} ${total === 1 ? "girada" : "giradas"}.`,
-    },
-    Cloning: {
-      confirm: "Clonar",
-      cost: "El clon entra de pie y dura este turno.",
-    },
-    Drawing: {
-      confirm: `Poner ${total} y enderezar ${amount}`,
-      cost: `Pones ${Words.cards(total)} del mazo, ${total === 1 ? "girada" : "giradas"}.`,
-    },
-    FreezingForRound: {
-      confirm: "Congelar y sumar",
-      cost: "Congelas otra girada para toda la ronda.",
-    },
-    Points: {
-      confirm: `Pagar ${total} y enderezar ${amount}`,
-      cost: `Pagas ${Words.points(total)}. Te quedarán ${round.points - total}.`,
-    },
-    Removing: {
-      confirm: `Quitar ${total} y enderezar ${amount}`,
-      cost: `Quitas ${Words.cards(total)} hasta la próxima ronda.`,
-    },
-    Turning: {
-      confirm: `Girar ${total} y enderezar ${amount}`,
-      cost: `Giras ${total === 1 ? "otra carta" : `otras ${total} cartas`} sin activar.`,
-    },
-  };
-
-  return words[means];
-};
-
-const aimWords: Record<Card.Aim, string> = {
-  Cloning: "Elige qué carta clonas.",
-  FreezingForRound: "Elige qué girada congelas.",
+  return words.choosing.deals[means]({
+    amount,
+    left: round.points - total,
+    total,
+  });
 };
 
 /** Lo que se está eligiendo, con sus palabras de pago. */
@@ -88,7 +53,7 @@ const choosing = ({ attention, session }: View.View) =>
     const { kind } = yield* Round.findCard(round, plan.source);
     const means = yield* Activation.meansOf(round, plan.source);
 
-    return { kind, plan, words: choiceWords(round, plan, means) };
+    return { deal: dealOf(round, plan, means), kind, plan };
   });
 
 const isOver = Run.StageSchema.isAnyOf(["Lost", "Won"]);
@@ -103,20 +68,22 @@ const endings = ({
         icon: "Again",
         intent: cases.StartsNew.make({}),
         isReady: true,
-        text: "Otra partida",
+        text: words.buttons.newGame,
       },
     ],
-    onSome: (lesson) => [
+    onSome: ({ maybePaused }) => [
       {
         icon: "Again",
         intent: cases.StartsTutorial.make({}),
         isReady: true,
-        text: "Probar otra vez",
+        text: words.tutorial.retry,
       },
       {
         intent: cases.LeavesTutorial.make({}),
         isReady: true,
-        text: Words.leaveTutorial(lesson),
+        text: Option.isSome(maybePaused)
+          ? words.tutorial.leavePaused
+          : words.tutorial.leave,
       },
     ],
   });
@@ -127,13 +94,13 @@ const actionOf = (view: View.View): Option.Option<Action> => {
   const maybeChoosing = choosing(view);
 
   if (Option.isSome(maybeChoosing)) {
-    const { plan, words } = maybeChoosing.value;
+    const { deal, plan } = maybeChoosing.value;
 
     return Option.some({
       icon: "Confirm",
       intent: cases.Confirms.make({}),
       isReady: Activation.isComplete(round, plan),
-      text: words.confirm,
+      text: deal.confirm,
     });
   }
 
@@ -151,7 +118,7 @@ const actionOf = (view: View.View): Option.Option<Action> => {
     icon: isLast ? "EndRound" : "EndTurn",
     intent: cases.EndsTurn.make({}),
     isReady: true,
-    text: isLast ? "Terminar ronda" : "Terminar turno",
+    text: isLast ? words.buttons.endRound : words.buttons.endTurn,
   });
 };
 
@@ -167,25 +134,21 @@ const waitFor = ({ stage }: Run.Run, beats: readonly Beats.Beat[]) =>
   // Sin fiestas que ver, el final sale en cuanto se han leído las cifras.
   Beats.understoodAt(beats) + (Motion.isReduced() ? 0 : savoring(stage));
 
-const signs: readonly (readonly [Glyph, string])[] = [
-  ["Turn", "girar"],
-  ["Straighten", "enderezar"],
-  ["Purse", "puntos"],
-  ["Freeze", "congelar"],
-  ["FreezeRound", "congelar hasta fin de ronda"],
-  ["Place", "robar"],
-  ["PlaceTurned", "robar girada"],
-  ["Remove", "quitar de la mesa"],
-  ["Clone", "clonar"],
-  ["Pile", "carta en el mazo"],
-];
+/** The signs help explains, in the order it shows them. */
+const signs = [
+  "Turn",
+  "Straighten",
+  "Purse",
+  "Freeze",
+  "FreezeRound",
+  "Place",
+  "PlaceTurned",
+  "Remove",
+  "Clone",
+  "Pile",
+] as const;
 
-const buttonSigns: readonly (readonly [Icons.Icon, string])[] = [
-  ["Undo", "deshacer"],
-  ["EndTurn", "terminar turno"],
-  ["EndRound", "terminar ronda"],
-  ["Progress", "ronda y mazo"],
-];
+const buttonSigns = ["Undo", "EndTurn", "EndRound", "Progress"] as const;
 
 export const make = ({
   ask,
@@ -207,14 +170,14 @@ export const make = ({
   primary.node.id = "advance";
   byId("actions").append(undo.node, primary.node);
 
-  const close = element("button", "primary", "A jugar");
+  const close = element("button", "primary", words.buttons.play);
 
   close.type = "button";
   close.addEventListener("click", () => {
     intro.close();
   });
 
-  const title = element("h2", "", "Cómo se juega");
+  const title = element("h2", "", words.help.title);
 
   title.id = "intro-title";
   intro.append(
@@ -222,16 +185,16 @@ export const make = ({
     element(
       "ol",
       "",
-      ...Array.map(Words.howToPlay, (line) => element("li", "", line))
+      ...Array.map(words.help.rules, (line) => element("li", "", line))
     ),
     element(
       "ul",
       "signs",
-      ...Array.map(signs, ([name, meaning]) =>
-        element("li", "", glyph(name), meaning)
+      ...Array.map(signs, (name) =>
+        element("li", "", glyph(name), words.help.signs[name])
       ),
-      ...Array.map(buttonSigns, ([icon, meaning]) =>
-        element("li", "", Icons.draw(icon), meaning)
+      ...Array.map(buttonSigns, (icon) =>
+        element("li", "", Icons.draw(icon), words.help.signs[icon])
       )
     ),
     close
@@ -262,24 +225,28 @@ export const make = ({
 
   const sayChoosing = (
     round: Round.Round,
-    { kind, plan, words }: Option.Option.Value<ReturnType<typeof choosing>>
+    { deal, kind, plan }: Option.Option.Value<ReturnType<typeof choosing>>
   ) => {
     const isAiming = plan.targets.length < plan.amount;
 
     const aiming = Option.match(Card.aim(kind), {
-      onNone: () =>
-        `Elige qué enderezas: ${plan.targets.length} de ${plan.amount}.`,
-      onSome: (aim) => aimWords[aim],
+      onNone: () => words.choosing.straighten(plan.targets.length, plan.amount),
+      onSome: (aim) => words.choosing.aim[aim],
     });
 
     const next = isAiming
       ? aiming
-      : `Elige con qué pagas: ${plan.payWith.length} de ${Activation.cardsToPay(round, plan)}.`;
+      : words.choosing.payWith(
+          plan.payWith.length,
+          Activation.cardsToPay(round, plan)
+        );
 
     say({
       shown: [
-        words.cost,
-        Activation.isComplete(round, plan) ? "Confirma o cambia." : next,
+        deal.cost,
+        Activation.isComplete(round, plan)
+          ? words.choosing.confirmOrChange
+          : next,
       ],
     });
   };
@@ -288,7 +255,7 @@ export const make = ({
     round: Round.Round,
     maybeArrived: Option.Option<Card.Id>
   ) => {
-    const free = "Elige una girada: se endereza gratis.";
+    const free = words.state.chooseFree;
 
     const maybeCard = Option.flatMap(maybeArrived, (id) =>
       Round.findCard(round, id)
@@ -296,15 +263,20 @@ export const make = ({
 
     Option.match(maybeCard, {
       onNone: () => {
-        const reason =
-          Round.freeSpaces(round) === 0
-            ? "la mesa está llena"
-            : "no quedan cartas";
-
-        say({ shown: [`No llega carta: ${reason}.`, free] });
+        say({
+          shown: [
+            Round.freeSpaces(round) === 0
+              ? words.arrival.fullTable
+              : words.arrival.emptyDeck,
+            free,
+          ],
+        });
       },
       onSome: ({ kind }) => {
-        say({ shown: [free], spoken: [`Llega ${Words.names[kind]}.`] });
+        say({
+          shown: [free],
+          spoken: [words.arrival.drawn(words.cards.names[kind])],
+        });
       },
     });
   };
@@ -322,15 +294,15 @@ export const make = ({
       say({
         spoken: [
           Run.reachedGoal(run)
-            ? `Ronda ${run.number} superada con ${Words.points(round.points)}.`
-            : Words.missing(Run.goalOf(run) - round.points),
+            ? `${words.chooser.beaten(run.number, round.points)}.`
+            : words.ending.short(Run.goalOf(run) - round.points),
         ],
       });
 
       return;
     }
 
-    say({ spoken: round.isDoubling ? [Words.doubling] : [] });
+    say({ spoken: round.isDoubling ? [words.scoreboard.doubling] : [] });
   };
 
   const showResult = (view: View.View) => {
@@ -344,7 +316,7 @@ export const make = ({
     const heading = element(
       "h2",
       "",
-      hasWon ? "¡Has ganado!" : `Has perdido en la ronda ${number}`
+      hasWon ? words.ending.won : words.ending.lost(number)
     );
 
     heading.id = "result-title";
@@ -355,7 +327,7 @@ export const make = ({
       return element(
         "li",
         "",
-        `Turno ${index + 1}`,
+        words.ending.turn(index + 1),
         element("b", "", gained < 0 ? `${gained}` : `+${gained}`)
       );
     });
@@ -370,14 +342,19 @@ export const make = ({
 
     result.replaceChildren(
       heading,
-      element("p", "total", element("b", "", `${round.points}`), ` de ${goal}`),
+      element(
+        "p",
+        "total",
+        element("b", "", `${round.points}`),
+        ` ${words.scoreboard.of(goal)}`
+      ),
       element("ul", "turns", ...turns),
       element(
         "p",
         "",
         hasWon
-          ? `Has superado las ${Run.ROUNDS} rondas. Tu mazo final:`
-          : `${goal - round.points === 1 ? "Te ha faltado" : "Te han faltado"} ${Words.points(goal - round.points)}. Tu mazo:`
+          ? words.ending.beatAll
+          : words.ending.fellShort(goal - round.points)
       ),
       element("div", "final-deck", ...Array.map(run.deck, picture)),
       element("div", "buttons", ...buttons)
@@ -419,7 +396,7 @@ export const make = ({
               intent: cases.Undoes.make({}),
               isReady:
                 hasSelection || Option.isSome(Session.undo(view.session)),
-              text: hasSelection ? "Cancelar selección" : "Deshacer jugada",
+              text: hasSelection ? words.buttons.cancel : words.buttons.undo,
             })
       );
       primary.show(actionOf(view));

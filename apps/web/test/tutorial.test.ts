@@ -5,6 +5,7 @@ import * as Move from "@girazo/rules/move";
 import * as Run from "@girazo/rules/run";
 import { Array, Effect, Option } from "effect";
 
+import { catalogs } from "../src/language/catalogs.ts";
 import * as Selection from "../src/selection.ts";
 import * as Session from "../src/session.ts";
 import * as Tutorial from "../src/tutorial.ts";
@@ -43,6 +44,7 @@ const linesAt = (
       canHover: true,
       lesson,
       session,
+      words: catalogs.es,
     }),
     { onNone: () => "", onSome: ({ lines }) => Array.join(lines, " ") }
   );

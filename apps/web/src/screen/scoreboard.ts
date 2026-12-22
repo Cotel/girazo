@@ -5,6 +5,7 @@ import { gsap } from "gsap";
 
 import { palette } from "../art/palette.ts";
 import * as Beats from "../beats.ts";
+import * as Catalogs from "../language/catalogs.ts";
 import type * as View from "../view.ts";
 import * as Words from "../words.ts";
 import * as Agenda from "./agenda.ts";
@@ -12,6 +13,8 @@ import { byId } from "./element.ts";
 import type * as Marks from "./marks.ts";
 import * as Motion from "./motion.ts";
 import * as Popups from "./popups.ts";
+
+const { words } = Catalogs;
 
 /** Cuanto más caro es enderezar, más quema. */
 const heats = [palette.cream, palette.gold, palette.orange, "#ff7a6b"] as const;
@@ -64,7 +67,7 @@ export const make = () => {
   };
 
   const writePrice = (value: number) => {
-    price.textContent = value === 0 ? "Gratis" : `${value}`;
+    price.textContent = value === 0 ? words.scoreboard.free : `${value}`;
     price.style.color = heats[Math.max(0, value - 1)] ?? HOTTEST;
   };
 
@@ -121,9 +124,9 @@ export const make = () => {
       maybeSession = Option.some(session);
       total = round.points;
       goalPoints = Run.goalOf(run);
-      goal.textContent = `${goalPoints}`;
+      goal.textContent = words.scoreboard.of(goalPoints);
       write(total - owed);
-      standing.textContent = Words.scoreboard(run);
+      standing.textContent = Words.scoreboard(words, run);
 
       if (turn.textContent !== turnText) {
         turn.textContent = turnText;

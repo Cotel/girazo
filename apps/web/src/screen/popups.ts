@@ -4,6 +4,8 @@ import { Container, Graphics, Text } from "pixi.js";
 
 import { palette } from "../art/palette.ts";
 import * as Beats from "../beats.ts";
+import * as Catalogs from "../language/catalogs.ts";
+import * as Words from "../words.ts";
 import * as Agenda from "./agenda.ts";
 import * as Flier from "./flier.ts";
 import type * as Layout from "./layout.ts";
@@ -230,8 +232,10 @@ export const make = ({
 
     root.addChild(paint, swash, number);
 
-    if (tally.reason !== "") {
-      root.addChild(whyBelow(tally.reason, letters, size));
+    if (Option.isSome(tally.maybeReason)) {
+      const reason = Words.tally(Catalogs.words, tally.maybeReason.value);
+
+      root.addChild(whyBelow(reason, letters, size));
     }
 
     appear(popup, at);

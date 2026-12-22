@@ -1,0 +1,472 @@
+import * as Activation from "@girazo/rules/activation";
+import type * as Card from "@girazo/rules/card";
+import * as Round from "@girazo/rules/round";
+import * as Run from "@girazo/rules/run";
+
+import type { Glyph } from "../art/drawings.ts";
+import { line, sign, text } from "../art/piece.ts";
+import type { Piece } from "../art/piece.ts";
+import type { Bill, Catalog, Deal, Purchase, Wording } from "./en.ts";
+import * as Plural from "./plural.ts";
+
+const plural = Plural.make("es");
+
+const cards = (amount: number) =>
+  plural(amount, { one: `${amount} carta`, other: `${amount} cartas` });
+
+const otherCards = (amount: number) =>
+  plural(amount, { one: "otra carta", other: `otras ${amount} cartas` });
+
+const points = (amount: number) =>
+  plural(amount, { one: `${amount} punto`, other: `${amount} puntos` });
+
+const spaces = (amount: number) =>
+  plural(amount, { one: `${amount} hueco`, other: `${amount} huecos` });
+
+const tiltedCards = (amount: number) =>
+  plural(amount, {
+    one: `${amount} carta girada`,
+    other: `${amount} cartas giradas`,
+  });
+
+const tilted = (amount: number) =>
+  plural(amount, { one: `${amount} girada`, other: `${amount} giradas` });
+
+const names: Record<Card.Kind, string> = {
+  Arch: "Arco",
+  Butterfly: "Mariposa",
+  Cherry: "Cereza",
+  Cloud: "Nube",
+  Eye: "Ojo",
+  Flower: "Flor",
+  GreenArrows: "Semilla",
+  Lightning: "Rayo",
+  Moon: "Luna",
+  Mountain: "Montaña",
+  Mouth: "Boca",
+  Rain: "Lluvia",
+  RedArrows: "Llama",
+  Spider: "Araña",
+  Spiral: "Espiral",
+  Star: "Estrella",
+  Sun: "Sol",
+  Wave: "Ola",
+};
+
+/** What is written under the drawing. */
+const captions: Record<Card.Kind, readonly Piece[]> = {
+  Arch: line`sin activar`,
+  Butterfly: line`este turno`,
+  Cherry: line`próxima suma ×2`,
+  Cloud: line`del mazo`,
+  Eye: line`Acaba de pie +3`,
+  Flower: line`por girada`,
+  GreenArrows: [],
+  Lightning: line`congela esta`,
+  Moon: line`por hueco`,
+  Mountain: line`por carta de pie`,
+  Mouth: line`+4 puntos`,
+  Rain: line`+1 punto`,
+  RedArrows: [],
+  Spider: line`hasta fin de ronda`,
+  Spiral: line`máx. 8`,
+  Star: line`puntos`,
+  Sun: line`−1 por ${sign("Pile")}`,
+  Wave: [],
+};
+
+/** What a card that only scores does when tilted, split where it reads best. */
+const gains: Partial<Record<Card.Kind, readonly string[]>> = {
+  Cherry: [
+    "Suma 2 puntos.",
+    "Duplica la próxima suma",
+    "de una activación este turno.",
+  ],
+  Eye: ["Suma 2 puntos."],
+  Flower: ["Suma 1 punto por carta", "girada, incluida esta."],
+  Moon: ["Suma 1 punto", "por cada hueco de la mesa."],
+  Mountain: ["Suma 2 puntos", "por cada carta que siga de pie."],
+  Spiral: ["Suma el doble", "del precio actual."],
+  Star: ["Suma 3 puntos."],
+  Sun: ["Suma 8 puntos,", "menos 1 por cada carta", "que quede en el mazo."],
+};
+
+/** The small print under the rules of a card. */
+const notes: Record<Card.Kind, string> = {
+  Arch: "Las cartas que giras para pagar no se activan.",
+  Butterfly: "El clon entra de pie y se va al final del turno.",
+  Cherry: "",
+  Cloud: "Puedes repetir aunque esté girada o congelada.",
+  Eye: "Al final de cada turno, si está de pie, suma 3 puntos.",
+  Flower: "",
+  GreenArrows:
+    "Puedes congelar la propia Semilla. Dura hasta el final del turno siguiente.",
+  Lightning: "Congela hasta el fin del próximo turno.",
+  Moon: "En la mesa caben 9 cartas.",
+  Mountain: "",
+  Mouth: "Quitas cartas solo esta ronda.",
+  Rain: "Elige qué enderezar antes de robar.",
+  RedArrows: "Ya ves el coste total.",
+  Spider: "Elige una sin congelar. Se congela hasta fin de ronda.",
+  Spiral: "Máximo 8 puntos.",
+  Star: "",
+  Sun: "Mínimo 0 puntos.",
+  Wave: "",
+};
+
+const signs: Record<Glyph, string> = {
+  Freeze: "congelar",
+  Clone: "clonar",
+  FreezeRound: "congelar hasta fin de ronda",
+  Pile: "carta en el mazo",
+  Place: "robar",
+  PlaceTurned: "robar girada",
+  Purse: "puntos",
+  Remove: "quitar de la mesa",
+  Straighten: "enderezar",
+  Turn: "girar",
+};
+
+const straighten = (amount: number) => `Endereza ${otherCards(amount)}.`;
+
+const choices: Record<Activation.Means, (bill: Bill) => Wording> = {
+  Freezing: ({ amount, total }) => ({
+    cost: line`${sign("Turn")}, ${sign("Freeze")} ${text(`${tilted(total)}:`)}`,
+    effect: straighten(amount),
+    spoken: `Gira esta carta y congela ${tiltedCards(total)}. ${straighten(amount)}`,
+  }),
+  Cloning: () => ({
+    cost: line`${sign("Turn")}:`,
+    effect: "Clona otra carta.",
+    spoken: "Gira esta carta. Clona otra carta.",
+  }),
+  Drawing: ({ total }) => ({
+    cost: line`${sign("Turn")}, ${sign("PlaceTurned")} ${text(`${tiltedCards(total)}:`)}`,
+    effect: "Endereza otra carta y suma 1 punto.",
+    spoken: `Gira esta carta y roba ${tiltedCards(total)}. Endereza otra carta y suma 1 punto.`,
+  }),
+  FreezingForRound: () => ({
+    cost: line`${sign("Turn")}, ${sign("FreezeRound")} otra girada:`,
+    effect: "Suma 7 puntos.",
+    spoken:
+      "Gira esta carta y congela otra girada hasta fin de ronda. Suma 7 puntos.",
+  }),
+  Points: ({ amount, total }) => ({
+    cost: line`${sign("Turn")}, ${text(`${total}`)} ${sign("Purse")}:`,
+    effect: straighten(amount),
+    spoken: `Gira esta carta y paga ${points(total)}. ${straighten(amount)}`,
+  }),
+  Removing: ({ total }) => ({
+    cost: line`${sign("Turn")}, ${sign("Remove")} ${text(`${otherCards(total)}:`)}`,
+    effect: "Endereza otra carta y suma 4 puntos.",
+    spoken: `Gira esta carta y quita ${otherCards(total)}. Endereza otra carta y suma 4 puntos.`,
+  }),
+  Turning: ({ amount, total }) => ({
+    cost: line`${sign("Turn")}, ${sign("Turn")} ${text(`${otherCards(total)}:`)}`,
+    effect: straighten(amount),
+    spoken: `Gira esta carta y gira ${otherCards(total)} sin ${plural(total, { one: "activarla", other: "activarlas" })}. ${straighten(amount)}`,
+  }),
+};
+
+const drawOne = (price: number): Wording => ({
+  cost: line`${text(`${price}`)} ${sign("Purse")}:`,
+  effect: "Roba 1 carta de pie.",
+  spoken: `Paga ${points(price)}. Roba 1 carta de pie.`,
+});
+
+const strike: Wording = {
+  cost: line`${sign("Turn")}, ${sign("Freeze")} esta:`,
+  effect: "Suma 7 puntos.",
+  spoken: "Gira y congela esta carta. Suma 7 puntos.",
+};
+
+const breakWave: Wording = {
+  cost: line`${sign("Turn")}:`,
+  effect: "Suma 2 puntos.",
+  spoken: "Gira esta carta. Suma 2 puntos.",
+};
+
+const liftWave = (price: number): Wording => ({
+  cost: line`${sign("Straighten")} esta, ${text(`${price}`)} ${sign("Purse")}:`,
+  effect: "Suma 1 punto.",
+  spoken: `Endereza esta carta y paga ${points(price)}. Suma 1 punto.`,
+});
+
+const explainObstacle = Activation.Obstructed.$match({
+  FewInPile: ({ found, needed }) =>
+    found === 0
+      ? "No quedan cartas en el mazo"
+      : `${plural(found, { one: "Queda", other: "Quedan" })} ${cards(found)} en el mazo. Necesitas ${needed}`,
+  FewPayers: ({ found, needed }) =>
+    `Puedes girar ${cards(found)} para pagar. Necesitas ${needed}`,
+  FewPoints: ({ points: owned, total }) =>
+    `Tienes ${points(owned)}. Necesitas ${total}`,
+  FewRemovable: ({ found, needed }) =>
+    `Puedes quitar ${cards(found)}. Necesitas ${needed}`,
+  FewSpaces: ({ found, needed }) =>
+    found === 0
+      ? "La mesa está llena"
+      : `Hay ${spaces(found)}. Necesitas ${needed}`,
+  FewTargets: ({ found }) =>
+    found === 0
+      ? "No puedes enderezar otra carta"
+      : `Solo puedes enderezar ${cards(found)}`,
+  FewTurned: ({ found, needed }) =>
+    `Al girar Semilla habrá ${plural(found, { one: `${found} girada disponible`, other: `${found} giradas disponibles` })}. Necesitas ${needed}`,
+  NeverFits: ({ amount, total }) =>
+    `No hay sitio para congelar ${cards(total)} y enderezar ${amount}`,
+});
+
+const nothingToAim: Record<Card.Aim, string> = {
+  Cloning: "No hay cartas que puedas clonar",
+  FreezingForRound: "No puedes congelar otra carta",
+};
+
+const deals: Record<Activation.Means, (purchase: Purchase) => Deal> = {
+  Freezing: ({ amount, total }) => ({
+    confirm: `Congelar ${total} y enderezar ${amount}`,
+    cost: `Congelas ${tilted(total)}.`,
+  }),
+  Cloning: () => ({
+    confirm: "Clonar",
+    cost: "El clon entra de pie y dura este turno.",
+  }),
+  Drawing: ({ amount, total }) => ({
+    confirm: `Poner ${total} y enderezar ${amount}`,
+    cost: `Pones ${cards(total)} del mazo, ${plural(total, { one: "girada", other: "giradas" })}.`,
+  }),
+  FreezingForRound: () => ({
+    confirm: "Congelar y sumar",
+    cost: "Congelas otra girada para toda la ronda.",
+  }),
+  Points: ({ amount, left, total }) => ({
+    confirm: `Pagar ${total} y enderezar ${amount}`,
+    cost: `Pagas ${points(total)}. Te quedarán ${left}.`,
+  }),
+  Removing: ({ amount, total }) => ({
+    confirm: `Quitar ${total} y enderezar ${amount}`,
+    cost: `Quitas ${cards(total)} hasta la próxima ronda.`,
+  }),
+  Turning: ({ amount, total }) => ({
+    confirm: `Girar ${total} y enderezar ${amount}`,
+    cost: `Giras ${otherCards(total)} sin activar.`,
+  }),
+};
+
+const throughTurn = (turn: number) => `hasta el final del turno ${turn}`;
+
+export const es: Catalog = {
+  cards: {
+    captions,
+    choices,
+    clone: "Este clon se va al final del turno.",
+    cloudDraw: drawOne,
+    gains,
+    lightning: strike,
+    names,
+    notes,
+    or: "o",
+    signs,
+    spiralGain: "2 × precio",
+    waveStraighten: liftWave,
+    waveTilt: breakWave,
+  },
+  state: {
+    alreadyTilted: "Ya está girada.",
+    cannotCloneButterfly: "No puedes clonar otra Mariposa.",
+    chooseFree: "Elige una girada para enderezarla gratis.",
+    chosen: "Elegida.",
+    chosenToPay: "Elegida para pagar.",
+    frozenThroughRound: "Congelada hasta el final de la ronda.",
+    frozenThroughTurn: (turn) => `Congelada ${throughTurn(turn)}.`,
+    mayJustTilt: "También puedes girarla sin aplicar el efecto.",
+    named: (name, isUpright) => `${name}, ${isUpright ? "de pie" : "girada"}.`,
+    orElse: "O bien,",
+    unavailable: (reason) => `Opción no disponible. ${reason}.`,
+    whenTilted: "Al girarla:",
+  },
+  obstacles: { explain: explainObstacle, nothingToAim },
+  acts: {
+    clickToChoose: "Clic para elegir",
+    justTilt: "Solo girar",
+    payAndDraw: (price) => `Pagar ${price} y robar`,
+    payAndStraightenWave: (price, gain) =>
+      `Pagar ${price} y enderezar Ola (+${gain})`,
+    straightenFree: "Enderezar gratis",
+    tiltAndScore: (gain) => `Girar y sumar ${gain}`,
+  },
+  choosing: {
+    aim: {
+      Cloning: "Elige qué carta clonas.",
+      FreezingForRound: "Elige qué girada congelas.",
+    },
+    confirmOrChange: "Confirma o cambia.",
+    deals,
+    payWith: (done, needed) => `Elige con qué pagas: ${done} de ${needed}.`,
+    straighten: (done, needed) => `Elige qué enderezas: ${done} de ${needed}.`,
+  },
+  arrival: {
+    drawn: (name) => `Llega ${name}.`,
+    emptyDeck: "No llega carta: no quedan cartas.",
+    fullTable: "No llega carta: la mesa está llena.",
+  },
+  buttons: {
+    cancel: "Cancelar selección",
+    close: "Cerrar",
+    endRound: "Terminar ronda",
+    endTurn: "Terminar turno",
+    newGame: "Otra partida",
+    play: "A jugar",
+    undo: "Deshacer jugada",
+  },
+  tallies: {
+    inDeck: (amount) => `${amount} en el mazo`,
+    price: (price) => `precio ${price}`,
+    spaces,
+    stillUpright: "sigue de pie",
+    tilted,
+    upright: (amount) => `${amount} de pie`,
+  },
+  scoreboard: {
+    doubling: "Doble pendiente para la próxima suma de este turno.",
+    free: "Gratis",
+    of: (goal) => `de ${goal}`,
+    spoken: ({ goal, isFree, owned, price, round, turn }) =>
+      `Ronda ${round} de ${Run.ROUNDS}. Llevas ${points(owned)}. Objetivo ${goal}. Turno ${turn} de ${Round.TURNS}. ${
+        isFree
+          ? "Enderezar una carta es gratis."
+          : `Enderezar cuesta ${points(price)}.`
+      }`,
+    straighten: "Enderezar",
+    turn: "Turno",
+  },
+  progress: {
+    back: "Volver",
+    copies: (amount, name) => `Quedan ${amount} copias de ${name}`,
+    deck: (left) => (left === 0 ? "Mazo vacío" : `En el mazo: ${left}`),
+    goals: "Puntos que pide cada ronda",
+    open: "Ronda y mazo",
+    title: (round) => `Ronda ${round} de ${Run.ROUNDS}`,
+  },
+  help: {
+    rules: [
+      `Supera ${Run.ROUNDS} rondas de ${Round.TURNS} turnos. Necesitas ${Run.goals[0]} puntos en la primera y 4 más en cada nueva ronda. Si al final de una ronda no llegas, pierdes.`,
+      "Empiezas cada ronda con 3 cartas y 0 puntos. Activa las cartas que quieras en cualquier orden. Solo puedes girar cartas de pie. Termina el turno cuando quieras.",
+      "Robar es poner la primera carta del mazo en la mesa. Desde el turno 2, roba una de pie si queda alguna y hay sitio. Después, si puedes, endereza una gratis.",
+      "Antes de los dos puntos ves el coste. Después, el efecto. Girar para pagar no activa la carta.",
+      "El precio empieza en 1 cada turno. Sube 1 por cada carta que enderezas pagando y por cada uso de Nube. Enderezar dos al principio cuesta 1 + 2 = 3. Ya ves el total en la carta.",
+      "Una carta congelada no se endereza hasta que acabe el turno siguiente. Con Araña, hasta el final de la ronda.",
+      "Entre rondas, añade una carta al mazo o quita una. Con 6, debes añadir.",
+      "No puedes deshacer un robo, el fin de turno ni la elección entre rondas.",
+      "Teclado: flechas o números del 1 al 9 para moverte, Esc para volver, Z para deshacer y T para terminar el turno.",
+    ],
+    signs: {
+      ...signs,
+      EndRound: "terminar ronda",
+      EndTurn: "terminar turno",
+      Progress: "ronda y mazo",
+      Undo: "deshacer",
+    },
+    title: "Cómo se juega",
+  },
+  chooser: {
+    add: (name) => `Añadir ${name}`,
+    addTitle: "Añade una carta",
+    beaten: (round, total) => `Ronda ${round} superada con ${points(total)}`,
+    chooseCard: "Elige una carta",
+    chooseOneToAdd: "Elige una carta para añadir",
+    hint: "Elige una carta para leerla. Confirma para cambiar el mazo.",
+    next: ({ canRemove, goal, round }) =>
+      `Ronda ${round} · ${points(goal)}. ${canRemove ? "Añade una carta o quita una." : "Añade una carta."}`,
+    remove: (name) => `Quitar ${name}`,
+    removeTitle: "O quita una del mazo",
+    smallestDeck: (size) => `Tu mazo debe tener al menos ${cards(size)}`,
+  },
+  ending: {
+    beatAll: `Has superado las ${Run.ROUNDS} rondas. Tu mazo final:`,
+    fellShort: (amount) =>
+      `${plural(amount, { one: "Te ha faltado", other: "Te han faltado" })} ${points(amount)}. Tu mazo:`,
+    lost: (round) => `Has perdido en la ronda ${round}`,
+    short: (amount) =>
+      `${plural(amount, { one: "Te falta", other: "Te faltan" })} ${points(amount)}.`,
+    turn: (turn) => `Turno ${turn}`,
+    won: "¡Has ganado!",
+  },
+  settings: {
+    done: "Listo",
+    effects: "Efectos",
+    full: "Completo",
+    motion: "Movimiento",
+    mute: "Silenciar",
+    muteChannel: { effects: "Silenciar efectos", music: "Silenciar música" },
+    muted: "en silencio",
+    music: "Música",
+    reduced: "Reducido",
+    system: (isReduced) =>
+      `Según el sistema (${isReduced ? "reducido" : "completo"})`,
+    title: "Sonido y movimiento",
+    titleSilent: "Sonido y movimiento: todo en silencio",
+    volume: (volume) => `${volume} %`,
+  },
+  tutorial: {
+    best: (total) => [
+      `${points(total)}, el máximo.`,
+      "Flor también se cuenta a sí misma. Termina el turno.",
+    ],
+    betterOrder: (total, best) => [
+      `Llevas ${total}. Puedes llegar a ${best}.`,
+      "Deshaz para probar otro orden o termina el turno.",
+    ],
+    done: "Tutorial completado",
+    eye: ["¿Giras el Ojo o lo dejas de pie?", "Léelo antes de decidir."],
+    farewell: `Empiezas la primera de ${Run.ROUNDS} rondas con el mazo inicial.`,
+    farewellPaused: "Tu partida sigue donde la dejaste.",
+    firstCard: [
+      "La carta queda girada. Podrás usarla de nuevo cuando la endereces.",
+      "Gira otra.",
+    ],
+    flameArrives: [
+      "Ha llegado Llama. Elige qué carta enderezas gratis.",
+      "Podrás volver a girarla.",
+    ],
+    goal: (goal) => [
+      `Llega a ${points(goal)} en ${Round.TURNS} turnos.`,
+      "Gira una carta para sumar.",
+    ],
+    lastTurn: ({ goal, short }) => [
+      short > 0
+        ? `Último turno. ${plural(short, { one: "Te falta", other: "Te faltan" })} ${points(short)}.`
+        : `Último turno. Ya has llegado a ${goal}.`,
+      `Acaba con al menos ${goal}. Cuenta los Ojos de pie.`,
+    ],
+    leave: "Empezar partida",
+    leavePaused: "Volver a mi partida",
+    order: [
+      "¿Cuál conviene dejar para el final?",
+      "Mira lo que hace cada una.",
+    ],
+    play: "Jugar el tutorial",
+    priceResets: ["El precio vuelve a 1 al empezar cada turno."],
+    priceRose: (price) => [
+      `El precio sube a ${price}.`,
+      "Puedes volver a girar las que enderezaste.",
+    ],
+    priceStays: ["No has enderezado ninguna carta.", "El precio sigue en 1."],
+    readFlame: (canHover) => [
+      "¿Qué hace Llama?",
+      canHover
+        ? "Pasa el puntero por la carta para leerla."
+        : "Tócala para leerla.",
+    ],
+    retry: "Probar otra vez",
+    skip: "Saltar tutorial",
+  },
+  page: {
+    description:
+      "Juego de cartas para una persona. Gira tus cartas, encadena sus efectos y supera ocho rondas.",
+    failure:
+      "No se ha podido abrir Girazo. Comprueba que WebGL esté disponible en tu navegador.",
+    play: "Jugada",
+    table: "Mesa",
+  },
+};

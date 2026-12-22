@@ -3,10 +3,12 @@ import * as Run from "@girazo/rules/run";
 import { Array, Option } from "effect";
 
 import * as CardArt from "../art/card-art.ts";
+import * as Catalogs from "../language/catalogs.ts";
 import type * as View from "../view.ts";
-import * as Words from "../words.ts";
 import { byId, dialogById, element } from "./element.ts";
 import * as Icons from "./icons.ts";
+
+const { cards, progress } = Catalogs.words;
 
 const goalsOf = (run: Run.Run) =>
   Array.map(Run.goals, (goal, index) => {
@@ -42,8 +44,8 @@ const pileOf = ({ round }: Run.Run) =>
       card.role = "img";
       card.ariaLabel =
         copies > 1
-          ? `Quedan ${copies} copias de ${Words.names[kind]}`
-          : Words.names[kind];
+          ? progress.copies(copies, cards.names[kind])
+          : cards.names[kind];
 
       const count = element("b", "", copies > 1 ? `×${copies}` : "");
 
@@ -61,8 +63,8 @@ export const make = () => {
   let maybeRun: Option.Option<Run.Run> = Option.none();
 
   const open = (run: Run.Run) => {
-    const title = element("h2", "", `Ronda ${run.number} de ${Run.ROUNDS}`);
-    const close = element("button", "primary", "Volver");
+    const title = element("h2", "", progress.title(run.number));
+    const close = element("button", "primary", progress.back);
     const left = run.round.drawPile.length;
 
     title.id = "progress-title";
@@ -72,9 +74,9 @@ export const make = () => {
     });
     dialog.replaceChildren(
       title,
-      element("h3", "", "Puntos que pide cada ronda"),
+      element("h3", "", progress.goals),
       element("ol", "goals", ...goalsOf(run)),
-      element("h3", "", left === 0 ? "Mazo vacío" : `En el mazo: ${left}`),
+      element("h3", "", progress.deck(left)),
       element("ul", "pile", ...pileOf(run)),
       close
     );
