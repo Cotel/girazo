@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, rmSync, symlinkSync } from "node:fs";
 
-// Bun no enlaza las skills que traen los paquetes (pnpm sí): se enlazan aquí.
+// Unlike pnpm, Bun does not link the skills that packages ship.
 const packages = ["traits", "ultracite"];
 
 const skillDirectories = [".agents/skills", ".claude/skills"];
@@ -9,7 +9,7 @@ for (const name of packages) {
   const source = `node_modules/${name}/skills/${name}`;
 
   if (!existsSync(`${source}/SKILL.md`)) {
-    throw new Error(`${source} no trae SKILL.md: revisa la versión de ${name}`);
+    throw new Error(`${source} has no SKILL.md: check the version of ${name}`);
   }
 
   for (const directory of skillDirectories) {

@@ -4,11 +4,11 @@ import { Array } from "effect";
 import { bestTurn } from "./best-turn.ts";
 import { simulated } from "./simulator-turns.ts";
 
-// Una muestra en cada commit; los 800 con `bun run test:simulator`.
-describe("turnos al azar con las 18 cartas", () => {
-  it("dan el mismo máximo y las mismas mesas que el simulador", () => {
+// A sample on every commit; all 800 with `bun run test:simulator`.
+describe("random turns with all 18 cards", () => {
+  it("give the same best score and tables as the simulator", () => {
     for (const { expected, index, round } of Array.take(simulated, 150)) {
-      assert.deepStrictEqual(bestTurn(round), expected, `turno ${index}`);
+      assert.deepStrictEqual(bestTurn(round), expected, `turn ${index}`);
     }
   }, 30_000);
 });

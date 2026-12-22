@@ -4,8 +4,8 @@ import { rmSync, writeFileSync } from "node:fs";
 
 import { Array, String } from "effect";
 
-// Demuestra que la valla muerde: escribe errores a propósito en cada proyecto y
-// exige que oxlint y tsrs los rechacen. Un solo oxlint para todas las muestras.
+// Proves the fence bites: it writes deliberate mistakes into every project and
+// requires oxlint and tsrs to reject them.
 const projects = [
   { directory: "scripts", tsconfig: "tsconfig.json" },
   {
@@ -130,7 +130,7 @@ try {
     const { output, status } = await run("tsrs", ["--noEmit", "-p", tsconfig]);
 
     if (status === 0 || !output.includes("TS2322")) {
-      failures.push(`tsrs no rechazó el error de tipos en ${probe}`);
+      failures.push(`tsrs did not reject the type error in ${probe}`);
     }
   });
 
@@ -153,7 +153,7 @@ try {
       );
 
       if (!reported) {
-        failures.push(`oxlint no avisó de ${rule} en ${directory}`);
+        failures.push(`oxlint did not report ${rule} in ${directory}`);
       }
     }
   }
@@ -188,7 +188,9 @@ try {
   for (const { allowed, directory, refused } of boundaries) {
     for (const { rule, specifier } of refused) {
       if (!reports(directory, rule, specifier)) {
-        failures.push(`oxlint dejó importar "${specifier}" en ${directory}`);
+        failures.push(
+          `oxlint allowed importing "${specifier}" in ${directory}`
+        );
       }
     }
 
@@ -197,7 +199,7 @@ try {
         reports(directory, restrictedImports, specifier) ||
         reports(directory, relativeImports, specifier)
       ) {
-        failures.push(`oxlint rechazó "${specifier}" en ${directory}`);
+        failures.push(`oxlint rejected "${specifier}" in ${directory}`);
       }
     }
   }
@@ -211,7 +213,7 @@ try {
       line.includes("eslint(no-restricted-globals)")
     )
   ) {
-    failures.push("oxlint dejó usar document en las reglas");
+    failures.push("oxlint allowed document in the rules");
   }
 } finally {
   for (const path of written) {
@@ -221,11 +223,11 @@ try {
 
 if (Array.isReadonlyArrayNonEmpty(failures)) {
   process.stderr.write(
-    `La valla no muerde:\n- ${Array.join(failures, "\n- ")}\n`
+    `The fence does not bite:\n- ${Array.join(failures, "\n- ")}\n`
   );
   process.exitCode = 1;
 } else {
   process.stdout.write(
-    `La valla muerde: ${expectedLintRules.length} familias de lint y un error de tipos en ${projects.length} proyectos, más los límites de imports.\n`
+    `The fence bites: ${expectedLintRules.length} lint families and a type error in ${projects.length} projects, plus the import boundaries.\n`
   );
 }

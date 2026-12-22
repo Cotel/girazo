@@ -56,7 +56,6 @@ const boundary = (
   },
 });
 
-// Las reglas son puras: ni pantalla, ni navegador, ni Node, ni Alchemy.
 const rulesBoundary = boundary(
   "packages/rules/src/**",
   pureEffect,
@@ -82,8 +81,7 @@ const webBoundary = boundary(
   "The web app runs in a browser and imports only effect, @girazo/rules, pixi.js, gsap and its fonts. Fix: remove the import, or add the package here with a reason."
 );
 
-// La pantalla se dibuja aparte: las reglas tampoco pueden tocar los globales
-// del navegador, que no pasan por un import.
+// Browser globals need no import, so the boundary above cannot catch them.
 const rulesGlobals: OxlintOverride = {
   files: ["packages/rules/src/**"],
   rules: {
@@ -112,7 +110,7 @@ export default defineConfig({
     "moodboards/**",
     "oxlint/**",
     "tools/oxlint/anti-slop/**",
-    // Una partitura ajena, tal como llegó.
+    // A music score, kept exactly as it was delivered.
     "apps/web/src/sound/marea.js",
   ],
   jsPlugins: [

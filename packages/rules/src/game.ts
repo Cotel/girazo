@@ -4,7 +4,7 @@ import type * as Fate from "./fate.ts";
 import * as Move from "./move.ts";
 import * as Run from "./run.ts";
 
-/** Una partida es su semilla y sus jugadas: la mesa se vuelve a calcular. */
+/** A game is its seed and its moves: the table is always recomputed. */
 export const GameSchema = Schema.Struct({
   moves: Schema.Array(Move.MoveSchema),
   seed: Schema.Int,
@@ -14,7 +14,7 @@ export type Game = typeof GameSchema.Type;
 
 export const start = (seed: number): Game => ({ moves: [], seed });
 
-/** La partida tras repetir las jugadas, o la primera que no era legal. */
+/** Fails with the refusal of the first illegal move. */
 export const replay = (fate: Fate.Fate, moves: readonly Move.Move[]) => {
   const started: Result.Result<Run.Run, Run.Refusal> = Result.succeed(
     Run.start(fate)
@@ -29,19 +29,19 @@ export const replay = (fate: Fate.Fate, moves: readonly Move.Move[]) => {
   );
 };
 
-/** Lo que solo sigue a girar una carta: se deshace junto con ella. */
+/** These only ever follow a turned card, so they are undone with it. */
 const isFollowUp = Move.MoveSchema.isAnyOf([
   "Aim",
   "StopStraightening",
   "Straighten",
 ]);
 
-/** Tras estas jugadas se ven cartas que antes no se veían. */
+/** These moves reveal cards, so they cannot be undone. */
 const isFinal = Move.MoveSchema.isAnyOf(["AddCard", "EndTurn", "RemoveCard"]);
 
 /**
- * Quita la última activación entera, con su pago y sus efectos. No se deshace
- * lo que ha enseñado carta: acabar el turno, Nube o el pago de Lluvia.
+ * Takes back the whole last activation. Whatever revealed a card stays: ending
+ * the turn, Cloud, or paying for Rain.
  */
 export const undo = (
   fate: Fate.Fate,

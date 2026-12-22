@@ -4,10 +4,10 @@ import { Array } from "effect";
 import { bestScore } from "./best-score.ts";
 import { deals } from "./python-deals.ts";
 
-// Una muestra en cada commit; los 300 con `bun run test:python`.
-describe("el máximo de cada reparto", () => {
+// A sample on every commit; all 300 with `bun run test:python`.
+describe("the best score of each deal", () => {
   it.each(Array.take(deals, 8))(
-    "coincide con el simulador en Python (reparto $seed)",
+    "matches the Python simulator (deal $seed)",
     ({ best, order }) => {
       assert.strictEqual(bestScore(order), best);
     },

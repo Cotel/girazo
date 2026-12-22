@@ -9,7 +9,7 @@ coverage/
 .env.local
 .env.*.local
 **/fence-probe.ts
-# Enlazadas por scripts/link-skills.ts
+# Linked by scripts/link-skills.ts
 .agents/skills/traits
 .agents/skills/ultracite
 .claude/skills/traits

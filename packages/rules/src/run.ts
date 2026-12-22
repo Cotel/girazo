@@ -5,18 +5,16 @@ import * as Fate from "./fate.ts";
 import * as Move from "./move.ts";
 import * as Round from "./round.ts";
 
-/** Puntos que pide cada ronda. */
 export const goals = [22, 26, 30, 34, 38, 42, 46, 50] as const;
 
 export const ROUNDS = goals.length;
 
-/** Las cartas que se ven en una ronda: con menos, faltarían. */
+/** A round deals this many cards: a smaller deck would run out. */
 export const SMALLEST_DECK = Round.DEALT;
 
 const LARGEST_DECK = Card.starterDeck.length + ROUNDS - 1;
 
 export const StageSchema = Schema.TaggedUnion({
-  /** Ronda superada: toca añadir o quitar una carta. */
   Choosing: { offer: Schema.Array(Card.RewardSchema) },
   Lost: {},
   Playing: {},
@@ -28,7 +26,7 @@ export type Stage = typeof StageSchema.Type;
 export const RunSchema = Schema.Struct({
   deck: Schema.Array(Card.KindSchema),
   number: Schema.Int,
-  /** Entre rondas y al final, la que se acaba de jugar. */
+  /** Between rounds and at the end, the round just played. */
   round: Round.RoundSchema,
   stage: StageSchema,
 });

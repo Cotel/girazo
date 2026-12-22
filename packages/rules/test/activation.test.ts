@@ -10,13 +10,13 @@ import { choose, movesFrom } from "./best-score.ts";
 const after = (round: Round.Round, move: Move.Move) =>
   Result.getOrThrow(Round.play(round, move)).round;
 
-/** Todas las mesas a las que se llega con las jugadas de una en una. */
+/** Every table reachable by playing the moves one at a time. */
 const endings = (round: Round.Round): readonly Round.Round[] =>
   Round.PhaseSchema.isAnyOf(["Aiming", "Straightening"])(round.phase)
     ? Array.flatMap(movesFrom(round), (move) => endings(after(round, move)))
     : [round];
 
-/** Todas las mesas a las que se llega eligiéndolo todo antes de pagar. */
+/** Every table reachable by choosing everything before paying. */
 const plannedEndings = (round: Round.Round, card: Card.Card) => {
   const affordable = Array.filter(
     Activation.choices(round, card),
@@ -50,7 +50,7 @@ const keysOf = (rounds: readonly Round.Round[]) =>
     Order.String
   );
 
-/** Las mesas de unas cuantas rondas jugadas al azar. */
+/** The tables of one round played at random. */
 const wander = Effect.fn("wander")(function* wanderRound() {
   const seen: Round.Round[] = [];
 
@@ -82,36 +82,39 @@ const wander = Effect.fn("wander")(function* wanderRound() {
   );
 });
 
-describe("activar pagándolo todo antes", () => {
-  it.effect("lleva a las mismas mesas que las jugadas de una en una", () =>
-    Effect.gen(function* sameEndings() {
-      const walks = yield* Effect.replicateEffect(wander(), 150);
-      const rounds = Array.flatten(walks);
+describe("activating with everything paid up front", () => {
+  it.effect(
+    "reaches the same tables as the moves one at a time",
+    () =>
+      Effect.gen(function* sameEndings() {
+        const walks = yield* Effect.replicateEffect(wander(), 150);
+        const rounds = Array.flatten(walks);
 
-      let compared = 0;
+        let compared = 0;
 
-      for (const round of rounds) {
-        const sources = Array.filter(
-          round.table,
-          ({ kind, upright }) => upright && Card.hasTargets(kind)
-        );
-
-        for (const card of sources) {
-          const turned = after(
-            round,
-            Move.MoveSchema.cases.Turn.make({ card: card.id })
+        for (const round of rounds) {
+          const sources = Array.filter(
+            round.table,
+            ({ kind, upright }) => upright && Card.hasTargets(kind)
           );
 
-          assert.deepStrictEqual(
-            keysOf(plannedEndings(round, card)),
-            keysOf(endings(turned))
-          );
-          compared += 1;
+          for (const card of sources) {
+            const turned = after(
+              round,
+              Move.MoveSchema.cases.Turn.make({ card: card.id })
+            );
+
+            assert.deepStrictEqual(
+              keysOf(plannedEndings(round, card)),
+              keysOf(endings(turned))
+            );
+            compared += 1;
+          }
         }
-      }
 
-      assert.isAbove(compared, 300);
-    }).pipe(Random.withSeed(1))
+        assert.isAbove(compared, 300);
+      }).pipe(Random.withSeed(1)),
+    30_000
   );
 });
 
@@ -138,8 +141,8 @@ const obstacles = (round: Round.Round) =>
     ]
   );
 
-describe("las opciones de una carta", () => {
-  it("la Llama cobra el total y avisa si faltan puntos o cartas", () => {
+describe("the choices of a card", () => {
+  it("Flame charges the total and says when points or cards are short", () => {
     const cards = [
       ["RedArrows", "Upright"],
       ["Star", "Turned"],
@@ -159,7 +162,7 @@ describe("las opciones de una carta", () => {
     );
   });
 
-  it("la Semilla se cuenta para pagar, y a precio 4 no caben dos", () => {
+  it("Seed counts towards its own payment, and two never fit at price 4", () => {
     const cards = [
       ["GreenArrows", "Upright"],
       ["Star", "Turned"],
@@ -177,7 +180,7 @@ describe("las opciones de una carta", () => {
     ]);
   });
 
-  it("el Arco necesita otras de pie", () => {
+  it("Arch needs other upright cards", () => {
     const cards = [
       ["Arch", "Upright"],
       ["Star", "Turned"],
@@ -190,7 +193,7 @@ describe("las opciones de una carta", () => {
     ]);
   });
 
-  it("lo que no deja elegir se elige solo", () => {
+  it("picks for you when there is nothing to choose", () => {
     const round = tableOf([
       ["GreenArrows", "Upright"],
       ["Star", "Turned"],

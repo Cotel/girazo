@@ -1,5 +1,5 @@
 [install]
 exact = true
 linker = "isolated"
-# Un día: no se instala nada recién publicado.
+# One day, in seconds: a package published minutes ago is never installed.
 minimumReleaseAge = 86400

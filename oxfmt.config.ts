@@ -14,7 +14,7 @@ export default defineConfig({
     "reglas-primera-version.md",
     "oxlint/**",
     "tools/oxlint/anti-slop/**",
-    // Una partitura ajena, tal como llegó.
+    // A music score, kept exactly as it was delivered.
     "apps/web/src/sound/marea.js",
     "bun.lock",
     "skills-lock.json",

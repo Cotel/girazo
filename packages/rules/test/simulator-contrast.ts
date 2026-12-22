@@ -3,7 +3,7 @@ import { Array, Equal } from "effect";
 import { bestTurn } from "./best-turn.ts";
 import { simulated } from "./simulator-turns.ts";
 
-// `bun simulator-contrast.ts 0 2` hace los pares y `1 2` los impares.
+// `bun simulator-contrast.ts 0 2` checks the even turns and `1 2` the odd ones.
 const [part = 0, parts = 1] = Array.map(process.argv.slice(2), Number);
 
 const own = Array.filter(simulated, ({ index }) => index % parts === part);
@@ -14,7 +14,7 @@ const different = Array.filter(
 );
 
 process.stdout.write(
-  `${own.length} turnos, ${different.length} distintos${Array.join(
+  `${own.length} turns, ${different.length} different${Array.join(
     Array.map(different, ({ index }) => ` #${index}`),
     ""
   )}\n`

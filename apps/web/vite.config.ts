@@ -15,8 +15,7 @@ const inHead = (
   attrs: Record<string, string>
 ): HtmlTagDescriptor => ({ attrs, injectTo: "head", tag });
 
-// El icono vive en la raíz del repositorio, donde lo busca T3 Code. Va dentro
-// del HTML para no tener dos copias.
+// Inlined from the repository root, so there is only one copy of the icon.
 const favicon: Plugin = {
   name: "girazo:favicon",
   transformIndexHtml: () => [
@@ -28,8 +27,7 @@ const favicon: Plugin = {
   ],
 };
 
-// Lo que solo necesita la web publicada. Quien enseña un enlace pide la imagen
-// con la dirección entera: la pone `SITE_URL` al publicar. Sin ella no hay imagen.
+// Link previews need an absolute image address: without `SITE_URL`, no image.
 const published = (siteUrl: string | undefined): Plugin => ({
   generateBundle() {
     this.emitFile({
@@ -54,8 +52,7 @@ const published = (siteUrl: string | undefined): Plugin => ({
   ],
 });
 
-// `--mode single` deja todo (código, estilos y letras) en un HTML que se abre
-// sin red ni servidor.
+// `--mode single` puts everything in one HTML file that opens without a server.
 export default defineConfig(({ mode }) => {
   const single = mode === "single";
 

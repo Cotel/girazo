@@ -5,13 +5,12 @@ import * as Card from "./card.ts";
 const OFFERED = 3;
 
 /**
- * Toda la suerte de una partida, echada al empezar. Así lo que toca no depende
- * de lo que se haga, y repetir las jugadas da siempre la misma mesa.
+ * All the luck of a game, cast at the start: what comes up never depends on
+ * what is played, so replaying the moves always gives the same table.
  */
 export interface Fate {
-  /** Lo que se ofrece al acabar cada ronda. */
   readonly offers: readonly (readonly Card.Reward[])[];
-  /** Por ronda, un número al azar por carta: el mazo se ordena por ellos. */
+  /** Per round, one random number per card: the deck is sorted by them. */
   readonly shuffles: readonly (readonly number[])[];
 }
 

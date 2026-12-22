@@ -89,8 +89,8 @@ const keyOf = (round: Round.Round) => {
   return `${round.turn}${round.price}${phase}${Array.join(cards, "")}`;
 };
 
-// Dentro de un turno el precio solo sube y, a igual precio, solo se giran
-// cartas: por este orden cada mesa se visita cuando ya tiene su máximo.
+// Within a turn the price only rises and, at the same price, cards only get
+// turned: in this order every table is visited once its best score is known.
 const rankOf = (round: Round.Round) => {
   const start = round.turn * 1000;
 
@@ -111,8 +111,8 @@ const rankOf = (round: Round.Round) => {
 const lastRank = (Round.TURNS + 1) * 1000;
 
 /**
- * El máximo de un reparto conociendo el robo: prueba todas las jugadas legales
- * y, de dos mesas iguales, sigue solo con la que tiene más puntos.
+ * The best score of a deal, knowing the draw order. It tries every legal move
+ * and, of two equal tables, follows only the one with more points.
  */
 export const bestScore = (order: readonly Card.Kind[]) => {
   const ranks = Array.makeBy(lastRank, () => new Map<string, Round.Round>());

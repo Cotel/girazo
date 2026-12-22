@@ -3,19 +3,19 @@ import { Schema } from "effect";
 import * as Card from "./card.ts";
 
 export const MoveSchema = Schema.TaggedUnion({
-  /** Entre rondas: suma al mazo una de las ofrecidas. */
+  /** Between rounds. */
   AddCard: { kind: Card.RewardSchema },
-  /** A quién clona Mariposa o congela Araña. */
+  /** Butterfly's or Spider's target. */
   Aim: { target: Card.IdSchema },
-  /** Nube: paga y pone en la mesa la carta de arriba del mazo. */
+  /** Cloud. */
   DrawCard: { card: Card.IdSchema },
   EndTurn: {},
-  /** Entre rondas: quita del mazo una copia. */
+  /** Between rounds: removes a single copy. */
   RemoveCard: { kind: Card.KindSchema },
   StopStraightening: {},
   Straighten: { payWith: Schema.Array(Card.IdSchema), target: Card.IdSchema },
   StraightenFree: { target: Card.IdSchema },
-  /** Ola: enderezarse es su coste. */
+  /** Wave, the only card that may straighten itself: that is its cost. */
   StraightenItself: { card: Card.IdSchema },
   Turn: { card: Card.IdSchema },
 });

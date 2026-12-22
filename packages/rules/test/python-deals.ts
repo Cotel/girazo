@@ -4,8 +4,8 @@ import { Array, Schema, String } from "effect";
 
 import type * as Card from "../src/card.ts";
 
-// Repartos y máximos sacados del simulador en Python del que salen las cifras
-// de reglas-primera-version.md. Allí cada carta es una letra.
+// Deals and best scores from the Python simulator behind the figures in
+// reglas-primera-version.md, which writes each card as a letter.
 const Letter = Schema.Literals(["M", "F", "N", "B", "P", "A"]);
 
 const kinds: Record<typeof Letter.Type, Card.Kind> = {

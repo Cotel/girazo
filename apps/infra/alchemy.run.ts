@@ -4,10 +4,9 @@ import { Effect, Option } from "effect";
 
 const webRoot = `${import.meta.dirname}/../web`;
 
-// La dirección pública. Sin ella no sale la imagen al compartir el enlace.
+// Link previews need the absolute address of their image.
 const maybeSiteUrl = Option.some("https://girazo.cotel.workers.dev");
 
-/** Solo ficheros estáticos: sin Worker propio, servidor ni base de datos. */
 export default Alchemy.Stack(
   "Girazo",
   {
@@ -16,7 +15,7 @@ export default Alchemy.Stack(
   },
   Effect.gen(function* deployGirazo() {
     const site = yield* Cloudflare.Website.StaticSite("Web", {
-      // Sin terminal de por medio: la variable la pone `env`.
+      // Alchemy runs this without a shell, so `env` sets the variable.
       command: Option.match(maybeSiteUrl, {
         onNone: () => "bun run build",
         onSome: (siteUrl) => `env SITE_URL=${siteUrl} bun run build`,
@@ -27,13 +26,11 @@ export default Alchemy.Stack(
         include: ["**/*", "../../packages/rules/src/**", "../../favicon.svg"],
         lockfile: true,
       },
-      // Fijo: si se pierde `.alchemy/`, se vuelve a encontrar esta misma web en
-      // vez de crear otra con otra dirección.
+      // Fixed: if `.alchemy/` is lost, this finds the same site again instead of
+      // creating another one at a new address.
       name: "girazo",
-      // Sin registros de visitas.
       observability: { enabled: false },
       outdir: "dist",
-      // Una sola dirección: sin otra por cada versión publicada.
       workersDev: { enabled: true, previewsEnabled: false },
     });
 

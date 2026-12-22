@@ -1,0 +1,58 @@
+# Girazo
+
+**[Play it in your browser](https://girazo.cotel.workers.dev)**
+
+A card game for one player. Tilt your cards to score, straighten them to use them again, and beat eight rounds.
+
+![A game of Girazo: hand-drawn cards on a swirling ink table](docs/girazo.jpg)
+
+## How to play
+
+- A round lasts 4 turns. The first asks for 22 points and each one after that asks for 4 more. Fall short and the game is over.
+- Tilt an upright card to use it. Once tilted, it stays that way.
+- From the second turn on, a new card arrives and you straighten one for free.
+- Some cards straighten others, for a price: 1 the first time in a turn, 2 the second, 3 the third. Each card says what you pay with, such as points, other cards or freezing them.
+- Between rounds you add one of three cards to your deck, or remove one.
+
+The order matters: Flower scores a point per tilted card, so it is worth more at the end of a turn. The game has a playable tutorial.
+
+## Run it
+
+You need [Bun](https://bun.sh) 1.4.5 and Node.js 24.
+
+```sh
+bun install
+bun run dev
+```
+
+`bun run build:single` writes the whole game to `apps/web/dist-single/index.html`, a single file that opens without a server or a connection.
+
+## How it is built
+
+| Where | What |
+| --- | --- |
+| `packages/rules` | The rules, as pure functions. The linter stops them from importing any screen, browser or Node code. |
+| `apps/web` | The game on screen. [Effect](https://effect.website) runs state, moves and saving; [PixiJS](https://pixijs.com) draws the table and [GSAP](https://gsap.com) moves it. |
+| `apps/infra` | Publishes the static site to Cloudflare with [Alchemy](https://alchemy.run). |
+
+A game is stored as `{ seed, moves }` and nothing else. All the luck is cast from the seed at the start, and the table is what you get by replaying the moves. Saving, reloading and undoing all work that way.
+
+PixiJS only draws. Every card has a transparent HTML button on top, so mouse, touch, keyboard and screen readers share one way in.
+
+Sound effects are synthesised in the browser, and so is the music: it is a score written as code, not an audio file.
+
+The design documents (`reglas-*.md`) and the notes for coding agents (`AGENTS.md`) are in Spanish.
+
+## Checks
+
+```sh
+bun run check
+```
+
+Types, lint, formatting and tests, plus a test that writes deliberate mistakes and makes sure the linter rejects them. It runs on every commit.
+
+The rules are also checked against two simulators written separately, in Python and C++, whose results are saved in the repository. `bun run test:python` compares the best possible score of 300 deals, and `bun run test:simulator` compares 800 random turns that use all 18 cards.
+
+## Credits
+
+Lettering in [Permanent Marker](https://fonts.google.com/specimen/Permanent+Marker) (Apache 2.0) and [Rubik](https://fonts.google.com/specimen/Rubik) (SIL OFL 1.1). Code copied from other projects is listed in [PROVENANCE.md](PROVENANCE.md).

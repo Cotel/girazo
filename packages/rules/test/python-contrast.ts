@@ -3,8 +3,8 @@ import { Array } from "effect";
 import { bestScore } from "./best-score.ts";
 import { deals } from "./python-deals.ts";
 
-// Compara los 300 repartos. `bun python-contrast.ts 0 2` hace la mitad par y
-// `1 2` la impar, para repartirlo entre dos procesos.
+// `bun python-contrast.ts 0 2` checks the even half of the 300 deals and `1 2`
+// the odd one, to split the work between two processes.
 const [part = 0, parts = 1] = Array.map(process.argv.slice(2), Number);
 
 const own = Array.filter(deals, ({ seed }) => seed % parts === part);
@@ -15,7 +15,7 @@ const different = Array.filter(
 );
 
 process.stdout.write(
-  `${own.length} repartos, ${different.length} con otro máximo${Array.join(
+  `${own.length} deals, ${different.length} with a different best score${Array.join(
     Array.map(different, ({ seed }) => ` #${seed}`),
     ""
   )}\n`

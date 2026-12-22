@@ -14,7 +14,7 @@ const endTurn = cases.EndTurn.make({});
 
 const first = Card.IdSchema.make(0);
 
-/** Una suerte sin barajar: cada mazo sale en su orden. */
+/** Unshuffled: every deck comes out in order. */
 const inOrder: Fate.Fate = {
   offers: Array.replicate(["Wave", "Sun", "Moon"] as const, Run.ROUNDS),
   shuffles: Array.replicate(
@@ -26,7 +26,6 @@ const inOrder: Fate.Fate = {
 const play = (run: Run.Run, move: Move.Move) =>
   Result.map(Run.play(inOrder, run, move), (step) => step.run);
 
-/** La ronda en curso, a punto de acabar con esos puntos. */
 const endingWith = (run: Run.Run, points: number): Run.Run => ({
   ...run,
   round: { ...run.round, points, table: [], turn: Round.TURNS },
@@ -41,7 +40,7 @@ const add = cases.AddCard.make({ kind: "Sun" });
 
 const start = Run.start(inOrder);
 
-// La segunda ronda sale con las cartas nuevas delante.
+// The second round deals the new cards first.
 const withRewards = (kinds: readonly Card.Reward[]): Fate.Fate => ({
   ...inOrder,
   offers: Array.replicate(kinds, Run.ROUNDS),
@@ -50,7 +49,7 @@ const withRewards = (kinds: readonly Card.Reward[]): Fate.Fate => ({
   ),
 });
 
-// Gira todo menos los Ojos, que así suman 3 cada turno: da para los 22.
+// Turns everything but the Eyes, which then score 3 each turn: enough for 22.
 const winFirst = (fate: Fate.Fate) => {
   const moves: Move.Move[] = [];
 
@@ -94,8 +93,8 @@ const secondRound = (kind: Card.Reward) => {
   return { fate, moves: [...winFirst(fate), cases.AddCard.make({ kind })] };
 };
 
-describe("las ocho rondas", () => {
-  it("piden de 22 a 50 y llegar justo basta", () => {
+describe("the eight rounds", () => {
+  it("ask from 22 to 50, and an exact score is enough", () => {
     let run = start;
 
     const asked = [Run.goalOf(run)];
@@ -114,7 +113,7 @@ describe("las ocho rondas", () => {
     assert.isTrue(Result.isFailure(play(run, endTurn)));
   });
 
-  it("quedarse a un punto acaba la partida", () => {
+  it("end the game one point short", () => {
     const lost = finishWith(start, 21);
 
     assert.isTrue(Run.StageSchema.guards.Lost(lost.stage));
@@ -122,7 +121,7 @@ describe("las ocho rondas", () => {
     assert.isTrue(Result.isFailure(play(lost, endTurn)));
   });
 
-  it("cada ronda empieza de cero con todo el mazo", () => {
+  it("start each round from zero with the whole deck", () => {
     const second = Result.getOrThrow(play(winRound(start), add));
 
     assert.strictEqual(second.number, 2);
@@ -138,10 +137,10 @@ describe("las ocho rondas", () => {
   });
 });
 
-describe("entre rondas", () => {
+describe("between rounds", () => {
   const choosing = winRound(start);
 
-  it("se añade solo una de las ofrecidas, o se quita una copia", () => {
+  it("adds only an offered card, or removes one copy", () => {
     assert.isTrue(
       Result.isFailure(play(choosing, cases.AddCard.make({ kind: "Rain" })))
     );
@@ -157,7 +156,7 @@ describe("entre rondas", () => {
     );
   });
 
-  it("no se quita una que no está, ni con 6 en el mazo", () => {
+  it("never removes a missing card, nor from a deck of 6", () => {
     const smallest = { ...choosing, deck: Array.take(choosing.deck, 6) };
 
     const refused = Array.map(
@@ -172,7 +171,7 @@ describe("entre rondas", () => {
     assert.isTrue(Result.isSuccess(play(smallest, add)));
   });
 
-  it("no se elige carta a mitad de ronda", () => {
+  it("offers no choice in the middle of a round", () => {
     assert.isTrue(Result.isFailure(play(start, add)));
     assert.isTrue(
       Result.isFailure(play(start, cases.RemoveCard.make({ kind: "Star" })))
@@ -180,8 +179,8 @@ describe("entre rondas", () => {
   });
 });
 
-describe("la suerte", () => {
-  it.effect("la misma semilla da siempre la misma partida", () =>
+describe("luck", () => {
+  it.effect("gives the same game for the same seed", () =>
     Effect.gen(function* sameSeed() {
       const fate = yield* Run.castFate(7);
       const again = yield* Run.castFate(7);
@@ -192,7 +191,7 @@ describe("la suerte", () => {
     })
   );
 
-  it.effect("ofrece tres distintas, y las doce salen parecido", () =>
+  it.effect("offers three different cards, and all twelve about as often", () =>
     Effect.gen(function* fairOffers() {
       const fates = yield* Effect.forEach(Array.range(1, 400), Run.castFate);
       const offers = Array.flatMap(fates, (fate) => fate.offers);
@@ -215,7 +214,7 @@ describe("la suerte", () => {
     })
   );
 
-  it.effect("cada carta del mazo sale primera más o menos igual", () =>
+  it.effect("deals each card first about as often", () =>
     Effect.gen(function* fairDeals() {
       const fates = yield* Effect.forEach(Array.range(1, 4000), Run.castFate);
 
@@ -234,8 +233,8 @@ describe("la suerte", () => {
 const undoMoves = (fate: Fate.Fate, moves: readonly Move.Move[]) =>
   Option.map(Game.undo(fate, { moves, seed: 1 }), ({ game }) => game.moves);
 
-describe("deshacer", () => {
-  it("quita la última jugada, pero no un turno terminado", () => {
+describe("undo", () => {
+  it("takes back the last move, but not a finished turn", () => {
     const turned = cases.Turn.make({ card: first });
 
     assert.deepStrictEqual(undoMoves(inOrder, [turned]), Option.some([]));
@@ -246,8 +245,8 @@ describe("deshacer", () => {
     );
   });
 
-  it("quita la activación entera, con lo que enderezó", () => {
-    // Mazo en orden: Estrella, Estrella, Ojo; luego Ojo, Flor y Llama.
+  it("takes back a whole activation, with what it straightened", () => {
+    // Deck in order: Star, Star, Eye; then Eye, Flower and Flame.
     const before = [
       ...Array.replicate(endTurn, 3),
       cases.Turn.make({ card: first }),
@@ -264,8 +263,8 @@ describe("deshacer", () => {
     );
   });
 
-  describe("no enseña cartas del mazo", () => {
-    it("ni al elegir carta entre rondas", () => {
+  describe("never reveals cards from the deck", () => {
+    it("when choosing a card between rounds", () => {
       const { fate, moves } = secondRound("Cloud");
       const run = Result.getOrThrow(Game.replay(fate, moves));
 
@@ -274,7 +273,7 @@ describe("deshacer", () => {
       assert.deepStrictEqual(undoMoves(fate, moves), Option.none());
     });
 
-    it("ni la que puso Nube, aunque lo de después sí se deshace", () => {
+    it("after Cloud, though later moves can be undone", () => {
       const { fate, moves } = secondRound("Cloud");
 
       const drawn = [
@@ -293,7 +292,7 @@ describe("deshacer", () => {
       assert.deepStrictEqual(undoMoves(fate, drawn), Option.none());
     });
 
-    it("ni las que puso Lluvia", () => {
+    it("after Rain", () => {
       const { fate, moves } = secondRound("Rain");
 
       const turned = [
@@ -314,8 +313,8 @@ describe("deshacer", () => {
   });
 });
 
-describe("una partida guardada", () => {
-  it("con una jugada ilegal no se reproduce", () => {
+describe("a saved game", () => {
+  it("does not replay with an illegal move", () => {
     const move = cases.Turn.make({ card: first });
 
     assert.isTrue(Result.isSuccess(Game.replay(inOrder, [move])));
