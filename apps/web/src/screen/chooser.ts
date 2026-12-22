@@ -88,7 +88,7 @@ const detailOf = (kind: Card.Kind): readonly Node[] => {
   ];
 };
 
-/** En el móvil van tan pequeñas como en la mesa: con el texto grande. */
+/** On phones they are as small as on the table, so they use the large text. */
 const printedFace = (kind: Card.Kind) =>
   CardText.face(
     kind,

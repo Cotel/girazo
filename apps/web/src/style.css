@@ -474,7 +474,7 @@ button {
   grid-template-rows: auto 1fr;
 }
 
-/* El mismo borde gordo y la misma sombra que en la mesa. */
+/* The same thick border and shadow as on the table. */
 #viewer::before {
   border-width: 6px;
   box-shadow: -5px 7px 0 var(--ink);
@@ -506,7 +506,7 @@ button {
   align-content: space-between;
 }
 
-/* Lo que hace la carta va con la letra de la carta; las aclaraciones, no. */
+/* What a card does uses the card lettering; clarifications do not. */
 #viewer .rules {
   align-self: start;
   padding-top: 10px;
@@ -548,7 +548,7 @@ button.choice {
   cursor: pointer;
 }
 
-/* Solo se raya el coste: una frase entera rayada no se lee. */
+/* Only the cost is struck: a whole struck sentence is unreadable. */
 .struck s {
   display: block;
   opacity: 0.62;
@@ -778,7 +778,7 @@ body.choosing #game {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-/* Una carta suelta: el botón mide lo que el papel y el lienzo le sobresale. */
+/* A loose card: the button is as big as the paper and the canvas sticks out. */
 .printed {
   position: relative;
   width: min(100%, 28vh);

@@ -37,9 +37,9 @@ const FADE = 0.12;
 const MUSIC_LEVEL = 0.28;
 
 /** Lo que tarda la música en llegar a su sitio al empezar. */
-const MUSIC_ENTERS = 3;
+const MUSIC_ENTERS = 1.5;
 
-/** Lo que el navegador cuenta como gesto: con el ratón, ya vale al pulsar. */
+/** What browsers count as a gesture: with a mouse, pressing is enough. */
 const GESTURES = [
   "mousedown",
   "pointerup",
@@ -207,8 +207,8 @@ export const make = (initial: Settings.Settings) => {
   };
 
   /**
-   * Se compone al abrir, sin esperar al primer toque: así suena en cuanto el
-   * navegador deja. En silencio no se gasta en ella.
+   * Composed on load, without waiting for the first touch, so it plays as soon
+   * as the browser allows. Nothing is spent on it while muted.
    */
   const wantMusic = () => {
     if (Settings.isSilent(settings.music)) {
