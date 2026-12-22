@@ -130,16 +130,21 @@ const tableOf = (
   ...changes,
 });
 
-const obstacles = (round: Round.Round) =>
-  Array.map(
-    Array.flatMap(Array.take(round.table, 1), (card) =>
-      Activation.choices(round, card)
-    ),
-    ({ maybeObstacle, total }) => [
-      total,
-      Option.getOrNull(Option.map(maybeObstacle, ({ _tag }) => _tag)),
-    ]
+const firstChoices = (round: Round.Round) =>
+  Array.flatMap(Array.take(round.table, 1), (card) =>
+    Activation.choices(round, card)
   );
+
+const reasons = (round: Round.Round) =>
+  Array.getSomes(
+    Array.map(firstChoices(round), ({ maybeObstacle }) => maybeObstacle)
+  );
+
+const obstacles = (round: Round.Round) =>
+  Array.map(firstChoices(round), ({ maybeObstacle, total }) => [
+    total,
+    Option.getOrNull(Option.map(maybeObstacle, ({ _tag }) => _tag)),
+  ]);
 
 describe("the choices of a card", () => {
   it("Flame charges the total and says when points or cards are short", () => {
@@ -177,6 +182,19 @@ describe("the choices of a card", () => {
     assert.deepStrictEqual(obstacles(tableOf(cards, { price: 4 })), [
       [4, "FewTurned"],
       [9, "NeverFits"],
+    ]);
+  });
+
+  it("Mouth cannot remove the card it straightens", () => {
+    const cards = [
+      ["Mouth", "Upright"],
+      ["Star", "Turned"],
+      ["Eye", "Upright"],
+    ] as const;
+
+    assert.deepStrictEqual(reasons(tableOf(cards)), []);
+    assert.deepStrictEqual(reasons(tableOf(cards, { price: 2 })), [
+      Activation.Obstructed.FewRemovable({ amount: 1, missing: 1, total: 2 }),
     ]);
   });
 

@@ -83,4 +83,17 @@ describe("the languages of the game", () => {
     );
     assert.strictEqual(en.obstacles.explain(none), "The deck is empty");
   });
+
+  it("tell where the cards of a blocked effect go", () => {
+    const mouth = Obstructed.FewRemovable({ amount: 1, missing: 1, total: 2 });
+
+    assert.strictEqual(
+      es.obstacles.explain(mouth),
+      "Quitas 2 y enderezas otra. Te falta 1 carta"
+    );
+    assert.strictEqual(
+      en.obstacles.explain(mouth),
+      "You remove 2 and straighten another. You need 1 more card"
+    );
+  });
 });

@@ -18,12 +18,26 @@ export const PlanSchema = Schema.Struct({
 
 export type Plan = typeof PlanSchema.Type;
 
+/** How many are straightened, and what that costs in all. */
+export interface Bill {
+  readonly amount: number;
+  readonly total: number;
+}
+
+/**
+ * What is short when the cards paid with and the ones straightened come out of
+ * the same pile: only the first figure is written on the card.
+ */
+interface Shortage extends Bill {
+  readonly missing: number;
+}
+
 /** Why an option cannot be paid for. */
 export type Obstacle = Data.TaggedEnum<{
   FewInPile: { readonly found: number; readonly needed: number };
   FewPayers: { readonly found: number; readonly needed: number };
   FewPoints: { readonly points: number; readonly total: number };
-  FewRemovable: { readonly found: number; readonly needed: number };
+  FewRemovable: Shortage;
   FewSpaces: { readonly found: number; readonly needed: number };
   FewTargets: { readonly found: number };
   FewTurned: { readonly found: number; readonly needed: number };
@@ -128,7 +142,7 @@ export const isComplete = (round: Round.Round, plan: Plan) =>
 type FindObstacle = (
   round: Round.Round,
   source: Card.Id,
-  price: { readonly amount: number; readonly total: number }
+  bill: Bill
 ) => Option.Option<Obstacle>;
 
 const fewPoints = (
@@ -155,6 +169,18 @@ const fewToDraw = (
     : Option.none();
 };
 
+/** One card cannot both pay and be straightened. */
+const shortage = (
+  round: Round.Round,
+  source: Card.Id,
+  { amount, total }: Bill
+): Option.Option<Shortage> => {
+  const found = payers(round, { source, targets: [] }).length;
+  const missing = total + amount - found;
+
+  return missing > 0 ? Option.some({ amount, missing, total }) : Option.none();
+};
+
 const paymentObstacle: Record<Means, FindObstacle> = {
   Freezing: (round, source, { amount, total }) => {
     const found = payers(round, { source, targets: [] }).length;
@@ -168,13 +194,8 @@ const paymentObstacle: Record<Means, FindObstacle> = {
   Drawing: (round, _source, { total }) => fewToDraw(round, total),
   FreezingForRound: () => Option.none(),
   Points: (round, _source, { total }) => fewPoints(round, total),
-  Removing: (round, source, { amount, total }) => {
-    const found = payers(round, { source, targets: [] }).length - amount;
-
-    return found < total
-      ? Option.some(Obstructed.FewRemovable({ found, needed: total }))
-      : Option.none();
-  },
+  Removing: (round, source, bill) =>
+    Option.map(shortage(round, source, bill), Obstructed.FewRemovable),
   Turning: (round, source, { total }) => {
     const found = payers(round, { source, targets: [] }).length;
 

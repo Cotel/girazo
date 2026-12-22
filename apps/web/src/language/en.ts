@@ -16,6 +16,12 @@ const cards = (amount: number) =>
 const otherCards = (amount: number) =>
   plural(amount, { one: "another card", other: `${amount} other cards` });
 
+const others = (amount: number) =>
+  plural(amount, { one: "another", other: `${amount} others` });
+
+const moreCards = (amount: number) =>
+  plural(amount, { one: `${amount} more card`, other: `${amount} more cards` });
+
 const points = (amount: number) =>
   plural(amount, { one: `${amount} point`, other: `${amount} points` });
 
@@ -124,11 +130,6 @@ const signs: Record<Glyph, string> = {
   Turn: "tilt",
 };
 
-export interface Bill {
-  readonly amount: number;
-  readonly total: number;
-}
-
 export interface Wording {
   readonly cost: readonly Piece[];
   readonly effect: string;
@@ -138,7 +139,7 @@ export interface Wording {
 
 const straighten = (amount: number) => `Straighten ${otherCards(amount)}.`;
 
-const choices: Record<Activation.Means, (bill: Bill) => Wording> = {
+const choices: Record<Activation.Means, (bill: Activation.Bill) => Wording> = {
   Freezing: ({ amount, total }) => ({
     cost: line`${sign("Turn")}, ${sign("Freeze")} ${text(`${total} tilted:`)}`,
     effect: straighten(amount),
@@ -210,8 +211,8 @@ const explainObstacle = Activation.Obstructed.$match({
     `You can tilt ${cards(found)} to pay. You need ${needed}`,
   FewPoints: ({ points: owned, total }) =>
     `You have ${points(owned)}. You need ${total}`,
-  FewRemovable: ({ found, needed }) =>
-    `You can remove ${cards(found)}. You need ${needed}`,
+  FewRemovable: ({ amount, missing, total }) =>
+    `You remove ${total} and straighten ${others(amount)}. You need ${moreCards(missing)}`,
   FewSpaces: ({ found, needed }) =>
     found === 0
       ? "The table is full"
@@ -231,7 +232,7 @@ const nothingToAim: Record<Card.Aim, string> = {
   FreezingForRound: "You can’t freeze another card",
 };
 
-export interface Purchase extends Bill {
+export interface Purchase extends Activation.Bill {
   /** Points left after paying, if paid in points. */
   readonly left: number;
 }

@@ -6,7 +6,7 @@ import * as Run from "@girazo/rules/run";
 import type { Glyph } from "../art/drawings.ts";
 import { line, sign, text } from "../art/piece.ts";
 import type { Piece } from "../art/piece.ts";
-import type { Bill, Catalog, Deal, Purchase, Wording } from "./en.ts";
+import type { Catalog, Deal, Purchase, Wording } from "./en.ts";
 import * as Plural from "./plural.ts";
 
 const plural = Plural.make("es");
@@ -16,6 +16,9 @@ const cards = (amount: number) =>
 
 const otherCards = (amount: number) =>
   plural(amount, { one: "otra carta", other: `otras ${amount} cartas` });
+
+const others = (amount: number) =>
+  plural(amount, { one: "otra", other: `otras ${amount}` });
 
 const points = (amount: number) =>
   plural(amount, { one: `${amount} punto`, other: `${amount} puntos` });
@@ -129,7 +132,7 @@ const signs: Record<Glyph, string> = {
 
 const straighten = (amount: number) => `Endereza ${otherCards(amount)}.`;
 
-const choices: Record<Activation.Means, (bill: Bill) => Wording> = {
+const choices: Record<Activation.Means, (bill: Activation.Bill) => Wording> = {
   Freezing: ({ amount, total }) => ({
     cost: line`${sign("Turn")}, ${sign("Freeze")} ${text(`${tilted(total)}:`)}`,
     effect: straighten(amount),
@@ -201,8 +204,8 @@ const explainObstacle = Activation.Obstructed.$match({
     `Puedes girar ${cards(found)} para pagar. Necesitas ${needed}`,
   FewPoints: ({ points: owned, total }) =>
     `Tienes ${points(owned)}. Necesitas ${total}`,
-  FewRemovable: ({ found, needed }) =>
-    `Puedes quitar ${cards(found)}. Necesitas ${needed}`,
+  FewRemovable: ({ amount, missing, total }) =>
+    `Quitas ${total} y enderezas ${others(amount)}. ${plural(missing, { one: "Te falta", other: "Te faltan" })} ${cards(missing)}`,
   FewSpaces: ({ found, needed }) =>
     found === 0
       ? "La mesa está llena"
