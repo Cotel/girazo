@@ -50,14 +50,14 @@ export const make = (ask: (intent: View.Intent) => void) => {
   const skipChoice = plainButton("Saltar tutorial", leave);
 
   skip.addEventListener("click", leave);
-  dialogById("choice").prepend(skipChoice);
+  dialogById("choice").querySelector(".footer > .primary")?.before(skipChoice);
 
   const repeat = plainButton("Jugar el tutorial", () => {
     intro.close();
     ask(cases.StartsTutorial.make({}));
   });
 
-  intro.querySelector(":scope > .primary")?.before(repeat);
+  intro.querySelector("h2")?.after(repeat);
 
   farewell.addEventListener("cancel", (event) => {
     event.preventDefault();

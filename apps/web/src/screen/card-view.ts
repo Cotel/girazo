@@ -117,6 +117,7 @@ export const make = ({
   let shown = card;
   let role: Role = "Idle";
   let flip: gsap.core.Timeline | null = null;
+  let entrance: gsap.core.Timeline | null = null;
 
   const apply = () => {
     const height = pose.lift + pose.hover * 0.16;
@@ -321,6 +322,7 @@ export const make = ({
 
   const destroy = () => {
     flip?.kill();
+    entrance?.kill();
     gsap.killTweensOf([pose, spot, root]);
     root.destroy({ children: true });
     face.destroy();
@@ -335,7 +337,7 @@ export const make = ({
       }
 
       root.zIndex = 20;
-      gsap
+      entrance = gsap
         .timeline({ delay, onUpdate: apply })
         .fromTo(
           pose,

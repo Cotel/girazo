@@ -325,12 +325,6 @@ button {
   background: var(--ink);
 }
 
-#choice > .plain {
-  align-self: flex-end;
-  min-height: 44px;
-  background: var(--ink);
-}
-
 #help {
   width: 44px;
   height: 44px;
@@ -548,7 +542,7 @@ dialog > .primary {
   margin-top: 14px;
 }
 
-dialog > .plain {
+#intro > .plain {
   width: 100%;
   margin-top: 14px;
 }
@@ -714,6 +708,14 @@ body.choosing #game {
   gap: 10px;
 }
 
+#choice .footer:has(> .plain:not([hidden])) {
+  grid-template-columns: auto 1fr;
+}
+
+#choice .footer .detail {
+  grid-column: 1 / -1;
+}
+
 /* El texto cambia con cada carta marcada: el botón no debe moverse. */
 .detail {
   display: grid;
@@ -787,6 +789,14 @@ body.choosing #game {
     grid-template-columns: 1fr auto;
   }
 
+  #choice .footer:has(> .plain:not([hidden])) {
+    grid-template-columns: 1fr auto auto;
+  }
+
+  #choice .footer .detail {
+    grid-column: 1;
+  }
+
   #stats .deck {
     flex-basis: auto;
   }
@@ -816,6 +826,11 @@ body.choosing #game {
 
   dd {
     font-size: 1.7rem;
+  }
+
+  #coach {
+    min-width: min(560px, 100%);
+    justify-self: start;
   }
 
   #panel {

@@ -45,7 +45,6 @@ interface Facts {
   readonly canHover: boolean;
   readonly goal: number;
   readonly hasTriedOrder: boolean;
-  readonly isReading: (kind: Card.Kind) => boolean;
   readonly isStanding: (kind: Card.Kind) => boolean;
   /** Lo jugado este turno, sin contar la carta gratis. */
   readonly moves: readonly Move.Move[];
@@ -100,7 +99,7 @@ const steps: readonly Step[] = [
   {
     isDue: (facts) => isPlaying(facts, 1) && !facts.hasTriedOrder,
     say: () =>
-      advice(["Suma, pero ya no la tienes: girada no sirve.", "Gira otra."]),
+      advice(["Has sumado, pero la carta queda gastada.", "Gira otra."]),
   },
   {
     isDue: (facts) => isPlaying(facts, 1) && !isAllTurned(facts.round),
@@ -136,20 +135,9 @@ const steps: readonly Step[] = [
       advice(
         [
           "Cada turno llega una carta y enderezas otra gratis.",
-          "Elige cuál enderezas.",
+          "Elige cuál: podrás volver a girarla.",
         ],
         { card: "RedArrows" }
-      ),
-  },
-  {
-    isDue: (facts) => isPlaying(facts, 2) && facts.isReading("RedArrows"),
-    say: () =>
-      advice(
-        [
-          "La primera que enderezas cuesta 1. La segunda, 2.",
-          "Las dos juntas, 3.",
-        ],
-        { spot: "Price" }
       ),
   },
   {
@@ -170,8 +158,8 @@ const steps: readonly Step[] = [
     say: ({ round }) =>
       advice(
         [
-          `Enderezar otra costaría ya ${round.price}.`,
-          "Las que has enderezado se pueden volver a girar.",
+          `Cada una cuesta más: la siguiente, ${round.price}.`,
+          "Ya puedes girar otra vez las enderezadas.",
         ],
         { spot: "Price" }
       ),
@@ -183,7 +171,7 @@ const steps: readonly Step[] = [
       advice(
         [
           "Enderezar vuelve a costar 1.",
-          "Sube con cada carta y baja en cada turno.",
+          "Sube con cada una y cada turno empieza de nuevo.",
         ],
         { spot: "Price" }
       ),
@@ -204,7 +192,7 @@ const steps: readonly Step[] = [
           round.points < goal
             ? `Último turno. ${Words.missing(goal - round.points)}`
             : `Último turno, y ya tienes los ${goal}.`,
-          `Quien acaba la ronda con menos de ${goal}, pierde.`,
+          `Si acabas con menos de ${goal}, pierdes.`,
         ],
         { spot: "Goal" }
       ),
@@ -223,19 +211,13 @@ const movesThisTurn = ({ game: { moves } }: Session.Session) => {
   );
 };
 
-const factsOf = ({ attention, canHover, lesson, session }: Scene): Facts => {
+const factsOf = ({ canHover, lesson, session }: Scene): Facts => {
   const { round } = session.run;
 
   return {
     canHover,
     goal: Run.goalOf(session.run),
     hasTriedOrder: lesson.hasTriedOrder,
-    isReading: (kind) =>
-      Selection.isAttending.Consulting(attention) &&
-      Option.exists(
-        Round.findCard(round, attention.card),
-        (card) => card.kind === kind && card.upright
-      ),
     isStanding: (kind) =>
       Array.some(round.table, (card) => card.kind === kind && card.upright),
     moves: movesThisTurn(session),

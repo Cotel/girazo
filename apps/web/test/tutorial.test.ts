@@ -32,15 +32,18 @@ const start = Tutorial.begin(Option.none());
 const linesAt = (
   session: Session.Session,
   {
-    attention = Selection.idle,
     lesson = Tutorial.follow(start, session),
   }: {
-    readonly attention?: Selection.Attention;
     readonly lesson?: Tutorial.Lesson;
   } = {}
 ) =>
   Option.match(
-    Tutorial.advise({ attention, canHover: true, lesson, session }),
+    Tutorial.advise({
+      attention: Selection.idle,
+      canHover: true,
+      lesson,
+      session,
+    }),
     { onNone: () => "", onSome: ({ lines }) => Array.join(lines, " ") }
   );
 
@@ -103,19 +106,11 @@ describe("el tutorial", () => {
       const decided = playAll(third, [turn(star)]);
       const fourth = playAll(decided, [endTurn, free(star)]);
 
-      const reading = Selection.Attending.Consulting.make({
-        card: flame,
-      });
-
       assert.include(linesAt(session), "Llega a 22 puntos en 4 turnos.");
-      assert.include(
-        linesAt(playAll(session, [turn(star)])),
-        "ya no la tienes"
-      );
+      assert.include(linesAt(playAll(session, [turn(star)])), "queda gastada");
       assert.include(linesAt(second), "llega una carta");
       assert.include(linesAt(playing), "¿Qué hace la carta nueva?");
-      assert.include(linesAt(playing, { attention: reading }), "cuesta 1");
-      assert.include(linesAt(paid), "costaría ya 3");
+      assert.include(linesAt(paid), "la siguiente, 3");
       assert.include(linesAt(third), "vuelve a costar 1");
       assert.include(linesAt(decided), "¿Giras el Ojo");
       assert.include(linesAt(fourth), "Último turno");
