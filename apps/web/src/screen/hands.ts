@@ -80,9 +80,7 @@ const describe = (
 
   const pose = card.upright ? "de pie" : "girada";
 
-  const frozen = Card.isFrozen(card, round.turn)
-    ? Words.frozenUntil(round, card)
-    : "";
+  const frozen = Card.isFrozen(card, round.turn) ? Words.frozenUntil(card) : "";
 
   return `${Words.names[card.kind]}, ${pose}. ${restriction} ${frozen} ${selectionOf(attention, card)} ${Array.join(effectsOf(round, card), " ")}`.trim();
 };

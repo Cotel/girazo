@@ -25,8 +25,8 @@ export interface Lesson {
   readonly maybePaused: Option.Option<Session.Session>;
 }
 
-/** La parte del marcador de la que se habla. */
-export type Spot = "Goal" | "Price";
+/** The part of the screen being talked about. */
+export type Spot = "EndTurn" | "Goal" | "Price" | "Undo";
 
 export interface Advice {
   readonly lines: readonly string[];
@@ -115,10 +115,13 @@ const steps: readonly Step[] = [
   {
     isDue: (facts) => isPlaying(facts, 1) && facts.round.points < BEST_OPENING,
     say: ({ round }) =>
-      advice([
-        `Llevas ${round.points}. Puedes llegar a ${BEST_OPENING}.`,
-        "Deshaz para probar otro orden o termina el turno.",
-      ]),
+      advice(
+        [
+          `Llevas ${round.points}. Puedes llegar a ${BEST_OPENING}.`,
+          "Deshaz para probar otro orden o termina el turno.",
+        ],
+        { spot: "Undo" }
+      ),
   },
   {
     isDue: (facts) => isPlaying(facts, 1),
@@ -128,7 +131,7 @@ const steps: readonly Step[] = [
           `${round.points} puntos, el máximo.`,
           "Flor también se cuenta a sí misma. Termina el turno.",
         ],
-        { card: "Flower" }
+        { card: "Flower", spot: "EndTurn" }
       ),
   },
   {

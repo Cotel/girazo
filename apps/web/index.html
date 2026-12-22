@@ -40,6 +40,13 @@
           <button id="skip" class="plain" type="button" hidden>
             Saltar tutorial
           </button>
+          <button
+            id="progress-open"
+            type="button"
+            aria-label="Ronda y mazo"
+            title="Ronda y mazo"
+            aria-haspopup="dialog"
+          ></button>
           <button id="sound" type="button" aria-haspopup="dialog">
             <svg class="speaker" viewBox="0 0 28 24" aria-hidden="true">
               <path class="body" d="M3 9h4l6-5v16l-6-5H3z" />
@@ -49,39 +56,40 @@
           </button>
           <button id="help" type="button" aria-label="Cómo se juega">?</button>
         </div>
-        <dl id="stats" class="ink-panel">
-          <div>
-            <dt>Ronda</dt>
-            <dd id="round"></dd>
-          </div>
-          <div>
-            <dt>Puntos</dt>
-            <dd><span id="points">0</span>/<span id="goal"></span></dd>
-            <dd id="double" hidden>×2</dd>
-          </div>
-          <div>
-            <dt>Turno</dt>
-            <dd id="turn"></dd>
-          </div>
-          <div>
-            <dt>Enderezar</dt>
-            <dd id="price"></dd>
-          </div>
-          <div class="deck">
-            <dt>Mazo</dt>
-            <dd id="deck"></dd>
-          </div>
-        </dl>
       </header>
       <section id="table" aria-label="Mesa"></section>
       <section id="panel" class="ink-panel" aria-label="Jugada">
         <div id="coach" class="paper" role="status" hidden></div>
         <div id="message" role="status"></div>
+        <p id="standing" class="spoken"></p>
+        <dl id="stats" aria-hidden="true">
+          <div>
+            <dt>Turno</dt>
+            <dd id="turn"></dd>
+          </div>
+          <div class="score">
+            <dt hidden>Puntos</dt>
+            <dd>
+              <span id="points">0</span>
+              <span class="of">de <span id="goal"></span></span>
+            </dd>
+            <dd id="double" hidden>×2</dd>
+          </div>
+          <div>
+            <dt>Enderezar</dt>
+            <dd id="price"></dd>
+          </div>
+        </dl>
         <div id="actions"></div>
       </section>
       <section id="viewer" class="paper" role="dialog" hidden></section>
     </main>
     <dialog id="intro" class="paper" aria-labelledby="intro-title"></dialog>
+    <dialog
+      id="progress"
+      class="paper"
+      aria-labelledby="progress-title"
+    ></dialog>
     <dialog id="audio" class="paper" aria-labelledby="audio-title"></dialog>
     <dialog id="choice" aria-labelledby="choice-title"></dialog>
     <dialog id="result" class="paper" aria-labelledby="result-title"></dialog>

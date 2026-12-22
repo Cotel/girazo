@@ -14,6 +14,7 @@ import * as Words from "../words.ts";
 import * as ActionButton from "./action-button.ts";
 import * as Chooser from "./chooser.ts";
 import { byId, dialogById, element, glyph, picture } from "./element.ts";
+import * as Icons from "./icons.ts";
 import * as Motion from "./motion.ts";
 import type { Told } from "./table.ts";
 
@@ -93,9 +94,6 @@ const aimWords: Record<Card.Aim, string> = {
   FreezingForRound: "Elige qué girada congelas.",
 };
 
-const some = (text: string, intent: View.Intent, isReady = true) =>
-  Option.some({ intent, isReady, text });
-
 /** Lo que se está eligiendo, con sus palabras de pago. */
 const choosing = ({ attention, session }: View.View) =>
   Option.gen(function* choosingWords() {
@@ -120,10 +118,16 @@ const endings = ({
 }: View.View): Array.NonEmptyReadonlyArray<Action> =>
   Option.match(maybeLesson, {
     onNone: () => [
-      { intent: cases.StartsNew.make({}), isReady: true, text: "Otra partida" },
+      {
+        icon: "Again",
+        intent: cases.StartsNew.make({}),
+        isReady: true,
+        text: "Otra partida",
+      },
     ],
     onSome: (lesson) => [
       {
+        icon: "Again",
         intent: cases.StartsTutorial.make({}),
         isReady: true,
         text: "Probar otra vez",
@@ -144,39 +148,30 @@ const actionOf = (view: View.View): Option.Option<Action> => {
   if (Option.isSome(maybeChoosing)) {
     const { plan, words } = maybeChoosing.value;
 
-    return some(
-      words.confirm,
-      cases.Confirms.make({}),
-      Activation.isComplete(round, plan)
-    );
+    return Option.some({
+      icon: "Confirm",
+      intent: cases.Confirms.make({}),
+      isReady: Activation.isComplete(round, plan),
+      text: words.confirm,
+    });
   }
 
   if (isOver(stage)) {
     return Option.some(Array.headNonEmpty(endings(view)));
   }
 
-  return Round.PhaseSchema.guards.Playing(round.phase)
-    ? some(
-        round.turn === Round.TURNS ? "Terminar ronda" : "Terminar turno",
-        cases.EndsTurn.make({})
-      )
-    : Option.none();
-};
+  if (!Round.PhaseSchema.guards.Playing(round.phase)) {
+    return Option.none();
+  }
 
-/** Lo que cambiaría el marcador si el turno acabara ahora. */
-const forecast = (round: Round.Round) => {
-  const eyes = Round.uprightEyes(round).length;
+  const isLast = round.turn === Round.TURNS;
 
-  const frozen = round.turn === Round.TURNS ? Round.penalized(round).length : 0;
-
-  const parts = [
-    ...(eyes > 0 ? [`+${eyes * 3} por ojos de pie`] : []),
-    ...(frozen > 0 ? [`-${frozen * Round.FROZEN_PENALTY} por congeladas`] : []),
-  ];
-
-  return Array.isReadonlyArrayEmpty(parts)
-    ? ""
-    : `Si acabas ahora: ${Array.join(parts, ", ")}.`;
+  return Option.some({
+    icon: isLast ? "EndRound" : "EndTurn",
+    intent: cases.EndsTurn.make({}),
+    isReady: true,
+    text: isLast ? "Terminar ronda" : "Terminar turno",
+  });
 };
 
 /** Lo que se celebra o se lamenta antes de tapar la mesa. */
@@ -191,8 +186,6 @@ const waitFor = ({ stage }: Run.Run, beats: readonly Beats.Beat[]) =>
   // Sin fiestas que ver, el final sale en cuanto se han leído las cifras.
   Beats.understoodAt(beats) + (Motion.isReduced() ? 0 : savoring(stage));
 
-const canHover = () => globalThis.matchMedia("(hover: hover)").matches;
-
 const signs: readonly (readonly [Glyph, string])[] = [
   ["Turn", "girar"],
   ["Straighten", "enderezar"],
@@ -206,6 +199,13 @@ const signs: readonly (readonly [Glyph, string])[] = [
   ["Pile", "carta en el mazo"],
 ];
 
+const buttonSigns: readonly (readonly [Icons.Icon, string])[] = [
+  ["Undo", "deshacer"],
+  ["EndTurn", "terminar turno"],
+  ["EndRound", "terminar ronda"],
+  ["Progress", "ronda y mazo"],
+];
+
 export const make = ({
   ask,
   setTableVisible,
@@ -214,7 +214,6 @@ export const make = ({
   setTableVisible: (isVisible: boolean) => void;
 }) => {
   const message = byId("message");
-  const deck = byId("deck");
   const intro = dialogById("intro");
   const result = dialogById("result");
   const help = byId("help");
@@ -223,6 +222,8 @@ export const make = ({
   const undo = ActionButton.make("plain", ask);
   const primary = ActionButton.make("primary", ask);
 
+  undo.node.id = "undo";
+  primary.node.id = "advance";
   byId("actions").append(undo.node, primary.node);
 
   const close = element("button", "primary", "A jugar");
@@ -247,6 +248,9 @@ export const make = ({
       "signs",
       ...Array.map(signs, ([name, meaning]) =>
         element("li", "", glyph(name), meaning)
+      ),
+      ...Array.map(buttonSigns, ([icon, meaning]) =>
+        element("li", "", Icons.draw(icon), meaning)
       )
     ),
     close
@@ -261,17 +265,17 @@ export const make = ({
 
   help.addEventListener("click", openIntro);
 
-  const say = (kinds: readonly Card.Kind[], lines: readonly string[]) => {
+  /** Only what is needed to go on is written; the rest is just read aloud. */
+  const say = ({
+    shown = [],
+    spoken = [],
+  }: {
+    readonly shown?: readonly string[];
+    readonly spoken?: readonly string[];
+  }) => {
     message.replaceChildren(
-      ...Array.map(kinds, picture),
-      element(
-        "div",
-        "",
-        ...Array.map(
-          Array.filter(lines, (line) => line !== ""),
-          (line, index) => element("p", index === 0 ? "" : "soft", line)
-        )
-      )
+      ...Array.map(spoken, (line) => element("p", "spoken", line)),
+      ...Array.map(shown, (line) => element("p", "", line))
     );
   };
 
@@ -293,15 +297,12 @@ export const make = ({
 
     const cost = willCost(round, plan);
 
-    say(
-      [kind],
-      [
+    say({
+      shown: [
         cost > 0 ? `${words.cost} ${Words.freezeCost(cost)}` : words.cost,
-        Activation.isComplete(round, plan)
-          ? "Confirma, o toca otra carta para cambiar."
-          : next,
-      ]
-    );
+        Activation.isComplete(round, plan) ? "Confirma o cambia." : next,
+      ],
+    });
   };
 
   const sayArrival = (
@@ -321,10 +322,10 @@ export const make = ({
             ? "la mesa está llena"
             : "no quedan cartas";
 
-        say([], [`Turno ${round.turn}: no llega carta, ${reason}.`, free]);
+        say({ shown: [`No llega carta: ${reason}.`, free] });
       },
       onSome: ({ kind }) => {
-        say([kind], [`Turno ${round.turn}: llega esta carta.`, free]);
+        say({ shown: [free], spoken: [`Llega ${Words.names[kind]}.`] });
       },
     });
   };
@@ -339,61 +340,18 @@ export const make = ({
     }
 
     if (Round.PhaseSchema.guards.Finished(round.phase)) {
-      say(
-        [],
-        [
+      say({
+        spoken: [
           Run.reachedGoal(run)
             ? `Ronda ${run.number} superada con ${Words.points(round.points)}.`
             : Words.missing(Run.goalOf(run) - round.points),
-        ]
-      );
+        ],
+      });
 
       return;
     }
 
-    const doubling = round.isDoubling
-      ? "Lo próximo que sumes vale el doble."
-      : "";
-
-    say(
-      [],
-      [
-        doubling ||
-          (canHover()
-            ? "Pasa por una carta para verla. Clic para usarla."
-            : "Toca una carta para verla y usarla."),
-        forecast(round) || "Termina el turno cuando quieras.",
-      ]
-    );
-  };
-
-  const showDeck = (round: Round.Round) => {
-    const left = Array.filter(Card.KindSchema.literals, (kind) =>
-      Array.contains(round.drawPile, kind)
-    );
-
-    if (Array.isReadonlyArrayEmpty(left)) {
-      deck.replaceChildren("vacío");
-
-      return;
-    }
-
-    deck.classList.toggle("many", left.length > 6);
-    deck.replaceChildren(
-      ...Array.map(left, (kind) => {
-        const copies = Array.filter(
-          round.drawPile,
-          (other) => other === kind
-        ).length;
-
-        return element(
-          "span",
-          "",
-          picture(kind),
-          copies > 1 ? `x${copies}` : ""
-        );
-      })
-    );
+    say({ spoken: round.isDoubling ? [Words.doubling] : [] });
   };
 
   const showResult = (view: View.View) => {
@@ -426,7 +384,7 @@ export const make = ({
     const buttons = Array.map(endings(view), (ending, index) => {
       const button = ActionButton.make(index === 0 ? "primary" : "plain", ask);
 
-      button.show(Option.some(ending));
+      button.show(Option.some({ ...ending, icon: undefined }));
 
       return button.node;
     });
@@ -461,7 +419,6 @@ export const make = ({
       const { run } = view.session;
       const { round, stage } = run;
 
-      showDeck(round);
       Option.match(choosing(view), {
         onNone: () => {
           sayPhase(run);
@@ -479,10 +436,11 @@ export const make = ({
         isFinished
           ? Option.none()
           : Option.some({
+              icon: hasSelection ? "Cancel" : "Undo",
               intent: cases.Undoes.make({}),
               isReady:
                 hasSelection || Option.isSome(Session.undo(view.session)),
-              text: hasSelection ? "Cancelar" : "Deshacer",
+              text: hasSelection ? "Cancelar selección" : "Deshacer jugada",
             })
       );
       primary.show(actionOf(view));

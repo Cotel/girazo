@@ -16,6 +16,7 @@ import * as Hands from "./hands.ts";
 import * as Hud from "./hud.ts";
 import * as Keyboard from "./keyboard.ts";
 import * as Motion from "./motion.ts";
+import * as ProgressDialog from "./progress-dialog.ts";
 import * as Scoreboard from "./scoreboard.ts";
 import * as SettingsDialog from "./settings-dialog.ts";
 import * as Table from "./table.ts";
@@ -78,6 +79,7 @@ export const make = async ({
   const hud = Hud.make({ ask, setTableVisible: table.setVisible });
   // Después de los demás: añade lo suyo a las ventanas que ya montaron.
   const coach = Coach.make(ask);
+  const progressDialog = ProgressDialog.make();
   const viewer = Viewer.make({ ask, slotOf: table.slotOf });
   const agenda = Agenda.make();
 
@@ -207,6 +209,7 @@ export const make = async ({
       scoreboard.render(view, { beats: told.beats, owed: table.owed() });
       hud.render(view, told);
       coach.render(view, told);
+      progressDialog.render(view);
       viewer.render(view);
 
       Option.map(maybeShown, (before) => {

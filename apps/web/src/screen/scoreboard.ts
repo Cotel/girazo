@@ -6,6 +6,7 @@ import { gsap } from "gsap";
 import { palette } from "../art/palette.ts";
 import * as Beats from "../beats.ts";
 import type * as View from "../view.ts";
+import * as Words from "../words.ts";
 import * as Agenda from "./agenda.ts";
 import { byId } from "./element.ts";
 import type * as Marks from "./marks.ts";
@@ -39,13 +40,14 @@ const punch = (node: HTMLElement, scale: number) => {
   }
 };
 
-/** Los números de arriba, que cambian cuando llega lo que los cambia. */
+/** The game's numbers, which change when what changes them arrives. */
 export const make = () => {
   const points = byId("points");
   const goal = byId("goal");
   const turn = byId("turn");
   const price = byId("price");
   const double = byId("double");
+  const standing = byId("standing");
   const agenda = Agenda.make();
 
   let total = 0;
@@ -62,7 +64,7 @@ export const make = () => {
   };
 
   const writePrice = (value: number) => {
-    price.textContent = `${value}`;
+    price.textContent = value === 0 ? "Gratis" : `${value}`;
     price.style.color = heats[Math.max(0, value - 1)] ?? HOTTEST;
   };
 
@@ -79,10 +81,8 @@ export const make = () => {
   };
 
   return {
-    doubleSpot: () =>
-      double.hidden === true
-        ? { x: middleOf(goal).x + 30, y: middleOf(goal).y }
-        : middleOf(double),
+    /** Even while hidden, the x2 keeps its place. */
+    doubleSpot: () => middleOf(double),
     /** Dice si con esto se ha llegado a la meta. */
     pay: ({ color, points: paid }: Popups.Payment, owed: number) => {
       const wasReached = reached();
@@ -123,7 +123,7 @@ export const make = () => {
       goalPoints = Run.goalOf(run);
       goal.textContent = `${goalPoints}`;
       write(total - owed);
-      byId("round").textContent = `${run.number}/${Run.ROUNDS}`;
+      standing.textContent = Words.scoreboard(run);
 
       if (turn.textContent !== turnText) {
         turn.textContent = turnText;
