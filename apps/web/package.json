@@ -1,0 +1,27 @@
+{
+  "name": "@girazo/web",
+  "version": "0.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:single": "vite build --mode single"
+  },
+  "dependencies": {
+    "@fontsource/permanent-marker": "5.3.1",
+    "@fontsource/shantell-sans": "5.3.1",
+    "@girazo/rules": "workspace:*",
+    "effect": "4.2.1",
+    "gsap": "3.15.1",
+    "pixi.js": "8.24.0"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.2.1",
+    "@types/node": "24.19.4",
+    "vite": "8.4.4",
+    "vite-plugin-singlefile": "2.3.4",
+    "vitest": "5.1.2"
+  }
+}

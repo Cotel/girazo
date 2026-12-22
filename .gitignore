@@ -1,0 +1,16 @@
+node_modules/
+dist/
+dist-single/
+coverage/
+*.log
+.DS_Store
+**/.alchemy/
+.env
+.env.local
+.env.*.local
+**/fence-probe.ts
+# Enlazadas por scripts/link-skills.ts
+.agents/skills/traits
+.agents/skills/ultracite
+.claude/skills/traits
+.claude/skills/ultracite

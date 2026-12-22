@@ -1,0 +1,405 @@
+import * as Card from "@girazo/rules/card";
+import { Option } from "effect";
+import { gsap } from "gsap";
+import { Container, Sprite } from "pixi.js";
+
+import * as CardArt from "../art/card-art.ts";
+import * as Pictograms from "../art/pictograms.ts";
+import type * as Layout from "./layout.ts";
+import * as Motion from "./motion.ts";
+
+/** Qué papel tiene la carta en la elección en curso. */
+export type Role =
+  | "Blocker"
+  | "Candidate"
+  | "Dimmed"
+  | "Idle"
+  | "Target"
+  | "Turner";
+
+export interface Landing {
+  readonly color: string;
+  readonly isTurn: boolean;
+  readonly x: number;
+  readonly y: number;
+}
+
+const QUARTER = Math.PI / 2;
+
+const DIMMED_TINT = 0x8d_84_a6;
+
+const tilts = [-0.05, 0.045, -0.03, 0.055, -0.045, 0.03];
+
+const roleGlow: Record<Role, { alpha: number; tint: string }> = {
+  Blocker: { alpha: 1, tint: "#9558f7" },
+  Candidate: { alpha: 0.95, tint: "#12d6c0" },
+  Dimmed: { alpha: 0, tint: "#ffffff" },
+  Idle: { alpha: 0, tint: "#ffffff" },
+  Target: { alpha: 1, tint: "#12d6c0" },
+  Turner: { alpha: 1, tint: "#f6ad14" },
+};
+
+const mix = (from: number, to: number, part: number) =>
+  from + (to - from) * part;
+
+const centered = (texture: ConstructorParameters<typeof Sprite>[0]) => {
+  const sprite = new Sprite(texture);
+
+  sprite.anchor.set(0.5);
+
+  return sprite;
+};
+
+/** Una carta en la mesa: `pose` es lo único que se anima. */
+export const make = ({
+  art,
+  card,
+  onLand,
+  slot: firstSlot,
+}: {
+  art: CardArt.CardArt;
+  card: Card.Card;
+  onLand: (landing: Landing) => void;
+  slot: Layout.Slot;
+}) => {
+  const root = new Container();
+  const frame = new Container();
+  const edge = centered(art.edge);
+  const glow = centered(art.glow);
+  const body = centered(art.bodies[card.id % art.bodies.length]);
+  const pictogram = centered(art.pictograms[card.kind]);
+  const label = centered(art.labels[card.kind]);
+  const strap = centered(art.edge);
+  const badge = centered(art.badges.Target);
+
+  frame.addChild(body, pictogram);
+  root.addChild(edge, glow, frame, label, strap, badge);
+
+  const tilt = tilts[card.id] ?? 0;
+
+  const pose = {
+    angle: card.upright ? 0 : 1,
+    badge: 0,
+    blocked: 0,
+    glow: 0,
+    hover: 0,
+    lift: 0,
+    nudgeX: 0,
+    nudgeY: 0,
+    press: 0,
+    spin: 0,
+    squash: 0,
+  };
+
+  let slot = firstSlot;
+  let shown = card;
+  let role: Role = "Idle";
+  let flip: gsap.core.Timeline | null = null;
+
+  const apply = () => {
+    const height = pose.lift + pose.hover * 0.16;
+
+    const scale =
+      (slot.size / CardArt.HEIGHT) * (1 + height * 0.13 - pose.press * 0.06);
+
+    const rotation = pose.angle * QUARTER + tilt + pose.spin;
+
+    root.position.set(
+      slot.x + pose.nudgeX * slot.size,
+      slot.y + (pose.nudgeY - height * 0.12) * slot.size
+    );
+    root.scale.set(scale * (1 + pose.squash), scale * (1 - pose.squash));
+
+    frame.rotation = rotation;
+    glow.rotation = rotation;
+    glow.alpha = pose.glow;
+    edge.rotation = rotation;
+    edge.position.set(-13 - height * 34, 17 + height * 78);
+    edge.alpha = 1 - height * 0.45;
+
+    const up =
+      mix(62, 30, pose.angle) - pose.blocked * 48 * Math.abs(pose.angle);
+
+    pictogram.position.set(-Math.sin(rotation) * up, -Math.cos(rotation) * up);
+    pictogram.scale.set(
+      mix(1.02, 0.84, pose.angle) * (1 - pose.blocked * 0.22)
+    );
+    label.position.set(0, mix(196, 132, pose.angle));
+    label.rotation = tilt + pose.spin;
+    strap.position.set(0, -122);
+    strap.rotation = tilt;
+    strap.alpha = pose.blocked;
+    badge.position.set(mix(168, 244, pose.angle), mix(-236, -160, pose.angle));
+    badge.scale.set(pose.badge * 0.95);
+  };
+
+  const animate = ({
+    duration,
+    ease = "none",
+    ...values
+  }: Partial<typeof pose> & { duration: number; ease?: string }) => {
+    const isReduced = Motion.isReduced();
+
+    gsap.to(pose, {
+      ...values,
+      duration: isReduced ? 0.1 : duration,
+      ease: isReduced ? "none" : ease,
+      onUpdate: apply,
+    });
+  };
+
+  const land = (isTurn: boolean) => {
+    onLand({
+      color: Pictograms.colorOf(shown.kind),
+      isTurn,
+      x: slot.x,
+      y: slot.y,
+    });
+  };
+
+  const turnTo = (angle: number) => {
+    const isTurn = angle === 1;
+
+    flip?.kill();
+    root.zIndex = 10;
+
+    if (Motion.isReduced()) {
+      Object.assign(pose, { lift: 0, press: 0, squash: 0 });
+      flip = gsap
+        .timeline({ onUpdate: apply })
+        .to(pose, { angle, duration: 0.12, ease: "none" })
+        .set(root, { zIndex: 0 });
+
+      return;
+    }
+
+    // Se encoge y retrocede, salta girando, y cae de golpe: la caída es lo que
+    // se nota en la mano, por eso todo lo demás sale de ahí.
+    flip = gsap
+      .timeline({ onUpdate: apply })
+      .to(pose, {
+        angle: isTurn ? -0.07 : 1.07,
+        duration: 0.06,
+        ease: "power2.out",
+        press: 1,
+      })
+      .to(pose, {
+        angle,
+        duration: isTurn ? 0.36 : 0.42,
+        ease: isTurn ? "back.out(2.1)" : "back.out(1.5)",
+      })
+      .to(
+        pose,
+        {
+          duration: 0.14,
+          ease: "power2.out",
+          lift: isTurn ? 1 : 0.75,
+          press: 0,
+        },
+        "<"
+      )
+      .to(
+        pose,
+        { duration: isTurn ? 0.13 : 0.18, ease: "power3.in", lift: 0 },
+        "<0.14"
+      )
+      .call(land, [isTurn])
+      .set(root, { zIndex: 0 })
+      .fromTo(
+        pose,
+        { squash: isTurn ? 0.085 : 0.04 },
+        { duration: 0.55, ease: "elastic.out(1.1, 0.35)", squash: 0 }
+      );
+  };
+
+  const breathe = () => {
+    gsap.killTweensOf(pose, "glow");
+
+    if (role === "Candidate" && !Motion.isReduced()) {
+      gsap.fromTo(
+        pose,
+        { glow: 0.95 },
+        {
+          duration: 0.75,
+          ease: "sine.inOut",
+          glow: 0.35,
+          onUpdate: apply,
+          repeat: -1,
+          yoyo: true,
+        }
+      );
+
+      return;
+    }
+
+    animate({ duration: 0.15, glow: roleGlow[role].alpha });
+  };
+
+  const showRole = (next: Role) => {
+    if (next === role) {
+      return;
+    }
+
+    role = next;
+    glow.tint = roleGlow[role].tint;
+    root.tint = role === "Dimmed" ? DIMMED_TINT : 0xff_ff_ff;
+    breathe();
+
+    const badges = {
+      Blocker: art.badges.Block,
+      Candidate: null,
+      Dimmed: null,
+      Idle: null,
+      Target: art.badges.Target,
+      Turner: art.badges.Turn,
+    };
+
+    const picked = badges[role];
+
+    if (picked !== null) {
+      badge.texture = picked;
+    }
+
+    animate({
+      badge: picked === null ? 0 : 1,
+      duration: 0.28,
+      ease: "back.out(2.4)",
+    });
+  };
+
+  const showBlock = (next: Card.Card, turn: number) => {
+    const isBlocked = Card.isBlocked(next, turn);
+
+    if (isBlocked) {
+      strap.texture = art.strap(
+        Option.getOrElse(next.maybeBlockedThrough, () => turn)
+      );
+    }
+
+    if (isBlocked !== Card.isBlocked(shown, turn) || !isBlocked) {
+      animate({
+        blocked: isBlocked ? 1 : 0,
+        duration: 0.3,
+        ease: "back.out(1.6)",
+      });
+    }
+  };
+
+  apply();
+
+  return {
+    arrive: (delay: number) => {
+      if (Motion.isReduced()) {
+        return;
+      }
+
+      root.zIndex = 20;
+      gsap
+        .timeline({ delay, onUpdate: apply })
+        .fromTo(
+          pose,
+          { lift: 1.4, nudgeY: -(slot.y / slot.size) - 1, spin: -1.3 },
+          { duration: 0.46, ease: "power3.out", nudgeY: 0, spin: 0 }
+        )
+        .to(pose, { duration: 0.16, ease: "power3.in", lift: 0 }, "-=0.14")
+        .call(land, [false])
+        .set(root, { zIndex: 0 })
+        .fromTo(
+          pose,
+          { squash: 0.06 },
+          { duration: 0.5, ease: "elastic.out(1, 0.35)", squash: 0 }
+        );
+      // Hasta que le toca entrar, la carta espera fuera de la pantalla.
+      pose.nudgeY = -(slot.y / slot.size) - 1;
+      apply();
+    },
+    destroy: () => {
+      flip?.kill();
+      gsap.killTweensOf(pose);
+      root.destroy({ children: true });
+    },
+    hop: (delay: number) => {
+      if (!Motion.isReduced()) {
+        gsap.fromTo(
+          pose,
+          { hover: 0 },
+          {
+            delay,
+            duration: 0.13,
+            ease: "power2.out",
+            hover: 2.4,
+            onUpdate: apply,
+            repeat: 1,
+            yoyo: true,
+          }
+        );
+      }
+    },
+    hover: (isOver: boolean) => {
+      animate({ duration: 0.16, ease: "power2.out", hover: isOver ? 1 : 0 });
+    },
+    isTurned: () => !shown.upright,
+    kind: card.kind,
+    move: (next: Layout.Slot) => {
+      slot = next;
+      apply();
+    },
+    /** La sacudida de una carta vecina que cae cerca. */
+    nudge: (fromX: number, fromY: number) => {
+      const away = { x: slot.x - fromX, y: slot.y - fromY };
+      const distance = Math.hypot(away.x, away.y);
+
+      if (distance < 1 || Motion.isReduced()) {
+        return;
+      }
+
+      const force = Math.min(0.045, (0.05 * slot.size) / distance);
+
+      gsap.fromTo(
+        pose,
+        {
+          nudgeX: (away.x / distance) * force,
+          nudgeY: (away.y / distance) * force,
+        },
+        {
+          duration: 0.6,
+          ease: "elastic.out(1, 0.3)",
+          nudgeX: 0,
+          nudgeY: 0,
+          onUpdate: apply,
+        }
+      );
+    },
+    place: () => slot,
+    press: (isDown: boolean) => {
+      animate({ duration: 0.07, ease: "power2.out", press: isDown ? 1 : 0 });
+    },
+    refuse: () => {
+      if (!Motion.isReduced()) {
+        gsap.fromTo(
+          pose,
+          { spin: 0.07 },
+          {
+            duration: 0.45,
+            ease: "elastic.out(1.2, 0.18)",
+            onUpdate: apply,
+            spin: 0,
+          }
+        );
+      }
+    },
+    root,
+    show: (next: Card.Card, turn: number, nextRole: Role) => {
+      showBlock(next, turn);
+      showRole(nextRole);
+
+      if (next.upright !== shown.upright) {
+        turnTo(next.upright ? 0 : 1);
+      }
+
+      shown = next;
+    },
+  };
+};
+
+export type CardView = ReturnType<typeof make>;

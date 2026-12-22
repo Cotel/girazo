@@ -1,0 +1,48 @@
+{
+  "name": "girazo",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Juego de cartas para navegador. Primera versión: una ronda.",
+  "license": "UNLICENSED",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "type": "module",
+  "scripts": {
+    "prepare": "bun scripts/link-skills.ts && effect-tsgo patch --oxlint --tsrs --no-typescript && husky",
+    "dev": "bun run --filter @girazo/web dev",
+    "build": "bun run --filter @girazo/web build",
+    "build:single": "bun run --filter @girazo/web build:single",
+    "check": "bun run typecheck && bun run lint && bun run test && bun run test:fence",
+    "typecheck": "tsrs --noEmit -p tsconfig.json && tsrs --noEmit -p packages/rules/tsconfig.json && tsrs --noEmit -p apps/web/tsconfig.json && tsrs --noEmit -p apps/infra/tsconfig.json",
+    "lint": "ultracite check --deny-warnings && oxfmt --check .",
+    "fix": "ultracite fix && oxfmt .",
+    "test": "vitest run && bun run test:rules",
+    "test:rules": "node --test \"oxlint/**/*.test.ts\"",
+    "test:python": "bun packages/rules/test/python-contrast.ts 0 2 & a=$!; bun packages/rules/test/python-contrast.ts 1 2 & b=$!; wait $a && wait $b",
+    "test:fence": "bun scripts/fence-smoke.ts"
+  },
+  "devDependencies": {
+    "@effect/tsgo": "0.78.0",
+    "@effect/vitest": "4.2.1",
+    "@oxlint/plugins": "1.97.0",
+    "@types/node": "24.19.4",
+    "effect": "4.2.1",
+    "husky": "9.1.7",
+    "oxfmt": "0.83.0",
+    "oxlint": "1.97.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "traits": "0.6.1",
+    "tsrs": "7.1.0-rc.3",
+    "typescript": "7.0.2",
+    "ultracite": "8.3.2",
+    "vitest": "5.1.2"
+  },
+  "packageManager": "bun@1.4.5",
+  "trustedDependencies": [
+    "@effect/tsgo",
+    "esbuild",
+    "workerd"
+  ]
+}

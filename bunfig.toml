@@ -1,0 +1,5 @@
+[install]
+exact = true
+linker = "isolated"
+# Un día: no se instala nada recién publicado.
+minimumReleaseAge = 86400

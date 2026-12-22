@@ -1,0 +1,8 @@
+# Tipos, lint con las reglas de Effect, formato y tests. Se comprueba la copia
+# de trabajo, así que lo que no esté en el commit no debe colarse en la prueba.
+if ! git diff --quiet; then
+  echo "pre-commit: hay cambios sin preparar en ficheros seguidos por git. Añádelos (git add) o guárdalos (git stash --keep-index) y repite." >&2
+  exit 1
+fi
+
+bun run check
