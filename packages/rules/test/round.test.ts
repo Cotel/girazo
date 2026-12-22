@@ -72,7 +72,7 @@ describe("cada carta", () => {
     assert.strictEqual(round.points, 2 - 1 + 3);
   });
 
-  it("la Flor cuenta las giradas, incluida ella y las bloqueadas", () => {
+  it("la Flor cuenta las giradas, incluida ella y las congeladas", () => {
     const order: Card.Kind[] = ["Star", "Star", "Flower"];
 
     assert.strictEqual(playAll(order, [turn(2)]).points, 1);
@@ -101,7 +101,7 @@ describe("cada carta", () => {
     assert.isTrue(Round.PhaseSchema.guards.Playing(round.phase));
   });
 
-  it("las Flechas verdes enderezan hasta dos y bloquean giradas", () => {
+  it("las Flechas verdes enderezan hasta dos y congelan giradas", () => {
     const round = playAll(
       ["Star", "Eye", "GreenArrows"],
       [turn(0), turn(1), turn(2), straighten(0, [1])]
@@ -110,7 +110,7 @@ describe("cada carta", () => {
     assert.strictEqual(round.points, 5);
     assert.deepStrictEqual(uprightOf(round), [true, false, false]);
     assert.deepStrictEqual(
-      Array.map(round.table, (card) => Card.isBlocked(card, 1)),
+      Array.map(round.table, (card) => Card.isFrozen(card, 1)),
       [false, true, false]
     );
   });
@@ -213,9 +213,9 @@ describe("la carta gratis", () => {
   });
 });
 
-describe("el bloqueo", () => {
-  // Turno 1: el Ojo (1) queda bloqueado para enderezar la Estrella (0).
-  const blocked = [turn(0), turn(1), turn(2), straighten(0, [1]), end];
+describe("la congelación", () => {
+  // Turno 1: el Ojo (1) queda congelado para enderezar la Estrella (0).
+  const frozen = [turn(0), turn(1), turn(2), straighten(0, [1]), end];
 
   const order: Card.Kind[] = [
     "Star",
@@ -226,23 +226,23 @@ describe("el bloqueo", () => {
   ];
 
   it("dura hasta que acaba el turno siguiente, también para la gratis", () => {
-    const second = playAll(order, blocked);
+    const second = playAll(order, frozen);
 
     assert.strictEqual(refusal(second, free(1)), "CannotStraighten");
 
-    const paying = playAll(order, [...blocked, free(2), turn(0), turn(3)]);
+    const paying = playAll(order, [...frozen, free(2), turn(0), turn(3)]);
 
     assert.strictEqual(refusal(paying, straighten(1)), "CannotStraighten");
     assert.isNull(refusal(paying, straighten(0)));
   });
 
   it("se levanta al empezar el turno de después", () => {
-    const third = playAll(order, [...blocked, free(2), end]);
+    const third = playAll(order, [...frozen, free(2), end]);
 
     assert.isNull(refusal(third, free(1)));
   });
 
-  it("resta 2 por cada carta bloqueada en el último turno, no antes", () => {
+  it("resta 2 por cada carta congelada en el último turno, no antes", () => {
     const quiet: Card.Kind[] = [
       "Star",
       "Star",
@@ -300,8 +300,8 @@ describe("una ronda entera", () => {
     // 17 + 5 (Flor, 5 giradas) = 22
     const third = [free(1), turn(4), straighten(3, [1]), turn(3), end];
 
-    // Gratis la Flor. Las verdes enderezan la Estrella bloqueando 1 y el Ojo
-    // bloqueando 2. 22 + 3 + 5 (Flor) + 3 (Ojo de pie) - 3 x 2 = 27
+    // Gratis la Flor. Las verdes enderezan la Estrella congelando 1 y el Ojo
+    // congelando 2. 22 + 3 + 5 (Flor) + 3 (Ojo de pie) - 3 x 2 = 27
     const fourth = [
       free(3),
       turn(5),

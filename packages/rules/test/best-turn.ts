@@ -15,13 +15,13 @@ const poseOf = (round: Round.Round, card: Card.Card) => {
     return "u";
   }
 
-  if (!Card.isBlocked(card, round.turn)) {
+  if (!Card.isFrozen(card, round.turn)) {
     return "t";
   }
 
   return card.isClone
     ? "b"
-    : Option.match(card.maybeBlock, {
+    : Option.match(card.maybeFreeze, {
         onNone: () => "t",
         onSome: ({ since, through }) => `b${since}${through}`,
       });

@@ -71,14 +71,14 @@ describe("Ola y Nube pagan el precio común con puntos", () => {
     assert.strictEqual(round.price, 3);
   });
 
-  it("Ola no se endereza bloqueada, ni de pie, ni sin puntos", () => {
-    const locked = playAll(tableOf(["Wave", "Spider"]), [
+  it("Ola no se endereza congelada, ni de pie, ni sin puntos", () => {
+    const frozen = playAll(tableOf(["Wave", "Spider"]), [
       turn(0),
       turn(1),
       aim(0),
     ]);
 
-    assert.strictEqual(refusal(locked, rise(0)), "CannotStraighten");
+    assert.strictEqual(refusal(frozen, rise(0)), "CannotStraighten");
     assert.strictEqual(
       refusal(tableOf(["Wave"], { points: 9 }), rise(0)),
       "CannotStraighten"
@@ -149,8 +149,8 @@ describe("Cereza", () => {
   });
 });
 
-describe("Rayo y Araña bloquean", () => {
-  it("Rayo se bloquea hasta que acaba el turno siguiente", () => {
+describe("Rayo y Araña congelan", () => {
+  it("Rayo se congela hasta que acaba el turno siguiente", () => {
     const second = playAll(tableOf(["Lightning", "Star"]), [
       turn(0),
       turn(1),
@@ -162,7 +162,7 @@ describe("Rayo y Araña bloquean", () => {
     assert.isNull(refusal(playAll(second, [free(1), end]), free(0)));
   });
 
-  it("lo que bloquea Araña no vuelve en toda la ronda", () => {
+  it("lo que congela Araña no vuelve en toda la ronda", () => {
     const fourth = playAll(tableOf(["Star", "Spider"]), [
       turn(0),
       turn(1),
@@ -176,7 +176,7 @@ describe("Rayo y Araña bloquean", () => {
     assert.strictEqual(fourth.turn, 4);
     assert.isTrue(
       Option.exists(Round.findCard(fourth, id(0)), (card) =>
-        Card.isBlocked(card, 4)
+        Card.isFrozen(card, 4)
       )
     );
     assert.strictEqual(playAll(fourth, [end]).points, 3 + 7);
@@ -194,7 +194,7 @@ describe("Rayo y Araña bloquean", () => {
     assert.strictEqual(round.points, 3 + 7 + 7 - 4);
   });
 
-  it("Araña solo toma otra girada y sin bloquear", () => {
+  it("Araña solo toma otra girada y sin congelar", () => {
     const round = playAll(tableOf(["Star", "Eye", "Spider"]), [
       turn(0),
       turn(2),
@@ -235,7 +235,7 @@ describe("Mariposa", () => {
     assert.isTrue(Round.PhaseSchema.guards.Playing(full.phase));
   });
 
-  it("un clon de Ojo de pie da 3 y uno bloqueado no resta", () => {
+  it("un clon de Ojo de pie da 3 y uno congelado no resta", () => {
     const eye = playAll(tableOf(["Eye", "Butterfly"]), [
       turn(0),
       turn(1),
@@ -306,7 +306,7 @@ describe("Lluvia y Boca", () => {
     assert.isTrue(Round.PhaseSchema.guards.Playing(full.phase));
   });
 
-  it("Boca quita otras, aunque estén bloqueadas, y nunca a sí misma", () => {
+  it("Boca quita otras, aunque estén congeladas, y nunca a sí misma", () => {
     const chosen = playAll(tableOf(["Star", "Lightning", "Mouth"]), [
       turn(0),
       turn(1),

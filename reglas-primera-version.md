@@ -21,7 +21,7 @@ Por ronda ves 6 de las 8 cartas. Sabes cuáles quedan en el mazo, pero no su ord
 ## Enderezar con cartas
 
 - El precio es común a toda la mesa: la primera carta que enderezas en el turno cuesta 1, la segunda 2, la tercera 3, y así.
-- El precio vuelve a 1 al empezar cada turno. Ninguna carta puede bajarlo, congelarlo ni reiniciarlo.
+- El precio vuelve a 1 al empezar cada turno. Ninguna carta puede bajarlo, fijarlo ni reiniciarlo.
 - Cada carta dice con qué se paga ese número.
 - Una carta no puede enderezarse a sí misma.
 - La carta gratis del principio del turno no cuenta para el precio.
@@ -35,9 +35,9 @@ Por ronda ves 6 de las 8 cartas. Sabes cuáles quedan en el mazo, pero no su ord
 | Flor | 1 | +1 punto por cada carta girada en la mesa, contándose a sí misma |
 | Flechas rojas | 1 | Endereza hasta otras dos cartas. Pagas con puntos de la ronda |
 | Arco | 1 | Endereza otra carta. Pagas girando otras cartas enderezadas, sin usar su efecto |
-| Flechas verdes | 1 | Endereza hasta otras dos cartas. Pagas bloqueando cartas giradas |
+| Flechas verdes | 1 | Endereza hasta otras dos cartas. Pagas congelando cartas giradas |
 
-Una carta bloqueada no se endereza de ninguna forma hasta que acabe el turno siguiente. Cada carta bloqueada en el último turno resta 2 puntos al final, para que bloquear no salga gratis.
+Una carta congelada no se endereza de ninguna forma hasta que acabe el turno siguiente. Cada carta congelada en el último turno resta 2 puntos al final, para que congelar no salga gratis.
 
 Las tres dudas que pediste están así: Ojo es la renuncia, Flor es el orden, y el uso aparece al elegir qué endereza cada carta.
 

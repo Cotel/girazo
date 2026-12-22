@@ -5,7 +5,7 @@ import * as Card from "./card.ts";
 export const MoveSchema = Schema.TaggedUnion({
   /** Entre rondas: suma al mazo una de las ofrecidas. */
   AddCard: { kind: Card.RewardSchema },
-  /** A quién clona Mariposa o bloquea Araña. */
+  /** A quién clona Mariposa o congela Araña. */
   Aim: { target: Card.IdSchema },
   /** Nube: paga y pone en la mesa la carta de arriba del mazo. */
   DrawCard: { card: Card.IdSchema },

@@ -8,15 +8,15 @@ Estado: aprobada por Miguel el 22 de diciembre de 2026. Falta construirla.
 
 ## 1. Las doce cartas nuevas
 
-Símbolos del formato A3: ↷ girar esta carta, ↶ enderezar, 💰 puntos, 🔒 bloquear hasta que acabe el turno siguiente. **N es el precio común de ese momento** (1, 2, 3...). En la carta se ve ya el número. Pagar N siempre sube el precio en 1.
+Símbolos del formato A3: ↷ girar esta carta, ↶ enderezar, 💰 puntos, ❄️ congelar hasta que acabe el turno siguiente. **N es el precio común de ese momento** (1, 2, 3...). En la carta se ve ya el número. Pagar N siempre sube el precio en 1.
 
 | Carta y dibujo | Texto | Duda que crea | Combina con |
 | --- | --- | --- | --- |
 | **Ola** (idea de Miguel: enderezarse como coste) | ↷: +2 / ↶ esta, N💰: +1 | ¿Gastas el precio barato en ella o en otra? | Cereza, Araña, Espiral |
-| **Rayo** (idea de Miguel: girar y congelar) | ↷, 🔒 esta: +7 | Mucho ahora, y el turno siguiente no la tienes | Boca, Cereza, Mariposa |
+| **Rayo** (idea de Miguel: girar y congelar) | ↷, ❄️ esta: +7 | Mucho ahora, y el turno siguiente no la tienes | Boca, Cereza, Mariposa |
 | **Cereza** (idea de Miguel: x2) | ↷: +2. Tu próxima puntuación de este turno vale el doble | Qué carta doblas y qué dejas para antes | Montaña, Araña, Sol, Rayo |
 | **Mariposa** (idea de Miguel: clonar un turno) | ↷: pon de pie un clon de otra carta. Desaparece al acabar el turno | Qué carta merece repetirse hoy | Rayo, Araña, Llama |
-| **Araña** (idea de Miguel: bloquear el resto de la ronda) | ↷, bloquea otra carta girada para el resto de la ronda: +7 | Qué carta entregas para siempre | Cartas flojas, clones, Boca |
+| **Araña** (idea de Miguel: congelar el resto de la ronda) | ↷, congela otra carta girada para el resto de la ronda: +7 | Qué carta entregas para siempre | Cartas flojas, clones, Boca |
 | **Nube** (pagar puntos, sin girar) | N💰: pon en la mesa la carta de arriba del mazo, de pie | Pagar seguro por algo que no ves | Montaña, Flor, Sol |
 | **Lluvia** (pagar añadiendo) | ↷, pon N cartas del mazo, giradas: endereza otra y +1 | Gastas hoy las cartas de los turnos siguientes | Flor, Araña, Sol |
 | **Boca** (pagar quitando) | ↷, quita otras N cartas de la mesa: endereza otra y +4 | A qué carta renuncias hasta la próxima ronda | Luna, Rayo, Araña |
@@ -39,15 +39,15 @@ Las cinco ideas de Miguel están y las cinco funcionan. Un cambio y un aviso:
 - Se pueden tener copias de la misma carta.
 - Las cartas que quita Boca vuelven al mazo para la ronda siguiente.
 
-**Ola.** Una carta sigue sin poder enderezarse con su propio efecto. Ola es la excepción porque en ella enderezarse es el coste. Tiene que estar girada y sin bloquear, paga N puntos y sube el precio. Si no lo subiera, con un coste fijo de 1 ganaría 2 puntos por vuelta sin fin.
+**Ola.** Una carta sigue sin poder enderezarse con su propio efecto. Ola es la excepción porque en ella enderezarse es el coste. Tiene que estar girada y sin congelar, paga N puntos y sube el precio. Si no lo subiera, con un coste fijo de 1 ganaría 2 puntos por vuelta sin fin.
 
-**Rayo.** He leído «congelar» como el bloqueo que ya existe. Si es en el último turno, resta 2 al final como siempre.
+**Rayo.** Congelar es lo mismo que ya hacen las Flechas verdes. Si es en el último turno, resta 2 al final como siempre.
 
 **Cereza.** Dobla todo lo que suma la siguiente activación que dé puntos: la Flor entera, por ejemplo. No dobla pagos, ni restas, ni el +3 de Ojo al acabar el turno. Dos Cerezas no hacen x4: la primera dobla el +2 de la segunda, y queda un solo x2 pendiente. Caduca al acabar el turno.
 
-**Mariposa.** El clon entra de pie y es una carta más: ocupa hueco, cuenta para Flor, Luna y Montaña, y sirve para pagar y bloquearse. Desaparece al acabar el turno y no resta puntos si estaba bloqueado. Un clon de Ojo de pie sí da su +3. No se puede clonar una Mariposa, así que no hay cadenas de clones.
+**Mariposa.** El clon entra de pie y es una carta más: ocupa hueco, cuenta para Flor, Luna y Montaña, y sirve para pagar y congelarse. Desaparece al acabar el turno y no resta puntos si estaba congelado. Un clon de Ojo de pie sí da su +3. No se puede clonar una Mariposa, así que no hay cadenas de clones.
 
-**Araña.** Aquí bloquear el resto de la ronda es solo un coste. La carta elegida tiene que estar girada y sin bloquear. En el último turno resta 2, igual que cualquier bloqueo de ese turno. Las bloqueadas en turnos anteriores no restan.
+**Araña.** Aquí congelar el resto de la ronda es solo un coste. La carta elegida tiene que estar girada y sin congelar. En el último turno resta 2, igual que cualquier carta congelada en ese turno. Las congeladas en turnos anteriores no restan.
 
 **Nube.** No se gira. Se puede usar esté como esté y varias veces, mientras haya puntos, cartas en el mazo y sitio.
 
@@ -155,7 +155,7 @@ El mejor orden:
 2. Llama endereza Araña (1) y Cereza (2). Paga 3. Van 19 y el precio queda en 3.
 3. Montaña: hay otras dos de pie, son 4, y con el x2 son 8. Van 27.
 4. Cereza otra vez: +2 y otro x2. Van 29.
-5. Araña bloquea Estrella para el resto de la ronda: +7, y con el x2 son 14. **Van 43.**
+5. Araña congela Estrella para el resto de la ronda: +7, y con el x2 son 14. **Van 43.**
 
 Son 17 puntos más, a cambio de quedarse sin Estrella y con todas las cartas giradas. El simulador recorrió todas las jugadas posibles de este turno y 43 es el máximo. Una segunda versión de las reglas da lo mismo.
 

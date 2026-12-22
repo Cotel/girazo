@@ -268,7 +268,7 @@ const inCream = (picture: Picture | undefined, size: number) =>
   });
 
 const strapMaker = (glyphs: Glyphs) => {
-  const lock = inCream(glyphs.get("Block"), 72);
+  const flake = inCream(glyphs.get("Freeze"), 72);
 
   return (text: string) =>
     textureOf(
@@ -278,11 +278,11 @@ const strapMaker = (glyphs: Glyphs) => {
           Marker.rectangle([HEIGHT / 2 + 20, 65], [HEIGHT + 16, 96], 6),
           { color: palette.ink, seed: 8, wobble: 5 }
         );
-        context.drawImage(lock, 40, 29);
+        context.drawImage(flake, 40, 29);
         context.fillStyle = palette.cream;
         context.font = '70px "Permanent Marker"';
         context.textBaseline = "middle";
-        context.fillText(text, 126, 70);
+        context.fillText(text, 126, 70, HEIGHT - 122);
       })
     );
 };
@@ -315,7 +315,7 @@ export const paintAll = async () => {
 
   return {
     badges: {
-      Block: badge(palette.violet, glyphs.get("Block")),
+      Freeze: badge(palette.violet, glyphs.get("Freeze")),
       Clone: badge(palette.pink, glyphs.get("Clone")),
       Remove: badge(palette.coral, glyphs.get("Remove")),
       Target: badge(palette.teal, glyphs.get("Straighten")),

@@ -49,21 +49,21 @@ export const IdSchema = Schema.Int.pipe(Schema.brand("CardId"));
 
 export type Id = typeof IdSchema.Type;
 
-export const BlockSchema = Schema.Struct({
-  /** Turno en el que se bloqueó. */
+export const FreezeSchema = Schema.Struct({
+  /** Turno en el que se congeló. */
   since: Schema.Int,
-  /** Último turno durante el que sigue bloqueada. */
+  /** Último turno durante el que sigue congelada. */
   through: Schema.Int,
 });
 
-export type Block = typeof BlockSchema.Type;
+export type Freeze = typeof FreezeSchema.Type;
 
 export const CardSchema = Schema.Struct({
   id: IdSchema,
   /** La puso Mariposa: se va al acabar el turno. */
   isClone: Schema.Boolean,
   kind: KindSchema,
-  maybeBlock: Schema.Option(BlockSchema),
+  maybeFreeze: Schema.Option(FreezeSchema),
   upright: Schema.Boolean,
 });
 
@@ -71,14 +71,14 @@ export type Card = typeof CardSchema.Type;
 
 /** Con qué se paga el precio común al enderezar otras. */
 export type Payment =
-  | "Blocking"
+  | "Freezing"
   | "Drawing"
   | "Points"
   | "Removing"
   | "Turning";
 
 /** Lo que se le hace a otra carta sin pagar el precio común. */
-export type Aim = "Cloning" | "Locking";
+export type Aim = "Cloning" | "FreezingForRound";
 
 export interface Straightener {
   readonly payment: Payment;
@@ -87,7 +87,7 @@ export interface Straightener {
 
 const straighteners: Partial<Record<Kind, Straightener>> = {
   Arch: { payment: "Turning", reach: 1 },
-  GreenArrows: { payment: "Blocking", reach: 2 },
+  GreenArrows: { payment: "Freezing", reach: 2 },
   Mouth: { payment: "Removing", reach: 1 },
   Rain: { payment: "Drawing", reach: 1 },
   RedArrows: { payment: "Points", reach: 2 },
@@ -95,7 +95,7 @@ const straighteners: Partial<Record<Kind, Straightener>> = {
 
 const aims: Partial<Record<Kind, Aim>> = {
   Butterfly: "Cloning",
-  Spider: "Locking",
+  Spider: "FreezingForRound",
 };
 
 export const straightener = (kind: Kind) =>
@@ -111,23 +111,23 @@ export const arrive = (kind: Kind, position: number): Card => ({
   id: IdSchema.make(position),
   isClone: false,
   kind,
-  maybeBlock: Option.none(),
+  maybeFreeze: Option.none(),
   upright: true,
 });
 
-export const isBlocked = (card: Card, turn: number) =>
-  Option.exists(card.maybeBlock, ({ through }) => through >= turn);
+export const isFrozen = (card: Card, turn: number) =>
+  Option.exists(card.maybeFreeze, ({ through }) => through >= turn);
 
-export const wasBlockedIn = (card: Card, turn: number) =>
-  Option.exists(card.maybeBlock, ({ since }) => since === turn);
+export const wasFrozenIn = (card: Card, turn: number) =>
+  Option.exists(card.maybeFreeze, ({ since }) => since === turn);
 
-/** Bloquear otra vez no la dejaría bloqueada más tiempo. */
-export const isBlockedPast = (card: Card, turn: number) =>
-  Option.exists(card.maybeBlock, ({ through }) => through > turn);
+/** Congelar otra vez no la dejaría congelada más tiempo. */
+export const isFrozenPast = (card: Card, turn: number) =>
+  Option.exists(card.maybeFreeze, ({ through }) => through > turn);
 
-export const block = (card: Card, { since, through }: Block): Card => ({
+export const freeze = (card: Card, { since, through }: Freeze): Card => ({
   ...card,
-  maybeBlock: Option.some({ since, through }),
+  maybeFreeze: Option.some({ since, through }),
 });
 
 export const countTurned = (cards: readonly Card[]) =>

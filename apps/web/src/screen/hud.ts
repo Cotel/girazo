@@ -34,9 +34,9 @@ const choiceWords = (
   const total = Activation.totalFor(round.price, amount);
 
   const words: Record<Activation.Means, ChoiceWords> = {
-    Blocking: {
-      confirm: `Bloquear ${total} y enderezar ${amount}`,
-      cost: `Bloqueas ${total} ${total === 1 ? "girada" : "giradas"}.`,
+    Freezing: {
+      confirm: `Congelar ${total} y enderezar ${amount}`,
+      cost: `Congelas ${total} ${total === 1 ? "girada" : "giradas"}.`,
     },
     Cloning: {
       confirm: "Clonar",
@@ -46,9 +46,9 @@ const choiceWords = (
       confirm: `Poner ${total} y enderezar ${amount}`,
       cost: `Pones ${Words.cards(total)} del mazo, ${total === 1 ? "girada" : "giradas"}.`,
     },
-    Locking: {
-      confirm: "Bloquear y sumar",
-      cost: "Bloqueas otra girada para toda la ronda.",
+    FreezingForRound: {
+      confirm: "Congelar y sumar",
+      cost: "Congelas otra girada para toda la ronda.",
     },
     Points: {
       confirm: `Pagar ${total} y enderezar ${amount}`,
@@ -69,7 +69,7 @@ const choiceWords = (
 
 const aimWords: Record<Card.Aim, string> = {
   Cloning: "Elige qué carta clonas.",
-  Locking: "Elige qué girada bloqueas.",
+  FreezingForRound: "Elige qué girada congelas.",
 };
 
 const some = (text: string, intent: View.Intent, isReady = true) =>
@@ -146,12 +146,11 @@ const actionOf = (view: View.View): Option.Option<Action> => {
 const forecast = (round: Round.Round) => {
   const eyes = Round.uprightEyes(round).length;
 
-  const blocked =
-    round.turn === Round.TURNS ? Round.penalized(round).length : 0;
+  const frozen = round.turn === Round.TURNS ? Round.penalized(round).length : 0;
 
   const parts = [
     ...(eyes > 0 ? [`+${eyes * 3} por ojos de pie`] : []),
-    ...(blocked > 0 ? [`-${blocked * 2} por bloqueadas`] : []),
+    ...(frozen > 0 ? [`-${frozen * 2} por congeladas`] : []),
   ];
 
   return Array.isReadonlyArrayEmpty(parts)
@@ -165,8 +164,8 @@ const signs: readonly (readonly [Glyph, string])[] = [
   ["Turn", "girar"],
   ["Straighten", "enderezar"],
   ["Purse", "puntos"],
-  ["Block", "bloquear"],
-  ["Lock", "bloquear toda la ronda"],
+  ["Freeze", "congelar"],
+  ["FreezeRound", "congelar toda la ronda"],
   ["Place", "poner del mazo"],
   ["PlaceTurned", "poner girada"],
   ["Remove", "quitar de la mesa"],

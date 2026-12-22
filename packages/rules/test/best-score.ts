@@ -75,7 +75,7 @@ const keyOf = (round: Round.Round) => {
   const cards = Array.map(
     round.table,
     (card) =>
-      `${card.upright ? "u" : "t"}${Option.match(card.maybeBlock, { onNone: () => 0, onSome: ({ through }) => through })}`
+      `${card.upright ? "u" : "t"}${Option.match(card.maybeFreeze, { onNone: () => 0, onSome: ({ through }) => through })}`
   );
 
   const phase = Round.PhaseSchema.match(round.phase, {

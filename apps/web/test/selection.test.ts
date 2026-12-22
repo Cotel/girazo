@@ -175,7 +175,7 @@ describe("elegir cartas antes de pagar", () => {
     );
   });
 
-  it("la Semilla separa objetivo y pago, y se puede bloquear a sí misma", () => {
+  it("la Semilla separa objetivo y pago, y se puede congelar a sí misma", () => {
     const round = tableOf([
       ["GreenArrows", "Upright"],
       ["Star", "Turned"],

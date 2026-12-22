@@ -37,14 +37,14 @@ export const cards = (amount: number) => amountOf(amount, "carta", "cartas");
 export const missing = (amount: number) =>
   `${amount === 1 ? "Te falta" : "Te faltan"} ${points(amount)}.`;
 
-const blockedRule = `Una carta bloqueada no se endereza hasta que acabe el turno siguiente. Cada una que bloquees en el turno ${Round.TURNS} resta 2 al final.`;
+const frozenRule = `Una carta congelada no se endereza hasta que acabe el turno siguiente. Cada una que congeles en el turno ${Round.TURNS} resta 2 al final.`;
 
 export const howToPlay = [
   `Son ${Run.ROUNDS} rondas de ${Round.TURNS} turnos. La primera pide ${Run.goals[0]} puntos y cada una pide 4 más. Si no llegas, pierdes.`,
   "Gira cartas de pie para sumar. En cada turno nuevo llega una carta y enderezas otra gratis.",
   "En cada carta, lo de antes de los dos puntos es lo que pagas. Lo de después, lo que hace.",
   "La primera vez que pagas en el turno cuesta 1, la segunda 2 y la tercera 3. Cada carta enseña ya la suma.",
-  blockedRule,
+  frozenRule,
   "Entre rondas añades una carta a tu mazo o quitas una.",
 ];
 
@@ -58,7 +58,7 @@ export const farewell = ({ maybePaused }: Lesson) =>
 
 const nothingToAim: Record<Card.Aim, string> = {
   Cloning: "No hay otra carta que clonar",
-  Locking: "No hay otra girada que bloquear",
+  FreezingForRound: "No hay otra girada que congelar",
 };
 
 const explain = Activation.Obstructed.$match({
@@ -83,7 +83,7 @@ const explain = Activation.Obstructed.$match({
   FewTurned: ({ found, needed }) =>
     `Hacen falta ${needed} giradas y habría ${found}`,
   NeverFits: ({ amount, total }) =>
-    `No caben ${amountOf(total, "bloqueo", "bloqueos")} y ${amountOf(amount, "objetivo", "objetivos")}`,
+    `No caben ${amountOf(total, "congelada", "congeladas")} y ${amountOf(amount, "objetivo", "objetivos")}`,
 });
 
 /** Por qué una opción está tachada. */
@@ -97,30 +97,30 @@ export const obstacle = (kind: Card.Kind, reason: Activation.Obstacle) =>
     })
   );
 
-const blockedUntil = (round: Round.Round, card: Card.Card) => {
+const frozenUntil = (round: Round.Round, card: Card.Card) => {
   const isForever = Option.exists(
-    card.maybeBlock,
+    card.maybeFreeze,
     ({ through }) => through > Round.TURNS
   );
 
   if (!isForever) {
-    const through = Option.match(card.maybeBlock, {
+    const through = Option.match(card.maybeFreeze, {
       onNone: () => round.turn,
-      onSome: (block) => block.through,
+      onSome: (freeze) => freeze.through,
     });
 
-    return `Bloqueada hasta el fin del turno ${through}.`;
+    return `Congelada hasta el fin del turno ${through}.`;
   }
 
-  return Card.wasBlockedIn(card, Round.TURNS) && !card.isClone
-    ? "Bloqueada hasta el final: resta 2."
-    : "Bloqueada hasta el final de la ronda.";
+  return Card.wasFrozenIn(card, Round.TURNS) && !card.isClone
+    ? "Congelada hasta el final: resta 2."
+    : "Congelada hasta el final de la ronda.";
 };
 
 /** Cómo está la carta, cuando no se puede usar ahora. */
 export const standing = (round: Round.Round, card: Card.Card) => {
-  if (Card.isBlocked(card, round.turn)) {
-    return blockedUntil(round, card);
+  if (Card.isFrozen(card, round.turn)) {
+    return frozenUntil(round, card);
   }
 
   if (!card.upright) {
