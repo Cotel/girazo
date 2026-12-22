@@ -63,7 +63,7 @@ const names: Record<Card.Kind, string> = {
 
 /** What is written under the drawing. */
 const captions: Record<Card.Kind, readonly Piece[]> = {
-  Arch: line`not used`,
+  Arch: line`except Bow`,
   Butterfly: line`this turn`,
   Cherry: line`next score ×2`,
   Cloud: line`from the deck`,
@@ -101,7 +101,7 @@ const gains: Partial<Record<Card.Kind, readonly string[]>> = {
 
 /** The small print under the rules of a card. */
 const notes: Record<Card.Kind, string> = {
-  Arch: "Cards you tilt to pay are not used.",
+  Arch: "It neither pays nor raises the price.",
   Butterfly: "The clone enters upright and leaves at the end of the turn.",
   Cherry: "",
   Cloud: "You can repeat this even while it is tilted or frozen.",
@@ -178,10 +178,10 @@ const choices: Record<Activation.Means, (bill: Activation.Bill) => Wording> = {
     effect: "Straighten another card and score 4 points.",
     spoken: `Tilt this card and remove ${cards(total)}. Straighten another card and score 4 points.`,
   }),
-  Turning: ({ amount, total }) => ({
-    cost: line`${sign("Turn")}, ${sign("Turn")} ${text(`${otherCards(total)}:`)}`,
-    effect: straighten(amount),
-    spoken: `Tilt this card and tilt ${otherCards(total)} without using ${plural(total, { one: "it", other: "them" })}. ${straighten(amount)}`,
+  Straightening: () => ({
+    cost: line`${sign("Turn")}:`,
+    effect: "Straighten another card that is not a Bow.",
+    spoken: "Tilt this card. Straighten another card that is not a Bow.",
   }),
 };
 
@@ -214,8 +214,6 @@ const explainObstacle = Activation.Obstructed.$match({
     found === 0
       ? "The deck is empty"
       : `The deck has ${cards(found)}. You need ${needed}`,
-  FewPayers: ({ found, needed }) =>
-    `You can tilt ${cards(found)} to pay. You need ${needed}`,
   FewPoints: ({ points: owned, total }) =>
     `You have ${points(owned)}. You need ${total}`,
   FewRemovable: ({ amount, missing, total }) =>
@@ -236,6 +234,7 @@ const explainObstacle = Activation.Obstructed.$match({
 const nothingToAim: Record<Card.Aim, string> = {
   Cloning: "There is no card you can clone",
   FreezingForRound: "You can’t freeze another card",
+  Straightening: "There is no card Bow can straighten",
 };
 
 export interface Purchase extends Activation.Bill {
@@ -274,9 +273,9 @@ const deals: Record<Activation.Means, (purchase: Purchase) => Deal> = {
     confirm: `Remove ${total} and straighten ${amount}`,
     cost: `You remove ${cards(total)} for this round.`,
   }),
-  Turning: ({ amount, total }) => ({
-    confirm: `Tilt ${total} and straighten ${amount}`,
-    cost: `You tilt ${otherCards(total)} without using ${plural(total, { one: "it", other: "them" })}.`,
+  Straightening: () => ({
+    confirm: "Straighten",
+    cost: "Free: the price does not rise.",
   }),
 };
 
@@ -331,6 +330,7 @@ export const en = {
     aim: {
       Cloning: "Choose a card to clone.",
       FreezingForRound: "Choose a tilted card to freeze.",
+      Straightening: "Choose a card to straighten.",
     } satisfies Record<Card.Aim, string>,
     confirmOrChange: "Confirm or change your choice.",
     deals,
@@ -384,11 +384,9 @@ export const en = {
       readonly turn: number;
     }) =>
       `Round ${round} of ${Run.ROUNDS}. You have ${points(owned)}. The goal is ${goal}. Turn ${turn} of ${Round.TURNS}. ${
-        isFree
-          ? "Straightening a card is free."
-          : `Straightening costs ${points(price)}.`
+        isFree ? "Straightening a card is free." : `Price: ${price}.`
       }`,
-    straighten: "Straighten",
+    price: "Price",
     turn: "Turn",
   },
   progress: {
@@ -406,8 +404,8 @@ export const en = {
       `Beat ${Run.ROUNDS} rounds of ${Round.TURNS} turns. You need ${Run.goals[0]} points in the first and 4 more in each new round. End a round short and you lose.`,
       "You start each round with 3 cards and 0 points. Use as many cards as you like, in any order. You can only tilt upright cards. End the turn whenever you want.",
       "To draw, put the top card of the deck on the table. From turn 2 on, you draw one upright if there is a card and a space for it. Then, if you can, straighten one for free.",
-      "Before the colon is the cost. After it, the effect. Tilting a card to pay does not use it.",
-      "The price starts at 1 each turn. It goes up by 1 for each card you pay to straighten and each time you use Cloud. Straightening two at the start costs 1 + 2 = 3. The card already shows the total.",
+      "Before the colon is the cost. After it, the effect.",
+      "The price starts at 1 each turn. It goes up by 1 for each card you pay to straighten and each time you use Cloud. Bow neither pays it nor raises it. Straightening two at the start costs 1 + 2 = 3. The card already shows the total.",
       "A frozen card can’t be straightened until the end of the next turn. With Spider, until the round ends. If Sprout freezes a card it straightens, that card stands up but can’t tilt until the next turn.",
       "Between rounds, add a card to your deck or remove one. With only 6, you must add.",
       "You can’t undo a draw, the end of a turn or the choice between rounds.",

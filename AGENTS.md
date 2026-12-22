@@ -10,7 +10,7 @@ Juego de cartas para navegador. Una partida son 8 rondas de 4 turnos.
 ## Dónde está cada cosa
 
 - `packages/rules`: las reglas, puras. No importan nada de la pantalla ni usan nada del navegador; lo impide el lint (`oxlint.config.ts`).
-- `packages/rules/src/activation.ts`: las opciones de Llama, Arco y Semilla con su coste entero, y su traducción a las jugadas de `round.ts`. No añade reglas.
+- `packages/rules/src/activation.ts`: las opciones de las cartas que eligen a otras, con su coste entero, y su traducción a las jugadas de `round.ts`. No añade reglas.
 - `packages/rules/src/run.ts`: las 8 rondas, sus objetivos y la elección de carta. `fate.ts` echa toda la suerte al empezar (ofertas y barajados), así lo demás es puro.
 - `apps/web/src/art`: el dibujo de las cartas y nada más. `card-text.ts` reparte lo escrito en cada carta (mesa y visualizador), `svg/` los dibujos copiados de `cartas/`. Para cambiar su aspecto, solo aquí. Fuera de la mesa, una carta sale de `CardArt.print`, con el mismo papel y borde: no la imites con CSS.
 - `apps/web/src/beats.ts`: en qué segundo pasa cada cosa de una jugada. De ahí salen a la vez la animación, el marcador y el sonido: los tiempos se cambian solo aquí. Las cifras viajan a `pointsSpot` (`screen/scoreboard.ts`): para mover el marcador, basta con eso. `tally.ts` dice por qué una carta da esos puntos.

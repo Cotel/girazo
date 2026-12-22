@@ -2,7 +2,12 @@ import { Result } from "effect";
 
 import * as Move from "../src/move.ts";
 import * as Round from "../src/round.ts";
-import { isMidway, emptyFrontier, movesFrom, rankOf } from "./best-score.ts";
+import {
+  isMidway,
+  emptyFrontier,
+  distinctMovesFrom,
+  rankOf,
+} from "./best-score.ts";
 
 const after = (round: Round.Round, move: Move.Move) =>
   Result.getOrThrow(Round.play(round, move)).round;
@@ -27,7 +32,7 @@ export const bestTurn = (start: Round.Round) => {
       situations += 1;
     }
 
-    for (const move of movesFrom(round)) {
+    for (const move of distinctMovesFrom(round)) {
       if (!Move.MoveSchema.guards.EndTurn(move)) {
         const next = after(round, move);
 

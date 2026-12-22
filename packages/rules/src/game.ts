@@ -31,6 +31,45 @@ const stopChoosing = (run: Run.Run): Run.Run => ({
   round: Round.stopChoosing(run.round),
 });
 
+/** What a game saved under older rules may say of a Bow just tilted. */
+const isOldBowMove = Move.MoveSchema.isAnyOf([
+  "StopStraightening",
+  "Straighten",
+]);
+
+/**
+ * Bow used to pay the shared price by tilting other cards, and could straighten
+ * another Bow. Games saved then keep the table and the points they had.
+ */
+const replayOldBow = (
+  { phase, price, table }: Round.Round,
+  move: Move.Move
+): Option.Option<Pick<Round.Round, "price" | "table">> => {
+  const isAfterBow =
+    !Round.PhaseSchema.guards.Straightening(phase) &&
+    Array.some(table, ({ kind, upright }) => kind === "Arch" && !upright);
+
+  if (!isAfterBow || !isOldBowMove(move)) {
+    return Option.none();
+  }
+
+  if (Move.MoveSchema.guards.StopStraightening(move)) {
+    return Option.some({ price, table });
+  }
+
+  const { payWith, target } = move;
+
+  const paid = Array.map(table, (card) => ({
+    ...card,
+    upright:
+      card.id === target || (card.upright && !Array.contains(payWith, card.id)),
+  }));
+
+  return payWith.length === price
+    ? Option.some({ price: price + 1, table: paid })
+    : Option.none();
+};
+
 /** Fails with the refusal of the first illegal move. */
 export const replay = (fate: Fate.Fate, moves: readonly Move.Move[]) => {
   const started: Result.Result<Run.Run, Run.Refusal> = Result.succeed(
@@ -41,8 +80,16 @@ export const replay = (fate: Fate.Fate, moves: readonly Move.Move[]) => {
     pipe(
       current,
       Result.map((run) => (isFollowUp(move) ? run : stopChoosing(run))),
-      Result.flatMap((run) => Run.play(fate, run, move)),
-      Result.map((step) => step.run)
+      Result.flatMap((run) =>
+        Option.match(replayOldBow(run.round, move), {
+          onNone: () =>
+            Result.map(Run.play(fate, run, move), (step) => step.run),
+          onSome: (changes) =>
+            Result.succeed(
+              stopChoosing({ ...run, round: { ...run.round, ...changes } })
+            ),
+        })
+      )
     )
   );
 

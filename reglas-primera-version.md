@@ -22,7 +22,7 @@ Por ronda ves 6 de las 8 cartas. Sabes cuáles quedan en el mazo, pero no su ord
 
 - El precio es común a toda la mesa: la primera carta que enderezas en el turno cuesta 1, la segunda 2, la tercera 3, y así.
 - El precio vuelve a 1 al empezar cada turno. Ninguna carta puede bajarlo, fijarlo ni reiniciarlo.
-- Cada carta dice con qué se paga ese número.
+- Cada carta dice con qué se paga ese número. El Arco no lo paga ni lo sube.
 - Una carta no puede enderezarse a sí misma.
 - La carta gratis del principio del turno no cuenta para el precio.
 
@@ -34,12 +34,14 @@ Por ronda ves 6 de las 8 cartas. Sabes cuáles quedan en el mazo, pero no su ord
 | Ojo | 2 | +2 puntos. Si acaba el turno enderezado, +3 |
 | Flor | 1 | +1 punto por cada carta girada en la mesa, contándose a sí misma |
 | Flechas rojas | 1 | Endereza hasta otras dos cartas. Pagas con puntos de la ronda |
-| Arco | 1 | Endereza otra carta. Pagas girando otras cartas enderezadas, sin usar su efecto |
+| Arco | 1 | Endereza otra carta que no sea un Arco. No paga nada ni sube el precio |
 | Flechas verdes | 1 | Endereza hasta otras dos cartas. Pagas congelando cartas giradas, también las que enderezas |
 
 Una carta congelada no se endereza de ninguna forma hasta que acabe el turno siguiente. En el turno 4 congelar no tiene coste: no resta puntos. Lo decidió Miguel el 22 de diciembre de 2026; antes restaba 2 por carta.
 
-Las Flechas verdes pueden congelar también las cartas que enderezan. Esas quedan de pie y congeladas: no se giran en ese turno, tampoco para pagar al Arco, y al acabar el turno quedan libres. Lo decidió Miguel el 22 de diciembre de 2026; antes tenían que ser cartas distintas. Las cifras de abajo son de antes de este cambio.
+Las Flechas verdes pueden congelar también las cartas que enderezan. Esas quedan de pie y congeladas: no se giran en ese turno, y al acabar el turno quedan libres. Lo decidió Miguel el 22 de diciembre de 2026; antes tenían que ser cartas distintas. Las cifras de abajo son de antes de este cambio.
+
+El Arco solo se gira, y endereza otra carta que no sea un Arco. No paga con cartas ni con el precio común, y tampoco lo sube. Una carta congelada sigue sin poder enderezarse. Si no hay a quién enderezar, se puede girar igual. Lo decidió Miguel el 22 de diciembre de 2026; antes pagaba girando otras cartas enderezadas. Las cifras de abajo son de antes de este cambio.
 
 Las tres dudas que pediste están así: Ojo es la renuncia, Flor es el orden, y el uso aparece al elegir qué endereza cada carta.
 

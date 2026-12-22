@@ -230,7 +230,7 @@ describe("choosing cards before paying", () => {
       Selection.readyMoves(round, choose(round, 1)),
       Option.some([
         cases.Turn.make({ card: first }),
-        cases.Straighten.make({ payWith: [third], target: second }),
+        cases.Aim.make({ target: second }),
       ])
     );
   });

@@ -56,12 +56,12 @@ describe("the languages of the game", () => {
     const bill = { amount: 2, total: 3 };
 
     assert.strictEqual(
-      en.cards.choices.Turning(bill).spoken,
-      "Tilt this card and tilt 3 other cards without using them. Straighten 2 other cards."
+      en.cards.choices.Freezing(bill).spoken,
+      "Tilt this card and freeze 3 tilted cards. Straighten 2 other cards."
     );
     assert.strictEqual(
-      es.cards.choices.Turning({ amount: 1, total: 1 }).spoken,
-      "Gira esta carta y gira otra carta sin activarla. Endereza otra carta."
+      es.cards.choices.Freezing({ amount: 1, total: 1 }).spoken,
+      "Gira esta carta y congela 1 carta girada. Endereza otra carta."
     );
     assert.strictEqual(
       en.cards.choices.Points({ amount: 1, total: 1 }).spoken,

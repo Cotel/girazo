@@ -18,7 +18,7 @@ export const write = () => {
   byId("table").ariaLabel = words.page.table;
   byId("panel").ariaLabel = words.page.play;
   byId("turn-label").textContent = words.scoreboard.turn;
-  byId("price-label").textContent = words.scoreboard.straighten;
+  byId("price-label").textContent = words.scoreboard.price;
 
   const progress = byId("progress-open");
 

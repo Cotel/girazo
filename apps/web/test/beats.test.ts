@@ -158,6 +158,26 @@ describe("when each thing happens", () => {
     })
   );
 
+  it.effect("Bow straightens without showing a price", () =>
+    Effect.gen(function* noPrice() {
+      const session = yield* open;
+      const bow = [cardOf(0, "Arch", true), cardOf(1, "Star", false)];
+
+      const beats = arrange(withTable(session, bow), [
+        Happened.Turned({ card: id(0) }),
+        Happened.Straightened({ card: id(1) }),
+      ]);
+
+      assert.deepStrictEqual(
+        Array.map(
+          Array.filter(beats, Beating.$is("Straightens")),
+          ({ price }) => price
+        ),
+        [0]
+      );
+    })
+  );
+
   it.effect("the longest count, with its x2, fits in one second", () =>
     Effect.gen(function* staysShort() {
       const session = yield* open;

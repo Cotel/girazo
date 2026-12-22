@@ -58,7 +58,7 @@ const names: Record<Card.Kind, string> = {
 
 /** What is written under the drawing. */
 const captions: Record<Card.Kind, readonly Piece[]> = {
-  Arch: line`sin activar`,
+  Arch: line`salvo Arco`,
   Butterfly: line`este turno`,
   Cherry: line`próxima suma ×2`,
   Cloud: line`del mazo`,
@@ -96,7 +96,7 @@ const gains: Partial<Record<Card.Kind, readonly string[]>> = {
 
 /** The small print under the rules of a card. */
 const notes: Record<Card.Kind, string> = {
-  Arch: "Las cartas que giras para pagar no se activan.",
+  Arch: "No paga el precio ni lo sube.",
   Butterfly: "El clon entra de pie y se va al final del turno.",
   Cherry: "",
   Cloud: "Puedes repetir aunque esté girada o congelada.",
@@ -164,10 +164,10 @@ const choices: Record<Activation.Means, (bill: Activation.Bill) => Wording> = {
     effect: "Endereza otra carta y suma 4 puntos.",
     spoken: `Gira esta carta y quita ${cards(total)}. Endereza otra carta y suma 4 puntos.`,
   }),
-  Turning: ({ amount, total }) => ({
-    cost: line`${sign("Turn")}, ${sign("Turn")} ${text(`${otherCards(total)}:`)}`,
-    effect: straighten(amount),
-    spoken: `Gira esta carta y gira ${otherCards(total)} sin ${plural(total, { one: "activarla", other: "activarlas" })}. ${straighten(amount)}`,
+  Straightening: () => ({
+    cost: line`${sign("Turn")}:`,
+    effect: "Endereza otra carta que no sea Arco.",
+    spoken: "Gira esta carta. Endereza otra carta que no sea Arco.",
   }),
 };
 
@@ -200,8 +200,6 @@ const explainObstacle = Activation.Obstructed.$match({
     found === 0
       ? "No quedan cartas en el mazo"
       : `${plural(found, { one: "Queda", other: "Quedan" })} ${cards(found)} en el mazo. Necesitas ${needed}`,
-  FewPayers: ({ found, needed }) =>
-    `Puedes girar ${cards(found)} para pagar. Necesitas ${needed}`,
   FewPoints: ({ points: owned, total }) =>
     `Tienes ${points(owned)}. Necesitas ${total}`,
   FewRemovable: ({ amount, missing, total }) =>
@@ -222,6 +220,7 @@ const explainObstacle = Activation.Obstructed.$match({
 const nothingToAim: Record<Card.Aim, string> = {
   Cloning: "No hay cartas que puedas clonar",
   FreezingForRound: "No puedes congelar otra carta",
+  Straightening: "No hay cartas que Arco pueda enderezar",
 };
 
 const deals: Record<Activation.Means, (purchase: Purchase) => Deal> = {
@@ -249,9 +248,9 @@ const deals: Record<Activation.Means, (purchase: Purchase) => Deal> = {
     confirm: `Quitar ${total} y enderezar ${amount}`,
     cost: `Quitas ${cards(total)} hasta la próxima ronda.`,
   }),
-  Turning: ({ amount, total }) => ({
-    confirm: `Girar ${total} y enderezar ${amount}`,
-    cost: `Giras ${otherCards(total)} sin activar.`,
+  Straightening: () => ({
+    confirm: "Enderezar",
+    cost: "Gratis: el precio no sube.",
   }),
 };
 
@@ -303,6 +302,7 @@ export const es: Catalog = {
     aim: {
       Cloning: "Elige qué carta clonas.",
       FreezingForRound: "Elige qué girada congelas.",
+      Straightening: "Elige cuál enderezas.",
     },
     confirmOrChange: "Confirma o cambia.",
     deals,
@@ -339,11 +339,9 @@ export const es: Catalog = {
     of: (goal) => `de ${goal}`,
     spoken: ({ goal, isFree, owned, price, round, turn }) =>
       `Ronda ${round} de ${Run.ROUNDS}. Llevas ${points(owned)}. Objetivo ${goal}. Turno ${turn} de ${Round.TURNS}. ${
-        isFree
-          ? "Enderezar una carta es gratis."
-          : `Enderezar cuesta ${points(price)}.`
+        isFree ? "Enderezar una carta es gratis." : `Precio: ${price}.`
       }`,
-    straighten: "Enderezar",
+    price: "Precio",
     turn: "Turno",
   },
   progress: {
@@ -359,8 +357,8 @@ export const es: Catalog = {
       `Supera ${Run.ROUNDS} rondas de ${Round.TURNS} turnos. Necesitas ${Run.goals[0]} puntos en la primera y 4 más en cada nueva ronda. Si al final de una ronda no llegas, pierdes.`,
       "Empiezas cada ronda con 3 cartas y 0 puntos. Activa las cartas que quieras en cualquier orden. Solo puedes girar cartas de pie. Termina el turno cuando quieras.",
       "Robar es poner la primera carta del mazo en la mesa. Desde el turno 2, roba una de pie si queda alguna y hay sitio. Después, si puedes, endereza una gratis.",
-      "Antes de los dos puntos ves el coste. Después, el efecto. Girar para pagar no activa la carta.",
-      "El precio empieza en 1 cada turno. Sube 1 por cada carta que enderezas pagando y por cada uso de Nube. Enderezar dos al principio cuesta 1 + 2 = 3. Ya ves el total en la carta.",
+      "Antes de los dos puntos ves el coste. Después, el efecto.",
+      "El precio empieza en 1 cada turno. Sube 1 por cada carta que enderezas pagando y por cada uso de Nube. Arco no paga ni lo sube. Enderezar dos al principio cuesta 1 + 2 = 3. Ya ves el total en la carta.",
       "Una carta congelada no se endereza hasta que acabe el turno siguiente. Con Araña, hasta el final de la ronda. Si Semilla congela una que endereza, esa queda de pie, pero no gira hasta el turno siguiente.",
       "Entre rondas, añade una carta al mazo o quita una. Con 6, debes añadir.",
       "No puedes deshacer un robo, el fin de turno ni la elección entre rondas.",

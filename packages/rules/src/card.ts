@@ -68,15 +68,10 @@ export const CardSchema = Schema.Struct({
 export type Card = typeof CardSchema.Type;
 
 /** What pays the shared price when straightening others. */
-export type Payment =
-  | "Freezing"
-  | "Drawing"
-  | "Points"
-  | "Removing"
-  | "Turning";
+export type Payment = "Freezing" | "Drawing" | "Points" | "Removing";
 
 /** What is done to another card without paying the shared price. */
-export type Aim = "Cloning" | "FreezingForRound";
+export type Aim = "Cloning" | "FreezingForRound" | "Straightening";
 
 export interface Straightener {
   readonly payment: Payment;
@@ -84,7 +79,6 @@ export interface Straightener {
 }
 
 const straighteners: Partial<Record<Kind, Straightener>> = {
-  Arch: { payment: "Turning", reach: 1 },
   GreenArrows: { payment: "Freezing", reach: 2 },
   Mouth: { payment: "Removing", reach: 1 },
   Rain: { payment: "Drawing", reach: 1 },
@@ -92,6 +86,7 @@ const straighteners: Partial<Record<Kind, Straightener>> = {
 };
 
 const aims: Partial<Record<Kind, Aim>> = {
+  Arch: "Straightening",
   Butterfly: "Cloning",
   Spider: "FreezingForRound",
 };
@@ -120,7 +115,7 @@ export const isFrozen = (card: Card, turn: number) =>
 export const isFrozenPast = (card: Card, turn: number) =>
   Option.exists(card.maybeFreeze, ({ through }) => through > turn);
 
-/** Frozen while upright: it cannot be tilted, not even to pay. */
+/** Frozen while upright: it cannot be tilted. */
 export const isHeldUpright = (card: Card, turn: number) =>
   card.upright && isFrozen(card, turn);
 

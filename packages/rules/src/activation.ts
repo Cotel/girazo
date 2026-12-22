@@ -27,7 +27,6 @@ export interface Bill {
 /** Why an option cannot be paid for. */
 export type Obstacle = Data.TaggedEnum<{
   FewInPile: { readonly found: number; readonly needed: number };
-  FewPayers: { readonly found: number; readonly needed: number };
   FewPoints: { readonly points: number; readonly total: number };
   /** The card straightened stays, so it is needed besides the ones removed. */
   FewRemovable: Bill & { readonly missing: number };
@@ -122,7 +121,7 @@ export const payers = (
 /** How many cards have to be chosen to pay. */
 export const cardsToPay = (round: Round.Round, { amount, source }: Plan) => {
   const isPaidWithCards = Option.exists(paymentOf(round, source), (payment) =>
-    Array.contains(["Freezing", "Removing", "Turning"], payment)
+    Array.contains(["Freezing", "Removing"], payment)
   );
 
   return isPaidWithCards ? totalFor(round.price, amount) : 0;
@@ -185,13 +184,7 @@ const paymentObstacle: Record<Means, FindObstacle> = {
     Option.map(missingCards(round, source, total + amount), (missing) =>
       Obstructed.FewRemovable({ amount, missing, total })
     ),
-  Turning: (round, source, { total }) => {
-    const found = payers(round, { source, targets: [] }).length;
-
-    return found < total
-      ? Option.some(Obstructed.FewPayers({ found, needed: total }))
-      : Option.none();
-  },
+  Straightening: () => Option.none(),
 };
 
 const obstacle = (

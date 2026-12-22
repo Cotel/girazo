@@ -50,10 +50,23 @@ const plainFace = (kind: Card.Kind, gain: string): Face => ({
 
 type SoloKind = Exclude<
   Card.Kind,
-  "Arch" | "GreenArrows" | "Mouth" | "Rain" | "RedArrows"
+  "GreenArrows" | "Mouth" | "Rain" | "RedArrows"
 >;
 
+const isBlocked = ({ choices }: Activation.Terms) =>
+  Array.some(choices, ({ maybeObstacle }) => Option.isSome(maybeObstacle));
+
 const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
+  Arch: (terms) => ({
+    caption: cards.captions.Arch,
+    hasCorner: false,
+    lines: [
+      {
+        isStruck: isBlocked(terms),
+        pieces: [sign("Turn"), text(":"), sign("Straighten"), text("1")],
+      },
+    ],
+  }),
   Butterfly: () => ({
     caption: cards.captions.Butterfly,
     hasCorner: false,
@@ -87,14 +100,12 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
   }),
   Moon: () => plainFace("Moon", "+1"),
   Mountain: () => plainFace("Mountain", "+2"),
-  Spider: ({ choices }) => ({
+  Spider: (terms) => ({
     caption: cards.captions.Spider,
     hasCorner: false,
     lines: [
       {
-        isStruck: Array.some(choices, ({ maybeObstacle }) =>
-          Option.isSome(maybeObstacle)
-        ),
+        isStruck: isBlocked(terms),
         pieces: [
           sign("Turn"),
           text(","),
@@ -134,13 +145,12 @@ const paidWith: Record<Card.Payment, Glyph> = {
   Drawing: "PlaceTurned",
   Points: "Purse",
   Removing: "Remove",
-  Turning: "Turn",
 };
 
 const isSolo = (kind: Card.Kind): kind is SoloKind => kind in soloFaces;
 
 const isAim = (means: Activation.Means): means is Card.Aim =>
-  Array.contains(["Cloning", "FreezingForRound"], means);
+  Array.contains(["Cloning", "FreezingForRound", "Straightening"], means);
 
 const straightenerLine = (
   { amount, maybeObstacle, means, total }: Activation.Choice,

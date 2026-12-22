@@ -8,6 +8,10 @@ Estado: aprobada por Miguel el 22 de diciembre de 2026. Falta construirla.
 
 **Brote puede congelar lo que endereza.** Lo decidió Miguel el 22 de diciembre de 2026: antes tenían que ser cartas distintas. La curva no cambia. Las cifras medidas de este documento son de antes de este cambio.
 
+**Boca puede quitarse a sí misma.** Lo decidió Miguel el 22 de diciembre de 2026: antes tenía que quitar otras cartas. La curva no cambia. Las cifras medidas de este documento son de antes de este cambio.
+
+**El Arco solo se gira, y endereza otra carta que no sea un Arco.** Lo decidió Miguel el 22 de diciembre de 2026: antes pagaba el precio común girando otras cartas. La curva no cambia. Las cifras medidas de este documento son de antes de este cambio.
+
 **Cómo leerlo.** «Medido» sale del simulador. «Supongo» es opinión mía. Un jugador simulado no dice si el juego divierte.
 
 ## 1. Las doce cartas nuevas
@@ -47,7 +51,9 @@ Las cinco ideas de Miguel están y las cinco funcionan. Un cambio y un aviso:
 
 **Rayo.** Congelar es lo mismo que ya hacen las Flechas verdes. En el turno 4 tampoco resta puntos: congelar ahí no tiene coste.
 
-**Brote.** Son las Flechas verdes de la primera versión. Paga congelando cartas giradas: la propia Brote, otras o las mismas que endereza. Con precio 1, enderezar dos pide 3 cartas giradas. La que endereza y congela a la vez queda de pie, pero no se gira en ese turno, tampoco para pagar al Arco. Al acabar el turno queda libre. Mientras tanto cuenta como carta de pie para Ojo y Montaña, Boca puede quitarla, Mariposa puede clonarla (el clon llega sin congelar) y Araña no puede elegirla.
+**Brote.** Son las Flechas verdes de la primera versión. Paga congelando cartas giradas: la propia Brote, otras o las mismas que endereza. Con precio 1, enderezar dos pide 3 cartas giradas. La que endereza y congela a la vez queda de pie, pero no se gira en ese turno. Al acabar el turno queda libre. Mientras tanto cuenta como carta de pie para Ojo y Montaña, Boca puede quitarla, Mariposa puede clonarla (el clon llega sin congelar) y Araña no puede elegirla.
+
+**Arco.** No paga con cartas ni con el precio común, y tampoco lo sube. Un clon de Arco es un Arco: ni lo endereza otro Arco ni endereza a otro. Una carta congelada sigue sin poder enderezarse. Si no hay a quién enderezar, se puede girar igual.
 
 **Cereza.** Dobla todo lo que suma la siguiente activación que dé puntos: la Flor entera, por ejemplo. No dobla pagos ni el +3 de Ojo al acabar el turno. Dos Cerezas no hacen x4: la primera dobla el +2 de la segunda, y queda un solo x2 pendiente. Caduca al acabar el turno.
 
@@ -172,13 +178,14 @@ Son 17 puntos más, a cambio de quedarse sin Estrella y con todas las cartas gir
 1. Cada vez que se paga el precio, sube 1 y no baja en todo el turno. Cada precio se paga una sola vez.
 2. Pagar con cartas exige tantas cartas como el precio. Con 9 sitios en la mesa, a partir del precio 10 solo se puede pagar con puntos.
 3. Una activación da como mucho 32 puntos: Montaña con otras ocho cartas de pie y un x2.
-4. Girar gasta una carta de pie. Solo vuelve a haber otra pagando el precio o con un clon, y cada clon gasta una Mariposa, que no se puede clonar.
+4. Girar gasta una carta de pie. Solo vuelve a haber otra pagando el precio, con un clon o con un Arco. El Arco gasta un Arco de pie y nunca levanta otro. Cada clon gasta una Mariposa, que no se puede clonar, y ocupa un hueco hasta que acaba el turno: entre dos pagos, no caben más clones que huecos.
 5. Por eso los puntos ganados crecen al ritmo de las veces que pagas, y lo pagado crece al ritmo de su cuadrado. Siempre llega un momento en que no alcanza. Con 100 puntos al empezar el turno, el tope teórico es de unos 150 pagos.
 
 **Lo que probé (medido).**
 
 - Las 210 mesas posibles de 4 cartas, con copias, entre Ola, Mariposa, Cereza, Arco, Llama, Brote y Montaña: 3 millones de situaciones recorridas enteras. Todas acaban.
 - 200.000 turnos con mesas de 6 a 9 cartas, copias repetidas y las 18 cartas, sin parar nunca por gusto. Todos acaban. El más largo tuvo 49 activaciones y el precio más alto fue 22.
+- Con las reglas nuevas de Brote, Boca y Arco: 294 mesas pequeñas recorridas enteras y 30.000 turnos al azar. Todos acaban.
 - En partidas normales, el jugador bueno hace 3 activaciones por turno; en el 95 % de los turnos, 6 o menos. El máximo fue 14.
 
 ## 6. Lo que no sé

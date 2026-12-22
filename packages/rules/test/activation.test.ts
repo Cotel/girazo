@@ -246,17 +246,15 @@ describe("the choices of a card", () => {
     ]);
   });
 
-  it("Bow needs other upright cards", () => {
-    const cards = [
-      ["Arch", "Upright"],
-      ["Star", "Turned"],
-      ["Eye", "Upright"],
-    ] as const;
+  it("Bow costs nothing, but needs a tilted card that is not a Bow", () => {
+    const bow = ["Arch", "Upright"] as const;
+    const spent = [bow, ["Star", "Turned"]] as const;
+    const bows = [bow, ["Arch", "Turned"]] as const;
 
-    assert.deepStrictEqual(obstacles(tableOf(cards)), [[1, null]]);
-    assert.deepStrictEqual(obstacles(tableOf(cards, { price: 2 })), [
-      [2, "FewPayers"],
+    assert.deepStrictEqual(obstacles(tableOf(spent, { price: 9 })), [
+      [0, null],
     ]);
+    assert.deepStrictEqual(obstacles(tableOf(bows)), [[0, "FewTargets"]]);
   });
 
   it("picks for you when there is nothing to choose", () => {

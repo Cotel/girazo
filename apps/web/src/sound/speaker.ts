@@ -6,7 +6,6 @@ import * as Music from "./music.ts";
 import * as Synth from "./synth.ts";
 
 export interface Playing {
-  readonly level: number;
   /** From -1, on the left, to 1. */
   readonly pan: number;
 }
@@ -148,16 +147,14 @@ export const make = (initial: Settings.Settings) => {
 
   const sound = (
     { context, effects }: Graph,
-    { cue, level, pan }: Playing & { readonly cue: Cue.Cue }
+    { cue, pan }: Playing & { readonly cue: Cue.Cue }
   ) => {
     const source = context.createBufferSource();
-    const gain = context.createGain();
     const panner = context.createStereoPanner();
 
     source.buffer = prepare(cue);
-    gain.gain.value = level;
     panner.pan.value = pan;
-    source.connect(gain).connect(panner).connect(effects);
+    source.connect(panner).connect(effects);
     sounding += 1;
     source.addEventListener("ended", () => {
       sounding -= 1;
@@ -343,7 +340,7 @@ export const make = (initial: Settings.Settings) => {
   wantMusic();
 
   return {
-    play: (cue: Cue.Cue, { level, pan }: Playing) => {
+    play: (cue: Cue.Cue, { pan }: Playing) => {
       const now = performance.now();
       const name = Cue.nameOf(cue);
 
@@ -361,9 +358,9 @@ export const make = (initial: Settings.Settings) => {
       playedAt.set(name, now);
 
       if (graph !== null && graph.context.state === "running") {
-        sound(graph, { cue, level, pan });
+        sound(graph, { cue, pan });
       } else {
-        waiting = [...waiting, { askedAt: now, cue, level, pan }];
+        waiting = [...waiting, { askedAt: now, cue, pan }];
       }
     },
     /** Makes the samples before they are needed. */

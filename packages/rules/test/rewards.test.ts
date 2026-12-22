@@ -102,8 +102,8 @@ describe("Wave and Cloud pay the shared price with points", () => {
 
   it("Cloud also works tilted, but not with a full table", () => {
     const paid = playAll(
-      tableOf(["Arch", "Cloud", "Star"], { drawPile: ["Eye"], points: 9 }),
-      [turn(2), turn(0), straighten(2, [1]), draw(1)]
+      tableOf(["Rain", "Star"], { drawPile: ["Cloud", "Eye"] }),
+      [turn(1), turn(0), straighten(1), draw(2)]
     );
 
     assert.strictEqual(paid.table.length, 4);
@@ -387,11 +387,9 @@ describe("a card Sprout straightens and freezes at once", () => {
     assert.strictEqual(playAll(round, [end, free(1), turn(0)]).points, 3 + 3);
   });
 
-  it("does not pay for Bow, nor can Spider pick it", () => {
-    const bow = playAll(held("Arch", "Eye", "Eye"), [turn(2)]);
+  it("cannot be picked by Spider", () => {
     const spider = playAll(held("Spider"), [turn(2)]);
 
-    assert.deepStrictEqual(Round.payers(bow, id(1)), [id(3), id(4)]);
     assert.deepStrictEqual(Round.targets(spider), [id(1)]);
   });
 

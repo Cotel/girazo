@@ -126,6 +126,9 @@ const updateCards = (
     Array.contains(ids, card.id) ? update(card) : card
   );
 
+const stand = (round: Round, id: Card.Id) =>
+  updateCards(round, [id], (card) => ({ ...card, upright: true }));
+
 /** Adds the points of an activation, doubled if Cherry was waiting for them. */
 const score = (round: Round, card: Card.Id, points: number): Step => {
   if (points <= 0) {
@@ -189,8 +192,6 @@ export const canPay = {
   Drawing: () => false,
   Points: () => false,
   Removing: () => true,
-  Turning: ({ turn }: Round, card: Card.Card) =>
-    card.upright && !Card.isHeldUpright(card, turn),
 };
 
 /** Whether the card being straightened can be one of those that pay for it. */
@@ -221,7 +222,6 @@ const isAffordable = (round: Round, target: Card.Id) => {
     Drawing: () => canDraw(round, round.price),
     Points: () => round.points >= round.price,
     Removing: () => payers(round, target).length >= round.price,
-    Turning: () => payers(round, target).length >= round.price,
   };
 
   return Option.exists(payment(round), (kind) => affords[kind]());
@@ -230,9 +230,11 @@ const isAffordable = (round: Round, target: Card.Id) => {
 const canAim: Record<Card.Aim, (round: Round, card: Card.Card) => boolean> = {
   Cloning: (round, { kind }) => kind !== "Butterfly" && freeSpaces(round) > 0,
   FreezingForRound: canBeStraightened,
+  Straightening: (round, card) =>
+    card.kind !== "Arch" && canBeStraightened(round, card),
 };
 
-/** Cards that Butterfly can clone or Spider can freeze. */
+/** Cards that Bow can straighten, Butterfly can clone or Spider can freeze. */
 export const aimTargets = (round: Round, source: Card.Id): readonly Card.Id[] =>
   pipe(
     findCard(round, source),
@@ -443,10 +445,7 @@ const straightenItself = (
         ],
         round: {
           ...scored.round,
-          table: updateCards(round, [id], (card) => ({
-            ...card,
-            upright: true,
-          })),
+          table: stand(round, id),
         },
       };
     })
@@ -488,6 +487,10 @@ const aimEffect: Record<
       },
     };
   },
+  Straightening: (round, { target: { id } }) => ({
+    happenings: [Happened.Straightened({ card: id })],
+    round: { ...round, table: stand(round, id) },
+  }),
 };
 
 const takeAim = (
@@ -534,10 +537,7 @@ const straightenFree = (
     round: {
       ...round,
       phase: PhaseSchema.cases.Playing.make({}),
-      table: updateCards(round, [target], (card) => ({
-        ...card,
-        upright: true,
-      })),
+      table: stand(round, target),
     },
   });
 };
@@ -572,16 +572,6 @@ const charge: Record<
       ),
     },
   }),
-  Turning: (round, _source, payWith) => ({
-    happenings: Array.map(payWith, (card) => Happened.Turned({ card })),
-    round: {
-      ...round,
-      table: updateCards(round, payWith, (card) => ({
-        ...card,
-        upright: false,
-      })),
-    },
-  }),
 };
 
 const isExactPayment = (
@@ -607,7 +597,6 @@ const bonus: Record<Card.Payment, number> = {
   Drawing: RAIN_POINTS,
   Points: 0,
   Removing: MOUTH_POINTS,
-  Turning: 0,
 };
 
 const straighten = (

@@ -20,6 +20,8 @@ const straighten = (target: number, payWith: readonly number[] = []) =>
     target: id(target),
   });
 
+const aim = (target: number) => cases.Aim.make({ target: id(target) });
+
 const stop = cases.StopStraightening.make({});
 
 const end = cases.EndTurn.make({});
@@ -90,15 +92,24 @@ describe("each card", () => {
     assert.isTrue(Round.PhaseSchema.guards.Playing(round.phase));
   });
 
-  it("Bow straightens one and tilts others without their effect", () => {
-    const round = playAll(
-      ["Star", "Eye", "Arch"],
-      [turn(0), turn(2), straighten(0, [1])]
-    );
+  it("Bow straightens another card and leaves the price alone", () => {
+    const round = playAll(["Star", "Eye", "Arch"], [turn(0), turn(2), aim(0)]);
 
     assert.strictEqual(round.points, 3);
-    assert.deepStrictEqual(uprightOf(round), [true, false, false]);
+    assert.strictEqual(round.price, 1);
+    assert.deepStrictEqual(uprightOf(round), [true, true, false]);
     assert.isTrue(Round.PhaseSchema.guards.Playing(round.phase));
+  });
+
+  it("Bow does not straighten another Bow, and tilts all the same", () => {
+    const order: Card.Kind[] = ["Star", "Arch", "Arch"];
+    const alone = playAll(order, [turn(1), turn(2)]);
+    const chosen = playAll(order, [turn(1), turn(0), turn(2)]);
+
+    assert.deepStrictEqual(uprightOf(alone), [true, false, false]);
+    assert.isTrue(Round.PhaseSchema.guards.Playing(alone.phase));
+    assert.strictEqual(refusal(chosen, aim(1)), "CannotAim");
+    assert.isNull(refusal(chosen, aim(0)));
   });
 
   it("Sprout straightens up to two and freezes tilted cards", () => {
@@ -150,12 +161,12 @@ describe("what is not allowed", () => {
       [turn(0), turn(2), straighten(0, [2]), turn(0), turn(1)]
     );
 
-    const free2 = playAll(["Star", "Eye", "Arch", "Star"], [turn(0), turn(2)]);
+    const unpaid = playAll(["Star", "Eye", "GreenArrows"], [turn(0), turn(2)]);
 
     assert.strictEqual(round.points, 9);
-    assert.strictEqual(refusal(free2, straighten(0, [])), "WrongPayment");
-    assert.strictEqual(refusal(free2, straighten(0, [2])), "WrongPayment");
-    assert.strictEqual(refusal(free2, straighten(0, [1, 1])), "WrongPayment");
+    assert.strictEqual(refusal(unpaid, straighten(0, [])), "WrongPayment");
+    assert.strictEqual(refusal(unpaid, straighten(0, [1])), "WrongPayment");
+    assert.strictEqual(refusal(unpaid, straighten(0, [2, 2])), "WrongPayment");
   });
 });
 
@@ -296,14 +307,13 @@ describe("a whole round", () => {
     // Free: the Star. 8 + 3 + 2 (Eye) + 4 (Flower, 4 tilted) = 17
     const second = [free(0), turn(0), turn(1), turn(3), end];
 
-    // Free: the Eye. Bow straightens the Flower by tilting the Eye without its
-    // effect.
-    // 17 + 5 (Flower, 5 tilted) = 22
-    const third = [free(1), turn(4), straighten(3, [1]), turn(3), end];
+    // Free: the Eye. Bow straightens the Flower.
+    // 17 + 2 (Eye) + 5 (Flower, 5 tilted) = 24
+    const third = [free(1), turn(1), turn(4), aim(3), turn(3), end];
 
     // Free: the Flower. Sprout straightens the Star by freezing 1 and the Eye
     // by freezing 2.
-    // 22 + 3 + 5 (Flower) + 3 (upright Eye) = 33
+    // 24 + 3 + 5 (Flower) + 3 (upright Eye) = 35
     const fourth = [
       free(3),
       turn(5),
@@ -318,11 +328,11 @@ describe("a whole round", () => {
 
     assert.strictEqual(playAll(order, first).points, 8);
     assert.strictEqual(playAll(order, [...first, ...second]).points, 17);
-    assert.strictEqual(playAll(order, afterThree).points, 22);
+    assert.strictEqual(playAll(order, afterThree).points, 24);
 
     const finished = playAll(order, [...afterThree, ...fourth]);
 
-    assert.strictEqual(finished.points, 33);
+    assert.strictEqual(finished.points, 35);
     assert.isTrue(Round.PhaseSchema.guards.Finished(finished.phase));
   });
 });

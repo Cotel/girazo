@@ -314,6 +314,45 @@ describe("undo", () => {
 });
 
 describe("a saved game", () => {
+  // Bow is dealt first, then both Stars.
+  const bowFirst: Fate.Fate = {
+    ...inOrder,
+    shuffles: Array.map(inOrder.shuffles, (numbers) =>
+      Array.map(numbers, (number) => (number === 6 ? -1 : number))
+    ),
+  };
+
+  it("keeps the points and the table of a Bow paid with cards", () => {
+    const [star, other] = [Card.IdSchema.make(1), Card.IdSchema.make(2)];
+
+    const paid = [
+      cases.Turn.make({ card: star }),
+      cases.Turn.make({ card: first }),
+      cases.Straighten.make({ payWith: [other], target: star }),
+      cases.Turn.make({ card: star }),
+    ];
+
+    const { round } = Result.getOrThrow(Game.replay(bowFirst, paid));
+
+    assert.strictEqual(round.table[0]?.kind, "Arch");
+    assert.strictEqual(round.points, 6);
+    assert.strictEqual(round.price, 2);
+    assert.isTrue(Array.every(round.table, ({ upright }) => !upright));
+    assert.deepStrictEqual(
+      undoMoves(bowFirst, paid),
+      Option.some(Array.take(paid, 3))
+    );
+  });
+
+  it("may say Bow stopped where it can no longer choose", () => {
+    const stopped = [
+      cases.Turn.make({ card: first }),
+      cases.StopStraightening.make({}),
+    ];
+
+    assert.isTrue(Result.isSuccess(Game.replay(bowFirst, stopped)));
+  });
+
   it("does not replay with an illegal move", () => {
     const move = cases.Turn.make({ card: first });
 

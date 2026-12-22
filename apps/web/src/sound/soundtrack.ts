@@ -12,7 +12,6 @@ import * as Cue from "./cue.ts";
 export interface Note {
   readonly at: number;
   readonly cue: Cue.Cue;
-  readonly level: number;
   readonly maybeCard: Option.Option<Card.Id>;
 }
 
@@ -20,12 +19,8 @@ const { Cued } = Cue;
 
 const note = (
   cue: Cue.Cue,
-  {
-    at = 0,
-    card,
-    level = 1,
-  }: { at?: number; card?: Card.Id; level?: number } = {}
-): Note => ({ at, cue, level, maybeCard: Option.fromUndefinedOr(card) });
+  { at = 0, card }: { at?: number; card?: Card.Id } = {}
+): Note => ({ at, cue, maybeCard: Option.fromUndefinedOr(card) });
 
 const clampStep = Number.clamp({ maximum: Cue.TOP_STEP, minimum: 0 });
 
@@ -80,9 +75,6 @@ interface Stage {
   readonly step: number;
 }
 
-/** Payments of many cards sound softer than the card being activated. */
-const ASIDE = 0.55;
-
 const notesOf = (
   beat: Beats.Beat,
   { hasMotion, land, step }: Stage
@@ -102,14 +94,10 @@ const notesOf = (
     Straightens: ({ at, card, price }) => [
       note(Cued.Rises.make({ price: clampPrice(price) }), { at, card }),
     ],
-    Turns: ({ at, card }) => {
-      const level = at === 0 ? 1 : ASIDE;
-
-      return [
-        ...(hasMotion ? [note(Cued.Swings.make({}), { at, card, level })] : []),
-        note(Cued.Slaps.make({}), { at: at + land, card, level }),
-      ];
-    },
+    Turns: ({ at, card }) => [
+      ...(hasMotion ? [note(Cued.Swings.make({}), { at, card })] : []),
+      note(Cued.Slaps.make({}), { at: at + land, card }),
+    ],
   });
 
 const verdictOf = Run.StageSchema.match({

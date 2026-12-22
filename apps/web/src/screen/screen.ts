@@ -90,7 +90,7 @@ export const make = async ({
     ask,
     host,
     onLook: (card) => {
-      speaker.play(Cued.Looks.make({}), { level: 1, pan: panOf(card) });
+      speaker.play(Cued.Looks.make({}), { pan: panOf(card) });
     },
     table,
     viewer,
@@ -100,7 +100,6 @@ export const make = async ({
     change: changeSettings,
     playSample: () => {
       speaker.play(Cued.Scores.make({ step: 2, weight: 1 }), {
-        level: 1,
         pan: 0,
       });
     },
@@ -170,13 +169,13 @@ export const make = async ({
     });
 
     agenda.add(
-      Array.map(notes, ({ at, cue, level, maybeCard }) => {
+      Array.map(notes, ({ at, cue, maybeCard }) => {
         // The card may be gone by the time its sound is due.
         const pan = Option.match(maybeCard, { onNone: () => 0, onSome: panOf });
 
         return {
           act: () => {
-            speaker.play(cue, { level, pan });
+            speaker.play(cue, { pan });
           },
           at,
         };

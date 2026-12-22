@@ -1,4 +1,4 @@
-import type * as Card from "@girazo/rules/card";
+import * as Card from "@girazo/rules/card";
 import * as Move from "@girazo/rules/move";
 import * as Round from "@girazo/rules/round";
 import { Array, Data, Option, pipe, Predicate } from "effect";
@@ -138,10 +138,10 @@ const activation = ({
 
   const isSource = (card: Card.Id) => Option.contains(maybeSource, card);
 
-  const isSpider = pipe(
+  const maybeAim = pipe(
     maybeSource,
     Option.flatMap((id) => Round.findCard(before, id)),
-    Option.exists(({ kind }) => kind === "Spider")
+    Option.flatMap(({ kind }) => Card.aim(kind))
   );
 
   const isFree = Round.PhaseSchema.guards.ChoosingFree(before.phase);
@@ -190,7 +190,7 @@ const activation = ({
         Beating.Freezes({
           at: isSource(card) ? land : Math.max(land, payAt(index)),
           card,
-          isForRound: isSpider,
+          isForRound: Option.contains(maybeAim, "FreezingForRound"),
         }),
       Removed: ({ card }): Beat =>
         Beating.Leaves({
@@ -215,10 +215,12 @@ const activation = ({
         Beating.Straightens({
           at: effectAt(index),
           card,
-          price: isFree ? 0 : before.price + straightened(index),
+          price:
+            isFree || Option.isSome(maybeAim)
+              ? 0
+              : before.price + straightened(index),
         }),
-      Turned: ({ card }): Beat =>
-        Beating.Turns({ at: index === 0 ? 0 : payAt(index), card }),
+      Turned: ({ card }): Beat => Beating.Turns({ at: 0, card }),
     })
   );
 };

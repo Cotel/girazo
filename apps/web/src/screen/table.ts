@@ -40,12 +40,12 @@ const payerRole: Record<Card.Payment, CardView.Role> = {
   Drawing: "Turner",
   Points: "Turner",
   Removing: "Removed",
-  Turning: "Turner",
 };
 
 const aimRole: Record<Card.Aim, CardView.Role> = {
   Cloning: "Model",
   FreezingForRound: "Freezer",
+  Straightening: "Target",
 };
 
 const targetRole = (round: Round.Round, source: Card.Id): CardView.Role =>
