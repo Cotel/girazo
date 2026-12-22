@@ -16,6 +16,8 @@ export const IntentSchema = Schema.TaggedUnion({
   ChoosesOption: { amount: Schema.Int, card: Card.IdSchema },
   Confirms: {},
   EndsTurn: {},
+  /** Leaves the game unfinished, once confirmed. */
+  GivesUp: {},
   /** Finishes or skips it: the waiting game comes back, or a new one starts. */
   LeavesTutorial: {},
   /** Between rounds: removes one copy from the deck. */

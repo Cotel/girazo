@@ -135,6 +135,11 @@ const respond = (
           ? view
           : playMoves(view, [Move.MoveSchema.cases.EndTurn.make({})])
       ),
+    // The tutorial has its own way out.
+    GivesUp: () =>
+      Effect.succeed(
+        Option.isSome(view.maybeLesson) ? view : quiet(Session.giveUp(session))
+      ),
     LeavesTutorial: () => leaveTutorial(view),
     RemovesCard: ({ kind }) =>
       Effect.succeed(

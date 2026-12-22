@@ -5,13 +5,22 @@ import type * as Round from "@girazo/rules/round";
 import * as Run from "@girazo/rules/run";
 import { Array, Effect, Option, pipe, Random, Result, Schema } from "effect";
 
+import * as Ending from "./ending.ts";
+
 /** What is saved: the game is what you get by replaying the moves. */
-export const SaveSchema = Schema.Struct({ game: Game.GameSchema });
+export const SaveSchema = Schema.Struct({
+  game: Game.GameSchema,
+  /** Missing from the games saved before giving up was possible. */
+  hasGivenUp: Schema.optionalKey(Schema.Boolean),
+});
 
 export type Save = typeof SaveSchema.Type;
 
-export interface Session extends Save {
+export interface Session {
   readonly fate: Fate.Fate;
+  readonly game: Game.Game;
+  /** The stage it was at when the player gave up. */
+  readonly maybeLeftAt: Option.Option<Run.Stage>;
   readonly run: Run.Run;
 }
 
@@ -22,14 +31,27 @@ export interface Played {
 
 const MAX_SEED = 2 ** 31 - 1;
 
-const open = Effect.fn("Session.open")(function* openSave({ game }: Save) {
+/** A game that is already over stays as it ended. */
+export const giveUp = (session: Session): Session =>
+  Ending.isOver(session.run.stage)
+    ? session
+    : {
+        ...session,
+        maybeLeftAt: Option.some(session.run.stage),
+        run: Ending.abandon(session.run),
+      };
+
+const open = Effect.fn("Session.open")(function* openSave({
+  game,
+  hasGivenUp = false,
+}: Save) {
   const fate = yield* Run.castFate(game.seed);
 
-  return Result.map(Game.replay(fate, game.moves), (run): Session => ({
-    fate,
-    game,
-    run,
-  }));
+  return Result.map(Game.replay(fate, game.moves), (run) => {
+    const session: Session = { fate, game, maybeLeftAt: Option.none(), run };
+
+    return hasGivenUp ? giveUp(session) : session;
+  });
 });
 
 export const startNew = Effect.gen(function* startNewGame() {
@@ -39,6 +61,7 @@ export const startNew = Effect.gen(function* startNewGame() {
   const session: Session = {
     fate,
     game: Game.start(seed),
+    maybeLeftAt: Option.none(),
     run: Run.start(fate),
   };
 
@@ -58,7 +81,10 @@ export const resume = Effect.fn("Session.resume")(function* resumeSave(
   return Result.isSuccess(opened) ? opened.success : yield* startNew;
 });
 
-export const toSave = ({ game }: Session): Save => ({ game });
+export const toSave = ({ game, maybeLeftAt }: Session): Save => ({
+  game,
+  hasGivenUp: Option.isSome(maybeLeftAt),
+});
 
 export const play = (
   session: Session,
@@ -97,17 +123,25 @@ export const playAll = (
       )
   );
 
+/** Like losing, giving up cannot be undone. */
 export const undo = (session: Session): Option.Option<Session> =>
-  Option.map(Game.undo(session.fate, session.game), ({ game, run }) => ({
-    ...session,
-    game,
-    run,
-  }));
+  pipe(
+    Option.liftPredicate(session, ({ maybeLeftAt }) =>
+      Option.isNone(maybeLeftAt)
+    ),
+    Option.flatMap(({ fate, game }) => Game.undo(fate, game)),
+    Option.map(({ game, run }) => ({ ...session, game, run }))
+  );
 
 const startsRound = Move.MoveSchema.isAnyOf(["AddCard", "RemoveCard"]);
 
-/** Points at the end of each finished turn of this round. */
-export const pointsByTurn = ({ fate, game }: Session): readonly number[] => {
+/** Points at the end of each turn of this round, or when it was given up. */
+export const pointsByTurn = ({
+  fate,
+  game,
+  maybeLeftAt,
+  run,
+}: Session): readonly number[] => {
   const roundStart = Option.match(
     Array.findLastIndex(game.moves, startsRound),
     { onNone: () => 0, onSome: (index) => index + 1 }
@@ -119,10 +153,18 @@ export const pointsByTurn = ({ fate, game }: Session): readonly number[] => {
       : []
   );
 
+  const leftMidTurn = pipe(
+    maybeLeftAt,
+    Option.filter(Run.StageSchema.guards.Playing),
+    Option.map(() => run.round.points),
+    Option.toArray
+  );
+
   return pipe(
     turnEnds,
     Array.map((end) => Game.replay(fate, Array.take(game.moves, end))),
     Array.getSuccesses,
-    Array.map(({ round }) => round.points)
+    Array.map(({ round }) => round.points),
+    Array.appendAll(leftMidTurn)
   );
 };

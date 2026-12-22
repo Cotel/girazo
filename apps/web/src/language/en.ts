@@ -395,6 +395,9 @@ export const en = {
       `${amount} copies of ${name} left`,
     deck: (left: number) =>
       left === 0 ? "Empty deck" : `In the deck: ${left}`,
+    giveUp: "Give up",
+    giveUpTitle: "Give up?",
+    giveUpWarning: "You will lose this game and can’t get it back.",
     goals: "Goal of each round",
     open: "Round and deck",
     title: (round: number) => `Round ${round} of ${Run.ROUNDS}`,
@@ -446,9 +449,12 @@ export const en = {
     beatAll: `You beat all ${Run.ROUNDS} rounds. Your final deck:`,
     fellShort: (amount: number) =>
       `You were ${points(amount)} short. Your deck:`,
+    gaveUp: (round: number) => `You gave up in round ${round}`,
+    gaveUpAfter: (round: number) => `You gave up after beating round ${round}`,
     lost: (round: number) => `You lost in round ${round}`,
     short: (amount: number) => `You are ${points(amount)} short.`,
     won: "You win!",
+    yourDeck: "Your deck:",
   },
   /** A turn by its number, on the table and in the result. */
   turnNumber: (turn: number) => `Turn ${turn}`,

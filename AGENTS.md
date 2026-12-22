@@ -23,7 +23,7 @@ Juego de cartas para navegador. Una partida son 8 rondas de 4 turnos.
 - `apps/infra`: Alchemy para una web estática en Cloudflare. Se publica solo cuando Miguel lo pide, con su sesión, y sin buscar credenciales. Cómo: `apps/infra/PUBLICAR.md`.
 - `apps/web/public`: iconos, imagen al compartir y cabeceras (`_headers`) de la web publicada. El HTML único no los lleva.
 
-Una partida es `{ seed, moves }`: la mesa sale de repetir las jugadas. Guardar, recargar, deshacer y repetir reparto son eso mismo.
+Una partida es `{ seed, moves }`: la mesa sale de repetir las jugadas. Guardar, recargar, deshacer y repetir reparto son eso mismo. Rendirse no es una jugada: se guarda al lado (`hasGivenUp`) y cierra la partida desde fuera de las reglas (`apps/web/src/ending.ts`).
 
 Effect lleva el estado, las jugadas y el guardado. Dentro del bucle por fotograma, solo PixiJS y GSAP.
 

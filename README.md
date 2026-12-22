@@ -39,7 +39,7 @@ bun run dev
 | `apps/web` | The game on screen. [Effect](https://effect.website) runs state, moves and saving; [PixiJS](https://pixijs.com) draws the table and [GSAP](https://gsap.com) moves it. |
 | `apps/infra` | Publishes the static site to Cloudflare with [Alchemy](https://alchemy.run). |
 
-A game is stored as `{ seed, moves }` and nothing else. All the luck is cast from the seed at the start, and the table is what you get by replaying the moves. Saving, reloading and undoing all work that way.
+A game is stored as `{ seed, moves }`, plus whether the player gave up, which is not a move. All the luck is cast from the seed at the start, and the table is what you get by replaying the moves. Saving, reloading and undoing all work that way.
 
 PixiJS only draws. Every card has a transparent HTML button on top, so mouse, touch, keyboard and screen readers share one way in.
 
