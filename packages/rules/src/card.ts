@@ -50,8 +50,6 @@ export const IdSchema = Schema.Int.pipe(Schema.brand("CardId"));
 export type Id = typeof IdSchema.Type;
 
 export const FreezeSchema = Schema.Struct({
-  /** Turno en el que se congeló. */
-  since: Schema.Int,
   /** Último turno durante el que sigue congelada. */
   through: Schema.Int,
 });
@@ -118,16 +116,13 @@ export const arrive = (kind: Kind, position: number): Card => ({
 export const isFrozen = (card: Card, turn: number) =>
   Option.exists(card.maybeFreeze, ({ through }) => through >= turn);
 
-export const wasFrozenIn = (card: Card, turn: number) =>
-  Option.exists(card.maybeFreeze, ({ since }) => since === turn);
-
 /** Congelar otra vez no la dejaría congelada más tiempo. */
 export const isFrozenPast = (card: Card, turn: number) =>
   Option.exists(card.maybeFreeze, ({ through }) => through > turn);
 
-export const freeze = (card: Card, { since, through }: Freeze): Card => ({
+export const freeze = (card: Card, { through }: Freeze): Card => ({
   ...card,
-  maybeFreeze: Option.some({ since, through }),
+  maybeFreeze: Option.some({ through }),
 });
 
 export const countTurned = (cards: readonly Card[]) =>

@@ -610,11 +610,6 @@ button.choice {
   font: 600 0.95rem/1.25 var(--neutral);
 }
 
-.strip.warning {
-  margin-top: 8px;
-  color: #ff8a7a;
-}
-
 .or {
   display: flex;
   align-items: center;

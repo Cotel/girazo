@@ -19,9 +19,6 @@ const EYE_POINTS = 2;
 
 const UPRIGHT_EYE_POINTS = 3;
 
-/** Lo que resta al final cada carta congelada en el último turno. */
-export const FROZEN_PENALTY = 2;
-
 const WAVE_POINTS = 2;
 
 const WAVE_RETURN_POINTS = 1;
@@ -75,7 +72,6 @@ export type Happening = Data.TaggedEnum<{
   Arrived: { readonly card: Card.Id };
   Frozen: { readonly card: Card.Id };
   Cloned: { readonly card: Card.Id; readonly from: Card.Id };
-  Penalized: { readonly card: Card.Id; readonly points: number };
   Removed: { readonly card: Card.Id };
   Scored: { readonly card: Card.Id; readonly points: number };
   Spent: { readonly card: Card.Id; readonly points: number };
@@ -119,7 +115,7 @@ export const findCard = (round: Round, id: Card.Id) =>
 const ROUND_END = TURNS + 1;
 
 const freezeNow = (card: Card.Card, turn: number) =>
-  Card.freeze(card, { since: turn, through: turn + 1 });
+  Card.freeze(card, { through: turn + 1 });
 
 const updateCards = (
   round: Round,
@@ -285,13 +281,6 @@ export const targets = (round: Round): readonly Card.Id[] => {
 /** Puntos que dan ahora mismo los ojos de pie si acaba el turno. */
 export const uprightEyes = (round: Round) =>
   Array.filter(round.table, (card) => card.kind === "Eye" && card.upright);
-
-/** Cartas que restarían puntos si la ronda acabara ahora. */
-export const penalized = (round: Round) =>
-  Array.filter(
-    round.table,
-    (card) => !card.isClone && Card.wasFrozenIn(card, round.turn)
-  );
 
 /** Puntos que da una carta al girarla, sin contar un doble pendiente. */
 const basePoints: Record<Card.Kind, (round: Round) => number> = {
@@ -493,7 +482,7 @@ const aimEffect: Record<
       round: {
         ...scored.round,
         table: updateCards(round, [id], (card) =>
-          Card.freeze(card, { since: round.turn, through: ROUND_END })
+          Card.freeze(card, { through: ROUND_END })
         ),
       },
     };
@@ -672,20 +661,10 @@ const stopStraightening = (round: Round): Result.Result<Step, Refusal> =>
       })
     : Result.fail(Refused.WrongPhase({ phase: round.phase }));
 
-const finish = (round: Round): Step => {
-  const penalties = penalized(round);
-
-  return {
-    happenings: Array.map(penalties, ({ id }) =>
-      Happened.Penalized({ card: id, points: FROZEN_PENALTY })
-    ),
-    round: {
-      ...round,
-      phase: PhaseSchema.cases.Finished.make({}),
-      points: round.points - penalties.length * FROZEN_PENALTY,
-    },
-  };
-};
+const finish = (round: Round): Step => ({
+  happenings: [],
+  round: { ...round, phase: PhaseSchema.cases.Finished.make({}) },
+});
 
 const startNextTurn = (round: Round): Step => {
   const amount = Math.min(1, freeSpaces(round));

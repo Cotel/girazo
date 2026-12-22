@@ -38,21 +38,13 @@ export const cards = (amount: number) => amountOf(amount, "carta", "cartas");
 export const missing = (amount: number) =>
   `${amount === 1 ? "Te falta" : "Te faltan"} ${points(amount)}.`;
 
-const frozenRule = `Una carta congelada no se endereza hasta que acabe el turno siguiente. Con Araña, hasta el final de la ronda. Cada una que congeles en el turno ${Round.TURNS} resta ${Round.FROZEN_PENALTY} al final.`;
-
-/** Solo en el último turno, y antes de que tenga remedio. */
-export const freezeWarning = `Turno ${Round.TURNS}: cada carta que congeles resta ${Round.FROZEN_PENALTY} al final.`;
-
-export const freezeCost = (amount: number) =>
-  `${amount === 1 ? "Restará" : "Restarán"} ${amount * Round.FROZEN_PENALTY} al final.`;
-
 export const howToPlay = [
   `Supera ${Run.ROUNDS} rondas de ${Round.TURNS} turnos. Necesitas ${Run.goals[0]} puntos en la primera y 4 más en cada nueva ronda. Si al final de una ronda no llegas, pierdes.`,
   "Empiezas cada ronda con 3 cartas y 0 puntos. Activa las cartas que quieras en cualquier orden. Solo puedes girar cartas de pie. Termina el turno cuando quieras.",
   "Robar es poner la primera carta del mazo en la mesa. Desde el turno 2, roba una de pie si queda alguna y hay sitio. Después, si puedes, endereza una gratis.",
   "Antes de los dos puntos ves el coste. Después, el efecto. Girar para pagar no activa la carta.",
   "El precio empieza en 1 cada turno. Sube 1 por cada carta que enderezas pagando y por cada uso de Nube. Enderezar dos al principio cuesta 1 + 2 = 3. Ya ves el total en la carta.",
-  frozenRule,
+  "Una carta congelada no se endereza hasta que acabe el turno siguiente. Con Araña, hasta el final de la ronda.",
   "Entre rondas, añade una carta al mazo o quita una. Con 6, debes añadir.",
   "No puedes deshacer un robo, el fin de turno ni la elección entre rondas.",
   "Teclado: flechas o números del 1 al 9 para moverte, Esc para volver, Z para deshacer y T para terminar el turno.",
@@ -118,10 +110,7 @@ const thaw = (card: Card.Card) =>
     })
   );
 
-export const frozenUntil = (card: Card.Card) =>
-  Card.wasFrozenIn(card, Round.TURNS) && !card.isClone
-    ? `Congelada en el turno ${Round.TURNS}: resta ${Round.FROZEN_PENALTY} al final.`
-    : `Congelada ${thaw(card)}.`;
+export const frozenUntil = (card: Card.Card) => `Congelada ${thaw(card)}.`;
 
 /** Cómo está la carta, cuando no se puede usar ahora. */
 export const standing = (round: Round.Round, card: Card.Card) => {

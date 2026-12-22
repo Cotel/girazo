@@ -147,18 +147,10 @@ export const make = ({
       return gainNodes(card.kind);
     }
 
-    const warns =
-      card.upright &&
-      round.turn === Round.TURNS &&
-      Option.exists(Activation.meansOf(round, card.id), Activation.freezes);
-
-    return [
-      ...Array.flatMap(clauses, (clause, index) => [
-        ...(index > 0 ? [element("p", "or", "o")] : []),
-        clauseNode(card, clause, canChoose),
-      ]),
-      ...(warns ? [element("p", "strip warning", Words.freezeWarning)] : []),
-    ];
+    return Array.flatMap(clauses, (clause, index) => [
+      ...(index > 0 ? [element("p", "or", "o")] : []),
+      clauseNode(card, clause, canChoose),
+    ]);
   };
 
   const footOf = (

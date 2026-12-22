@@ -10,6 +10,13 @@ import * as Session from "../src/session.ts";
 
 const { cases } = Move.MoveSchema;
 
+const id = (position: number) => Card.IdSchema.make(position);
+
+const turn = (position: number) => cases.Turn.make({ card: id(position) });
+
+const free = (position: number) =>
+  cases.StraightenFree.make({ target: id(position) });
+
 const endTurn = cases.EndTurn.make({});
 
 const playAll = (session: Session.Session, moves: readonly Move.Move[]) =>
@@ -78,6 +85,46 @@ describe("la partida en curso", () => {
         Session.pointsByTurn(lost).at(-1),
         lost.run.round.points
       );
+    })
+  );
+
+  it.effect("una ronda perdida solo por congelar en el turno 4 se reabre", () =>
+    Effect.gen(function* reopenedRound() {
+      // Saved when each card frozen on turn 4 cost 2 points: it ended with 18.
+      const lastTurn = [
+        turn(0),
+        turn(5),
+        cases.Straighten.make({ payWith: [id(1)], target: id(2) }),
+        cases.Straighten.make({ payWith: [id(4), id(5)], target: id(0) }),
+        turn(2),
+        turn(0),
+        endTurn,
+      ];
+
+      const moves = [
+        turn(1),
+        turn(0),
+        turn(2),
+        endTurn,
+        free(0),
+        turn(0),
+        turn(3),
+        endTurn,
+        free(1),
+        turn(1),
+        turn(4),
+        endTurn,
+        free(0),
+        ...lastTurn,
+      ];
+
+      const session = yield* Session.resume(
+        Option.some({ game: { moves, seed: 147 } })
+      );
+
+      assert.deepStrictEqual(session.game.moves, moves);
+      assert.strictEqual(session.run.round.points, 24);
+      assert.isTrue(Run.StageSchema.guards.Choosing(session.run.stage));
     })
   );
 

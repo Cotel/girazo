@@ -70,25 +70,6 @@ const choiceWords = (
   return words[means];
 };
 
-/** Cuántas de las que se van a congelar restarán al final. */
-const willCost = (round: Round.Round, plan: Activation.Plan) => {
-  const means = Activation.meansOf(round, plan.source);
-
-  if (round.turn !== Round.TURNS || !Option.exists(means, Activation.freezes)) {
-    return 0;
-  }
-
-  const chosen = Option.contains(means, "Freezing")
-    ? plan.payWith
-    : plan.targets;
-
-  // Un clon se va antes de la cuenta: no resta.
-  return Array.filter(
-    round.table,
-    ({ id, isClone }) => !isClone && Array.contains(chosen, id)
-  ).length;
-};
-
 const aimWords: Record<Card.Aim, string> = {
   Cloning: "Elige qué carta clonas.",
   FreezingForRound: "Elige qué girada congelas.",
@@ -295,11 +276,9 @@ export const make = ({
       ? aiming
       : `Elige con qué pagas: ${plan.payWith.length} de ${Activation.cardsToPay(round, plan)}.`;
 
-    const cost = willCost(round, plan);
-
     say({
       shown: [
-        cost > 0 ? `${words.cost} ${Words.freezeCost(cost)}` : words.cost,
+        words.cost,
         Activation.isComplete(round, plan) ? "Confirma o cambia." : next,
       ],
     });
