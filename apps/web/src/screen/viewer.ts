@@ -4,7 +4,7 @@ import * as Round from "@girazo/rules/round";
 import { Array, Option, pipe } from "effect";
 
 import * as CardText from "../art/card-text.ts";
-import { line, sign, text } from "../art/piece.ts";
+import { line, sign } from "../art/piece.ts";
 import * as Catalogs from "../language/catalogs.ts";
 import * as Selection from "../selection.ts";
 import * as View from "../view.ts";
@@ -50,7 +50,12 @@ const gainNodes = (kind: Card.Kind): readonly Node[] => {
     element(
       "div",
       "",
-      element("p", "line", ...pieces(line`${sign("Turn")}: ${text(first)}`)),
+      element(
+        "p",
+        "line",
+        ...pieces(line`${sign("Turn")}:`),
+        element("span", "effect", first)
+      ),
       ...Array.map(rest, (part) => element("p", "effect", part))
     )
   );

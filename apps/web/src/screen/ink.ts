@@ -89,21 +89,21 @@ void main() {
 /** Lo que corre la tinta: que se vea fluir sin quitar ojo a las cartas. */
 const FLOW = 1.5;
 
-/** Más píxeles que en una pantalla de 1920 × 1080 no se notan en la tinta. */
+/** More pixels than a 1920 × 1080 screen make no visible difference here. */
 const MOST_PIXELS = 1920 * 1080;
 
-/** Un fotograma más largo que esto ya se nota: menos de unos 45 por segundo. */
+/** Longer frames than this are noticeable: below about 45 per second. */
 const SLOW = 1 / 45;
 
-/** Fotogramas que se miran antes de decidir que la pantalla va lenta. */
+/** Frames to watch before deciding that the screen is slow. */
 const SAMPLE = 90;
 
 const LEAST_DENSITY = 0.5;
 
 /**
- * El fondo de tinta, pintado en cada fotograma. Va en una textura aparte, a un
- * píxel por punto como mucho: es lo más caro de la pantalla. Si aun así va
- * lento, pierde detalle antes que fotogramas.
+ * The ink background, painted every frame. It is the most expensive thing on
+ * screen, so it has its own texture with at most one pixel per point. If that
+ * is still slow, it loses detail before frames.
  */
 export const make = (renderer: Renderer) => {
   const ink = new UniformGroup({

@@ -115,7 +115,7 @@ const PAPER_SEEDS = [1, 4, 7];
 
 const TILTS = [-0.05, 0.045, -0.03, 0.055, -0.045, 0.03, -0.035];
 
-/** Lo torcida que queda una carta, en radianes: siempre igual para la misma. */
+/** How crooked a card lies, in radians: always the same for the same card. */
 export const tiltOf = (index: number) => TILTS[index % TILTS.length] ?? 0;
 
 type Glyphs = ReadonlyMap<string, Picture>;
@@ -326,12 +326,12 @@ const loadOnce = () => {
   return loading;
 };
 
-/** Sin texto, la carta va muy pequeña: el borde se engorda para que se vea. */
+/** Cards without text are shown tiny: a thicker border keeps it visible. */
 const BARE = { border: 20, picture: 372 };
 
 /**
- * Una carta de pie fuera de la mesa, con el mismo papel, borde, sombra y letra.
- * Va en un lienzo con margen alrededor, para que no se corte el borde.
+ * An upright card outside the table, with the same paper, border, shadow and
+ * lettering. The canvas has a margin around it so the border is never cut.
  */
 export const print = (
   kind: Card.Kind,

@@ -5,7 +5,7 @@ import { Array, Data, Option, pipe } from "effect";
 
 import * as CardArt from "../art/card-art.ts";
 import * as CardText from "../art/card-text.ts";
-import { line, sign, text } from "../art/piece.ts";
+import { line, sign } from "../art/piece.ts";
 import * as Catalogs from "../language/catalogs.ts";
 import * as View from "../view.ts";
 import * as ActionButton from "./action-button.ts";
@@ -70,7 +70,12 @@ const detailOf = (kind: Card.Kind): readonly Node[] => {
           "line",
           ...ruled(
             `${state.whenTilted} ${gain}`,
-            element("span", "", ...pieces(line`${sign("Turn")}: ${text(gain)}`))
+            element(
+              "span",
+              "",
+              ...pieces(line`${sign("Turn")}:`),
+              element("span", "effect", gain)
+            )
           )
         ),
       ]
@@ -80,7 +85,12 @@ const detailOf = (kind: Card.Kind): readonly Node[] => {
           "line",
           ...ruled(
             spoken,
-            element("span", "", ...pieces(cost), element("span", "", effect))
+            element(
+              "span",
+              "",
+              ...pieces(cost),
+              element("span", "effect", effect)
+            )
           )
         )
       );
@@ -94,7 +104,7 @@ const detailOf = (kind: Card.Kind): readonly Node[] => {
   ];
 };
 
-/** En el móvil van tan pequeñas como en la mesa: con el texto grande. */
+/** On phones they are as small as on the table, so they use the large text. */
 const printedFace = (kind: Card.Kind) =>
   CardText.face(
     kind,
