@@ -1,5 +1,4 @@
 import type * as Card from "@girazo/rules/card";
-import * as Round from "@girazo/rules/round";
 import { Array, Record } from "effect";
 import { Texture } from "pixi.js";
 
@@ -258,7 +257,7 @@ const faceMaker =
     };
   };
 
-/** Un signo pintado de crema, para las cintas oscuras. */
+/** Un signo pintado de crema, para lo oscuro. */
 const inCream = (picture: Picture | undefined, size: number) =>
   canvasOf(size, size, (context) => {
     drawPicture(context, picture, { size, x: size / 2, y: size / 2 });
@@ -267,25 +266,28 @@ const inCream = (picture: Picture | undefined, size: number) =>
     context.fillRect(0, 0, size, size);
   });
 
-const strapMaker = (glyphs: Glyphs) => {
-  const flake = inCream(glyphs.get("Freeze"), 72);
+/** Los dos signos de congelar de las cartas: copo de tinta, o en negativo. */
+const freezeTag = (flake: Picture | undefined, lasts: "Round" | "Turn") =>
+  textureOf(
+    canvasOf(190, 190, (context) => {
+      const edge = Marker.rectangle([95, 95], [160, 160], 6);
 
-  return (text: string) =>
-    textureOf(
-      canvasOf(HEIGHT + 40, 130, (context) => {
-        Marker.fill(
-          context,
-          Marker.rectangle([HEIGHT / 2 + 20, 65], [HEIGHT + 16, 96], 6),
-          { color: palette.ink, seed: 8, wobble: 5 }
-        );
-        context.drawImage(flake, 40, 29);
-        context.fillStyle = palette.cream;
-        context.font = '70px "Permanent Marker"';
-        context.textBaseline = "middle";
-        context.fillText(text, 126, 70, HEIGHT - 122);
-      })
-    );
-};
+      Marker.fill(context, edge, { color: palette.ink, seed: 8, wobble: 5 });
+
+      if (lasts === "Round") {
+        context.drawImage(inCream(flake, 124), 33, 33);
+
+        return;
+      }
+
+      Marker.fill(context, Marker.rectangle([95, 95], [136, 136], 6), {
+        color: palette.cream,
+        seed: 8,
+        wobble: 4,
+      });
+      drawPicture(context, flake, { size: 112, x: 95, y: 95 });
+    })
+  );
 
 const badge = (color: string, picture: Picture | undefined) =>
   textureOf(
@@ -311,8 +313,6 @@ export const paintAll = async () => {
     loadPictures<Glyph>(Drawings.glyphs),
   ]);
 
-  const strap = strapMaker(glyphs);
-
   return {
     badges: {
       Freeze: badge(palette.violet, glyphs.get("Freeze")),
@@ -323,14 +323,12 @@ export const paintAll = async () => {
     },
     bodies: [body(1), body(4), body(7)],
     edge: flat(palette.ink, 10),
+    freezeTags: {
+      Round: freezeTag(glyphs.get("Freeze"), "Round"),
+      Turn: freezeTag(glyphs.get("Freeze"), "Turn"),
+    },
     glow: flat("#ffffff", 34),
     makeFace: faceMaker(pictures, glyphs),
-    strap: (throughTurn: number) =>
-      strap(
-        throughTurn > Round.TURNS
-          ? "hasta el final"
-          : `fin turno ${throughTurn}`
-      ),
   };
 };
 

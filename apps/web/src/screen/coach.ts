@@ -12,10 +12,12 @@ const { cases } = View.IntentSchema;
 
 const canHover = () => globalThis.matchMedia("(hover: hover)").matches;
 
-/** Dónde está en el marcador cada cosa de la que se habla. */
+/** Dónde está en la pantalla cada cosa de la que se habla. */
 const spots: Record<Tutorial.Spot, string> = {
+  EndTurn: "advance",
   Goal: "goal",
   Price: "price",
+  Undo: "undo",
 };
 
 const plainButton = (text: string, press: () => void) => {
@@ -30,7 +32,7 @@ const plainButton = (text: string, press: () => void) => {
 const point = (maybeSpot: Option.Option<Tutorial.Spot>) => {
   for (const [spot, id] of Object.entries(spots)) {
     byId(id)
-      .closest("div")
+      .closest("button, div")
       ?.classList.toggle(
         "spot",
         Option.exists(maybeSpot, (pointed) => pointed === spot)
@@ -45,6 +47,7 @@ export const make = (ask: (intent: View.Intent) => void) => {
   const farewell = dialogById("farewell");
   const intro = dialogById("intro");
   const skip = byId("skip");
+  const panel = byId("panel");
 
   const leave = () => {
     ask(cases.LeavesTutorial.make({}));
@@ -156,6 +159,7 @@ export const make = (ask: (intent: View.Intent) => void) => {
       );
 
       skip.hidden = Option.isNone(maybeLesson);
+      panel.classList.toggle("teaching", Option.isSome(maybeLesson));
       skipChoice.hidden = Option.isNone(maybeLesson);
       sayInTime(maybeAdvice, told);
 

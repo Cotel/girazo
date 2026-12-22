@@ -103,30 +103,26 @@ export const obstacle = (kind: Card.Kind, reason: Activation.Obstacle) =>
     })
   );
 
-const frozenUntil = (round: Round.Round, card: Card.Card) => {
-  const isForever = Option.exists(
+/** Lo que dura el hielo, que el copo solo enseña con su color. */
+export const thaw = (card: Card.Card) =>
+  pipe(
     card.maybeFreeze,
-    ({ through }) => through > Round.TURNS
+    Option.filter(({ through }) => through <= Round.TURNS),
+    Option.match({
+      onNone: () => "hasta el final de la ronda",
+      onSome: ({ through }) => `hasta el final del turno ${through}`,
+    })
   );
 
-  if (!isForever) {
-    const through = Option.match(card.maybeFreeze, {
-      onNone: () => round.turn,
-      onSome: (freeze) => freeze.through,
-    });
-
-    return `Congelada hasta el fin del turno ${through}.`;
-  }
-
-  return Card.wasFrozenIn(card, Round.TURNS) && !card.isClone
+const frozenUntil = (card: Card.Card) =>
+  Card.wasFrozenIn(card, Round.TURNS) && !card.isClone
     ? `Congelada en el turno ${Round.TURNS}: resta ${Round.FROZEN_PENALTY} al final.`
-    : "Congelada hasta el final de la ronda.";
-};
+    : `Congelada ${thaw(card)}.`;
 
 /** Cómo está la carta, cuando no se puede usar ahora. */
 export const standing = (round: Round.Round, card: Card.Card) => {
   if (Card.isFrozen(card, round.turn)) {
-    return frozenUntil(round, card);
+    return frozenUntil(card);
   }
 
   if (!card.upright) {
@@ -136,6 +132,21 @@ export const standing = (round: Round.Round, card: Card.Card) => {
   return Round.PhaseSchema.guards.ChoosingFree(round.phase)
     ? "Antes endereza una girada gratis."
     : "";
+};
+
+export const doubling = "Doble pendiente para la próxima suma de este turno.";
+
+/** El marcador, leído: sus cifras sueltas no se entienden sin verlas. */
+export const scoreboard = (run: Run.Run) => {
+  const { isDoubling, phase, points: owned, price, turn } = run.round;
+
+  const cost = Round.PhaseSchema.guards.ChoosingFree(phase)
+    ? "Enderezar una carta es gratis."
+    : `Enderezar cuesta ${points(price)}.`;
+
+  const line = `Ronda ${run.number} de ${Run.ROUNDS}. Llevas ${points(owned)}. Objetivo ${Run.goalOf(run)}. Turno ${turn} de ${Round.TURNS}. ${cost}`;
+
+  return isDoubling ? `${line} ${doubling}` : line;
 };
 
 export const clone = "Es un clon: se va al acabar el turno.";

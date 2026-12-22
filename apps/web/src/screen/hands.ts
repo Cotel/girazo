@@ -48,7 +48,9 @@ const effectsOf = (round: Round.Round, card: Card.Card) => {
 const describe = (round: Round.Round, card: Card.Card) => {
   const pose = card.upright ? "de pie" : "girada";
 
-  const frozen = Card.isFrozen(card, round.turn) ? ", congelada" : "";
+  const frozen = Card.isFrozen(card, round.turn)
+    ? `, congelada ${Words.thaw(card)}`
+    : "";
 
   return `${Words.names[card.kind]}, ${pose}${frozen}. ${Array.join(effectsOf(round, card), " ")}`.trim();
 };

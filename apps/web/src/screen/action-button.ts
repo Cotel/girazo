@@ -2,10 +2,13 @@ import { Option } from "effect";
 
 import type * as View from "../view.ts";
 import { element } from "./element.ts";
+import * as Icons from "./icons.ts";
 
 export type Ask = (intent: View.Intent) => void;
 
 export interface Action {
+  /** Se ve en lugar del texto, que queda como nombre. */
+  readonly icon?: Icons.Icon | undefined;
   readonly intent: View.Intent;
   readonly isReady: boolean;
   readonly text: string;
@@ -42,7 +45,11 @@ export const make = (className: string, ask: Ask) => {
           changedAt = performance.now();
         }
 
-        node.textContent = next.text;
+        node.replaceChildren(
+          next.icon === undefined ? next.text : Icons.draw(next.icon)
+        );
+        node.title = next.icon === undefined ? "" : next.text;
+        node.ariaLabel = next.icon === undefined ? null : next.text;
         node.setAttribute("aria-disabled", `${!next.isReady}`);
       }
 

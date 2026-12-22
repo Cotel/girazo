@@ -118,23 +118,40 @@ h1 {
 }
 
 #stats {
-  display: flex;
-  grid-column: 1 / -1;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2px 14px;
-  padding: 8px 16px;
+  display: grid;
+  align-items: end;
+  gap: 8px;
+  grid-template-columns: 1fr auto 1fr;
 }
 
 #stats > div {
+  display: grid;
+  justify-items: center;
+}
+
+/* El número asoma por encima del panel. */
+#stats .score {
+  position: relative;
+  display: flex;
+  margin-top: -24px;
+}
+
+.score dd:first-of-type {
   display: flex;
   align-items: baseline;
-  gap: 7px;
+  font-size: min(5.6rem, 22vw);
+  gap: 11px;
+  line-height: 0.86;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 9px var(--ink);
+}
+
+.score .of {
+  font-size: 1.6rem;
 }
 
 dt {
-  font-size: 0.8rem;
+  font: 400 0.8rem/1.1 var(--marker);
   opacity: 0.85;
 }
 
@@ -145,52 +162,38 @@ dd {
 
 #points,
 #turn,
-#price,
-#double {
+#price {
   display: inline-block;
 }
 
-#points.reached {
-  color: var(--gold);
-}
-
-#stats .deck {
-  flex-basis: 100%;
-  align-items: center;
-}
-
-#deck {
-  display: flex;
-  gap: 5px;
-  font-size: 0.9rem;
-}
-
-#deck span {
-  display: inline-flex;
-  align-items: center;
-  padding-right: 3px;
-  border-radius: 4px;
-  background: var(--cream);
-  color: var(--ink);
-}
-
-#deck.many {
-  flex-wrap: wrap;
-  gap: 3px;
-}
-
-#deck.many .icon {
-  width: 23px;
-  height: 23px;
-}
-
 #double {
-  align-self: center;
-  padding: 1px 6px;
-  border-radius: 4px;
+  position: absolute;
+  top: -6px;
+  right: 0;
+  padding: 3px 8px;
+  border: 3px solid var(--ink);
+  border-radius: 5px 8px 5px 9px;
   background: var(--gold);
   color: var(--ink);
-  font-size: 1.1rem;
+  font-size: 1.35rem;
+  line-height: 1;
+  rotate: 7deg;
+}
+
+/* Escondido guarda su sitio: ahí vuela el x2 de Cereza. */
+#double[hidden] {
+  display: block !important;
+  visibility: hidden;
+}
+
+/* Solo para lectores de pantalla. */
+.spoken {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .icon {
@@ -220,36 +223,70 @@ dd {
 
 #panel {
   display: grid;
-  align-content: space-between;
-  gap: 8px;
-  min-height: 148px;
-  padding: 12px 14px;
+  align-items: center;
+  padding: 10px 14px 12px;
+  gap: 8px 10px;
+  grid-template: "stats stats stats" auto "undo message advance" 56px / auto 1fr auto;
+}
+
+#stats {
+  grid-area: stats;
+}
+
+#actions {
+  display: contents;
+}
+
+#undo {
+  grid-area: undo;
+}
+
+#advance {
+  grid-area: advance;
+}
+
+#actions button {
+  display: grid;
+  min-width: 56px;
+  height: 56px;
+  padding: 0;
+  place-items: center;
+}
+
+#actions #advance {
+  min-width: 92px;
+}
+
+.sign {
+  width: 32px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.8;
 }
 
 #message {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  /* Tres líneas: que el texto cambie sin mover la mesa. */
-  min-height: 66px;
+  position: relative;
+  font-size: 0.9rem;
+  grid-area: message;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
 }
 
-#message .icon {
-  flex: none;
-  width: 52px;
-  height: 52px;
-  border-radius: 4px;
-  background: var(--cream);
+/* La nota del tutorial tiene su fila: así la mesa no se mueve al hablar. */
+#panel.teaching {
+  grid-template: "stats stats stats" auto "coach coach coach" 78px "undo message advance" 56px / auto 1fr auto;
 }
 
-/* La hoja del tutorial ocupa el sitio del mensaje, sin mover la mesa. */
 #coach {
   display: flex;
+  height: 100%;
   align-items: center;
-  min-height: 66px;
-  margin: -4px -6px;
   padding: 7px 14px;
   gap: 10px;
+  grid-area: coach;
 }
 
 #coach::before {
@@ -281,6 +318,15 @@ dd {
   color: inherit !important;
 }
 
+#stats .score.spot dd:first-of-type {
+  -webkit-text-stroke-width: 0;
+}
+
+#actions .spot {
+  outline: 5px solid var(--teal);
+  outline-offset: 3px;
+}
+
 #stats .spot {
   border-radius: 3px;
   background: var(--gold);
@@ -288,11 +334,6 @@ dd {
   color: var(--ink);
 }
 
-.soft {
-  opacity: 0.8;
-}
-
-#actions,
 .buttons {
   display: flex;
   gap: 8px;
@@ -347,6 +388,7 @@ button {
   gap: 8px;
 }
 
+#progress-open,
 #sound,
 #help {
   display: grid;
@@ -631,6 +673,7 @@ dialog ol {
   gap: 8px;
 }
 
+.signs .sign,
 .signs .glyph {
   width: 30px;
   height: 30px;
@@ -676,6 +719,53 @@ dialog > .primary {
 #intro > .plain {
   width: 100%;
   margin-top: 14px;
+}
+
+#progress .goals {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: repeat(8, 1fr);
+  text-align: center;
+}
+
+.goals li {
+  padding: 8px 0;
+  border: 3px solid transparent;
+  border-radius: 6px;
+  font: 400 1.1rem/1 var(--marker);
+}
+
+.goals .past {
+  opacity: 0.62;
+  text-decoration: line-through 3px;
+}
+
+.goals [aria-current] {
+  border-color: var(--ink);
+  background: var(--gold);
+}
+
+#progress h3 {
+  margin-top: 14px;
+  font: 400 1.15rem/1.1 var(--marker);
+}
+
+.pile {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  gap: 8px;
+}
+
+.pile span {
+  display: inline-flex;
+  align-items: center;
+  font: 400 1.1rem/1 var(--marker);
+}
+
+.pile .icon {
+  width: 48px;
+  height: 48px;
 }
 
 #farewell p {
@@ -868,18 +958,17 @@ body.choosing #game {
 }
 
 @media (max-width: 699px) {
-  #stats > div:not(.deck) {
-    display: grid;
-    grid-template-columns: auto auto;
-    gap: 0 6px;
+  /* No caben el título y «Saltar tutorial» con los tres botones. */
+  h1:has(+ #tools > #skip:not([hidden])) {
+    display: none;
   }
 
-  #stats dt {
+  #tools:has(> #skip:not([hidden])) {
     grid-column: 1 / -1;
   }
 
-  #stats .deck dt {
-    grid-column: auto;
+  #skip {
+    margin-right: auto;
   }
 }
 
@@ -928,47 +1017,83 @@ body.choosing #game {
     grid-column: 1;
   }
 
-  #stats .deck {
-    flex-basis: auto;
-  }
-
-  header {
-    grid-template-columns: auto 1fr auto;
-    gap: 22px;
-  }
-
   h1 {
     font-size: 3rem;
   }
 
-  #stats {
-    grid-column: 2;
-    grid-row: 1;
-    padding: 12px 20px;
-  }
-
-  #tools {
-    grid-column: 3;
+  dt {
+    font-size: 1.05rem;
   }
 
   dd {
-    font-size: 1.7rem;
+    font-size: 2rem;
+  }
+
+  /* Con tres columnas, la puntuación queda en el centro. */
+  #panel,
+  #panel.teaching {
+    padding: 12px 22px;
+    grid-template-areas: "message stats actions";
+    grid-template-rows: 78px;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   }
 
   #coach {
-    min-width: min(560px, 100%);
-    justify-self: start;
+    grid-area: message;
   }
 
-  #panel {
-    align-items: center;
-    min-height: 104px;
-    padding: 14px 22px;
-    grid-template-columns: 1fr auto;
+  /* En una ventana estrecha, la nota ocupa más líneas. */
+  #panel.teaching {
+    grid-template-rows: 100px;
+  }
+
+  #message {
+    font-size: 1rem;
+    text-align: left;
+  }
+
+  #stats {
+    gap: 30px;
+  }
+
+  #stats .score {
+    margin-top: -44px;
+  }
+
+  .score dd:first-of-type {
+    font-size: 8rem;
+    gap: 18px;
+    -webkit-text-stroke-width: 12px;
+  }
+
+  .score .of {
+    font-size: 2.6rem;
+  }
+
+  #double {
+    font-size: 1.9rem;
+  }
+
+  #actions {
+    display: grid;
+    gap: 28px;
+    grid-area: actions;
+    grid-template: "undo advance" / 64px 120px;
+    justify-self: end;
+  }
+
+  #actions button {
+    height: 64px;
   }
 
   .primary {
     min-width: 210px;
+  }
+}
+
+@media (min-width: 1300px) {
+  #panel.teaching {
+    grid-template-rows: 78px;
   }
 }
 
@@ -1020,13 +1145,64 @@ body.choosing #game {
     grid-column: 1 / -1;
   }
 
-  #panel {
-    align-items: stretch;
-    grid-template-columns: 1fr;
+  #panel,
+  #panel.teaching {
+    align-content: space-between;
+    padding: 12px;
+    grid-template: "stats stats" auto "message message" 1fr "undo advance" 56px / 1fr 1fr;
+  }
+
+  dt {
+    font-size: 0.8rem;
+  }
+
+  dd {
+    font-size: 1.35rem;
+  }
+
+  #stats {
+    gap: 6px;
+  }
+
+  #stats .score {
+    display: grid;
+    margin-top: 0;
+    justify-items: center;
+  }
+
+  .score dd:first-of-type {
+    display: grid;
+    font-size: 5rem;
+    justify-items: center;
+    -webkit-text-stroke-width: 0;
+  }
+
+  .score .of {
+    font-size: 1.5rem;
+    line-height: 1.1;
+  }
+
+  #double {
+    top: -8px;
+    right: -26px;
+    font-size: 1.2rem;
+  }
+
+  #coach {
+    height: auto;
+  }
+
+  #message {
+    text-align: center;
   }
 
   #actions {
-    flex-wrap: wrap;
+    display: contents;
+  }
+
+  #actions button {
+    width: 100%;
+    height: 56px;
   }
 
   /* Tumbado no cabe de alto: dibujo a un lado y texto al otro. */
