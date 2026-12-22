@@ -14,7 +14,7 @@ export type Icon = keyof typeof paths;
 
 const SPACE = "http://www.w3.org/2000/svg";
 
-/** Un signo de botón, del color de la letra. Quien lo usa le pone nombre. */
+/** A button sign, in the text color. Whoever uses it gives it a name. */
 export const draw = (icon: Icon) => {
   const svg = document.createElementNS(SPACE, "svg");
 

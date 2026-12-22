@@ -2,8 +2,10 @@ import * as Card from "@girazo/rules/card";
 import * as Run from "@girazo/rules/run";
 import { Array, Option } from "effect";
 
+import * as CardArt from "../art/card-art.ts";
 import type * as View from "../view.ts";
-import { byId, dialogById, element, picture } from "./element.ts";
+import * as Words from "../words.ts";
+import { byId, dialogById, element } from "./element.ts";
 import * as Icons from "./icons.ts";
 
 const goalsOf = (run: Run.Run) =>
@@ -18,23 +20,40 @@ const goalsOf = (run: Run.Run) =>
     return item;
   });
 
-/** Ordenadas por clase y no por turno: el orden en que saldrán no se sabe. */
+/** Sorted by kind, not by turn: the order they will come out in is secret. */
 const pileOf = ({ round }: Run.Run) =>
   Array.map(
     Array.filter(Card.KindSchema.literals, (kind) =>
       Array.contains(round.drawPile, kind)
     ),
-    (kind) => {
+    (kind, index) => {
       const copies = Array.filter(
         round.drawPile,
         (other) => other === kind
       ).length;
 
-      return element("span", "", picture(kind), copies > 1 ? `x${copies}` : "");
+      const card = element(
+        "span",
+        "printed stamp",
+        CardArt.print(kind, { index, maybeFace: Option.none() })
+      );
+
+      card.style.rotate = `${CardArt.tiltOf(index)}rad`;
+      card.role = "img";
+      card.ariaLabel =
+        copies > 1
+          ? `Quedan ${copies} copias de ${Words.names[kind]}`
+          : Words.names[kind];
+
+      const count = element("b", "", copies > 1 ? `×${copies}` : "");
+
+      count.ariaHidden = "true";
+
+      return element("li", "", card, count);
     }
   );
 
-/** La ronda y el mazo, que se consultan de vez en cuando. */
+/** The round and the deck, which are only looked up now and then. */
 export const make = () => {
   const dialog = dialogById("progress");
   const opener = byId("progress-open");
@@ -56,7 +75,7 @@ export const make = () => {
       element("h3", "", "Puntos que pide cada ronda"),
       element("ol", "goals", ...goalsOf(run)),
       element("h3", "", left === 0 ? "Mazo vacío" : `En el mazo: ${left}`),
-      element("div", "pile", ...pileOf(run)),
+      element("ul", "pile", ...pileOf(run)),
       close
     );
     dialog.showModal();

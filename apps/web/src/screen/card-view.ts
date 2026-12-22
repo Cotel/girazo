@@ -43,8 +43,6 @@ const DIMMED_TINT = 0x8d_84_a6;
 /** El papel de un clon, para no confundirlo con la carta que copia. */
 const CLONE_TINT = "#ffc4e2";
 
-const tilts = [-0.05, 0.045, -0.03, 0.055, -0.045, 0.03, -0.035];
-
 const roleGlow: Record<Role, { alpha: number; tint: string }> = {
   Freezer: { alpha: 1, tint: "#9558f7" },
   Candidate: { alpha: 0.95, tint: "#12d6c0" },
@@ -100,7 +98,7 @@ export const make = ({
     body.tint = CLONE_TINT;
   }
 
-  const tilt = tilts[card.id % tilts.length] ?? 0;
+  const tilt = CardArt.tiltOf(card.id);
 
   const pose = {
     angle: card.upright ? 0 : 1,
@@ -155,7 +153,7 @@ export const make = ({
     );
     freezeTag.rotation = tilt;
     freezeTag.alpha = Math.min(1, pose.frozen * 1.6);
-    // El copo cae desde arriba y se pega de golpe.
+    // The flake drops from above and sticks at once.
     freezeTag.scale.set(1.8 - pose.frozen * 0.8);
     badge.position.set(mix(168, 244, pose.angle), mix(-236, -160, pose.angle));
     badge.scale.set(pose.badge * 0.95);
@@ -304,7 +302,7 @@ export const make = ({
     });
   };
 
-  // Al abrir una partida guardada, la carta llega ya congelada y sin copo.
+  // When a saved game opens, the card arrives already frozen and without a flake.
   let hasFreezeTag = false;
 
   const showFreeze = (

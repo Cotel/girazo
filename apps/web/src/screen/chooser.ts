@@ -3,13 +3,16 @@ import type * as Card from "@girazo/rules/card";
 import * as Run from "@girazo/rules/run";
 import { Array, Data, Option, pipe } from "effect";
 
+import * as CardArt from "../art/card-art.ts";
 import * as CardText from "../art/card-text.ts";
 import * as View from "../view.ts";
 import * as Words from "../words.ts";
 import * as ActionButton from "./action-button.ts";
-import { dialogById, element, picture, pieces } from "./element.ts";
+import { dialogById, element, pieces } from "./element.ts";
 
 const { cases } = View.IntentSchema;
+
+const PHONE_WIDTH = 700;
 
 /** La carta marcada: de las ofrecidas o del mazo, por su sitio en la fila. */
 type Pick = Data.TaggedEnum<{
@@ -85,21 +88,13 @@ const detailOf = (kind: Card.Kind): readonly Node[] => {
   ];
 };
 
-const faceNodes = (kind: Card.Kind) => {
-  const { caption, lines } = CardText.face(
+/** En el móvil van tan pequeñas como en la mesa: con el texto grande. */
+const printedFace = (kind: Card.Kind) =>
+  CardText.face(
     kind,
     Activation.printedTerms(kind),
-    false
+    globalThis.innerWidth < PHONE_WIDTH
   );
-
-  return [
-    picture(kind),
-    ...Array.map(lines, (line) =>
-      element("span", "line", ...pieces(line.pieces))
-    ),
-    element("span", "line caption", ...pieces(caption)),
-  ];
-};
 
 /** Entre rondas: añadir una de las ofrecidas o quitar una del mazo. */
 export const make = ({
@@ -157,11 +152,17 @@ export const make = ({
 
     const button = element(
       "button",
-      isOffered ? "printed" : "stamp",
-      ...(isOffered ? faceNodes(pick.kind) : [picture(pick.kind)])
+      isOffered ? "printed" : "printed stamp",
+      CardArt.print(pick.kind, {
+        index: pick.index,
+        maybeFace: isOffered
+          ? Option.some(printedFace(pick.kind))
+          : Option.none(),
+      })
     );
 
     button.type = "button";
+    button.style.rotate = `${CardArt.tiltOf(pick.index)}rad`;
     button.setAttribute("aria-label", Words.names[pick.kind]);
     button.addEventListener("click", () => {
       mark(run, Option.some(pick));

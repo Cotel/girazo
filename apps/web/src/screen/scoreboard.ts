@@ -40,7 +40,7 @@ const punch = (node: HTMLElement, scale: number) => {
   }
 };
 
-/** Los números de la partida, que cambian cuando llega lo que los cambia. */
+/** The game's numbers, which change when what changes them arrives. */
 export const make = () => {
   const points = byId("points");
   const goal = byId("goal");
@@ -81,7 +81,7 @@ export const make = () => {
   };
 
   return {
-    /** Aunque no se vea, el x2 tiene su sitio guardado. */
+    /** Even while hidden, the x2 keeps its place. */
     doubleSpot: () => middleOf(double),
     /** Dice si con esto se ha llegado a la meta. */
     pay: ({ color, points: paid }: Popups.Payment, owed: number) => {

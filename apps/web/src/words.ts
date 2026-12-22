@@ -103,7 +103,7 @@ export const obstacle = (kind: Card.Kind, reason: Activation.Obstacle) =>
     })
   );
 
-/** Lo que dura el hielo, que el copo solo enseña con su color. */
+/** How long the ice lasts, which the flake only tells by its color. */
 export const thaw = (card: Card.Card) =>
   pipe(
     card.maybeFreeze,
@@ -136,7 +136,7 @@ export const standing = (round: Round.Round, card: Card.Card) => {
 
 export const doubling = "Doble pendiente para la próxima suma de este turno.";
 
-/** El marcador, leído: sus cifras sueltas no se entienden sin verlas. */
+/** The scoreboard, read aloud: its bare numbers mean nothing unseen. */
 export const scoreboard = (run: Run.Run) => {
   const { isDoubling, phase, points: owned, price, turn } = run.round;
 

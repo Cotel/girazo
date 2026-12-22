@@ -39,7 +39,14 @@ const MUSIC_LEVEL = 0.28;
 /** Lo que tarda la música en llegar a su sitio al empezar. */
 const MUSIC_ENTERS = 3;
 
-const GESTURES = ["pointerup", "touchend", "click", "keydown"] as const;
+/** Lo que el navegador cuenta como gesto: con el ratón, ya vale al pulsar. */
+const GESTURES = [
+  "mousedown",
+  "pointerup",
+  "touchend",
+  "click",
+  "keydown",
+] as const;
 
 /** Un tope para que muchas cartas a la vez no saturen. */
 const limiterFor = (context: AudioContext) => {
@@ -199,14 +206,20 @@ export const make = (initial: Settings.Settings) => {
     }
   };
 
-  /** La música solo gasta cuando alguien va a oírla. */
+  /**
+   * Se compone al abrir, sin esperar al primer toque: así suena en cuanto el
+   * navegador deja. En silencio no se gasta en ella.
+   */
   const wantMusic = () => {
-    if (graph === null || Settings.isSilent(settings.music)) {
+    if (Settings.isSilent(settings.music)) {
       return;
     }
 
-    startMusic(graph);
     void composeMusic();
+
+    if (graph !== null) {
+      startMusic(graph);
+    }
   };
 
   const setGain = ({ context }: Graph, { gain }: GainNode, value: number) => {
@@ -219,8 +232,9 @@ export const make = (initial: Settings.Settings) => {
     if (graph !== null) {
       setGain(graph, graph.effects, Settings.gainOf(next.effects));
       setGain(graph, graph.music, Settings.gainOf(next.music));
-      wantMusic();
     }
+
+    wantMusic();
   };
 
   const playWaiting = () => {
@@ -324,6 +338,7 @@ export const make = (initial: Settings.Settings) => {
   document.addEventListener("visibilitychange", () => {
     void showOrHide();
   });
+  wantMusic();
 
   return {
     play: (cue: Cue.Cue, { level, pan }: Playing) => {

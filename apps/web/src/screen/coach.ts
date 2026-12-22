@@ -12,7 +12,7 @@ const { cases } = View.IntentSchema;
 
 const canHover = () => globalThis.matchMedia("(hover: hover)").matches;
 
-/** Dónde está en la pantalla cada cosa de la que se habla. */
+/** Where on the screen each thing being talked about is. */
 const spots: Record<Tutorial.Spot, string> = {
   EndTurn: "advance",
   Goal: "goal",

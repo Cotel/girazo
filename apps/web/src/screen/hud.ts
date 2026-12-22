@@ -265,7 +265,7 @@ export const make = ({
 
   help.addEventListener("click", openIntro);
 
-  /** Solo se escribe lo que hace falta para seguir; lo demás se lee en voz alta. */
+  /** Only what is needed to go on is written; the rest is just read aloud. */
   const say = ({
     shown = [],
     spoken = [],

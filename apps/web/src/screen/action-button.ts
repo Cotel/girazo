@@ -7,7 +7,7 @@ import * as Icons from "./icons.ts";
 export type Ask = (intent: View.Intent) => void;
 
 export interface Action {
-  /** Se ve en lugar del texto, que queda como nombre. */
+  /** Shown instead of the text, which stays as the accessible name. */
   readonly icon?: Icons.Icon | undefined;
   readonly intent: View.Intent;
   readonly isReady: boolean;

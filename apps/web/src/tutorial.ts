@@ -25,7 +25,7 @@ export interface Lesson {
   readonly maybePaused: Option.Option<Session.Session>;
 }
 
-/** La parte de la pantalla de la que se habla. */
+/** The part of the screen being talked about. */
 export type Spot = "EndTurn" | "Goal" | "Price" | "Undo";
 
 export interface Advice {

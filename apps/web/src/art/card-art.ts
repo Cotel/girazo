@@ -1,5 +1,5 @@
 import type * as Card from "@girazo/rules/card";
-import { Array, Record } from "effect";
+import { Array, Option, Record } from "effect";
 import { Texture } from "pixi.js";
 
 import * as CardText from "./card-text.ts";
@@ -17,7 +17,7 @@ const MARGIN = 30;
 /** Por debajo de este largo, en píxeles, la carta usa la letra grande. */
 export const SMALL_SIZE = 210;
 
-const FONT = '"Rubik", sans-serif';
+const FONT = '"Permanent Marker", sans-serif';
 
 type Picture = HTMLImageElement;
 
@@ -88,36 +88,41 @@ const drawPicture = (
   }
 };
 
-const body = (seed: number) =>
-  textureOf(
-    cardCanvas((context) => {
-      Marker.fill(context, cardOutline(0), {
-        color: palette.cream,
-        seed,
-        wobble: 4,
-      });
-      Marker.stroke(context, cardOutline(0), {
-        color: palette.ink,
-        seed,
-        width: 8,
-        wobble: 4,
-      });
-    })
-  );
+const paper = (seed: number, border: number) =>
+  cardCanvas((context) => {
+    Marker.fill(context, cardOutline(0), {
+      color: palette.cream,
+      seed,
+      wobble: 4,
+    });
+    Marker.stroke(context, cardOutline(0), {
+      color: palette.ink,
+      seed,
+      width: border,
+      wobble: 4,
+    });
+  });
 
-const flat = (color: string, grow: number) =>
-  textureOf(
-    cardCanvas((context) => {
-      Marker.fill(context, cardOutline(grow), { color, seed: 3, wobble: 5 });
-    })
-  );
+const silhouette = (color: string, grow: number) =>
+  cardCanvas((context) => {
+    Marker.fill(context, cardOutline(grow), { color, seed: 3, wobble: 5 });
+  });
+
+const BORDER = 8;
+
+const PAPER_SEEDS = [1, 4, 7];
+
+const TILTS = [-0.05, 0.045, -0.03, 0.055, -0.045, 0.03, -0.035];
+
+/** Lo torcida que queda una carta, en radianes: siempre igual para la misma. */
+export const tiltOf = (index: number) => TILTS[index % TILTS.length] ?? 0;
 
 type Glyphs = ReadonlyMap<string, Picture>;
 
 const GAP = 0.18;
 
 const setFont = (context: CanvasRenderingContext2D, size: number) => {
-  context.font = `600 ${size}px ${FONT}`;
+  context.font = `${size}px ${FONT}`;
 };
 
 /** Escribe letra y signos seguidos y centrados, sin salirse de la carta. */
@@ -142,7 +147,7 @@ const writeLine = (
       (sum, piece) => sum + widthAt(fontSize)(piece)
     );
 
-  const fitted = size * Math.min(1, (WIDTH - 36) / spanAt(size));
+  const fitted = size * Math.min(1, (WIDTH - 60) / spanAt(size));
 
   let x = WIDTH / 2 - spanAt(fitted) / 2;
 
@@ -257,7 +262,7 @@ const faceMaker =
     };
   };
 
-/** Un signo pintado de crema, para lo oscuro. */
+/** A sign painted in cream, for dark grounds. */
 const inCream = (picture: Picture | undefined, size: number) =>
   canvasOf(size, size, (context) => {
     drawPicture(context, picture, { size, x: size / 2, y: size / 2 });
@@ -266,7 +271,7 @@ const inCream = (picture: Picture | undefined, size: number) =>
     context.fillRect(0, 0, size, size);
   });
 
-/** Los dos signos de congelar de las cartas: copo de tinta, o en negativo. */
+/** The cards' own two freeze signs: an ink flake, or its negative. */
 const freezeTag = (flake: Picture | undefined, lasts: "Round" | "Turn") =>
   textureOf(
     canvasOf(190, 190, (context) => {
@@ -306,12 +311,80 @@ const badge = (color: string, picture: Picture | undefined) =>
     })
   );
 
-/** Todas las texturas, pintadas cuando ya han cargado letras y dibujos. */
-export const paintAll = async () => {
-  const [pictures, glyphs] = await Promise.all([
+const loadAll = () =>
+  Promise.all([
     loadPictures(Drawings.pictures),
     loadPictures<Glyph>(Drawings.glyphs),
   ]);
+
+let loading: ReturnType<typeof loadAll> | undefined;
+
+const loadOnce = () => {
+  loading ??= loadAll();
+
+  return loading;
+};
+
+/** Sin texto, la carta va muy pequeña: el borde se engorda para que se vea. */
+const BARE = { border: 20, picture: 372 };
+
+/**
+ * Una carta de pie fuera de la mesa, con el mismo papel, borde, sombra y letra.
+ * Va en un lienzo con margen alrededor, para que no se corte el borde.
+ */
+export const print = (
+  kind: Card.Kind,
+  {
+    index,
+    maybeFace,
+  }: { index: number; maybeFace: Option.Option<CardText.Face> }
+) => {
+  const canvas = blankCanvas(WIDTH + MARGIN * 2, HEIGHT + MARGIN * 2);
+
+  const paint = async () => {
+    const [pictures, glyphs] = await loadOnce();
+    const context = canvas.getContext("2d");
+    const picture = pictures.get(kind);
+    const seed = PAPER_SEEDS[index % PAPER_SEEDS.length] ?? 1;
+
+    if (context === null) {
+      return;
+    }
+
+    context.drawImage(silhouette(palette.ink, 10), -9, 13);
+    context.drawImage(
+      paper(seed, Option.isSome(maybeFace) ? BORDER : BARE.border),
+      0,
+      0
+    );
+    Option.match(maybeFace, {
+      onNone: () => {
+        drawPicture(context, picture, {
+          size: BARE.picture,
+          x: center[0],
+          y: center[1],
+        });
+      },
+      onSome: (face) => {
+        context.drawImage(
+          canvasOf(WIDTH, HEIGHT, (written) => {
+            paintFace(written, { face, glyphs, picture });
+          }),
+          MARGIN,
+          MARGIN
+        );
+      },
+    });
+  };
+
+  void paint();
+
+  return canvas;
+};
+
+/** Todas las texturas, pintadas cuando ya han cargado letras y dibujos. */
+export const paintAll = async () => {
+  const [pictures, glyphs] = await loadOnce();
 
   return {
     badges: {
@@ -321,13 +394,13 @@ export const paintAll = async () => {
       Target: badge(palette.teal, glyphs.get("Straighten")),
       Turn: badge(palette.gold, glyphs.get("Turn")),
     },
-    bodies: [body(1), body(4), body(7)],
-    edge: flat(palette.ink, 10),
+    bodies: Array.map(PAPER_SEEDS, (seed) => textureOf(paper(seed, BORDER))),
+    edge: textureOf(silhouette(palette.ink, 10)),
     freezeTags: {
       Round: freezeTag(glyphs.get("Freeze"), "Round"),
       Turn: freezeTag(glyphs.get("Freeze"), "Turn"),
     },
-    glow: flat("#ffffff", 34),
+    glow: textureOf(silhouette("#ffffff", 34)),
     makeFace: faceMaker(pictures, glyphs),
   };
 };
