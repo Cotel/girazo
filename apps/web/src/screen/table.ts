@@ -43,9 +43,13 @@ const roleOf = (
       : "Blocker";
   }
 
+  // Con puntos no hay cartas que elegir para pagar: se puede cambiar de carta.
   const candidates = Option.match(selection.maybeTarget, {
     onNone: () => Round.targets(round),
-    onSome: (target) => Round.payers(round, target),
+    onSome: (target) =>
+      Option.contains(Round.payment(round), "Points")
+        ? Round.targets(round)
+        : Round.payers(round, target),
   });
 
   return Array.contains(candidates, card) ? "Candidate" : "Dimmed";
