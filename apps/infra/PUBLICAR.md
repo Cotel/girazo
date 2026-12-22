@@ -29,7 +29,9 @@ bun run plan     # enseña qué va a cambiar
 bun run deploy
 ```
 
-La primera vez, dos pasadas: la primera dice la dirección (`https://girazo.<cuenta>.workers.dev`), se escribe en `maybeSiteUrl` y se publica otra vez, para que salga la imagen al compartir.
+Publicada en https://girazo.cotel.workers.dev. Esa dirección está escrita en `maybeSiteUrl`; si cambia, se cambia ahí y se publica otra vez, para que salga la imagen al compartir.
+
+Sin una persona delante, `deploy` se para a pedir confirmación: `bun run deploy --yes`, después de mirar `plan`.
 
 Publica siempre desde la carpeta principal del repositorio, no desde un worktree: el estado se guarda en `apps/infra/.alchemy/`, fuera de git, y se va con la carpeta.
 
