@@ -1,4 +1,4 @@
-import { Array, Option } from "effect";
+import { Option } from "effect";
 
 import * as View from "../view.ts";
 import type { Hands } from "./hands.ts";
@@ -49,8 +49,8 @@ export const listen = ({
       return;
     }
 
-    if (Array.contains(["1", "2", "3", "4", "5", "6"], event.key)) {
-      hands.focusCard(Number(event.key) - 1);
+    if (/^[1-9]$/u.test(event.key)) {
+      hands.focusAt(Number(event.key) - 1);
 
       return;
     }

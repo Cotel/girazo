@@ -24,8 +24,13 @@
         <button id="help" type="button" aria-label="Cómo se juega">?</button>
         <dl id="stats" class="ink-panel">
           <div>
+            <dt>Ronda</dt>
+            <dd id="round"></dd>
+          </div>
+          <div>
             <dt>Puntos</dt>
             <dd><span id="points">0</span>/<span id="goal"></span></dd>
+            <dd id="double" hidden>×2</dd>
           </div>
           <div>
             <dt>Turno</dt>
@@ -36,7 +41,7 @@
             <dd id="price"></dd>
           </div>
           <div class="deck">
-            <dt>En el mazo</dt>
+            <dt>Mazo</dt>
             <dd id="deck"></dd>
           </div>
         </dl>
@@ -49,6 +54,7 @@
       <section id="viewer" class="paper" role="dialog" hidden></section>
     </main>
     <dialog id="intro" class="paper" aria-labelledby="intro-title"></dialog>
+    <dialog id="choice" aria-labelledby="choice-title"></dialog>
     <dialog id="result" class="paper" aria-labelledby="result-title"></dialog>
   </body>
 </html>

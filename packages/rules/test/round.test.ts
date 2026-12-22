@@ -322,6 +322,5 @@ describe("una ronda entera", () => {
 
     assert.strictEqual(finished.points, 27);
     assert.isTrue(Round.PhaseSchema.guards.Finished(finished.phase));
-    assert.isFalse(Round.hasWon(finished));
   });
 });

@@ -1,6 +1,5 @@
+import * as Round from "@girazo/rules/round";
 import { Array, Number, Order } from "effect";
-
-export const SLOTS = 6;
 
 export interface Slot {
   readonly size: number;
@@ -10,26 +9,41 @@ export interface Slot {
 
 const FILL = 0.93;
 
-/** Reparte los seis sitios de la mesa con las cartas lo más grandes posible. */
-export const slots = (area: DOMRectReadOnly): readonly Slot[] => {
+/** Los sitios de siempre, o la mesa entera cuando ya no bastan. */
+const placesFor = (cards: number) =>
+  cards > Round.DEALT ? Round.CAPACITY : Round.DEALT;
+
+/** Reparte los sitios de la mesa con las cartas lo más grandes posible. */
+export const slots = (
+  area: DOMRectReadOnly,
+  cards: number
+): readonly Slot[] => {
+  const places = placesFor(cards);
+
   const cellFor = (columns: number) =>
-    Math.min(area.width / columns, area.height / Math.ceil(SLOTS / columns));
+    Math.min(area.width / columns, area.height / Math.ceil(places / columns));
 
-  const columns = Array.max([3, 2, 6], Order.mapInput(Number.Order, cellFor));
+  const columns = Array.max(
+    [3, 2, 5, 6, 9],
+    Order.mapInput(Number.Order, cellFor)
+  );
 
-  const rows = SLOTS / columns;
+  const rows = Math.ceil(places / columns);
   const cell = cellFor(columns);
 
   const stepX = Math.min(area.width / columns, cell * 1.12);
   const stepY = Math.min(area.height / rows, cell * 1.06);
 
-  return Array.makeBy(SLOTS, (index) => ({
-    size: cell * FILL,
-    x:
-      area.x + area.width / 2 + ((index % columns) - (columns - 1) / 2) * stepX,
-    y:
-      area.y +
-      area.height / 2 +
-      (Math.floor(index / columns) - (rows - 1) / 2) * stepY,
-  }));
+  return Array.makeBy(places, (index) => {
+    const row = Math.floor(index / columns);
+    // La última fila puede ir corta: se centra.
+    const inRow = Math.min(columns, places - row * columns);
+
+    return {
+      size: cell * FILL,
+      x:
+        area.x + area.width / 2 + ((index % columns) - (inRow - 1) / 2) * stepX,
+      y: area.y + area.height / 2 + (row - (rows - 1) / 2) * stepY,
+    };
+  });
 };

@@ -97,6 +97,23 @@ export const candidates = (
     : Activation.payers(round, plan);
 };
 
+const movesWhilePlaying = (
+  round: Round.Round,
+  card: Card.Card
+): Option.Option<readonly Move.Move[]> => {
+  if (Round.canDrawWith(round, card)) {
+    return Option.some([cases.DrawCard.make({ card: card.id })]);
+  }
+
+  if (Round.canStraightenItself(round, card)) {
+    return Option.some([cases.StraightenItself.make({ card: card.id })]);
+  }
+
+  return Round.canBeTurned(card)
+    ? Activation.moves(round, Activation.start(card.id, 0))
+    : Option.none();
+};
+
 /** Lo que hace la carta sin elegir nada más, si puede hacer algo ahora. */
 export const directMoves = (
   round: Round.Round,
@@ -108,19 +125,25 @@ export const directMoves = (
       : Option.none();
   }
 
-  return Round.PhaseSchema.guards.Playing(round.phase) && card.upright
-    ? Activation.moves(round, Activation.start(card.id, 0))
+  return Round.PhaseSchema.guards.Playing(round.phase)
+    ? movesWhilePlaying(round, card)
     : Option.none();
 };
 
-const hasChoices = (card: Card.Card) =>
-  Option.isSome(Card.straightener(card.kind));
+/** Si antes de jugarla hay que elegir en su copia grande. */
+export const hasOptions = ({ kind, upright }: Card.Card) =>
+  upright && Card.hasTargets(kind);
+
+/** Lo que Nube enseña no se deshace: con un clic suelto sería un descuido. */
+const asksFirst = (round: Round.Round, card: Card.Card) =>
+  hasOptions(card) ||
+  (card.kind === "Cloud" && Round.PhaseSchema.guards.Playing(round.phase));
 
 const activate = (round: Round.Round, card: Card.Card): Tap =>
   Option.match(directMoves(round, card), {
     onNone: () => Tapped.Refuses({ card: card.id }),
     onSome: (moves) =>
-      hasChoices(card) && card.upright
+      asksFirst(round, card)
         ? Tapped.Attends({
             attention: Attending.Consulting.make({ card: card.id }),
           })

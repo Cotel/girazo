@@ -1,31 +1,67 @@
 import type * as Card from "@girazo/rules/card";
 
+import spider from "./svg/arana.svg";
 import arch from "./svg/arco.svg";
+import lock from "./svg/bloquear-ronda.svg";
 import block from "./svg/bloquear.svg";
+import mouth from "./svg/boca.svg";
 import purse from "./svg/bolsa.svg";
 import greenArrows from "./svg/brote.svg";
+import cherry from "./svg/cereza.svg";
+import clone from "./svg/clon.svg";
 import straighten from "./svg/enderezar.svg";
+import spiral from "./svg/espiral.svg";
 import star from "./svg/estrella.svg";
 import flower from "./svg/flor.svg";
 import turn from "./svg/girar.svg";
 import redArrows from "./svg/llama.svg";
+import rain from "./svg/lluvia.svg";
+import moon from "./svg/luna.svg";
+import butterfly from "./svg/mariposa.svg";
+import pile from "./svg/mazo.svg";
+import mountain from "./svg/montana.svg";
+import cloud from "./svg/nube.svg";
 import eye from "./svg/ojo.svg";
-
-/** Los signos pequeños con los que se escriben costes y efectos. */
-export type Glyph = "Block" | "Purse" | "Straighten" | "Turn";
+import wave from "./svg/ola.svg";
+import placeTurned from "./svg/poner-girada.svg";
+import place from "./svg/poner.svg";
+import remove from "./svg/quitar.svg";
+import lightning from "./svg/rayo.svg";
+import sun from "./svg/sol.svg";
 
 export const pictures: Record<Card.Kind, string> = {
   Arch: arch,
+  Butterfly: butterfly,
+  Cherry: cherry,
+  Cloud: cloud,
   Eye: eye,
   Flower: flower,
   GreenArrows: greenArrows,
+  Lightning: lightning,
+  Moon: moon,
+  Mountain: mountain,
+  Mouth: mouth,
+  Rain: rain,
   RedArrows: redArrows,
+  Spider: spider,
+  Spiral: spiral,
   Star: star,
+  Sun: sun,
+  Wave: wave,
 };
 
-export const glyphs: Record<Glyph, string> = {
+/** Los signos pequeños con los que se escriben costes y efectos. */
+export const glyphs = {
   Block: block,
+  Clone: clone,
+  Lock: lock,
+  Pile: pile,
+  Place: place,
+  PlaceTurned: placeTurned,
   Purse: purse,
+  Remove: remove,
   Straighten: straighten,
   Turn: turn,
 };
+
+export type Glyph = keyof typeof glyphs;

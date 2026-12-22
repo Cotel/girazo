@@ -87,6 +87,59 @@ describe("mirar y activar", () => {
   });
 });
 
+describe("las cartas que hacen algo sin girarse", () => {
+  it("Nube se mira antes de pagar, también con el ratón", () => {
+    const round = tableOf([["Cloud", "Upright"]], {
+      drawPile: ["Star"],
+      points: 1,
+    });
+
+    assert.deepStrictEqual(
+      Selection.tap(round, Selection.idle, direct(first)),
+      Tapped.Attends({ attention: Attending.Consulting.make({ card: first }) })
+    );
+    assert.deepStrictEqual(
+      Option.flatMap(Round.findCard(round, first), (card) =>
+        Selection.directMoves(round, card)
+      ),
+      Option.some([cases.DrawCard.make({ card: first })])
+    );
+  });
+
+  it("Ola girada paga y se endereza sola", () => {
+    const cards = [["Wave", "Turned"]] as const;
+
+    assert.deepStrictEqual(
+      Selection.tap(
+        tableOf(cards, { points: 1 }),
+        Selection.idle,
+        direct(first)
+      ),
+      Tapped.Plays({ moves: [cases.StraightenItself.make({ card: first })] })
+    );
+    assert.deepStrictEqual(
+      Selection.tap(tableOf(cards), Selection.idle, direct(first)),
+      Tapped.Refuses({ card: first })
+    );
+  });
+
+  it("Mariposa pide a quién clonar", () => {
+    const round = tableOf([
+      ["Butterfly", "Upright"],
+      ["Star", "Upright"],
+      ["Eye", "Turned"],
+    ]);
+
+    assert.deepStrictEqual(
+      Selection.readyMoves(round, tapAll(round, choose(round, 1), [third])),
+      Option.some([
+        cases.Turn.make({ card: first }),
+        cases.Aim.make({ target: third }),
+      ])
+    );
+  });
+});
+
 describe("elegir cartas antes de pagar", () => {
   it("la Llama pide dos objetivos y no juega nada hasta confirmar", () => {
     const round = tableOf(

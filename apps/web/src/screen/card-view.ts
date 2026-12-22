@@ -16,6 +16,8 @@ export type Role =
   | "Consulted"
   | "Dimmed"
   | "Idle"
+  | "Model"
+  | "Removed"
   | "Target"
   | "Turner";
 
@@ -36,7 +38,10 @@ const QUARTER = Math.PI / 2;
 
 const DIMMED_TINT = 0x8d_84_a6;
 
-const tilts = [-0.05, 0.045, -0.03, 0.055, -0.045, 0.03];
+/** El papel de un clon, para no confundirlo con la carta que copia. */
+const CLONE_TINT = "#ffc4e2";
+
+const tilts = [-0.05, 0.045, -0.03, 0.055, -0.045, 0.03, -0.035];
 
 const roleGlow: Record<Role, { alpha: number; tint: string }> = {
   Blocker: { alpha: 1, tint: "#9558f7" },
@@ -44,6 +49,8 @@ const roleGlow: Record<Role, { alpha: number; tint: string }> = {
   Consulted: { alpha: 1, tint: "#fff2cd" },
   Dimmed: { alpha: 0, tint: "#ffffff" },
   Idle: { alpha: 0, tint: "#ffffff" },
+  Model: { alpha: 1, tint: "#ff7cbc" },
+  Removed: { alpha: 1, tint: "#ff4236" },
   Target: { alpha: 1, tint: "#12d6c0" },
   Turner: { alpha: 1, tint: "#f6ad14" },
 };
@@ -83,7 +90,11 @@ export const make = ({
   frame.addChild(body, centered(face.texture));
   root.addChild(edge, glow, frame, strap, badge);
 
-  const tilt = tilts[card.id] ?? 0;
+  if (card.isClone) {
+    body.tint = CLONE_TINT;
+  }
+
+  const tilt = tilts[card.id % tilts.length] ?? 0;
 
   const pose = {
     angle: card.upright ? 0 : 1,
@@ -99,7 +110,10 @@ export const make = ({
     squash: 0,
   };
 
+  // `slot` es adonde va; `spot`, por donde va si la mesa se recoloca.
   let slot = firstSlot;
+  const spot = { ...firstSlot };
+
   let shown = card;
   let role: Role = "Idle";
   let flip: gsap.core.Timeline | null = null;
@@ -108,13 +122,13 @@ export const make = ({
     const height = pose.lift + pose.hover * 0.16;
 
     const scale =
-      (slot.size / CardArt.HEIGHT) * (1 + height * 0.13 - pose.press * 0.06);
+      (spot.size / CardArt.HEIGHT) * (1 + height * 0.13 - pose.press * 0.06);
 
     const rotation = pose.angle * QUARTER + tilt + pose.spin;
 
     root.position.set(
-      slot.x + pose.nudgeX * slot.size,
-      slot.y + (pose.nudgeY - height * 0.12) * slot.size
+      spot.x + pose.nudgeX * spot.size,
+      spot.y + (pose.nudgeY - height * 0.12) * spot.size
     );
     root.scale.set(scale * (1 + pose.squash), scale * (1 - pose.squash));
 
@@ -256,6 +270,8 @@ export const make = ({
       Consulted: null,
       Dimmed: null,
       Idle: null,
+      Model: art.badges.Clone,
+      Removed: art.badges.Remove,
       Target: art.badges.Target,
       Turner: art.badges.Turn,
     };
@@ -281,7 +297,10 @@ export const make = ({
 
     if (isBlocked) {
       strap.texture = art.strap(
-        Option.getOrElse(next.maybeBlockedThrough, () => turn)
+        Option.match(next.maybeBlock, {
+          onNone: () => turn,
+          onSome: ({ through }) => through,
+        })
       );
     }
 
@@ -293,6 +312,13 @@ export const make = ({
         ease: "back.out(1.6)",
       });
     }
+  };
+
+  const destroy = () => {
+    flip?.kill();
+    gsap.killTweensOf([pose, spot, root]);
+    root.destroy({ children: true });
+    face.destroy();
   };
 
   apply();
@@ -323,12 +349,7 @@ export const make = ({
       pose.nudgeY = -(slot.y / slot.size) - 1;
       apply();
     },
-    destroy: () => {
-      flip?.kill();
-      gsap.killTweensOf(pose);
-      root.destroy({ children: true });
-      face.destroy();
-    },
+    destroy,
     hop: (delay: number) => {
       if (!Motion.isReduced()) {
         gsap.fromTo(
@@ -349,11 +370,49 @@ export const make = ({
     hover: (isOver: boolean) => {
       animate({ duration: 0.16, ease: "power2.out", hover: isOver ? 1 : 0 });
     },
+    isClone: card.isClone,
     isTurned: () => !shown.upright,
     kind: card.kind,
-    move: (next: Layout.Slot) => {
+    /** Se va de la mesa: quitada por Boca, o un clon que acaba. */
+    leave: (delay: number) => {
+      root.zIndex = 0;
+      gsap.killTweensOf(pose);
+      animate({ badge: 0, delay, duration: 0.2, glow: 0 });
+      gsap.to(root, { alpha: 0, delay: delay + 0.12, duration: 0.24 });
+      animate({
+        delay,
+        duration: 0.36,
+        ease: "power2.in",
+        nudgeY: Motion.isReduced() ? 0 : -0.5,
+        spin: Motion.isReduced() ? 0 : 0.5,
+      });
+      gsap.delayedCall(delay + 0.45, destroy);
+    },
+    /** Al cambiar la pantalla salta; al recolocarse la mesa, se desliza. */
+    move: (next: Layout.Slot, isSliding: boolean) => {
+      const isSame =
+        next.x === slot.x && next.y === slot.y && next.size === slot.size;
+
+      if (isSame) {
+        return;
+      }
+
       slot = next;
-      apply();
+      gsap.killTweensOf(spot);
+
+      if (!isSliding || Motion.isReduced()) {
+        Object.assign(spot, next);
+        apply();
+
+        return;
+      }
+
+      gsap.to(spot, {
+        ...next,
+        duration: 0.34,
+        ease: "power2.inOut",
+        onUpdate: apply,
+      });
     },
     /** La sacudida de una carta vecina que cae cerca. */
     nudge: (fromX: number, fromY: number) => {
@@ -401,10 +460,13 @@ export const make = ({
     },
     root,
     show: (next: Card.Card, { delay, role: nextRole, turn }: Showing) => {
-      showBlock(next, { delay, turn });
+      const isFlipping = next.upright !== shown.upright;
+
+      // Rayo se bloquea al girarse: la cinta espera a que caiga.
+      showBlock(next, { delay: isFlipping ? delay + 0.34 : delay, turn });
       showRole(nextRole);
 
-      if (next.upright !== shown.upright) {
+      if (isFlipping) {
         turnTo(next.upright ? 0 : 1, delay);
       }
 

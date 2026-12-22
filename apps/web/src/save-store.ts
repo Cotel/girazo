@@ -3,8 +3,9 @@ import type { Option } from "effect";
 
 import * as Session from "./session.ts";
 
-// Con otro nombre que la primera demo: abiertas como fichero, comparten sitio.
-const KEY = "girazo:ronda-a3";
+// Con otro nombre que las demos de una ronda: abiertas como fichero, comparten
+// sitio, y sus partidas no siguen estas reglas.
+const KEY = "girazo:partida";
 
 const StoredSchema = Schema.fromJsonString(Session.SaveSchema);
 

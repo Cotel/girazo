@@ -9,11 +9,14 @@ import type { Session } from "./session.ts";
 export const IntentSchema = Schema.TaggedUnion({
   /** Hace lo que la carta hace sin elegir nada más. */
   Activates: { card: Card.IdSchema },
+  /** Entre rondas: suma al mazo una de las ofrecidas. */
+  AddsCard: { kind: Card.RewardSchema },
   ChoosesOption: { amount: Schema.Int, card: Card.IdSchema },
   Confirms: {},
-  DealsNew: {},
   EndsTurn: {},
-  Repeats: {},
+  /** Entre rondas: quita una copia del mazo. */
+  RemovesCard: { kind: Card.KindSchema },
+  StartsNew: {},
   /** Cierra el visualizador o abandona la elección, sin jugar nada. */
   StepsBack: {},
   TapsCard: {

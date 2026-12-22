@@ -215,11 +215,11 @@ const paintFace = (
     writeLine(context, glyphs, { line, size, y: FIRST_LINE + index * 94 });
   }
 
-  if (face.caption !== "") {
+  if (Array.isReadonlyArrayNonEmpty(face.caption)) {
     writeLine(context, glyphs, {
       line: {
         isStruck: false,
-        pieces: [CardText.Pieced.Text({ text: face.caption })],
+        pieces: face.caption,
       },
       size: 58,
       y: FIRST_LINE + 92,
@@ -314,6 +314,8 @@ export const paintAll = async () => {
   return {
     badges: {
       Block: badge(palette.violet, glyphs.get("Block")),
+      Clone: badge(palette.pink, glyphs.get("Clone")),
+      Remove: badge(palette.coral, glyphs.get("Remove")),
       Target: badge(palette.teal, glyphs.get("Straighten")),
       Turn: badge(palette.gold, glyphs.get("Turn")),
     },

@@ -1,5 +1,5 @@
 import type * as Card from "@girazo/rules/card";
-import { Array } from "effect";
+import { Array, Schema } from "effect";
 
 import * as CardText from "../art/card-text.ts";
 import * as Drawings from "../art/drawings.ts";
@@ -27,6 +27,9 @@ export const byId = (id: string) => {
 
   return found;
 };
+
+export const dialogById = (id: string) =>
+  Schema.decodeUnknownSync(Schema.instanceOf(HTMLDialogElement))(byId(id));
 
 const image = (className: string, source: string, name: string) => {
   const node = element("img", className);

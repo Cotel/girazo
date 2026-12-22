@@ -22,13 +22,24 @@ export const choose = (
   );
 };
 
+const paysWithoutCards = (round: Round.Round) =>
+  Option.exists(Round.payment(round), (payment) =>
+    Array.contains(["Drawing", "Points"], payment)
+  );
+
 const paymentsFor = (round: Round.Round, target: Card.Id) =>
-  Option.contains(Round.payment(round), "Points")
+  paysWithoutCards(round)
     ? [[]]
     : choose(Round.payers(round, target), round.price);
 
 export const movesFrom = (round: Round.Round): readonly Move.Move[] =>
   Round.PhaseSchema.match(round.phase, {
+    Aiming: () => [
+      cases.StopStraightening.make({}),
+      ...Array.map(Round.targets(round), (target) =>
+        cases.Aim.make({ target })
+      ),
+    ],
     ChoosingFree: () =>
       Array.map(Round.targets(round), (target) =>
         cases.StraightenFree.make({ target })
@@ -36,9 +47,18 @@ export const movesFrom = (round: Round.Round): readonly Move.Move[] =>
     Finished: () => [],
     Playing: () => [
       cases.EndTurn.make({}),
+      ...Array.map(Array.filter(round.table, Round.canBeTurned), ({ id }) =>
+        cases.Turn.make({ card: id })
+      ),
       ...Array.map(
-        Array.filter(round.table, ({ upright }) => upright),
-        ({ id }) => cases.Turn.make({ card: id })
+        Array.filter(round.table, (card) => Round.canDrawWith(round, card)),
+        ({ id }) => cases.DrawCard.make({ card: id })
+      ),
+      ...Array.map(
+        Array.filter(round.table, (card) =>
+          Round.canStraightenItself(round, card)
+        ),
+        ({ id }) => cases.StraightenItself.make({ card: id })
       ),
     ],
     Straightening: () => [
@@ -55,10 +75,11 @@ const keyOf = (round: Round.Round) => {
   const cards = Array.map(
     round.table,
     (card) =>
-      `${card.upright ? "u" : "t"}${Option.getOrElse(card.maybeBlockedThrough, () => 0)}`
+      `${card.upright ? "u" : "t"}${Option.match(card.maybeBlock, { onNone: () => 0, onSome: ({ through }) => through })}`
   );
 
   const phase = Round.PhaseSchema.match(round.phase, {
+    Aiming: ({ source }) => `a${source}`,
     ChoosingFree: () => "c",
     Finished: () => "f",
     Playing: () => "p",

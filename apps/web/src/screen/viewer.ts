@@ -36,12 +36,50 @@ const UPRIGHT_WIDTH = 0.714;
 const clamp = (value: number, low: number, high: number) =>
   Math.max(low, Math.min(value, high));
 
+/** La carta que solo suma al girarse, dicha en una frase partida en líneas. */
+export const gainNodes = (kind: Card.Kind): readonly Node[] => {
+  const [first = "", ...rest] = CardText.gains[kind] ?? [];
+
+  return [
+    element(
+      "p",
+      "line",
+      ...pieces([
+        CardText.Pieced.Sign({ glyph: "Turn" }),
+        CardText.Pieced.Text({ text: ":" }),
+        CardText.Pieced.Text({ text: first }),
+      ])
+    ),
+    ...Array.map(rest, (line) => element("p", "effect", line)),
+  ];
+};
+
+/** Lo que pasa al pulsar una carta sin nada que elegir. */
+const actWords = (round: Round.Round, card: Card.Card) => {
+  if (Round.PhaseSchema.guards.ChoosingFree(round.phase)) {
+    return "Enderezar gratis";
+  }
+
+  if (card.kind === "Cloud") {
+    return `Pagar ${round.price} y poner una carta`;
+  }
+
+  return card.upright
+    ? `Girar y sumar ${Round.pointsForTurning(round, card)}`
+    : `Pagar ${round.price} y enderezarla`;
+};
+
+const withoutTargets = (kind: Card.Kind) =>
+  Option.isSome(Card.straightener(kind))
+    ? "Girar sin enderezar nada"
+    : "Girar sin hacer nada";
+
 export const make = ({
   ask,
-  slotAt,
+  slotOf,
 }: {
   ask: Ask;
-  slotAt: (index: number) => Layout.Slot;
+  slotOf: (id: Card.Id) => Layout.Slot;
 }) => {
   const node = byId("viewer");
 
@@ -68,36 +106,37 @@ export const make = ({
     return made;
   };
 
-  const choiceNode = (
+  const clauseNode = (
     card: Card.Card,
-    choice: Activation.Choice,
+    { cost, effect, maybeAmount, maybeObstacle }: CardText.Clause,
     canChoose: boolean
   ) => {
-    const { cost, effect } = CardText.clause(choice);
-
     const lines = [
       element("span", "line", ...pieces(cost)),
       element("span", "effect", effect),
     ];
 
-    return Option.match(choice.maybeObstacle, {
+    return Option.match(maybeObstacle, {
       onNone: () =>
-        canChoose
-          ? button(
-              "choice",
-              cases.ChoosesOption.make({
-                amount: choice.amount,
-                card: card.id,
-              }),
-              ...lines
-            )
-          : element("div", "choice", ...lines),
+        pipe(
+          maybeAmount,
+          Option.filter(() => canChoose),
+          Option.match({
+            onNone: () => element("div", "choice", ...lines),
+            onSome: (amount) =>
+              button(
+                "choice",
+                cases.ChoosesOption.make({ amount, card: card.id }),
+                ...lines
+              ),
+          })
+        ),
       onSome: (reason) =>
         element(
           "div",
           "choice struck",
           element("s", "", ...lines),
-          element("span", "strip", Words.obstacle(reason))
+          element("span", "strip", Words.obstacle(card.kind, reason))
         ),
     });
   };
@@ -107,36 +146,22 @@ export const make = ({
     card: Card.Card,
     canChoose: boolean
   ): readonly Node[] => {
-    const choices = Activation.choices(round, card);
+    const clauses = CardText.clauses(card.kind, Activation.terms(round, card));
 
-    if (Array.isReadonlyArrayEmpty(choices)) {
-      const [first = "", ...rest] = CardText.gains[card.kind];
-
-      return [
-        element(
-          "p",
-          "line",
-          ...pieces([
-            CardText.Pieced.Sign({ glyph: "Turn" }),
-            CardText.Pieced.Text({ text: ":" }),
-            CardText.Pieced.Text({ text: first }),
-          ])
-        ),
-        ...Array.map(rest, (line) => element("p", "effect", line)),
-      ];
-    }
-
-    return Array.flatMap(choices, (choice, index) => [
-      ...(index > 0 ? [element("p", "or", "o")] : []),
-      choiceNode(card, choice, canChoose),
-    ]);
+    return Array.isReadonlyArrayEmpty(clauses)
+      ? gainNodes(card.kind)
+      : Array.flatMap(clauses, (clause, index) => [
+          ...(index > 0 ? [element("p", "or", "o")] : []),
+          clauseNode(card, clause, canChoose),
+        ]);
   };
 
   const footOf = (
-    { attention, session: { round } }: View.View,
+    { attention, session }: View.View,
     card: Card.Card,
     hold: Hold
   ): readonly Node[] => {
+    const { round } = session.run;
     const standing = Words.standing(round, card);
 
     const canAct =
@@ -147,27 +172,30 @@ export const make = ({
       return standing === "" ? [] : [element("p", "strip", standing)];
     }
 
-    const hasChoices =
-      card.upright && Option.isSome(Card.straightener(card.kind));
-
-    const act = card.upright
-      ? `Girar y sumar ${Round.pointsForTurning(round, card)}`
-      : "Enderezar gratis";
+    const hasOptions =
+      Selection.hasOptions(card) &&
+      !Round.PhaseSchema.guards.ChoosingFree(round.phase);
 
     if (hold === "Passing") {
-      return [element("p", "hint", hasChoices ? "Clic para elegir" : act)];
+      return [
+        element(
+          "p",
+          "hint",
+          hasOptions ? "Clic para elegir" : actWords(round, card)
+        ),
+      ];
     }
 
     const activates = cases.Activates.make({ card: card.id });
 
     return [
-      hasChoices
-        ? button("plain", activates, "Girar sin enderezar nada")
-        : button("primary", activates, act),
+      hasOptions
+        ? button("plain", activates, withoutTargets(card.kind))
+        : button("primary", activates, actWords(round, card)),
     ];
   };
 
-  const place = (index: number, card: Card.Card) => {
+  const place = (card: Card.Card) => {
     const isPhone = globalThis.innerWidth < PHONE_WIDTH;
 
     node.classList.toggle("sheet", isPhone);
@@ -178,7 +206,7 @@ export const make = ({
       return;
     }
 
-    const { size, x, y } = slotAt(index);
+    const { size, x, y } = slotOf(card.id);
     const { offsetHeight, offsetWidth } = node;
 
     // Sin tapar el marcador, si cabe: ahí están los puntos y el precio.
@@ -218,7 +246,7 @@ export const make = ({
 
     const maybeCard = Option.flatMap(maybeId, (id) =>
       Option.flatMap(Option.fromNullishOr(view), ({ session }) =>
-        Round.findCard(session.round, id)
+        Round.findCard(session.run.round, id)
       )
     );
 
@@ -229,7 +257,7 @@ export const make = ({
     }
 
     const card = maybeCard.value;
-    const { round } = view.session;
+    const { round } = view.session.run;
     const hold: Hold = Option.isSome(pinned) ? "Pinned" : "Passing";
 
     const canChoose =
@@ -241,7 +269,7 @@ export const make = ({
       openedAt = performance.now();
     }
 
-    const note = CardText.notes[card.kind];
+    const note = card.isClone ? Words.clone : CardText.notes[card.kind];
 
     maybeShown = Option.some(card.id);
     node.dataset.hold = hold;
@@ -267,7 +295,7 @@ export const make = ({
       ...(hold === "Pinned" ? [close] : [])
     );
     node.hidden = false;
-    place(card.id, card);
+    place(card);
   };
 
   /** La copia fija no se repinta al mirar otra: se perdería el clic a medias. */

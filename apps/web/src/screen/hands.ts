@@ -1,7 +1,7 @@
 import * as Activation from "@girazo/rules/activation";
 import * as Card from "@girazo/rules/card";
 import type * as Round from "@girazo/rules/round";
-import { Array, Option } from "effect";
+import { Array, Equivalence, Option } from "effect";
 
 import * as CardText from "../art/card-text.ts";
 import * as Selection from "../selection.ts";
@@ -15,23 +15,34 @@ type Ask = (intent: View.Intent) => void;
 
 const { cases } = View.IntentSchema;
 
+const sameOrder = Array.makeEquivalence(Equivalence.strictEqual<Card.Id>());
+
 const UPRIGHT_WIDTH = 0.714;
 
 const LONG_PRESS_MS = 380;
 
 const effectsOf = (round: Round.Round, card: Card.Card) => {
-  const clauses = Array.map(Activation.choices(round, card), (choice) => {
-    const { cost, effect } = CardText.clause(choice);
+  const terms = Activation.terms(round, card);
 
-    const reason = Option.match(choice.maybeObstacle, {
-      onNone: () => "",
-      onSome: (obstacle) => ` No se puede: ${Words.obstacle(obstacle)}.`,
-    });
+  const spoken = Array.map(
+    CardText.clauses(card.kind, terms),
+    ({ cost, effect, maybeObstacle }) => {
+      const reason = Option.match(maybeObstacle, {
+        onNone: () => "",
+        onSome: (obstacle) =>
+          ` No se puede: ${Words.obstacle(card.kind, obstacle)}.`,
+      });
 
-    return `${CardText.speak(cost)} ${effect}${reason}`;
-  });
+      return `${CardText.speak(cost)} ${effect}${reason}`;
+    }
+  );
 
-  return [...CardText.gains[card.kind], ...clauses, CardText.notes[card.kind]];
+  return [
+    ...(CardText.gains[card.kind] ?? []),
+    ...spoken,
+    CardText.notes[card.kind],
+    ...(card.isClone ? [Words.clone] : []),
+  ];
 };
 
 const describe = (round: Round.Round, card: Card.Card) => {
@@ -57,20 +68,19 @@ export const make = ({
   table: Table;
   viewer: Viewer;
 }) => {
-  let buttons: readonly HTMLButtonElement[] = [];
+  let buttons: ReadonlyMap<Card.Id, HTMLButtonElement> = new Map();
   let shown: Round.Round | null = null;
   let isChoosing = false;
 
-  const makeButton = (index: number) => {
+  const makeButton = (card: Card.Id) => {
     const button = element("button", "hand");
-    const card = Card.IdSchema.make(index);
 
     let pressTimer: ReturnType<typeof setTimeout> | undefined;
     let isLongPress = false;
     let isTouch = false;
 
     const lift = () => {
-      table.viewAt(index)?.press(false);
+      table.viewOf(card)?.press(false);
       globalThis.clearTimeout(pressTimer);
 
       if (isTouch) {
@@ -100,7 +110,7 @@ export const make = ({
     button.addEventListener("pointerdown", (event) => {
       isLongPress = false;
       isTouch = event.pointerType !== "mouse";
-      table.viewAt(index)?.press(true);
+      table.viewOf(card)?.press(true);
 
       // Al elegir cartas, tocar elige; mantener el dedo las enseña.
       if (isTouch && isChoosing) {
@@ -118,12 +128,12 @@ export const make = ({
     });
 
     const look = () => {
-      table.viewAt(index)?.hover(true);
+      table.viewOf(card)?.hover(true);
       viewer.pass(Option.some(card));
     };
 
     const leave = () => {
-      table.viewAt(index)?.hover(false);
+      table.viewOf(card)?.hover(false);
       viewer.pass(Option.none());
     };
 
@@ -156,13 +166,12 @@ export const make = ({
 
     const { left, top } = host.getBoundingClientRect();
 
-    for (const [index, button] of buttons.entries()) {
-      const { size, x, y } = table.slotAt(index);
-      const isUpright = round.table[index]?.upright ?? true;
+    for (const { id, upright: isUpright } of round.table) {
+      const { size, x, y } = table.slotOf(id);
       const width = isUpright ? size * UPRIGHT_WIDTH : size;
       const height = isUpright ? size : size * UPRIGHT_WIDTH;
 
-      Object.assign(button.style, {
+      Object.assign(buttons.get(id)?.style ?? {}, {
         height: `${height}px`,
         left: `${x - left - width / 2}px`,
         top: `${y - top - height / 2}px`,
@@ -171,43 +180,54 @@ export const make = ({
     }
   };
 
+  /** Los botones siguen el orden de la mesa, que es el del tabulador. */
+  const syncButtons = (ids: readonly Card.Id[]) => {
+    if (sameOrder([...buttons.keys()], ids)) {
+      return;
+    }
+
+    const { activeElement } = document;
+
+    buttons = new Map(
+      Array.map(ids, (id) => [id, buttons.get(id) ?? makeButton(id)])
+    );
+    host.replaceChildren(...buttons.values());
+
+    // Recolocar un botón le quita el foco.
+    if (activeElement instanceof HTMLElement && host.contains(activeElement)) {
+      activeElement.focus();
+    }
+  };
+
+  const ordered = () => [...buttons.values()];
+
   return {
-    focusCard: (index: number) => {
-      buttons[index]?.focus();
+    focusAt: (index: number) => {
+      ordered()[index]?.focus();
+    },
+    focusCard: (id: Card.Id) => {
+      buttons.get(id)?.focus();
     },
     focusNear: (from: number, step: number) => {
-      const next = (from + step + buttons.length) % buttons.length;
+      const all = ordered();
 
-      buttons[next]?.focus();
+      all[(from + step + all.length) % all.length]?.focus();
     },
     focused: () =>
       Array.findFirstIndex(
-        buttons,
+        ordered(),
         (button) => button === document.activeElement
       ),
     place,
-    render: ({ attention, session: { round } }: View.View) => {
+    render: ({ attention, session }: View.View) => {
+      const { round } = session.run;
+
       shown = round;
       isChoosing = Selection.isAttending.Choosing(attention);
+      syncButtons(Array.map(round.table, ({ id }) => id));
 
-      if (buttons.length !== round.table.length) {
-        for (const extra of Array.drop(buttons, round.table.length)) {
-          extra.remove();
-        }
-
-        const kept = Array.take(buttons, round.table.length);
-
-        const added = Array.map(
-          Array.drop(round.table, kept.length),
-          ({ id }) => makeButton(id)
-        );
-
-        host.append(...added);
-        buttons = [...kept, ...added];
-      }
-
-      for (const [index, card] of round.table.entries()) {
-        buttons[index]?.setAttribute("aria-label", describe(round, card));
+      for (const card of round.table) {
+        buttons.get(card.id)?.setAttribute("aria-label", describe(round, card));
       }
 
       place();

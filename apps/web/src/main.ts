@@ -52,7 +52,7 @@ const respond = (
   intent: View.Intent
 ): Effect.Effect<View.View> => {
   const { attention, session } = view;
-  const { round } = session;
+  const { round } = session.run;
 
   return View.IntentSchema.match(intent, {
     Activates: ({ card }) =>
@@ -65,6 +65,10 @@ const respond = (
             onSome: (moves) => playMoves(view, moves),
           })
         )
+      ),
+    AddsCard: ({ kind }) =>
+      Effect.succeed(
+        playMoves(view, [Move.MoveSchema.cases.AddCard.make({ kind })])
       ),
     ChoosesOption: ({ amount, card }) =>
       Effect.succeed(
@@ -80,14 +84,17 @@ const respond = (
           onSome: (moves) => playMoves(view, moves),
         })
       ),
-    DealsNew: () => Effect.map(Session.dealNew, quiet),
     EndsTurn: () =>
       Effect.succeed(
         Selection.isAttending.Choosing(attention)
           ? view
           : playMoves(view, [Move.MoveSchema.cases.EndTurn.make({})])
       ),
-    Repeats: () => Effect.succeed(quiet(Session.repeat(session))),
+    RemovesCard: ({ kind }) =>
+      Effect.succeed(
+        playMoves(view, [Move.MoveSchema.cases.RemoveCard.make({ kind })])
+      ),
+    StartsNew: () => Effect.map(Session.startNew, quiet),
     StepsBack: () => Effect.succeed(attend(view, Selection.idle)),
     TapsCard: (tapped) =>
       Effect.succeed(tapCard(view, Selection.tap(round, attention, tapped))),

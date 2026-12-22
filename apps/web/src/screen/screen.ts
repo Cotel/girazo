@@ -1,3 +1,4 @@
+import type * as Card from "@girazo/rules/card";
 import { Option } from "effect";
 
 import * as Selection from "../selection.ts";
@@ -18,15 +19,15 @@ export const make = async (ask: (intent: View.Intent) => void) => {
   ]);
 
   const host = byId("table");
-  const hud = Hud.make(ask);
 
   const table = await Table.make({
     area: () => host.getBoundingClientRect(),
     host: byId("ink"),
-    scoreAt: hud.pointsBox,
+    scoreAt: () => byId("points").getBoundingClientRect(),
   });
 
-  const viewer = Viewer.make({ ask, slotAt: table.slotAt });
+  const hud = Hud.make({ ask, setTableVisible: table.setVisible });
+  const viewer = Viewer.make({ ask, slotOf: table.slotOf });
   const hands = Hands.make({ ask, host, table, viewer });
 
   Keyboard.listen({ ask, hands });
@@ -40,9 +41,11 @@ export const make = async (ask: (intent: View.Intent) => void) => {
 
   /** Con teclado, el foco sigue el camino: carta, opción, cartas, confirmar. */
   const guideFocus = (
-    { attention, session: { round } }: View.View,
+    { attention, session }: View.View,
     wasInViewer: boolean
   ) => {
+    const { round } = session.run;
+
     Selection.AttentionSchema.match(attention, {
       Choosing: ({ plan }) => {
         if (Option.isSome(Selection.readyMoves(round, attention))) {
@@ -58,13 +61,18 @@ export const make = async (ask: (intent: View.Intent) => void) => {
       },
       Idle: () => {
         if (wasInViewer) {
-          hands.focusCard(Option.getOrElse(maybeConsulted, () => 0));
+          Option.match(maybeConsulted, {
+            onNone: () => {
+              hands.focusAt(0);
+            },
+            onSome: hands.focusCard,
+          });
         }
       },
     });
   };
 
-  let maybeConsulted: Option.Option<number> = Option.none();
+  let maybeConsulted: Option.Option<Card.Id> = Option.none();
 
   return {
     openIntro: hud.openIntro,

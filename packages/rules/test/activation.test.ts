@@ -3,7 +3,6 @@ import { Array, Effect, Option, Order, Random, Result } from "effect";
 
 import * as Activation from "../src/activation.ts";
 import * as Card from "../src/card.ts";
-import * as Game from "../src/game.ts";
 import * as Move from "../src/move.ts";
 import * as Round from "../src/round.ts";
 import { choose, movesFrom } from "./best-score.ts";
@@ -13,7 +12,7 @@ const after = (round: Round.Round, move: Move.Move) =>
 
 /** Todas las mesas a las que se llega con las jugadas de una en una. */
 const endings = (round: Round.Round): readonly Round.Round[] =>
-  Round.PhaseSchema.guards.Straightening(round.phase)
+  Round.PhaseSchema.isAnyOf(["Aiming", "Straightening"])(round.phase)
     ? Array.flatMap(movesFrom(round), (move) => endings(after(round, move)))
     : [round];
 
@@ -52,10 +51,15 @@ const keysOf = (rounds: readonly Round.Round[]) =>
   );
 
 /** Las mesas de unas cuantas rondas jugadas al azar. */
-const wander = Effect.fn("wander")(function* wanderRound(seed: number) {
+const wander = Effect.fn("wander")(function* wanderRound() {
   const seen: Round.Round[] = [];
 
-  const order = yield* Game.shuffle(seed);
+  const kinds = yield* Random.shuffle([
+    ...Card.starterDeck,
+    ...Card.RewardSchema.literals,
+  ]);
+
+  const order = Array.take(kinds, 10);
 
   let round = Round.deal(order);
 
@@ -81,7 +85,7 @@ const wander = Effect.fn("wander")(function* wanderRound(seed: number) {
 describe("activar pagándolo todo antes", () => {
   it.effect("lleva a las mismas mesas que las jugadas de una en una", () =>
     Effect.gen(function* sameEndings() {
-      const walks = yield* Effect.forEach(Array.range(1, 150), wander);
+      const walks = yield* Effect.replicateEffect(wander(), 150);
       const rounds = Array.flatten(walks);
 
       let compared = 0;
@@ -89,8 +93,7 @@ describe("activar pagándolo todo antes", () => {
       for (const round of rounds) {
         const sources = Array.filter(
           round.table,
-          ({ kind, upright }) =>
-            upright && Option.isSome(Card.straightener(kind))
+          ({ kind, upright }) => upright && Card.hasTargets(kind)
         );
 
         for (const card of sources) {
@@ -156,7 +159,7 @@ describe("las opciones de una carta", () => {
     );
   });
 
-  it("la Semilla se cuenta para pagar, y a precio 2 no caben dos", () => {
+  it("la Semilla se cuenta para pagar, y a precio 4 no caben dos", () => {
     const cards = [
       ["GreenArrows", "Upright"],
       ["Star", "Turned"],
@@ -168,9 +171,9 @@ describe("las opciones de una carta", () => {
       [1, null],
       [3, "FewTurned"],
     ]);
-    assert.deepStrictEqual(obstacles(tableOf(cards, { price: 2 })), [
-      [2, null],
-      [5, "NeverFits"],
+    assert.deepStrictEqual(obstacles(tableOf(cards, { price: 4 })), [
+      [4, "FewTurned"],
+      [9, "NeverFits"],
     ]);
   });
 

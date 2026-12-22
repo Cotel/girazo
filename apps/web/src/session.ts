@@ -1,20 +1,18 @@
-import type * as Card from "@girazo/rules/card";
+import type * as Fate from "@girazo/rules/fate";
 import * as Game from "@girazo/rules/game";
 import * as Move from "@girazo/rules/move";
 import * as Round from "@girazo/rules/round";
+import * as Run from "@girazo/rules/run";
 import { Array, Effect, Option, pipe, Random, Result, Schema } from "effect";
 
-/** Lo que se guarda: la mesa sale de repetir las jugadas. */
-export const SaveSchema = Schema.Struct({
-  best: Schema.NullOr(Schema.Int),
-  game: Game.GameSchema,
-});
+/** Lo que se guarda: la partida sale de repetir las jugadas. */
+export const SaveSchema = Schema.Struct({ game: Game.GameSchema });
 
 export type Save = typeof SaveSchema.Type;
 
 export interface Session extends Save {
-  readonly order: readonly Card.Kind[];
-  readonly round: Round.Round;
+  readonly fate: Fate.Fate;
+  readonly run: Run.Run;
 }
 
 export interface Played {
@@ -24,79 +22,66 @@ export interface Played {
 
 const MAX_SEED = 2 ** 31 - 1;
 
-const open = Effect.fn("Session.open")(function* openSave(save: Save) {
-  const order = yield* Game.shuffle(save.game.seed);
+const open = Effect.fn("Session.open")(function* openSave({ game }: Save) {
+  const fate = yield* Run.castFate(game.seed);
 
-  return Result.map(Game.replay(order, save.game.moves), (round): Session => ({
-    ...save,
-    order,
-    round,
+  return Result.map(Game.replay(fate, game.moves), (run): Session => ({
+    fate,
+    game,
+    run,
   }));
 });
 
-export const dealNew = Effect.gen(function* dealNewRound() {
+export const startNew = Effect.gen(function* startNewGame() {
   const seed = yield* Random.nextIntBetween(1, MAX_SEED);
-  const order = yield* Game.shuffle(seed);
+  const fate = yield* Run.castFate(seed);
 
   const session: Session = {
-    best: null,
+    fate,
     game: Game.start(seed),
-    order,
-    round: Round.deal(order),
+    run: Run.start(fate),
   };
 
   return session;
 });
+
+const isMidway = Round.PhaseSchema.isAnyOf(["Aiming", "Straightening"]);
 
 /** Una partida guardada que ya no cuadra con las reglas se descarta. */
 export const resume = Effect.fn("Session.resume")(function* resumeSave(
   maybeSave: Option.Option<Save>
 ) {
   if (Option.isNone(maybeSave)) {
-    return yield* dealNew;
+    return yield* startNew;
   }
 
   const opened = yield* open(maybeSave.value);
 
   const isSettled =
-    Result.isSuccess(opened) &&
-    !Round.PhaseSchema.guards.Straightening(opened.success.round.phase);
+    Result.isSuccess(opened) && !isMidway(opened.success.run.round.phase);
 
-  return isSettled ? opened.success : yield* dealNew;
+  return isSettled ? opened.success : yield* startNew;
 });
 
-export const toSave = ({ best, game }: Session): Save => ({ best, game });
-
-export const repeat = (session: Session): Session => ({
-  ...session,
-  game: Game.start(session.game.seed),
-  round: Round.deal(session.order),
-});
+export const toSave = ({ game }: Session): Save => ({ game });
 
 export const play = (
   session: Session,
   move: Move.Move
 ): Option.Option<Played> =>
   pipe(
-    Round.play(session.round, move),
-    Result.map(({ happenings, round }): Played => {
-      const isFinished = Round.PhaseSchema.guards.Finished(round.phase);
-
-      return {
-        happenings,
-        session: {
-          ...session,
-          best: isFinished
-            ? Math.max(session.best ?? round.points, round.points)
-            : session.best,
-          game: {
-            ...session.game,
-            moves: Array.append(session.game.moves, move),
-          },
-          round,
+    Run.play(session.fate, session.run, move),
+    Result.map(({ happenings, run }): Played => ({
+      happenings,
+      session: {
+        ...session,
+        game: {
+          ...session.game,
+          moves: Array.append(session.game.moves, move),
         },
-      };
-    }),
+        run,
+      },
+    })),
     Result.getSuccess
   );
 
@@ -118,27 +103,31 @@ export const playAll = (
   );
 
 export const undo = (session: Session): Option.Option<Session> =>
-  Option.gen(function* undoLastMove() {
-    const game = yield* Game.undo(session.game);
+  Option.map(Game.undo(session.fate, session.game), ({ game, run }) => ({
+    ...session,
+    game,
+    run,
+  }));
 
-    const round = yield* pipe(
-      Game.replay(session.order, game.moves),
-      Result.getSuccess
-    );
+const startsRound = Move.MoveSchema.isAnyOf(["AddCard", "RemoveCard"]);
 
-    return { ...session, game, round };
-  });
+/** Puntos con los que acabó cada turno terminado de esta ronda. */
+export const pointsByTurn = ({ fate, game }: Session): readonly number[] => {
+  const roundStart = Option.match(
+    Array.findLastIndex(game.moves, startsRound),
+    { onNone: () => 0, onSome: (index) => index + 1 }
+  );
 
-/** Puntos con los que acabó cada turno terminado. */
-export const pointsByTurn = ({ game, order }: Session): readonly number[] => {
   const turnEnds = Array.flatMap(game.moves, (move, index) =>
-    Move.MoveSchema.guards.EndTurn(move) ? [index + 1] : []
+    index >= roundStart && Move.MoveSchema.guards.EndTurn(move)
+      ? [index + 1]
+      : []
   );
 
   return pipe(
     turnEnds,
-    Array.map((end) => Game.replay(order, Array.take(game.moves, end))),
+    Array.map((end) => Game.replay(fate, Array.take(game.moves, end))),
     Array.getSuccesses,
-    Array.map((round) => round.points)
+    Array.map(({ round }) => round.points)
   );
 };
