@@ -106,7 +106,7 @@ h2 {
 
 header {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr auto auto;
   align-items: center;
   gap: 6px;
 }
@@ -235,6 +235,43 @@ dd {
   background: var(--cream);
 }
 
+/* La hoja del tutorial ocupa el sitio del mensaje, sin mover la mesa. */
+#coach {
+  display: flex;
+  align-items: center;
+  min-height: 66px;
+  margin: -4px -6px;
+  padding: 7px 14px;
+  gap: 10px;
+}
+
+#coach::before {
+  border-width: 3px;
+}
+
+#coach .icon {
+  flex: none;
+  width: 48px;
+  height: 48px;
+}
+
+#coach p:first-child {
+  font: 400 1.05rem/1.15 var(--marker);
+}
+
+#coach p + p {
+  margin-top: 3px;
+  font-size: 0.95rem;
+  line-height: 1.2;
+}
+
+#stats .spot {
+  border-radius: 3px;
+  background: var(--gold);
+  box-shadow: 0 0 0 6px var(--gold);
+  color: var(--ink);
+}
+
 .soft {
   opacity: 0.8;
 }
@@ -281,6 +318,17 @@ button {
 
 .paper .plain {
   border-color: var(--ink);
+}
+
+#skip {
+  min-height: 44px;
+  background: var(--ink);
+}
+
+#choice > .plain {
+  align-self: flex-end;
+  min-height: 44px;
+  background: var(--ink);
 }
 
 #help {
@@ -498,6 +546,15 @@ dialog > .primary {
   bottom: 0;
   width: 100%;
   margin-top: 14px;
+}
+
+dialog > .plain {
+  width: 100%;
+  margin-top: 14px;
+}
+
+#farewell p {
+  margin-top: 12px;
 }
 
 .total {
@@ -735,7 +792,7 @@ body.choosing #game {
   }
 
   header {
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: auto 1fr auto auto;
     gap: 22px;
   }
 
@@ -749,8 +806,12 @@ body.choosing #game {
     padding: 12px 20px;
   }
 
-  #help {
+  #skip {
     grid-column: 3;
+  }
+
+  #help {
+    grid-column: 4;
   }
 
   dd {

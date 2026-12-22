@@ -21,6 +21,9 @@
     <main id="game">
       <header>
         <h1>Girazo</h1>
+        <button id="skip" class="plain" type="button" hidden>
+          Saltar tutorial
+        </button>
         <button id="help" type="button" aria-label="Cómo se juega">?</button>
         <dl id="stats" class="ink-panel">
           <div>
@@ -48,6 +51,7 @@
       </header>
       <section id="table" aria-label="Mesa"></section>
       <section id="panel" class="ink-panel" aria-label="Jugada">
+        <div id="coach" class="paper" role="status" hidden></div>
         <div id="message" role="status"></div>
         <div id="actions"></div>
       </section>
@@ -56,5 +60,10 @@
     <dialog id="intro" class="paper" aria-labelledby="intro-title"></dialog>
     <dialog id="choice" aria-labelledby="choice-title"></dialog>
     <dialog id="result" class="paper" aria-labelledby="result-title"></dialog>
+    <dialog
+      id="farewell"
+      class="paper"
+      aria-labelledby="farewell-title"
+    ></dialog>
   </body>
 </html>

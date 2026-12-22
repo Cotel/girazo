@@ -93,6 +93,28 @@ const choosing = ({ attention, session }: View.View) =>
 
 const isOver = Run.StageSchema.isAnyOf(["Lost", "Won"]);
 
+/** Lo que se puede hacer al acabar la partida, lo principal delante. */
+const endings = ({
+  maybeLesson,
+}: View.View): Array.NonEmptyReadonlyArray<Action> =>
+  Option.match(maybeLesson, {
+    onNone: () => [
+      { intent: cases.StartsNew.make({}), isReady: true, text: "Otra partida" },
+    ],
+    onSome: (lesson) => [
+      {
+        intent: cases.StartsTutorial.make({}),
+        isReady: true,
+        text: "Probar otra vez",
+      },
+      {
+        intent: cases.LeavesTutorial.make({}),
+        isReady: true,
+        text: Words.leaveTutorial(lesson),
+      },
+    ],
+  });
+
 const actionOf = (view: View.View): Option.Option<Action> => {
   const { round, stage } = view.session.run;
 
@@ -109,7 +131,7 @@ const actionOf = (view: View.View): Option.Option<Action> => {
   }
 
   if (isOver(stage)) {
-    return some("Otra partida", cases.StartsNew.make({}));
+    return Option.some(Array.headNonEmpty(endings(view)));
   }
 
   return Round.PhaseSchema.guards.Playing(round.phase)
@@ -363,7 +385,8 @@ export const make = ({
     );
   };
 
-  const showResult = (session: Session.Session) => {
+  const showResult = (view: View.View) => {
+    const { session } = view;
     const { run } = session;
     const { number, round, stage } = run;
     const goal = Run.goalOf(run);
@@ -389,9 +412,14 @@ export const make = ({
       );
     });
 
-    const again = ActionButton.make("primary", ask);
+    const buttons = Array.map(endings(view), (ending, index) => {
+      const button = ActionButton.make(index === 0 ? "primary" : "plain", ask);
 
-    again.show(some("Otra partida", cases.StartsNew.make({})));
+      button.show(Option.some(ending));
+
+      return button.node;
+    });
+
     result.replaceChildren(
       heading,
       element("p", "total", element("b", "", `${round.points}`), ` de ${goal}`),
@@ -404,10 +432,10 @@ export const make = ({
           : `${Words.missing(goal - round.points)} Tu mazo:`
       ),
       element("div", "final-deck", ...Array.map(run.deck, picture)),
-      element("div", "buttons", again.node)
+      element("div", "buttons", ...buttons)
     );
     result.showModal();
-    again.node.focus();
+    Array.headNonEmpty(buttons).focus();
   };
 
   let finalTimer: gsap.core.Tween | null = null;
@@ -472,7 +500,7 @@ export const make = ({
 
         finalTimer = gsap.delayedCall(hasJustEnded ? wait : 0.05, () => {
           if (isOver(stage)) {
-            showResult(view.session);
+            showResult(view);
           } else {
             chooser.open(run);
           }

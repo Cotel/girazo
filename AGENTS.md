@@ -13,6 +13,7 @@ Juego de cartas para navegador. Una partida son 8 rondas de 4 turnos.
 - `packages/rules/src/run.ts`: las 8 rondas, sus objetivos y la elección de carta. `fate.ts` echa toda la suerte al empezar (ofertas y barajados), así lo demás es puro.
 - `apps/web/src/art`: el dibujo de las cartas y nada más. `card-text.ts` tiene lo escrito (mesa y visualizador), `svg/` los dibujos copiados de `cartas/`. Para cambiar su aspecto, solo aquí.
 - `apps/web/src/selection.ts`: mirar, elegir y activar. Mirar nunca juega; con el dedo, tocar es mirar.
+- `apps/web/src/tutorial.ts`: la semilla del tutorial y sus pasos. Añadir uno es añadir un elemento a `steps`: cuándo le toca y qué dice. Es una partida normal que no se guarda; lo pinta `screen/coach.ts`.
 - `apps/web/src/screen`: mesa, animación, marcador, visualizador (`viewer.ts`), elección entre rondas (`chooser.ts`) y controles. Las cartas se siguen por su `id`, no por su sitio: Boca y los clones quitan cartas.
 - `apps/infra`: Alchemy para una web estática en Cloudflare. Solo declarado: no despliegues ni busques credenciales.
 

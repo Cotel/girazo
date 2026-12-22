@@ -3,6 +3,7 @@ import { Option } from "effect";
 
 import * as Selection from "../selection.ts";
 import type * as View from "../view.ts";
+import * as Coach from "./coach.ts";
 import { byId } from "./element.ts";
 import * as Hands from "./hands.ts";
 import * as Hud from "./hud.ts";
@@ -27,6 +28,8 @@ export const make = async (ask: (intent: View.Intent) => void) => {
   });
 
   const hud = Hud.make({ ask, setTableVisible: table.setVisible });
+  // Después de los demás: añade lo suyo a las ventanas que ya montaron.
+  const coach = Coach.make(ask);
   const viewer = Viewer.make({ ask, slotOf: table.slotOf });
   const hands = Hands.make({ ask, host, table, viewer });
 
@@ -75,7 +78,6 @@ export const make = async (ask: (intent: View.Intent) => void) => {
   let maybeConsulted: Option.Option<Card.Id> = Option.none();
 
   return {
-    openIntro: hud.openIntro,
     render: (view: View.View) => {
       const wasInViewer = viewer.hasFocus();
 
@@ -87,6 +89,7 @@ export const make = async (ask: (intent: View.Intent) => void) => {
       table.render(view);
       hands.render(view);
       hud.render(view);
+      coach.render(view);
       viewer.render(view);
 
       if (isByKeyboard) {
