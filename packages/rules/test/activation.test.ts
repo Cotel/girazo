@@ -185,6 +185,20 @@ describe("the choices of a card", () => {
     ]);
   });
 
+  it("Sprout says how many tilted cards are missing for its second effect", () => {
+    const round = tableOf([
+      ["GreenArrows", "Upright"],
+      ["Eye", "Turned"],
+      ["Flower", "Turned"],
+      ["Arch", "Turned"],
+      ["Star", "Upright"],
+    ]);
+
+    assert.deepStrictEqual(reasons(round), [
+      Activation.Obstructed.FewTurned({ amount: 2, missing: 1, total: 3 }),
+    ]);
+  });
+
   it("Mouth cannot remove the card it straightens", () => {
     const cards = [
       ["Mouth", "Upright"],

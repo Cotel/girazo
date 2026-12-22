@@ -22,6 +22,12 @@ const others = (amount: number) =>
 const moreCards = (amount: number) =>
   plural(amount, { one: `${amount} more card`, other: `${amount} more cards` });
 
+const moreTilted = (amount: number) =>
+  plural(amount, {
+    one: `${amount} more tilted card`,
+    other: `${amount} more tilted cards`,
+  });
+
 const points = (amount: number) =>
   plural(amount, { one: `${amount} point`, other: `${amount} points` });
 
@@ -221,8 +227,8 @@ const explainObstacle = Activation.Obstructed.$match({
     found === 0
       ? "You can’t straighten another card"
       : `You can only straighten ${cards(found)}`,
-  FewTurned: ({ found, needed }) =>
-    `With Sprout tilted, there would be ${tiltedCards(found)}. You need ${needed}`,
+  FewTurned: ({ amount, missing, total }) =>
+    `You freeze ${total} and straighten ${others(amount)}. Counting Sprout, you need ${moreTilted(missing)}`,
   NeverFits: ({ amount, total }) =>
     `There is no room to freeze ${cards(total)} and straighten ${amount}`,
 });

@@ -40,7 +40,7 @@ export type Obstacle = Data.TaggedEnum<{
   FewRemovable: Shortage;
   FewSpaces: { readonly found: number; readonly needed: number };
   FewTargets: { readonly found: number };
-  FewTurned: { readonly found: number; readonly needed: number };
+  FewTurned: Shortage;
   NeverFits: { readonly amount: number; readonly total: number };
 }>;
 
@@ -182,14 +182,8 @@ const shortage = (
 };
 
 const paymentObstacle: Record<Means, FindObstacle> = {
-  Freezing: (round, source, { amount, total }) => {
-    const found = payers(round, { source, targets: [] }).length;
-    const needed = total + amount;
-
-    return found < needed
-      ? Option.some(Obstructed.FewTurned({ found, needed }))
-      : Option.none();
-  },
+  Freezing: (round, source, bill) =>
+    Option.map(shortage(round, source, bill), Obstructed.FewTurned),
   Cloning: () => Option.none(),
   Drawing: (round, _source, { total }) => fewToDraw(round, total),
   FreezingForRound: () => Option.none(),

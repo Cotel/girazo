@@ -85,15 +85,25 @@ describe("the languages of the game", () => {
   });
 
   it("tell where the cards of a blocked effect go", () => {
+    const sprout = Obstructed.FewTurned({ amount: 2, missing: 1, total: 3 });
+    const costly = Obstructed.FewTurned({ amount: 1, missing: 2, total: 4 });
     const mouth = Obstructed.FewRemovable({ amount: 1, missing: 1, total: 2 });
 
-    assert.strictEqual(
-      es.obstacles.explain(mouth),
-      "Quitas 2 y enderezas otra. Te falta 1 carta"
+    assert.deepStrictEqual(
+      Array.map([sprout, costly, mouth], es.obstacles.explain),
+      [
+        "Congelas 3 y enderezas otras 2. Contando Semilla, te falta 1 girada",
+        "Congelas 4 y enderezas otra. Contando Semilla, te faltan 2 giradas",
+        "Quitas 2 y enderezas otra. Te falta 1 carta",
+      ]
     );
-    assert.strictEqual(
-      en.obstacles.explain(mouth),
-      "You remove 2 and straighten another. You need 1 more card"
+    assert.deepStrictEqual(
+      Array.map([sprout, costly, mouth], en.obstacles.explain),
+      [
+        "You freeze 3 and straighten 2 others. Counting Sprout, you need 1 more tilted card",
+        "You freeze 4 and straighten another. Counting Sprout, you need 2 more tilted cards",
+        "You remove 2 and straighten another. You need 1 more card",
+      ]
     );
   });
 });

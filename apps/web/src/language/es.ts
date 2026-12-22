@@ -214,8 +214,8 @@ const explainObstacle = Activation.Obstructed.$match({
     found === 0
       ? "No puedes enderezar otra carta"
       : `Solo puedes enderezar ${cards(found)}`,
-  FewTurned: ({ found, needed }) =>
-    `Al girar Semilla habrá ${plural(found, { one: `${found} girada disponible`, other: `${found} giradas disponibles` })}. Necesitas ${needed}`,
+  FewTurned: ({ amount, missing, total }) =>
+    `Congelas ${total} y enderezas ${others(amount)}. Contando Semilla, ${plural(missing, { one: "te falta", other: "te faltan" })} ${tilted(missing)}`,
   NeverFits: ({ amount, total }) =>
     `No hay sitio para congelar ${cards(total)} y enderezar ${amount}`,
 });
