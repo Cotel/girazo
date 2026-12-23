@@ -197,9 +197,14 @@ export const make = ({
       seal.rotation = tilt;
     }
 
-    // The hourglass holds the corner and the lock goes beside it. The ice hangs
-    // below either: beside them it would cover the turn sign.
-    lock.x -= card.isClone ? seals.step : 0;
+    // The hourglass holds the corner and the other seal hangs below it. With
+    // all three the lock moves beside it: there the ice would cover the turn
+    // sign.
+    if (card.isClone) {
+      lock.x -= seals.step * pose.frozen;
+      lock.y += seals.step * (1 - pose.frozen);
+    }
+
     ice.y += seals.step * (card.isClone ? 1 : pose.locked);
 
     stick(ice, pose.frozen, seals.size);
