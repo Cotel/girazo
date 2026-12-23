@@ -122,6 +122,12 @@ type Glyphs = ReadonlyMap<string, Picture>;
 
 const GAP = 0.18;
 
+/** A struck row fades a little so the line does not swallow the figure. */
+const STRUCK_FADE = 0.62;
+
+/** The ice pales the row as well: fading it less keeps it readable. */
+const FROZEN_STRUCK_FADE = 0.85;
+
 const setFont = (context: CanvasRenderingContext2D, size: number) => {
   context.font = `${size}px ${FONT}`;
 };
@@ -130,7 +136,12 @@ const setFont = (context: CanvasRenderingContext2D, size: number) => {
 const writeLine = (
   context: CanvasRenderingContext2D,
   glyphs: Glyphs,
-  { line, size, y }: { line: CardText.Line; size: number; y: number }
+  {
+    line,
+    size,
+    struckFade,
+    y,
+  }: { line: CardText.Line; size: number; struckFade: number; y: number }
 ) => {
   const widthAt = (fontSize: number) => (piece: Piece.Piece) => {
     setFont(context, fontSize);
@@ -171,8 +182,7 @@ const writeLine = (
     });
   };
 
-  // A struck row fades a little so the line does not swallow the figure.
-  context.globalAlpha = line.isStruck ? 0.62 : 1;
+  context.globalAlpha = line.isStruck ? struckFade : 1;
 
   for (const piece of line.pieces) {
     const width = widthAt(fitted)(piece);
@@ -197,8 +207,14 @@ const paintFace = (
   {
     face,
     glyphs,
+    isFrozen,
     picture,
-  }: { face: CardText.Face; glyphs: Glyphs; picture: Picture | undefined }
+  }: {
+    face: CardText.Face;
+    glyphs: Glyphs;
+    isFrozen: boolean;
+    picture: Picture | undefined;
+  }
 ) => {
   const hasTwo = face.lines.length > 1;
 
@@ -217,9 +233,15 @@ const paintFace = (
   }
 
   const size = hasTwo && !face.hasCorner ? 56 : 70;
+  const struckFade = isFrozen ? FROZEN_STRUCK_FADE : STRUCK_FADE;
 
   for (const [index, line] of face.lines.entries()) {
-    writeLine(context, glyphs, { line, size, y: FIRST_LINE + index * 94 });
+    writeLine(context, glyphs, {
+      line,
+      size,
+      struckFade,
+      y: FIRST_LINE + index * 94,
+    });
   }
 
   if (Array.isReadonlyArrayNonEmpty(face.caption)) {
@@ -229,6 +251,7 @@ const paintFace = (
         pieces: face.caption,
       },
       size: 58,
+      struckFade,
       y: FIRST_LINE + 92,
     });
   }
@@ -248,15 +271,20 @@ const faceMaker =
       destroy: () => {
         texture.destroy(true);
       },
-      paint: (face: CardText.Face) => {
-        const key = JSON.stringify(face);
+      paint: (face: CardText.Face, isFrozen: boolean) => {
+        const key = JSON.stringify({ face, isFrozen });
 
         if (key === painted || context === null) {
           return;
         }
 
         painted = key;
-        paintFace(context, { face, glyphs, picture: pictures.get(kind) });
+        paintFace(context, {
+          face,
+          glyphs,
+          isFrozen,
+          picture: pictures.get(kind),
+        });
         texture.source.update();
       },
       texture,
@@ -369,7 +397,7 @@ export const print = (
       onSome: (face) => {
         context.drawImage(
           canvasOf(WIDTH, HEIGHT, (written) => {
-            paintFace(written, { face, glyphs, picture });
+            paintFace(written, { face, glyphs, isFrozen: false, picture });
           }),
           MARGIN,
           MARGIN

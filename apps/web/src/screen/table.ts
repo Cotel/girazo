@@ -534,7 +534,8 @@ export const make = async ({
       views
         .get(card.id)
         ?.write(
-          CardText.face(card.kind, Activation.terms(shown, card), isSmall)
+          CardText.face(card.kind, Activation.terms(shown, card), isSmall),
+          Card.isFrozen(card, shown.turn)
         );
     }
   };

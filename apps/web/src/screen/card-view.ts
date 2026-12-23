@@ -63,8 +63,8 @@ const roleGlow: Record<Role, { alpha: number; tint: string }> = {
 
 const breathing: ReadonlySet<Role> = new Set(["Candidate", "PayingTarget"]);
 
-/** How icy an upright frozen card stays, to look stuck rather than ready. */
-const HELD_CHILL = 0.42;
+/** How icy a card stays while frozen, upright or tilted. */
+const FROZEN_CHILL = 0.42;
 
 const mix = (from: number, to: number, part: number) =>
   from + (to - from) * part;
@@ -347,15 +347,16 @@ export const make = ({
       });
     }
 
-    const nextChill = Card.isHeldUpright(next, turn) ? HELD_CHILL : 0;
-
-    if (nextChill !== restingChill) {
-      restingChill = nextChill;
-      gsap.to(chillness, { alpha: restingChill, delay, duration: 0.2 });
-    }
-
     if (isFrozen !== hasFreezeTag) {
       hasFreezeTag = isFrozen;
+      restingChill = isFrozen ? FROZEN_CHILL : 0;
+      gsap.to(chillness, {
+        alpha: restingChill,
+        delay,
+        duration: 0.2,
+        // Undoing mid-sweep would otherwise leave a thawed card icy.
+        overwrite: "auto",
+      });
       gsap.killTweensOf(pose, "frozen");
       animate({
         frozen: isFrozen ? 1 : 0,
@@ -600,8 +601,8 @@ export const make = ({
       turnTo(1, delay);
       root.zIndex = depth;
     },
-    write: (next: CardText.Face) => {
-      face.paint(next);
+    write: (next: CardText.Face, isFrozen: boolean) => {
+      face.paint(next, isFrozen);
     },
   };
 };
