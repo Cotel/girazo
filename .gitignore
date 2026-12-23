@@ -17,3 +17,6 @@ coverage/
 
 **/.wrangler/
 girazo-history*.jsonl
+
+# Evidence of the verify-girazo skill
+.verify/

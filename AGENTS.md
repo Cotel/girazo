@@ -47,4 +47,4 @@ PixiJS solo dibuja. Encima de cada carta hay un botón transparente (`hands.ts`)
 - Lee la skill `effect` y las traits de `.agents/traits`.
 - Los comentarios de código y los nombres de las pruebas, en inglés. Solo lo que el código no puede enseñar.
 - Esquemas: `const XSchema` y `type X = typeof XSchema.Type`. Módulos importados como espacio de nombres (`import * as Round`).
-- Un cambio de pantalla se mira en un navegador, en escritorio y a 390 px, también con «reducir movimiento».
+- Un cambio de pantalla se mira en un navegador, en escritorio y a 390 px, también con «reducir movimiento». Para abrir el juego, jugar una mesa concreta y capturarla está la skill `verify-girazo`: no escribas otro guion.
