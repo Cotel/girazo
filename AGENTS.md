@@ -38,6 +38,7 @@ PixiJS solo dibuja. Encima de cada carta hay un botón transparente (`hands.ts`)
 - `bun run test:python`: compara el máximo de 426 repartos con los del simulador en Python (guardados en `packages/rules/test/fixtures`). Pásalo si tocas las reglas.
 - `bun run test:simulator`: compara 1.249 turnos al azar con las 20 cartas de antes, y 1.075 con las 28 de hoy, con los del simulador en C++ (guardados en los mismos fixtures). Pásalo también si tocas las reglas. Indica los dos índices que quedan fuera.
 - `bun run test:simulator:heavy`: compara por separado los turnos 945 y 527 (índices desde cero). Pueden necesitar horas y varios GB de memoria.
+- `bun run test:turns`: comprueba en unos 20 segundos que ningún turno puede ser infinito, con todas las cartas de `KindSchema`. También va dentro de `check`. Si falla o cambias cómo se paga, se gira o se endereza, lee la skill `verify-turns`.
 - `bun run history > girazo-history.jsonl` consulta D1 local. `bun run history:stats girazo-history.jsonl` resume las partidas verificadas. Los datos no se añaden a git.
 - `bun run build:single`: deja `apps/web/dist-single/index.html`, que se abre sin red ni servidor.
 
