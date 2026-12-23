@@ -6,9 +6,9 @@
         "name": "@effect/language-service",
         "diagnostics": false,
         "namespaceImportPackages": ["effect"],
-        "allowedUnstableApis": []
+        "allowedUnstableApis": ["effect/crypto/SecureRandom", "@effect/vitest"]
       }
     ]
   },
-  "include": ["*.ts"]
+  "include": ["*.ts", "history"]
 }

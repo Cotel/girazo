@@ -5,6 +5,7 @@ import * as Round from "@girazo/rules/round";
 import { Effect, Option, pipe, Queue, Ref } from "effect";
 
 import * as Catalogs from "./language/catalogs.ts";
+import * as Observer from "./observer.ts";
 import * as SaveStore from "./save-store.ts";
 import * as Motion from "./screen/motion.ts";
 import * as Page from "./screen/page.ts";
@@ -189,6 +190,7 @@ const rehearse = (speaker: Speaker.Speaker) =>
 const program = Effect.gen(function* playGirazo() {
   const { load, store } = yield* SaveStore.SaveStore;
 
+  const observe = Observer.connect();
   const maybeSave = yield* load;
 
   const opening = yield* Option.match(maybeSave, {
@@ -233,7 +235,9 @@ const program = Effect.gen(function* playGirazo() {
 
     // The tutorial is not saved: it would overwrite the game that is waiting.
     if (Option.isNone(view.maybeLesson)) {
-      yield* store(Session.toSave(view.session));
+      const save = Session.toSave(view.session);
+      yield* store(save);
+      observe(save, view.session);
     }
   });
 

@@ -20,7 +20,7 @@ const traitExemptions = Array.map(
 );
 
 const scriptOverride: OxlintOverride = {
-  files: ["**/*.config.ts", "scripts/**"],
+  files: ["**/*.config.ts", "scripts/**", "apps/infra/history/scripts/**"],
   rules: {
     "effecttsgo/global-console": "off",
     "effecttsgo/node-builtin-import": "off",

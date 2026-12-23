@@ -83,10 +83,26 @@ const published = (siteUrl: string | undefined): Plugin => ({
 });
 
 // `--mode single` puts everything in one HTML file that opens without a server.
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   const single = mode === "single";
 
+  const observer =
+    command === "build" && mode === "production"
+      ? process.env.GIRAZO_OBSERVER
+      : undefined;
+
   return {
+    resolve: {
+      alias:
+        observer === undefined
+          ? []
+          : [
+              {
+                find: "./observer.ts",
+                replacement: new URL(observer, import.meta.url).pathname,
+              },
+            ],
+    },
     base: "./",
     build: {
       license: { fileName: LIBRARY_LICENSES },

@@ -2,6 +2,8 @@ import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Alchemy from "alchemy";
 import { Effect, Option } from "effect";
 
+import * as Cartridge from "./history/install.ts";
+
 const webRoot = `${import.meta.dirname}/../web`;
 
 // Link previews need the absolute address of their image.
@@ -14,7 +16,10 @@ export default Alchemy.Stack(
     state: Alchemy.localState(),
   },
   Effect.gen(function* deployGirazo() {
+    const cartridge = yield* Cartridge.install;
+
     const site = yield* Cloudflare.Website.StaticSite("Web", {
+      ...cartridge,
       // Alchemy runs this without a shell, so `env` sets the variable.
       command: Option.match(maybeSiteUrl, {
         onNone: () => "bun run build",
@@ -23,7 +28,12 @@ export default Alchemy.Stack(
       compatibility: { date: "2026-11-24" },
       cwd: webRoot,
       memo: {
-        include: ["**/*", "../../packages/rules/src/**", "../../favicon.svg"],
+        include: [
+          "**/*",
+          "../../packages/rules/src/**",
+          "../../favicon.svg",
+          "../infra/history/**",
+        ],
         lockfile: true,
       },
       // Fixed: if `.alchemy/` is lost, this finds the same site again instead of

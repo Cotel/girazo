@@ -4,7 +4,7 @@ Solo se sube `main` a GitHub y solo cuando Miguel lo pide. Cada subida a `main` 
 
 El GIF y el vídeo del README se regraban únicamente cuando Miguel lo pide.
 
-Se publica una web de ficheros estáticos en Cloudflare, sin código de Worker: las visitas son gratis y sin límite, y una dirección que no existe devuelve un 404 sin ejecutar nada. No activar `runWorkerFirst` ni añadir `main`: entonces sí se cuentan.
+El mismo `StaticSite("Web")` sigue publicando los archivos de `dist` con sus `_headers`. El módulo de historial añade código al Worker `girazo`. Cloudflare [busca primero el archivo](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/). No activar `runWorkerFirst`. Las visitas a la web y a sus archivos siguen sin gastar peticiones de Worker. Las rutas sin archivo sí lo invocan, incluso las que devuelven 404. Solo se acepta `POST /api/games`. No hay lectura pública.
 
 ## Entrar en Cloudflare
 
@@ -17,14 +17,20 @@ DO_NOT_TRACK=1 bun run alchemy profile edit --add Cloudflare
 
 1. `OAuth`.
 2. `Custom Scopes`. **No** `All Scopes`, que viene marcado y da acceso a toda la cuenta.
-3. `ctrl+a` los quita todos. Escribe `memberships.read` y pulsa espacio. Borra el filtro, escribe `workers-scripts.write` y pulsa espacio. Tiene que poner `2 selected`. Intro.
+3. `ctrl+a` los quita todos. Escribe `memberships.read` y pulsa espacio. Borra el filtro, escribe `workers-scripts.write` y pulsa espacio. Añade `d1.write` para crear la base y aplicar migraciones. Tiene que poner `3 selected`. Intro.
 4. Abre el enlace, comprueba que el código es el mismo y acepta. Caduca a los 5 minutos.
 
-`workers-scripts.write` vale para todos los Workers de la cuenta, no solo para este: Cloudflare no deja afinar más. La sesión queda en `~/.alchemy/profiles/`, sin cifrar.
+`workers-scripts.write` vale para todos los Workers de la cuenta, no solo para este: Cloudflare no deja afinar más. El permiso de D1 también abarca la cuenta. Si ya hay sesión sin este permiso, usa `--reconfigure Cloudflare` en lugar de `--add Cloudflare`. La sesión queda en `~/.alchemy/profiles/`, sin cifrar.
 
 Un agente que lance esto necesita `ALCHEMY_TUI=1` y una terminal de verdad (pty).
 
 ## Publicar
+
+Desde el repositorio principal en el equipo que conserva el estado de producción, en `apps/infra`. Antes de desplegar, mirar el plan.
+
+- Se espera actualizar `Web` y su build, sin sustituir el Worker ni cambiar `girazo`, su dirección, la cuenta o las cabeceras. En la primera instalación se crea una sola D1 `History` llamada `girazo-history`, con su migración y el enlace `HISTORY`. El código de la versión instalada de Alchemy no considera que añadir `main` exija sustituir el Worker. Falta confirmarlo con el estado real.
+- Parar si aparece una eliminación, una sustitución, una segunda web, un cambio de nombre o una nueva base cuando ya existe una. No aplicar el plan si falta el estado. Comprobar el acceso D1 y que el build usa `GIRAZO_OBSERVER`. Tras publicar comprobar los headers de la portada y un recurso, el 204 del POST y la exportación.
+- Mantener desactivados Workers Logs, las trazas y Logpush. No añadir Tail Workers ni exportaciones de peticiones. El código no lee IP, cabeceras de identificación, país o idioma, ni escribe logs de petición. Revisar también los ajustes de la cuenta. El tráfico pasa por Cloudflare y el código no controla sus registros internos.
 
 ```sh
 bun run plan     # enseña qué va a cambiar
@@ -37,9 +43,11 @@ Sin una persona delante, `deploy` se para a pedir confirmación: `bun run deploy
 
 Publica siempre desde la carpeta principal del repositorio, no desde un worktree: el estado se guarda en `apps/infra/.alchemy/`, fuera de git, y se va con la carpeta.
 
-**Si se pierde el estado**, la web sigue en pie. Al publicar de nuevo, Alchemy debería encontrarla por su nombre fijo (`girazo`) y sus etiquetas, y seguir con ella. Leído en su código, sin probar.
+**Si se pierde el estado**, recuperar una copia antes de operar sobre D1. No confiar en que vuelva a vincular la base. En cuanto al sitio, la web sigue en pie. Al publicar de nuevo, Alchemy debería encontrarla por su nombre fijo (`girazo`) y sus etiquetas, y seguir con ella. Leído en su código, sin probar.
 
 ## Retirar
+
+La base tiene `RemovalPolicy.retain()`. Al quitar el módulo o destruir la web, Alchemy olvida el recurso y deja la base en Cloudflare. Antes de volver a instalarlo hay que verificar la adopción de esa misma base en el plan.
 
 ```sh
 bun run destroy                                                # quita la web
@@ -64,9 +72,9 @@ y `maybeSiteUrl` pasa a `Option.some("https://ejemplo.com")`.
 - Hay que repetir el inicio de sesión (`--reconfigure Cloudflare`) con más permisos: `zone.read` y `workers-routes.write`, y `dynamic-redirect.write` para la redirección de `www`. Sin probar.
 - La partida guardada vive en el navegador y por dirección: al cambiar de dirección, quien tenga una a medias la pierde.
 
-## Si Alchemy falla: Wrangler
+## Si Alchemy falla
 
-Alchemy es una beta. Wrangler es la herramienta oficial y no guarda estado. `wrangler.jsonc` en `apps/web`:
+Wrangler puede publicar encima del mismo nombre y desincronizar el estado de Alchemy. La configuración estática anterior quitaría el manejador y el enlace con D1. No usarla como sustituto de la publicación completa. Para recuperar solo la web estática, preparar en `apps/web` un `wrangler.jsonc` como este, sin usar el de las pruebas locales.
 
 ```jsonc
 {
@@ -80,9 +88,45 @@ Alchemy es una beta. Wrangler es la herramienta oficial y no guarda estado. `wra
 
 ```sh
 bunx wrangler@4.176.0 login --device --scopes account:read user:read workers_scripts:write
-SITE_URL=https://... bun run build && bunx wrangler@4.176.0 deploy
-bunx wrangler@4.176.0 delete   # retirar
+SITE_URL=https://girazo.cotel.workers.dev bun run build && bunx wrangler@4.176.0 deploy
 bunx wrangler@4.176.0 logout
 ```
 
-Con el mismo nombre, publica encima de la misma web. A partir de ahí no se vuelve a usar Alchemy sin `--adopt`.
+Después, verificar la adopción con `--adopt` antes de volver a Alchemy.
+
+## Historial en local
+
+Desde la raíz, con Node 24 y Bun. Solo el build que pide el observador lleva envíos. No lo incluyen el desarrollo normal, las pruebas del juego ni el HTML único. El fichero de Wrangler tiene un ID ficticio para desarrollo. Nunca se usa para desplegar.
+
+```sh
+GIRAZO_OBSERVER=../infra/history/browser.ts bun run build
+cd apps/infra/history
+WRANGLER_SEND_METRICS=false bunx wrangler@4.176.0 d1 migrations apply HISTORY --local
+WRANGLER_SEND_METRICS=false bunx wrangler@4.176.0 dev --local
+```
+
+Para desconectarlo, en `alchemy.run.ts` cambia únicamente la importación de `./history/install.ts` a `./static.ts`. Así se omiten D1, el manejador y el observador. Se puede retirar la carpeta `history` y ejecutar `bun run check` y `bun run build`. En ese caso las órdenes de consulta también dejan de estar disponibles.
+
+## Qué se guarda
+
+Abrir `/#mark=1` una vez en cada navegador para marcar las partidas nuevas y `/#mark=0` para quitar la marca. El fragmento no viaja al servidor. Es una etiqueta local que cualquiera puede poner. Cada partida usa un UUID aleatorio. Al recargar se conserva. D1 solo acepta revisiones mayores por UUID. Ante dos pestañas con igual revisión gana la primera.
+
+Se envía el guardado con su edición y los resultados observados desde la primera jugada, al acabar turno, elegir, deshacer, rendirse y salir de la página. El navegador conserva la última revisión de hasta 12 partidas. Si falla la red o se agota el cupo, se espera al siguiente ciclo de dos minutos. Tras tres fallos consecutivos solo se vuelve a intentar al recargar o recuperar la conexión. Sin almacenamiento local solo hay cola en memoria. Si se cierra sin conexión y no se vuelve, pueden faltar las últimas jugadas.
+
+El Worker comprueba esquema y tamaño (48 KiB), sin límite por IP. No autentica a quien juega. Una partida inventada pero legal puede pasar y se puede agotar el cupo de escritura. Para validar al consultar se usa `@girazo/rules`. En cuatro partidas legales de ocho rondas (157, 180, 197 y 214 jugadas), decodificar el guardado, generar la suerte y repetirlo con Node 24 en un Mac tardó entre 0,66 y 1,64 ms de mediana en 101 repeticiones por partida. La primera llegó a 11,2 ms, sin contar la comparación de resultados. Son tiempos locales de reloj. No garantizan margen frente a los [10 ms de CPU de Workers Free](https://developers.cloudflare.com/workers/platform/limits/).
+
+## Consultar desde la raíz
+
+```sh
+bun run history > girazo-history-local.jsonl
+bun run history --remote > girazo-history.jsonl
+bun run history:stats girazo-history.jsonl
+bun run history:stats girazo-history.jsonl marked
+bun run history:stats girazo-history.jsonl unmarked
+```
+
+La segunda orden requiere una sesión de Wrangler con acceso a leer D1 en la cuenta correcta, independiente de Alchemy. No busca la sesión de Alchemy. La exportación pagina por fila y escribe una partida por línea. Si falla el comando, descarta el archivo parcial. No publicar los archivos.
+
+Se descartan las partidas imposibles o que no coinciden con el resultado. `OtherEdition` conserva los datos de otras versiones y queda fuera de las estadísticas. Para comprobarlos usa el código de su versión. Al cambiar las reglas incrementa `edition` y conserva los esquemas anteriores al cambiar el contrato. Las pestañas antiguas siguen enviando la versión con la que se abrieron.
+
+Cada turno guarda los puntos acumulados y el precio antes de reiniciarlo. La vista calcula la ganancia media por turno completo y el excedente medio de rondas terminadas, negativo si faltaron puntos. Cuenta ofertas, elecciones y retiradas por carta. Distingue derrotas, victorias, rendiciones y partidas a medias. Una partida a medias aún puede continuar.
