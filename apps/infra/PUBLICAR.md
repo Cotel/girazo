@@ -1,6 +1,8 @@
 # Publicar Girazo
 
-Solo cuando Miguel lo pide, con su sesión. Nadie busca ni usa credenciales que encuentre en el equipo.
+Solo se sube `main` a GitHub y solo cuando Miguel lo pide. Cada subida a `main` se publica también en la web con su sesión. Nadie busca ni usa credenciales que encuentre en el equipo.
+
+El GIF y el vídeo del README se regraban únicamente cuando Miguel lo pide.
 
 Se publica una web de ficheros estáticos en Cloudflare, sin código de Worker: las visitas son gratis y sin límite, y una dirección que no existe devuelve un 404 sin ejecutar nada. No activar `runWorkerFirst` ni añadir `main`: entonces sí se cuentan.
 
