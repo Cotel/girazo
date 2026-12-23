@@ -178,6 +178,7 @@ const signs = [
   "PlaceTurned",
   "Remove",
   "Clone",
+  "Ephemeral",
   "Pile",
 ] as const;
 

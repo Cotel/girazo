@@ -66,6 +66,9 @@ const breathing: ReadonlySet<Role> = new Set(["Candidate", "PayingTarget"]);
 /** How icy a card stays while frozen, upright or tilted. */
 const FROZEN_CHILL = 0.42;
 
+/** On a clone the ice hangs under the hourglass, which never moves. */
+const UNDER_HOURGLASS = { x: 26, y: 158 };
+
 const mix = (from: number, to: number, part: number) =>
   from + (to - from) * part;
 
@@ -95,6 +98,7 @@ export const make = ({
   const glow = centered(art.glow);
   const body = centered(art.bodies[card.id % art.bodies.length]);
   const face = art.makeFace(card.kind);
+  const ephemeralTag = centered(art.ephemeralTag);
   const freezeTag = centered(art.freezeTags.Turn);
   // The white of the silhouette, tinted with ice: only seen while freezing.
   const chillness = centered(art.glow);
@@ -106,7 +110,10 @@ export const make = ({
   chillness.alpha = 0;
   chillness.tint = "#d4f4ff";
   frame.addChild(body, centered(face.texture), chillness);
-  root.addChild(edge, glow, frame, freezeTag, secondBadge, badge);
+  ephemeralTag.visible = card.isClone;
+  root.addChild(edge, glow, frame, ephemeralTag, freezeTag, secondBadge, badge);
+
+  const freezeTagOffset = card.isClone ? UNDER_HOURGLASS : { x: 0, y: 0 };
 
   if (card.isClone) {
     body.tint = CLONE_TINT;
@@ -163,9 +170,14 @@ export const make = ({
     edge.position.set(-13 - height * 34, 17 + height * 78);
     edge.alpha = 1 - height * 0.45;
 
-    freezeTag.position.set(
+    ephemeralTag.position.set(
       mix(150, 226, pose.angle),
       mix(-222, -146, pose.angle)
+    );
+    ephemeralTag.rotation = tilt;
+    freezeTag.position.set(
+      ephemeralTag.x + freezeTagOffset.x,
+      ephemeralTag.y + freezeTagOffset.y
     );
     freezeTag.rotation = tilt;
     freezeTag.alpha = Math.min(1, pose.frozen * 1.6);

@@ -66,7 +66,7 @@ const names: Record<Card.Kind, string> = {
 /** What is written under the drawing. */
 const captions: Record<Card.Kind, readonly Piece[]> = {
   Arch: line`except Bow`,
-  Butterfly: line`this turn`,
+  Butterfly: line`${sign("Ephemeral")} this turn`,
   Cherry: line`next score ×2`,
   Cloud: line`from the deck`,
   Eye: line`ends untapped +3`,
@@ -141,6 +141,7 @@ const notes: Record<Card.Kind, string> = {
 const signs: Record<Glyph, string> = {
   Freeze: "freeze",
   Clone: "clone",
+  Ephemeral: "leaves at the end of the turn",
   FreezeRound: "freeze until the round ends",
   Pile: "card in the deck",
   Place: "draw",

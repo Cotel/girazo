@@ -3,7 +3,6 @@ import type * as Card from "@girazo/rules/card";
 import spider from "./svg/arana.svg";
 import arch from "./svg/arco.svg";
 import mouth from "./svg/boca.svg";
-import purse from "./svg/bolsa.svg";
 import greenArrows from "./svg/brote.svg";
 import cherry from "./svg/cereza.svg";
 import clone from "./svg/clon.svg";
@@ -19,6 +18,7 @@ import rain from "./svg/lluvia.svg";
 import moon from "./svg/luna.svg";
 import butterfly from "./svg/mariposa.svg";
 import pile from "./svg/mazo.svg";
+import coin from "./svg/moneda.svg";
 import mountain from "./svg/montana.svg";
 import spring from "./svg/muelle.svg";
 import cloud from "./svg/nube.svg";
@@ -28,6 +28,7 @@ import placeTurned from "./svg/poner-girada.svg";
 import place from "./svg/poner.svg";
 import remove from "./svg/quitar.svg";
 import lightning from "./svg/rayo.svg";
+import hourglass from "./svg/reloj.svg";
 import sun from "./svg/sol.svg";
 import wind from "./svg/viento.svg";
 
@@ -58,11 +59,12 @@ export const pictures: Record<Card.Kind, string> = {
 export const glyphs = {
   Freeze: freeze,
   Clone: clone,
+  Ephemeral: hourglass,
   FreezeRound: freezeRound,
   Pile: pile,
   Place: place,
   PlaceTurned: placeTurned,
-  Purse: purse,
+  Purse: coin,
   Remove: remove,
   Straighten: straighten,
   Turn: turn,

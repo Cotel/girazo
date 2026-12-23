@@ -424,6 +424,7 @@ export const paintAll = async () => {
     },
     bodies: Array.map(PAPER_SEEDS, (seed) => textureOf(paper(seed, BORDER))),
     edge: textureOf(silhouette(palette.ink, 10)),
+    ephemeralTag: freezeTag(glyphs.get("Ephemeral"), "Turn"),
     freezeTags: {
       Round: freezeTag(glyphs.get("Freeze"), "Round"),
       Turn: freezeTag(glyphs.get("Freeze"), "Turn"),
