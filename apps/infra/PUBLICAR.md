@@ -139,7 +139,30 @@ bun run history:stats girazo-history.jsonl all 2 > con-tienda.json
 
 Una partida cuenta en la edición de las reglas con las que se jugó, aunque se terminara después de publicar la siguiente.
 
-La segunda orden requiere una sesión de Wrangler con acceso a leer D1 en la cuenta correcta, independiente de Alchemy. No busca la sesión de Alchemy. La exportación pagina por fila y escribe una partida por línea. Si falla el comando, descarta el archivo parcial. No publicar los archivos.
+`bun run history --remote` necesita permiso para leer D1. No usa la sesión de Alchemy. La vía normal es un token de API de Cloudflare con un solo permiso, «D1 Read», limitado a esta cuenta. Lo crea Miguel y lo guarda como `CLOUDFLARE_API_TOKEN=…` en `~/.config/girazo/cloudflare.env`, legible solo por su usuario. No se enseña ni se copia. El id de la cuenta sale del estado de Alchemy, que solo está en la carpeta desde la que se publica. Desde la raíz de esa carpeta:
+
+```sh
+(
+  set -a
+  . ~/.config/girazo/cloudflare.env
+  CLOUDFLARE_ACCOUNT_ID=$(jq -er .attr.accountId apps/infra/.alchemy/state/Girazo/prod/History.json) &&
+    bun run history --remote > girazo-history.jsonl
+)
+```
+
+Los paréntesis evitan que el token se quede en la terminal. Para retirarlo, se anula en el panel de Cloudflare y se borra el fichero.
+
+Sin token, Miguel puede abrir una sesión de Wrangler y cerrarla al acabar:
+
+```sh
+WRANGLER_SEND_METRICS=false bunx wrangler@4.176.0 login --device --no-browser --scopes account:read d1:write
+bun run history --remote > girazo-history.jsonl
+bunx wrangler@4.176.0 logout
+```
+
+Enseña una dirección y un código para aprobar desde cualquier navegador. Si ofrece instalar skills de Cloudflare, responder que no. Wrangler no tiene un permiso de solo lectura para D1: `d1:write` también deja cambiar y borrar todas las D1 de la cuenta, aunque la exportación solo haga `SELECT`. `account:read` sirve para encontrar la cuenta. Si hay más de una, poner `CLOUDFLARE_ACCOUNT_ID=<id>` delante de `bun run history --remote`. Hasta el `logout`, la sesión queda en `~/.config/.wrangler/config/default.toml`, sin cifrar y solo legible por su usuario, y se renueva sola.
+
+La exportación pagina por fila y escribe una partida por línea. Si falla el comando, descarta el archivo parcial. No publicar los archivos.
 
 La exportación conserva las partidas con su veredicto. Las estadísticas separan cuatro grupos sin solaparlos.
 
