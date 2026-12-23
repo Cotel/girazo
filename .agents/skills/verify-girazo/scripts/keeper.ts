@@ -21,11 +21,17 @@ export const TARGETS = ["single", "file", "dev", "web"];
 
 const SAVE_KEY = "girazo:partida";
 
+const GAMES_PATH = "/api/games";
+
 const IDLE_MINUTES = 30;
 
 export interface Order {
+  /** Where the published game is, if not at its own address. */
+  readonly at: string | null;
   readonly name: string;
   readonly saveText: string | null;
+  /** Lets the games played reach the history of the site. */
+  readonly sendsGames: boolean;
   readonly target: string;
   readonly views: readonly Omit<Session.ViewFile, "targetId">[];
 }
@@ -322,10 +328,48 @@ const frames = () => {
   });
 };
 
+/**
+ * Tells the game that the site took what it sends, and lets nothing out. Done
+ * inside the page, it also holds while it closes, and leaves no failed request.
+ */
+const keepGamesIn = (path: string) => {
+  const fetchOutside = globalThis.fetch.bind(globalThis);
+
+  globalThis.fetch = (input, init) => {
+    const url = input instanceof Request ? input.url : input;
+
+    return new URL(url, location.href).pathname === path
+      ? Promise.resolve(new Response(null, { status: 204 }))
+      : fetchOutside(input, init);
+  };
+};
+
+/** The history has no names: this is how to find a test game in it later. */
+const noteGamesSent = (cdp: Cdp.Cdp, session: string, view: string, name: string) => {
+  const sent = new Map<string, string>();
+
+  cdp.on("Network.requestWillBeSent", ({ request, requestId }, from) => {
+    if (from === session && new URL(request.url).pathname === GAMES_PATH) {
+      sent.set(requestId, JSON.parse(request.postData ?? "{}").id);
+    }
+  });
+  cdp.on("Network.responseReceived", ({ requestId, response }, from) => {
+    if (from === session && sent.has(requestId)) {
+      Session.note(name, {
+        sentGame: sent.get(requestId),
+        status: response.status,
+        view,
+      });
+    }
+  });
+};
+
 const openView = async (
   cdp: Cdp.Cdp,
-  { saveText, view, url }: {
+  { name, saveText, sendsGames, view, url }: {
+    name: string;
     saveText: string | null;
+    sendsGames: boolean;
     url: string;
     view: Order["views"][number];
   }
@@ -375,6 +419,18 @@ const openView = async (
   await send("Page.addScriptToEvaluateOnNewDocument", {
     source: `(${frames.toString()})()`,
   });
+
+  await send("Network.enable");
+
+  if (sendsGames) {
+    noteGamesSent(cdp, sessionId, view.name, name);
+  } else {
+    await send("Page.addScriptToEvaluateOnNewDocument", {
+      source: `(${keepGamesIn.toString()})(${JSON.stringify(GAMES_PATH)})`,
+    });
+    // For anything that does not go through `fetch`.
+    await send("Network.setBlockedURLs", { urls: [`*${GAMES_PATH}*`] });
+  }
 
   // The way a returning player finds it: the save is there before the game.
   const seeded =
@@ -480,7 +536,7 @@ export const keep = async (order: Order) => {
     const sources = sourcesNow();
     const vite = join(webApp, "node_modules/.bin/vite");
     let server: Session.Process | null = null;
-    let url = PUBLISHED;
+    let url = order.at ?? PUBLISHED;
 
     if (order.target === "single" || order.target === "file") {
       await until("The build of another session", 60, () =>
@@ -525,7 +581,13 @@ export const keep = async (order: Order) => {
 
     const views = await Promise.all(
       order.views.map((view) =>
-        openView(cdp, { saveText: order.saveText, url, view })
+        openView(cdp, {
+          name: order.name,
+          saveText: order.saveText,
+          sendsGames: order.sendsGames,
+          url,
+          view,
+        })
       )
     );
 

@@ -24,6 +24,8 @@ import { steps } from "./scripts/steps.ts";
 const MOST_SESSIONS = 2;
 
 const HELP = `girazo.ts launch [--views desktop,phone] [--target single|file|dev|web] [game]
+  with --target web: --at URL for a copy of the site, and --send-games to let the
+    games reach its history (only for the check after publishing)
   game (one of them; without any, a first visit, which opens the tutorial):
     --table "Cherry,Bow,Flower:tapped" [--turn 2-3 --points 10-14 --price 2 ...]
     --save FILE     a saved game: the text the browser keeps
@@ -47,6 +49,7 @@ const text = { type: "string" } as const;
 const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: {
+    at: text,
     help: { short: "h", type: "boolean" },
     old: text,
     only: text,
@@ -54,6 +57,7 @@ const { positionals, values } = parseArgs({
     save: text,
     seconds: text,
     seed: text,
+    "send-games": { type: "boolean" },
     session: text,
     target: text,
     views: text,
@@ -185,6 +189,13 @@ const attach = async (session: Session.SessionFile): Promise<Open> => {
   if (!Session.isAlive(session.browser)) {
     throw new Error(
       `The browser of "${session.name}" is gone. Run "stop" and launch again`
+    );
+  }
+
+  // It holds the size of each view, and keeps the games from being sent.
+  if (!Session.isAlive(session.keeper)) {
+    throw new Error(
+      `The keeper of "${session.name}" is gone. Run "stop" and launch again`
     );
   }
 
@@ -392,6 +403,13 @@ const launch = async () => {
     throw new Error(`Targets: ${Keeper.TARGETS.join(", ")}`);
   }
 
+  const at = options["at"] ?? null;
+  const sendsGames = values["send-games"] === true;
+
+  if (target !== "web" && (at !== null || sendsGames)) {
+    throw new Error("--at and --send-games go with --target web");
+  }
+
   if (running.length >= MOST_SESSIONS) {
     throw new Error(
       `${running.map(({ name }) => name).join(" and ")} are running, and more would leave none moving. Stop one`
@@ -408,10 +426,10 @@ const launch = async () => {
 
   const views = (options["views"] ?? "desktop,phone").split(",").map(viewOf);
   const saveText = gameAsked();
-  const order: Keeper.Order = { name, saveText, target, views };
+  const order: Keeper.Order = { at, name, saveText, sendsGames, target, views };
 
   mkdirSync(folder, { recursive: true });
-  Session.note(name, { launch: { target, views: views.map((view) => view.name) } });
+  Session.note(name, { launch: { sendsGames, target, views: views.map((view) => view.name) } });
 
   if (saveText !== null) {
     writeFileSync(join(folder, "start.json"), saveText);
