@@ -125,16 +125,28 @@ El mazo pesa mucho: el jugador bueno con la elección de cartas del medio gana s
 
 ### Hielo y candado, medidos
 
-Con la regla del 23 de diciembre de 2026 y la misma curva se gana un poco más. 3.000 partidas por casilla, sin segunda oportunidad.
+Con la regla del 23 de diciembre de 2026 y la misma curva, la dificultad casi no cambia. Victorias de más o de menos por cada 100 partidas al cambiar solo la regla del hielo y el candado, con los mismos repartos y el mismo jugador:
 
-| Jugador simulado | Antes | Hoy: los dos a la vez | Si el candado quitara el hielo |
-| --- | --- | --- | --- |
-| Medio: saca el máximo de cada turno | 44,9 % | 46,5 % | 46,9 % |
-| Una persona: planea a medias y se equivoca un poco | 39,1 % | 42,2 % | 41,7 % |
-| Bueno | 82,0 % | 84,8 % | 84,6 % |
+| Jugador simulado | Si aprendió con la regla de antes | Si aprendió con la de hoy |
+| --- | --- | --- |
+| Medio: saca el máximo de cada turno | de -0,5 a -0,2 | de -0,8 a -0,5 |
+| Una persona: planea a medias y se equivoca un poco | de +1,2 a +2,6 | de +2,9 a +3,2 |
+| Bueno | de -5,1 a -3,1 | de -0,1 a +4,9 |
 
-- Las tres columnas se comparan entre sí, pero no con la tabla de arriba: aquí ya están Viento, Muelle y las cifras de hoy de Flor, Luna, Montaña y Sol.
-- Entre las dos últimas columnas no hay diferencia que se note: con 3.000 partidas, menos de 2 puntos puede ser azar.
+- Cada casilla junta tres jugadores que aprendieron por separado, con 2.000 partidas cada uno. El margen de cada medida es de 1,1 a 1,5.
+- Al medio no le cambia nada que se note. A la persona simulada le ayuda un poco. El bueno juega mejor con la regla que aprendió: si se compara cada uno con la suya, la diferencia va de -1,8 a +1,8.
+- Lo aprendido pesa más que la regla. En otra medición, el medio y la persona que aprendieron con el hielo de hoy ganan entre 3 y 6 partidas menos de cada 100, también cuando juegan con la regla de antes. Por eso no vale comparar dos mediciones con aprendizajes distintos.
+
+También se midió si el candado debería quitar el hielo. 3.000 partidas por casilla, sin segunda oportunidad:
+
+| Jugador simulado | Hoy: los dos a la vez | Si el candado quitara el hielo |
+| ---------------- | --------------------- | ------------------------------ |
+| Medio            | 46,5 %                | 46,9 %                         |
+| Una persona      | 42,2 %                | 41,7 %                         |
+| Bueno            | 84,8 %                | 84,6 %                         |
+
+- Entre las dos columnas la diferencia es de medio punto o menos: no decide nada.
+- Estos porcentajes no se comparan con la tabla de arriba del todo: aquí ya están Viento, Muelle y las cifras de hoy de Flor, Luna, Montaña y Sol.
 
 ### Derrotas sin culpa
 
