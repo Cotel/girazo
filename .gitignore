@@ -14,3 +14,5 @@ coverage/
 .agents/skills/ultracite
 .claude/skills/traits
 .claude/skills/ultracite
+# Evidence of the verify-girazo skill
+.verify/

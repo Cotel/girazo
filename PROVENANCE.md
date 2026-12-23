@@ -14,3 +14,7 @@ These are not in the repository, but the built game includes them.
 
 - Lettering: Permanent Marker (Apache 2.0) and Rubik (SIL OFL 1.1). The published site carries both licenses in `licencias-letras.txt`.
 - Libraries: the published site lists them, with their licenses, in `licencias.md`. The single-file build carries all of these inside, at the end of the HTML. GSAP has [its own license](https://gsap.com/standard-license), which is not MIT.
+
+## Followed as a guide
+
+- `.agents/skills/verify-girazo` is written for Girazo and has its license. Its sections, and those of its feature map, follow [create-verification-skill](https://github.com/cursor/plugins/tree/main/pstack/skills/create-verification-skill) from pstack, by Cursor (MIT). No text or code of theirs is copied.

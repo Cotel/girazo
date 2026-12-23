@@ -15,7 +15,7 @@
     "build": "bun run --filter @girazo/web build",
     "build:single": "bun run --filter @girazo/web build:single",
     "check": "bun run typecheck && bun run lint && bun run test && bun run test:fence",
-    "typecheck": "tsrs --noEmit -p tsconfig.json && tsrs --noEmit -p packages/rules/tsconfig.json && tsrs --noEmit -p apps/web/tsconfig.json && tsrs --noEmit -p apps/infra/tsconfig.json",
+    "typecheck": "tsrs --noEmit -p tsconfig.json && tsrs --noEmit -p packages/rules/tsconfig.json && tsrs --noEmit -p apps/web/tsconfig.json && tsrs --noEmit -p apps/infra/tsconfig.json && tsrs --noEmit -p .agents/skills/verify-girazo/tsconfig.json",
     "lint": "ultracite check --deny-warnings && oxfmt --check .",
     "fix": "ultracite fix && oxfmt .",
     "test": "vitest run && bun run test:rules",
