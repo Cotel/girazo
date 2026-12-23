@@ -22,6 +22,8 @@ Estado: aprobada por Miguel el 22 de diciembre de 2026. Falta construirla.
 
 **Hay ocho cartas más, y cambian Boca, Lluvia y Nube.** Lo decidió Miguel el 23 de diciembre de 2026. Llegan Balanza, Chispa, Escoba, Garza, Llave, Peonza, Pompa y Tridente, que se ofrecen desde la siguiente partida. Boca quita una carta menos que el precio. Lluvia ya no endereza: pone cartas giradas y suma. Nube también se puede girar por 1 punto, aparte de pagar. Las jugadas ya guardadas conservan las reglas que tenían. La curva no cambia. Las cifras medidas de este documento son de antes de este cambio.
 
+**Cereza acumula hasta x4 y suma 2 si acaba girada.** Lo decidió Miguel el 23 de diciembre de 2026: antes sumaba 2 al girar y dos Cerezas no hacían x4. Sin el máximo habría turnos sin fin. Las jugadas ya guardadas conservan la Cereza que tenían. Las cifras medidas de este documento son de antes de este cambio.
+
 **Cómo leerlo.** «Medido» sale del simulador. «Supongo» es opinión mía. Un jugador simulado no dice si el juego divierte.
 
 ## 1. Las cartas nuevas
@@ -32,7 +34,7 @@ Símbolos del formato A3: ↷ girar esta carta, ↶ enderezar, 💰 puntos, ❄�
 | --- | --- | --- | --- |
 | **Ola** (idea de Miguel: enderezarse como coste) | ↷: +2 / ↶ esta, N💰: +1 | ¿Gastas el precio barato en ella o en otra? | Cereza, Araña, Espiral |
 | **Rayo** (idea de Miguel: girar y congelar) | ↷, ❄️ esta: +7 | Mucho ahora, y el turno siguiente no la tienes | Boca, Cereza, Mariposa |
-| **Cereza** (idea de Miguel: x2) | ↷: +2. Tu próxima puntuación de este turno vale el doble | Qué carta doblas y qué dejas para antes | Montaña, Araña, Sol, Rayo |
+| **Cereza** (idea de Miguel: x2) | ↷: tu próxima puntuación de este turno, x2. Otra Cereza la dobla otra vez, máximo x4. Si acaba el turno girada, +2 | Qué carta doblas y qué dejas para antes | Montaña, Araña, Sol, Rayo |
 | **Mariposa** (idea de Miguel: clonar un turno) | ↷: pon de pie un clon de otra carta. Desaparece al acabar el turno | Qué carta merece repetirse hoy | Rayo, Araña, Llama |
 | **Araña** (idea de Miguel: inutilizar una carta el resto de la ronda) | ↷: 🔒 otra carta, si hay alguna, y +6 | Qué carta entregas para siempre | Cartas flojas, clones, Boca |
 | **Nube** (girar, y pagar puntos aparte) | ↷: +1 / N💰: pon en la mesa la carta de arriba del mazo, de pie | Pagar seguro por algo que no ves | Montaña, Flor, Sol |
@@ -47,7 +49,7 @@ Símbolos del formato A3: ↷ girar esta carta, ↶ enderezar, 💰 puntos, ❄�
 
 Las cinco ideas de Miguel están y las cinco funcionan. Un cambio y un aviso:
 
-- **x2** a secas se quedaba corta: añadirla no mejoraba el mazo (−0,1 puntos de media por ronda). Con +2 propio pasa a +2,8.
+- **x2** a secas se quedaba corta: añadirla no mejoraba el mazo (−0,1 puntos de media por ronda). Con +2 al girar pasaba a +2,8. Hoy ese +2 llega al acabar el turno.
 - **Mariposa** funciona, pero el simulador la coge poco (6 % de las veces que se ofrece).
 
 ### Las ocho del 23 de diciembre
@@ -99,7 +101,7 @@ Las cinco ideas de Miguel están y las cinco funcionan. Un cambio y un aviso:
 
 **Arco.** No paga con cartas ni con el precio común, y tampoco lo sube. Un clon de Arco es un Arco: ni lo endereza otro Arco ni endereza a otro. Una carta congelada sigue sin poder enderezarse. Si no hay a quién enderezar, se puede girar igual.
 
-**Cereza.** Dobla todo lo que suma la siguiente activación que dé puntos: la Flor entera, por ejemplo. No dobla pagos ni el +3 de Ojo al acabar el turno. Dos Cerezas no hacen x4: la primera dobla el +2 de la segunda, y queda un solo x2 pendiente. Caduca al acabar el turno.
+**Cereza.** Dobla todo lo que suma la siguiente activación que dé puntos: la Flor entera, por ejemplo. Girarla no suma nada. Si ya había un x2 esperando, lo sube a x4, y de ahí no pasa: da igual que sea otra Cereza, un clon o la misma, enderezada y girada otra vez. No dobla pagos ni lo que suma al acabar el turno, tampoco sus propios 2 puntos. Lo que no se gasta caduca al acabar el turno.
 
 **Mariposa.** El clon entra de pie y es una carta más: ocupa hueco, cuenta para Flor, Sol y Montaña, y sirve para pagar y congelarse. Desaparece al acabar el turno, también si estaba congelado. Un clon de Ojo de pie sí da su +3. No se puede clonar una Mariposa, así que no hay cadenas de clones.
 
@@ -258,7 +260,9 @@ El mejor orden:
 4. Cereza otra vez: +2 y otro x2. Van 29.
 5. Araña pone un candado a Estrella: +6, y con el x2 son 12. **Van 41.**
 
-Son 15 puntos más, a cambio de quedarse sin Estrella y con todas las cartas giradas. El simulador recorrió todas las jugadas posibles de este turno y 41 es el máximo. Una segunda versión de las reglas da lo mismo. Con las reglas de hoy ese máximo es 43, porque Montaña suma 1 punto más.
+Son 15 puntos más, a cambio de quedarse sin Estrella y con todas las cartas giradas. El simulador recorrió todas las jugadas posibles de este turno y 41 es el máximo. Una segunda versión de las reglas da lo mismo.
+
+Eso era con la Cereza y la Montaña de antes. Con las reglas de hoy el máximo es 48: Montaña primero, +5 (25). Cereza deja un x2. Llama paga 3 y endereza Araña y Cereza (22). Cereza otra vez: x4. Araña pone el candado y suma 24 (46). Al acabar, Cereza está girada: +2.
 
 ## 5. No hay bucles
 
@@ -266,7 +270,7 @@ Son 15 puntos más, a cambio de quedarse sin Estrella y con todas las cartas gir
 
 1. Cada vez que se paga el precio, sube 1 y no baja en todo el turno. Cada precio se paga una sola vez.
 2. Pagar con cartas exige tantas cartas como el precio. Con 9 sitios en la mesa, a partir del precio 10 solo se puede pagar con puntos.
-3. Una activación da como mucho 40 puntos: Luna con las nueve cartas de la mesa con hielo o candado (ella, con candado) y un x2.
+3. Una activación da como mucho 80 puntos: Luna con las nueve cartas de la mesa con hielo o candado (ella, con candado) y un x4. Sin ese máximo de Cereza no habría tope: Arco endereza a Llama, Llama a Arco y a Cereza, y cada vuelta pagaría la siguiente.
 4. Girar gasta una carta de pie. Solo vuelve a haber otra pagando el precio, con un clon o con un Arco. El Arco gasta un Arco de pie y nunca levanta otro. Cada clon gasta una Mariposa, que no se puede clonar, y ocupa un hueco hasta que acaba el turno: entre dos pagos, no caben más clones que huecos.
 5. Por eso los puntos ganados crecen al ritmo de las veces que pagas, y lo pagado crece al ritmo de su cuadrado. Siempre llega un momento en que no alcanza.
 
@@ -291,7 +295,7 @@ Son 15 puntos más, a cambio de quedarse sin Estrella y con todas las cartas gir
 ## 7. Cómo se ha comprobado
 
 - La comprobación original comparó 300 repartos con Python. Ahora se contrastan 426 con el hielo y el candado de hoy: 40 llevan Flor, Luna, Montaña, Sol y Semilla, y 26, Araña y Semilla. Otros 14 con Araña quedaron fuera porque el simulador en Python no pudo terminarlos.
-- Escribí las reglas de un turno por segunda vez, aparte y en otro lenguaje. El máximo coincide en 400 de 400 turnos al azar con las 18 cartas. Eso fue antes del hielo y el candado de hoy. Con ellos se guardan 1.251 turnos con las 20 cartas para comparar el juego con el simulador, y otros 882 con las 28 cartas y las reglas de hoy.
+- Escribí las reglas de un turno por segunda vez, aparte y en otro lenguaje. El máximo coincide en 400 de 400 turnos al azar con las 18 cartas. Eso fue antes del hielo y el candado de hoy. Con ellos se guardan 1.251 turnos con las 20 cartas para comparar el juego con el simulador, y otros 1.075 con las 28 cartas y las reglas de hoy: 193 llevan siempre una Cereza y otra carta que la acompaña, y 35 de ellos, además Arco y Llama.
 - El jugador bueno elige cartas con una estimación aprendida del valor de cada mazo. Comparado con probar cada opción jugándola 80 veces (50 partidas, en una versión anterior de las cifras), los puntos salen parecidos.
 - Las cifras de las cartas se ajustaron en varias vueltas. Tres de ellas las descarté porque los parámetros no se leían bien. Los resultados de victorias, elecciones y mazos de este documento son de la versión final.
 

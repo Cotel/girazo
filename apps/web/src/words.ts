@@ -91,7 +91,7 @@ export const tally = ({ tallies }: Catalog, reason: Tally.Reason) =>
 
 /** The scoreboard, read aloud: its bare numbers mean nothing unseen. */
 export const scoreboard = ({ scoreboard: words }: Catalog, run: Run.Run) => {
-  const { isDoubling, phase, points, price, turn } = run.round;
+  const { multiplier, phase, points, price, turn } = run.round;
 
   const line = words.spoken({
     goal: Run.goalOf(run),
@@ -102,7 +102,7 @@ export const scoreboard = ({ scoreboard: words }: Catalog, run: Run.Run) => {
     turn,
   });
 
-  return isDoubling ? `${line} ${words.doubling}` : line;
+  return multiplier > 1 ? `${line} ${words.multiplying(multiplier)}` : line;
 };
 
 export const explainCloning = (

@@ -44,6 +44,7 @@ const tellFrom = (after: View.View, before: View.View): Table.Told => {
     goesBack: Change.goesBack(change),
     goesOn,
     isNewRound: Change.isNewRound(change),
+    land: landing(),
   };
 };
 
@@ -171,7 +172,7 @@ export const make = async ({
       beats: told.beats,
       before,
       hasMotion: !Motion.isReduced(),
-      land: landing(),
+      land: told.land,
     });
 
     agenda.add(
@@ -207,13 +208,14 @@ export const make = async ({
           goesBack: false,
           goesOn: false,
           isNewRound: true,
+          land: landing(),
         }),
         onSome: (before) => tellFrom(view, before),
       });
 
       table.render(view, told);
       hands.render(view);
-      scoreboard.render(view, { beats: told.beats, owed: table.owed() });
+      scoreboard.render(view, { ...told, owed: table.owed() });
       hud.render(view, told);
       coach.render(view, told);
       progressDialog.render(view);

@@ -25,7 +25,13 @@ const WAVE_RETURN_POINTS = 1;
 
 const LIGHTNING_POINTS = 7;
 
-const CHERRY_POINTS = 2;
+const TURNED_CHERRY_POINTS = 2;
+
+/** Without a limit, Bow, Flame and Cherry would keep a turn going for ever. */
+const HIGHEST_MULTIPLIER = 4;
+
+/** What Cherry used to score as soon as it was tilted. */
+const OLD_CHERRY_POINTS = 2;
 
 const SPIDER_POINTS = 6;
 
@@ -111,7 +117,10 @@ const editions = [
   "BeforeScoring",
   /** Only tilted cards could be frozen, and Spider froze for the round. */
   "BeforeLocks",
-  /** Rain straightened a card, Mouth removed one more and Cloud never tilted. */
+  /**
+   * Rain straightened a card, Mouth removed one more, Cloud never tilted and
+   * Cherry scored when tilted, without piling up.
+   */
   "BeforeBubble",
   "Current",
 ] as const;
@@ -125,8 +134,8 @@ export const RoundSchema = Schema.Struct({
   arrivals: Schema.Int,
   drawPile: Schema.Array(Card.KindSchema),
   edition: EditionSchema,
-  /** Cherry: the next activation that scores counts double. */
-  isDoubling: Schema.Boolean,
+  /** Cherry: how many times the next activation that scores counts. */
+  multiplier: Schema.Int,
   phase: PhaseSchema,
   points: Schema.Int,
   price: Schema.Int,
@@ -175,7 +184,7 @@ export const deal = (order: readonly Card.Kind[]): Round => ({
   arrivals: Math.min(order.length, OPENING_HAND),
   drawPile: Array.drop(order, OPENING_HAND),
   edition: "Current",
-  isDoubling: false,
+  multiplier: 1,
   phase: PhaseSchema.cases.Playing.make({}),
   points: 0,
   price: 1,
@@ -247,17 +256,17 @@ const stand = (round: Round, id: Card.Id): Step => {
   };
 };
 
-/** Adds the points of an activation, doubled if Cherry was waiting for them. */
+/** Adds the points of an activation, as many times as Cherry was waiting for. */
 const score = (round: Round, card: Card.Id, points: number): Step => {
   if (points <= 0) {
     return { happenings: [], round };
   }
 
-  const gained = round.isDoubling ? points * 2 : points;
+  const gained = points * round.multiplier;
 
   return {
     happenings: [Happened.Scored({ card, points: gained })],
-    round: { ...round, isDoubling: false, points: round.points + gained },
+    round: { ...round, multiplier: 1, points: round.points + gained },
   };
 };
 
@@ -425,6 +434,8 @@ export const targets = (round: Round): readonly Card.Id[] => {
 type EndBonus = (round: Round, card: Card.Card) => number;
 
 const endPoints: Partial<Record<Card.Kind, EndBonus>> = {
+  Cherry: (round, { upright }) =>
+    upright || isFrom(round, "BeforeBubble") ? 0 : TURNED_CHERRY_POINTS,
   Eye: (_round, { upright }) => (upright ? UPRIGHT_EYE_POINTS : 0),
   Heron: (round, { id, upright }) =>
     upright ? uprightBesides(round, id).length : 0,
@@ -455,13 +466,13 @@ const hasEphemerals = ({ table }: Round) =>
 
 type TurningScore = (round: Round, source: Card.Id) => number;
 
-/** Points a card gives when tilted, not counting a pending double. */
+/** Points a card gives when tilted, not counting what Cherry multiplies. */
 const basePoints: Record<Card.Kind, TurningScore> = {
   Arch: () => 0,
   Broom: () => 0,
   Bubble: () => 0,
   Butterfly: () => 0,
-  Cherry: () => CHERRY_POINTS,
+  Cherry: () => 0,
   Cloud: () => CLOUD_POINTS,
   Eye: () => EYE_POINTS,
   Flower: ({ table }) => {
@@ -500,7 +511,11 @@ const basePoints: Record<Card.Kind, TurningScore> = {
 
 /** Points a card would give if tilted now, counting the table as it is. */
 export const pointsForTurning = (round: Round, { id, kind }: Card.Card) =>
-  basePoints[kind](round, id) * (round.isDoubling ? 2 : 1);
+  basePoints[kind](round, id) * round.multiplier;
+
+/** What the next score will count once another Cherry is tilted. */
+export const multiplierAfterCherry = ({ multiplier }: Round) =>
+  Math.min(HIGHEST_MULTIPLIER, multiplier * 2);
 
 const isChoosing = ({ phase }: Round) =>
   PhaseSchema.isAnyOf(["Aiming", "Straightening"])(phase);
@@ -558,6 +573,7 @@ export const canBeTurned = (round: Round, card: Card.Card) =>
 
 const pointsBeforeBubble: Record<Card.Kind, TurningScore> = {
   ...basePoints,
+  Cherry: () => OLD_CHERRY_POINTS,
   Rain: () => 0,
 };
 
@@ -673,7 +689,10 @@ const turnCard = (round: Round, id: Card.Id): Result.Result<Step, Refusal> => {
 
       const turned: Round = {
         ...scored.round,
-        isDoubling: card.kind === "Cherry" || scored.round.isDoubling,
+        multiplier:
+          card.kind === "Cherry"
+            ? multiplierAfterCherry(scored.round)
+            : scored.round.multiplier,
         phase: phaseAfterTurning(round, card),
         table: updateCards({ ...round, table }, [id], (current) => {
           const flat = { ...current, upright: false };
@@ -1047,7 +1066,7 @@ const endTurn = (round: Round): Result.Result<Step, Refusal> => {
 
   const scored: Round = {
     ...round,
-    isDoubling: false,
+    multiplier: 1,
     points: Array.reduce(
       bonuses,
       round.points,

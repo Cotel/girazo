@@ -28,7 +28,8 @@ export type Beat = Data.TaggedEnum<{
   Scores: {
     readonly at: number;
     readonly card: Card.Id;
-    readonly isDoubled: boolean;
+    /** What Cherry had left waiting for these points: 1 if nothing. */
+    readonly multiplier: number;
     readonly points: number;
     readonly tally: Tally.Tally;
   };
@@ -70,7 +71,7 @@ export const DEAL_APART = 0.12;
 /** How long a card coming from the deck takes to settle. */
 export const FALL = 0.48;
 
-/** From Cherry's points to its x2, and from the last points to the goal. */
+/** From Cherry landing to its x2, and from the last points to the goal. */
 export const ARM = 0.2;
 
 /** How long a figure stays on its card before leaving for the scoreboard. */
@@ -259,7 +260,7 @@ const activation = ({
         Beating.Scores({
           at: scoreAt(index),
           card,
-          isDoubled: before.isDoubling && !isReturn(card),
+          multiplier: isReturn(card) ? 1 : before.multiplier,
           points,
           tally: isReturn(card)
             ? Tally.onReturn(
@@ -301,7 +302,7 @@ const turnEnd = ({ before, happenings }: Played): readonly Beat[] => {
       Beating.Scores({
         at: index * APART,
         card,
-        isDoubled: false,
+        multiplier: 1,
         points,
         tally: Tally.atTurnEnd(before, card),
       })
@@ -320,8 +321,10 @@ export const arrange = (played: Played): readonly Beat[] =>
   endsTurn(played.moves) ? turnEnd(played) : activation(played);
 
 /** When a score is seen in full, with its count and its x2. */
-export const settlesAt = ({ at, isDoubled, tally: { origins } }: Scoring) =>
-  at + Math.max(0, origins.length - 1) * COUNT_APART + (isDoubled ? APART : 0);
+export const settlesAt = ({ at, multiplier, tally: { origins } }: Scoring) =>
+  at +
+  Math.max(0, origins.length - 1) * COUNT_APART +
+  (multiplier > 1 ? APART : 0);
 
 export const lastAt = (beats: readonly Beat[]) =>
   Array.reduce(beats, 0, (latest, beat) =>
@@ -360,20 +363,27 @@ export const understoodAt = (beats: readonly Beat[]) =>
     ? 0
     : Math.max(lastAt(beats) + FALL, allPaidAt(beats, true) + BREATH);
 
-/**
- * Only Cherry scores and leaves an x2 behind: the others spend it by scoring.
- */
-export const armsDouble = (after: Round.Round, beats: readonly Beat[]) =>
-  after.isDoubling &&
-  Array.some(
-    beats,
-    (beat) =>
-      Beating.$is("Scores")(beat) &&
-      Option.exists(
-        Round.findCard(after, beat.card),
-        ({ kind }) => kind === "Cherry"
-      )
+/** The Cherry that has just been used, if its x2 is on its way. */
+export const arming = (
+  after: Round.Round,
+  beats: readonly Beat[]
+): Option.Option<Card.Id> =>
+  pipe(
+    Array.findFirst(beats, Beating.$is("Turns")),
+    Option.map(({ card }) => card),
+    Option.filter(
+      (id) =>
+        after.multiplier > 1 &&
+        Option.exists(
+          Round.findCard(after, id),
+          ({ kind }) => kind === "Cherry"
+        )
+    )
   );
+
+/** When its x2 leaves the card, which has to land first. */
+export const armsAt = (beats: readonly Beat[], land: number) =>
+  Math.max(land, lastAt(beats)) + ARM;
 
 const opensTurn = Move.MoveSchema.isAnyOf(["AddCard", "EndTurn", "RemoveCard"]);
 

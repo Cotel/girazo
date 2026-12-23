@@ -217,8 +217,8 @@ describe("Spark", () => {
     ]);
 
     assert.strictEqual(refusal(full, turn(0)), "CannotTurn");
-    assert.strictEqual(round.points, 2 + 2);
-    assert.isTrue(round.isDoubling);
+    assert.strictEqual(round.points, 2);
+    assert.strictEqual(round.multiplier, 2);
   });
 });
 
@@ -246,8 +246,8 @@ describe("Top", () => {
       aim(0),
     ]);
 
-    assert.strictEqual(round.points, 2 + 2 + 2);
-    assert.isTrue(round.isDoubling);
+    assert.strictEqual(round.points, 2 + 2);
+    assert.strictEqual(round.multiplier, 2);
   });
 
   it("counts frozen and ephemeral cards, but does not score by arriving", () => {

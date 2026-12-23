@@ -218,7 +218,7 @@ export const make = ({
   };
 
   const score = ({ beat, color, from, slot }: Scored) => {
-    const { at, isDoubled, points, tally } = beat;
+    const { at, multiplier, points, tally } = beat;
     const { size, x, y } = slot;
     const isMoving = !Motion.isReduced();
     const center = { x, y: y - size * 0.16 };
@@ -226,9 +226,10 @@ export const make = ({
     const { root, timeline } = popup;
     const settled = Beats.settlesAt(beat);
     const letters = Math.max(38, size * 0.3);
-    const beforeDouble = isDoubled ? points / 2 : points;
+    const isMultiplied = multiplier > 1;
+    const alone = points / multiplier;
     const counts = Array.isReadonlyArrayNonEmpty(from);
-    const first = counts ? Tally.subtotal(tally, 1) : beforeDouble;
+    const first = counts ? Tally.subtotal(tally, 1) : alone;
     const number = lettering(`+${first}`, letters, palette.cream);
     const paint = Marks.draw("swash", letters * 1.12, color);
     const swash = Marks.draw("swash", letters * 0.92, palette.ink);
@@ -285,8 +286,8 @@ export const make = ({
       }
     }
 
-    if (isDoubled) {
-      const stamp = lettering("×2", letters * 0.72, palette.gold);
+    if (isMultiplied) {
+      const stamp = lettering(`×${multiplier}`, letters * 0.72, palette.gold);
 
       stamp.position.set(letters * 1.05, -letters * 0.5);
       stamp.rotation = 0.16;

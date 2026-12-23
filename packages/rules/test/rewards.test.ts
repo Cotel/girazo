@@ -132,11 +132,15 @@ describe("Wave and Cloud pay the shared price with points", () => {
   });
 
   it("the point of Cloud takes the double of Cherry; paying to draw does not", () => {
-    const start = tableOf(["Cherry", "Cloud"], { drawPile: ["Star"] });
+    const start = tableOf(["Cherry", "Cloud"], {
+      drawPile: ["Star"],
+      points: 1,
+    });
+
     const drawn = playAll(start, [turn(0), draw(1)]);
 
-    assert.isTrue(drawn.isDoubling);
-    assert.strictEqual(playAll(drawn, [turn(1)]).points, 2 - 1 + 2);
+    assert.strictEqual(drawn.multiplier, 2);
+    assert.strictEqual(playAll(drawn, [turn(1)]).points, 1 - 1 + 2);
   });
 
   it("a frozen Cloud does not tilt but still pays to draw", () => {
@@ -177,12 +181,66 @@ describe("Wave and Cloud pay the shared price with points", () => {
 });
 
 describe("Cherry", () => {
-  it("doubles the next card that scores, and two Cherries do not make x4", () => {
-    const start = tableOf(["Cherry", "Cherry", "Star", "Star"]);
+  it("scores nothing, and doubles only the next card that scores", () => {
+    const start = tableOf(["Cherry", "Star", "Star"]);
+
+    assert.strictEqual(playAll(start, [turn(0)]).points, 0);
+    assert.strictEqual(
+      playAll(start, [turn(0), turn(1), turn(2)]).points,
+      6 + 3
+    );
+  });
+
+  it("doubles again for another Cherry, up to ×4", () => {
+    const start = tableOf([...Array.replicate("Cherry" as const, 7), "Star"]);
+
+    const waiting = Array.map([1, 2, 3, 7], (amount) =>
+      playAll(start, Array.map(Array.range(0, amount - 1), turn))
+    );
+
+    assert.deepStrictEqual(
+      Array.map(waiting, ({ multiplier }) => multiplier),
+      [2, 4, 4, 4]
+    );
+    assert.deepStrictEqual(
+      Array.map(waiting, (round) => playAll(round, [turn(7)]).points),
+      [6, 12, 12, 12]
+    );
+  });
+
+  it("piles up on itself when straightened", () => {
+    const round = playAll(tableOf(["Cherry", "Arch", "Star"]), [
+      turn(0),
+      turn(1),
+      aim(0),
+      turn(0),
+      turn(2),
+    ]);
+
+    assert.strictEqual(round.points, 12);
+    assert.strictEqual(round.multiplier, 1);
+  });
+
+  it("scores 2 at the end of each turn if it is tilted, never multiplied", () => {
+    const start = tableOf(["Cherry", "Cherry", "Cherry"]);
+    const second = playAll(start, [turn(0), turn(1), end]);
+
+    assert.strictEqual(second.points, 2 + 2);
+    assert.strictEqual(
+      playAll(second, [cases.StraightenFree.make({ target: id(0) }), end])
+        .points,
+      4 + 2
+    );
+  });
+
+  it("scored 2 when tilted and did not pile up in games from before", () => {
+    const start = tableOf(["Cherry", "Cherry", "Star", "Star"], {
+      edition: "BeforeBubble",
+    });
 
     assert.strictEqual(playAll(start, [turn(0), turn(2)]).points, 2 + 6);
     assert.strictEqual(
-      playAll(start, [turn(0), turn(1), turn(2), turn(3)]).points,
+      playAll(start, [turn(0), turn(1), turn(2), turn(3), end]).points,
       2 + 4 + 6 + 3
     );
   });
@@ -197,14 +255,14 @@ describe("Cherry", () => {
       turn(2),
     ]);
 
-    assert.strictEqual(round.points, 3 + 2 - 1 + 6);
+    assert.strictEqual(round.points, 3 - 1 + 6);
   });
 
   it("expires when the turn ends and does not double upright Eyes", () => {
     const next = playAll(tableOf(["Cherry", "Eye", "Star"]), [turn(0), end]);
 
     assert.strictEqual(next.points, 2 + 3);
-    assert.isFalse(next.isDoubling);
+    assert.strictEqual(next.multiplier, 1);
   });
 });
 
@@ -370,9 +428,7 @@ describe("Lightning freezes and Spider locks", () => {
     assert.strictEqual(alone.points, 6);
     assert.isTrue(Round.PhaseSchema.guards.Playing(alone.phase));
 
-    const doubled = playAll(tableOf(["Spider"], { isDoubling: true }), [
-      turn(0),
-    ]);
+    const doubled = playAll(tableOf(["Spider"], { multiplier: 2 }), [turn(0)]);
 
     assert.strictEqual(doubled.points, 12);
   });
@@ -637,10 +693,7 @@ describe("cards that count the table or the deck", () => {
   it("Cherry doubles Flower's full bonus only when no card remains upright", () => {
     const start = tableOf(["Cherry", "Flower"]);
 
-    assert.strictEqual(
-      playAll(start, [turn(0), turn(1)]).points,
-      2 + 2 * (2 + 2)
-    );
+    assert.strictEqual(playAll(start, [turn(0), turn(1)]).points, 2 * (2 + 2));
   });
 
   it("Snail gives twice the price, 8 at most", () => {
@@ -854,7 +907,7 @@ describe("Wind", () => {
       end,
     ]);
 
-    assert.strictEqual(round.points, 2 + 12 + 1 + 1);
+    assert.strictEqual(round.points, 12 + 1 + 1 + 2);
     assert.deepStrictEqual(kindsOf(round), ["Butterfly", "Wind", "Cherry"]);
   });
 
@@ -900,7 +953,7 @@ describe("Spring", () => {
       straighten(0),
     ]);
 
-    assert.strictEqual(round.points, 2 + 2 + 4 + 4 - 1 + 4);
+    assert.strictEqual(round.points, 2 + 4 + 4 - 1 + 4);
   });
 
   it("scores when Sprout freezes it as it stands", () => {
@@ -922,6 +975,6 @@ describe("Spring", () => {
       straighten(0, [1]),
     ]);
 
-    assert.strictEqual(round.points, 2 + 2 + 4 + 2 * 4);
+    assert.strictEqual(round.points, 2 + 4 + 2 * 4);
   });
 });

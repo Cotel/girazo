@@ -42,7 +42,7 @@ const weightOf = (points: number) => {
 };
 
 const scoring = (beat: Beats.Scoring, step: number): readonly Note[] => {
-  const { card, isDoubled, points, tally } = beat;
+  const { card, multiplier, points, tally } = beat;
   const counted = Array.drop(tally.origins, 1);
   const end = Beats.settlesAt(beat);
 
@@ -54,7 +54,7 @@ const scoring = (beat: Beats.Scoring, step: number): readonly Note[] => {
       })
     ),
     note(
-      isDoubled
+      multiplier > 1
         ? Cued.Doubles.make({ step: clampStep(step) })
         : Cued.Scores.make({ step: clampStep(step), weight: weightOf(points) }),
       { at: end, card }
@@ -126,7 +126,6 @@ const playing = ({
 }: Heard): readonly Note[] => {
   const { run } = after.session;
   const step = stepOf(after);
-  const last = Beats.lastAt(beats);
   const paid = Beats.allPaidAt(beats, hasMotion);
   const goal = Run.goalOf(run);
 
@@ -140,9 +139,13 @@ const playing = ({
       ? [note(Cued.EndsTurn.make({}))]
       : []),
     ...Array.flatMap(beats, (beat) => notesOf(beat, { hasMotion, land, step })),
-    ...(Beats.armsDouble(roundOf(after), beats)
-      ? [note(Cued.DoublingWaits.make({}), { at: last + Beats.ARM })]
-      : []),
+    ...pipe(
+      Beats.arming(roundOf(after), beats),
+      Option.map(() =>
+        note(Cued.DoublingWaits.make({}), { at: Beats.armsAt(beats, land) })
+      ),
+      Option.toArray
+    ),
     ...(reaches ? [note(Cued.ReachesGoal.make({}), { at: paid })] : []),
     ...pipe(
       verdictOf(run.stage),

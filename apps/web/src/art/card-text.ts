@@ -107,7 +107,7 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
     hasCorner: false,
     lines: [clear(sign("Turn"), text(":"), sign("Clone"), text("1"))],
   }),
-  Cherry: () => plainFace("Cherry", "+2"),
+  Cherry: () => plainFace("Cherry", cards.cherryGain),
   Cloud: ({ maybeObstacle, price }) => ({
     caption: [],
     hasCorner: false,

@@ -348,7 +348,12 @@ export const make = ({
       return;
     }
 
-    say({ spoken: round.isDoubling ? [words.scoreboard.doubling] : [] });
+    say({
+      spoken:
+        round.multiplier > 1
+          ? [words.scoreboard.multiplying(round.multiplier)]
+          : [],
+    });
   };
 
   const showResult = (view: View.View) => {

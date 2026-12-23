@@ -71,7 +71,7 @@ const names: Record<Card.Kind, string> = {
 const captions: Record<Card.Kind, readonly (readonly Piece[])[]> = {
   Arch: [line`salvo Arco`],
   Butterfly: [line`${sign("Ephemeral")} este turno`],
-  Cherry: [line`próxima suma ×2`],
+  Cherry: [line`Acaba girada +2`],
   Cloud: [],
   Eye: [line`Acaba de pie +3`],
   Flower: [line`+2 si todas`],
@@ -101,11 +101,7 @@ const captions: Record<Card.Kind, readonly (readonly Piece[])[]> = {
 
 /** What a card that only scores does when tilted, split where it reads best. */
 const gains: Partial<Record<Card.Kind, readonly string[]>> = {
-  Cherry: [
-    "Suma 2 puntos.",
-    "Duplica la próxima suma",
-    "de una activación este turno.",
-  ],
+  Cherry: ["Dobla la próxima suma", "de una activación este turno."],
   Eye: ["Suma 2 puntos."],
   Flower: ["Suma 1 por carta girada,", "incluida esta."],
   Moon: [
@@ -130,7 +126,8 @@ const gains: Partial<Record<Card.Kind, readonly string[]>> = {
 const notes: Record<Card.Kind, string> = {
   Arch: "No paga el precio ni lo sube.",
   Butterfly: "El clon entra de pie y se va al final del turno.",
-  Cherry: "",
+  Cherry:
+    "Otra Cereza la dobla otra vez, hasta ×4. Al final de cada turno, si está girada, suma 2 puntos.",
   Cloud:
     "Puedes pagar para robar las veces que quieras, aunque esté girada o congelada.",
   Eye: "Al final de cada turno, si está de pie, suma 3 puntos.",
@@ -354,6 +351,7 @@ export const es: Catalog = {
     flowerGain: "+1/girada",
     bubble: burst,
     captions,
+    cherryGain: "×2, máx. ×4",
     choices,
     cloudDraw: drawOne,
     cloudTilt: tiltCloud,
@@ -401,6 +399,7 @@ export const es: Catalog = {
     removeAndDraw: (amount) => `Quitar y robar ${amount}`,
     straightenFree: "Enderezar gratis",
     tiltAndDraw: (amount, gain) => `Girar y robar ${amount} (+${gain})`,
+    tiltAndMultiply: (multiplier) => `Girar: próxima suma ×${multiplier}`,
     tiltAndScore: (gain) => `Girar y sumar ${gain}`,
   },
   choosing: {
@@ -446,7 +445,8 @@ export const es: Catalog = {
     upright: (amount) => `${amount} de pie`,
   },
   scoreboard: {
-    doubling: "Doble pendiente para la próxima suma de este turno.",
+    multiplying: (multiplier) =>
+      `La próxima suma de este turno vale ×${multiplier}.`,
     free: "Gratis",
     of: (goal) => `de ${goal}`,
     spoken: ({ goal, isFree, owned, price, round, turn }) =>
@@ -473,7 +473,7 @@ export const es: Catalog = {
       "Empiezas cada ronda con 3 cartas y 0 puntos. Activa las cartas que quieras en cualquier orden. Solo puedes girar cartas de pie. Termina el turno cuando quieras.",
       "Robar es poner la primera carta del mazo en la mesa. Desde el turno 2, roba una de pie si queda alguna y hay sitio. Después, si puedes, endereza una gratis.",
       "Viento gira otra carta de pie sin activarla si puede. No puede girar una congelada. Suma 6 igualmente.",
-      "Algunas cartas suman aparte: Ojo, Garza, Viento y Tridente al final del turno, y Muelle y Peonza cada vez que se enderezan, también gratis. Cereza no duplica estos puntos.",
+      "Algunas cartas suman aparte: Ojo, Garza, Viento, Tridente y Cereza al final del turno, y Muelle y Peonza cada vez que se enderezan, también gratis. Cereza no duplica estos puntos.",
       "Las cartas efímeras se van al final del turno, después de sumar: los clones de Mariposa, la Estrella de Chispa y las que roba Pompa. Mientras están, ocupan sitio.",
       "Antes de los dos puntos ves el coste. Después, el efecto.",
       "El precio empieza en 1 cada turno. Sube 1 por cada carta que enderezas pagando y cada vez que pagas con Nube. Arco no paga ni lo sube. Enderezar dos al principio cuesta 1 + 2 = 3. Ya ves el total en la carta.",

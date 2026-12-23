@@ -178,6 +178,8 @@ export interface Told {
   /** Something was played this round, even if there is nothing to tell. */
   readonly goesOn: boolean;
   readonly isNewRound: boolean;
+  /** How long a card being tilted takes to land. */
+  readonly land: number;
 }
 
 /** A card already in place stays the same one until the round changes. */
@@ -550,7 +552,7 @@ export const make = async ({
   const render = (view: View, told: Told) => {
     const { refused, session } = view;
     const { round, stage } = session.run;
-    const { beats, goesBack, goesOn, isNewRound } = told;
+    const { beats, goesBack, goesOn, isNewRound, land: landsAt } = told;
     const { moves } = session.game;
 
     if (isNewRound || goesBack) {
@@ -589,19 +591,9 @@ export const make = async ({
         })),
       ]);
 
-      if (Beats.armsDouble(round, beats)) {
-        pipe(
-          Array.findLast(beats, $is("Scores")),
-          Option.map(({ card }) => {
-            popups.armDouble(
-              placeOf(card).slot,
-              Beats.lastAt(beats) + Beats.ARM
-            );
-
-            return card;
-          })
-        );
-      }
+      Option.map(Beats.arming(round, beats), (card) => {
+        popups.armDouble(placeOf(card).slot, Beats.armsAt(beats, landsAt));
+      });
 
       if (Beats.endsTurn(moves)) {
         pulse({ x: app.screen.width / 2, y: app.screen.height });

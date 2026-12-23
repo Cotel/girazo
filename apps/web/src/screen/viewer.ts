@@ -71,6 +71,10 @@ const tiltWords = (round: Round.Round, card: Card.Card) => {
   const gain = Round.pointsForTurning(round, card);
   const drawn = Round.pouredBy(round, card);
 
+  if (card.kind === "Cherry") {
+    return acts.tiltAndMultiply(Round.multiplierAfterCherry(round));
+  }
+
   if (card.kind === "Spark") {
     return acts.createStar(gain);
   }
@@ -98,7 +102,7 @@ const actWords = (round: Round.Round, card: Card.Card) => {
 
   return card.upright
     ? tiltWords(round, card)
-    : acts.payAndStraightenWave(round.price, round.isDoubling ? 2 : 1);
+    : acts.payAndStraightenWave(round.price, round.multiplier);
 };
 
 export const make = ({

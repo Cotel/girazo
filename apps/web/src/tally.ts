@@ -120,6 +120,7 @@ const tallies: Partial<
 const endTallies: Partial<
   Record<Card.Kind, (round: Round.Round, card: Card.Id) => Tally>
 > = {
+  Cherry: () => because(Reasons.StillTapped.make({})),
   Eye: () => because(Reasons.StillUpright.make({})),
   Heron: (round, card) => sumOfUpright(others(round, card, true), 1),
   Trident: atPrice,

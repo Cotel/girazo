@@ -52,7 +52,7 @@ export const turnFrontier = (start: Round.Round) => {
   };
 
   const keep = (round: Round.Round) => {
-    const { phase, table, price, drawPile, isDoubling, points } = round;
+    const { phase, table, price, drawPile, multiplier, points } = round;
     const source = isMidway(phase) ? phase.source : -1;
 
     const paidWith = Round.PhaseSchema.guards.Straightening(phase)
@@ -72,7 +72,7 @@ export const turnFrontier = (start: Round.Round) => {
     const key = String.fromCodePoint(
       price,
       drawPile.length,
-      Number(isDoubling),
+      multiplier,
       left,
       ...Array.sort(codes, Order.Number)
     );
@@ -128,7 +128,7 @@ export const turnFrontier = (start: Round.Round) => {
       ...start,
       arrivals: table.length,
       drawPile: piles[read(key, 1)] ?? [],
-      isDoubling: read(key, 2) === 1,
+      multiplier: read(key, 2),
       phase,
       points,
       price: read(key, 0),

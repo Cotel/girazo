@@ -71,9 +71,17 @@ export const make = () => {
     price.style.color = heats[Math.max(0, value - 1)] ?? HOTTEST;
   };
 
-  const showDouble = (isWaiting: boolean) => {
-    if (double.hidden === isWaiting) {
+  const showMultiplier = (multiplier: number) => {
+    const isWaiting = multiplier > 1;
+    const text = `×${multiplier}`;
+
+    if (
+      double.hidden === isWaiting ||
+      (isWaiting && double.textContent !== text)
+    ) {
       double.hidden = !isWaiting;
+      // Once spent it leaves as it was.
+      double.textContent = isWaiting ? text : double.textContent;
       punch(double, 1.8);
     }
   };
@@ -108,7 +116,11 @@ export const make = () => {
     /** `owed` is the points still flying from the cards to the scoreboard. */
     render: (
       { session }: View.View,
-      { beats, owed }: { beats: readonly Beats.Beat[]; owed: number }
+      {
+        beats,
+        land,
+        owed,
+      }: { beats: readonly Beats.Beat[]; land: number; owed: number }
     ) => {
       if (Option.contains(maybeSession, session)) {
         return;
@@ -147,7 +159,7 @@ export const make = () => {
 
       const doubled = pipe(
         Array.filter(beats, Beats.Beating.$is("Scores")),
-        Array.findFirst(({ isDoubled }) => isDoubled)
+        Array.findFirst(({ multiplier }) => multiplier > 1)
       );
 
       agenda.add([
@@ -159,13 +171,12 @@ export const make = () => {
             }))),
         {
           act: () => {
-            showDouble(round.isDoubling);
+            showMultiplier(round.multiplier);
           },
           at: Option.match(doubled, {
             onNone: () =>
-              Beats.armsDouble(round, beats)
-                ? Beats.lastAt(beats) +
-                  Beats.ARM +
+              Option.isSome(Beats.arming(round, beats))
+                ? Beats.armsAt(beats, land) +
                   (Motion.isReduced() ? 0 : Popups.ARMING)
                 : 0,
             onSome: Beats.settlesAt,

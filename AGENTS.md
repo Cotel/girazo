@@ -35,7 +35,7 @@ PixiJS solo dibuja. Encima de cada carta hay un botón transparente (`hands.ts`)
 - `bun run check`: tipos, lint, formato, tests y prueba de que la valla muerde. Lo pasa Husky en cada commit; no te lo saltes.
 - `bun run fix`: arregla lint y formato.
 - `bun run test:python`: compara el máximo de 426 repartos con los del simulador en Python (guardados en `packages/rules/test/fixtures`). Pásalo si tocas las reglas.
-- `bun run test:simulator`: compara 1.249 turnos al azar con las 20 cartas de antes, y 882 con las 28 de hoy, con los del simulador en C++ (guardados en los mismos fixtures). Pásalo también si tocas las reglas. Indica los dos índices que quedan fuera.
+- `bun run test:simulator`: compara 1.249 turnos al azar con las 20 cartas de antes, y 1.075 con las 28 de hoy, con los del simulador en C++ (guardados en los mismos fixtures). Pásalo también si tocas las reglas. Indica los dos índices que quedan fuera.
 - `bun run test:simulator:heavy`: compara por separado los turnos 945 y 527 (índices desde cero). Pueden necesitar horas y varios GB de memoria.
 - `bun run build:single`: deja `apps/web/dist-single/index.html`, que se abre sin red ni servidor.
 

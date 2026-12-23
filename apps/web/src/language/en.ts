@@ -63,7 +63,7 @@ const names: Record<Card.Kind, string> = {
 const captions: Record<Card.Kind, readonly (readonly Piece[])[]> = {
   Arch: [line`except Bow`],
   Butterfly: [line`${sign("Ephemeral")} this turn`],
-  Cherry: [line`next score ×2`],
+  Cherry: [line`ends tapped +2`],
   Cloud: [],
   Eye: [line`ends untapped +3`],
   Flower: [line`+2 if all`],
@@ -93,11 +93,7 @@ const captions: Record<Card.Kind, readonly (readonly Piece[])[]> = {
 
 /** What a card that only scores does when tapped, split where it reads best. */
 const gains: Partial<Record<Card.Kind, readonly string[]>> = {
-  Cherry: [
-    "Score 2 points.",
-    "Double the next score",
-    "from a card this turn.",
-  ],
+  Cherry: ["Double the next score", "from a card this turn."],
   Eye: ["Score 2 points."],
   Flower: ["Score 1 per tapped card,", "including this one."],
   Moon: [
@@ -122,7 +118,8 @@ const gains: Partial<Record<Card.Kind, readonly string[]>> = {
 const notes: Record<Card.Kind, string> = {
   Arch: "It neither pays nor raises the price.",
   Butterfly: "The clone enters untapped and leaves at the end of the turn.",
-  Cherry: "",
+  Cherry:
+    "Another Cherry doubles it again, up to ×4. At the end of each turn, if it is tapped, score 2 points.",
   Cloud:
     "You can pay to draw as often as you like, even while it is tapped or frozen.",
   Eye: "At the end of each turn, if it is untapped, score 3 points.",
@@ -372,6 +369,7 @@ export const en = {
     flowerGain: "+1/tapped",
     bubble: burst,
     captions,
+    cherryGain: "×2, max. ×4",
     choices,
     cloudDraw: drawOne,
     cloudTilt: tiltCloud,
@@ -423,6 +421,7 @@ export const en = {
     straightenFree: "Untap for free",
     tiltAndDraw: (amount: number, gain: number) =>
       `Tap and draw ${amount} (+${gain})`,
+    tiltAndMultiply: (multiplier: number) => `Tap: next score ×${multiplier}`,
     tiltAndScore: (gain: number) => `Tap and score ${gain}`,
   },
   choosing: {
@@ -470,7 +469,8 @@ export const en = {
     upright: (amount: number) => `${amount} untapped`,
   },
   scoreboard: {
-    doubling: "The next score this turn is doubled.",
+    multiplying: (multiplier: number) =>
+      `The next score this turn counts ×${multiplier}.`,
     free: "Free",
     of: (goal: number) => `of ${goal}`,
     spoken: ({
@@ -513,7 +513,7 @@ export const en = {
       "You start each round with 3 cards and 0 points. Use as many cards as you like, in any order. You can only tap untapped cards. End the turn whenever you want.",
       "To draw, put the top card of the deck on the table. From turn 2 on, you draw one untapped if there is a card and a space for it. Then, if you can, untap one for free.",
       "Wind taps another untapped card without activating it if possible. It can’t tap frozen cards. It scores 6 either way.",
-      "Some cards score on their own: Eye, Heron, Wind and Trident at the end of the turn, and Spring and Top whenever you untap them, even for free. Cherry doesn’t double these points.",
+      "Some cards score on their own: Eye, Heron, Wind, Trident and Cherry at the end of the turn, and Spring and Top whenever you untap them, even for free. Cherry doesn’t double these points.",
       "Fleeting cards leave at the end of the turn, once they have scored: Butterfly’s clones, Spark’s Star and the cards Bubble draws. They take up space while they are on the table.",
       "Before the colon is the cost. After it, the effect.",
       "The price starts at 1 each turn. It goes up by 1 for each card you pay to untap and each time you pay with Cloud. Bow neither pays it nor raises it. Untapping two at the start costs 1 + 2 = 3. The card already shows the total.",

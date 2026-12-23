@@ -141,7 +141,7 @@ const keyOf = (round: Round.Round) => {
 
   const left = Round.PhaseSchema.guards.Straightening(phase) ? phase.left : "";
 
-  return `${round.price}${round.isDoubling}${round.drawPile.length}${left}${Array.join(cards, " ")}`;
+  return `${round.price}×${round.multiplier}:${round.drawPile.length}${left}${Array.join(cards, " ")}`;
 };
 
 const upTo = (limit: number) => limit + 1;

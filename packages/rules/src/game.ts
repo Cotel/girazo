@@ -12,7 +12,7 @@ export const GameSchema = Schema.Struct({
     Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
   ),
   moves: Schema.Array(Move.MoveSchema),
-  /** The moves already played before Bubble came in keep the old Rain and Mouth. */
+  /** The moves already played before Bubble came in keep the old Rain, Mouth and Cherry. */
   movesBeforeBubble: Schema.optionalKey(
     Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
   ),

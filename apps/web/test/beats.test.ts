@@ -35,8 +35,8 @@ const cardOf = (
 const withTable = (
   session: Session.Session,
   table: readonly Card.Card[],
-  isDoubling = false
-): Round.Round => ({ ...session.run.round, isDoubling, table });
+  multiplier = 1
+): Round.Round => ({ ...session.run.round, multiplier, table });
 
 const table = [
   cardOf(0, "Flower", true),
@@ -90,8 +90,8 @@ describe("when each thing happens", () => {
       const session = yield* open;
 
       for (const card of [id(0), id(3)]) {
-        for (const isDoubling of [false, true]) {
-          const before = withTable(session, table, isDoubling);
+        for (const multiplier of [1, 2, 4]) {
+          const before = withTable(session, table, multiplier);
 
           const { happenings } = Option.getOrThrow(
             Option.map(
@@ -106,10 +106,10 @@ describe("when each thing happens", () => {
           const [scored] = scoresIn(arrange(before, happenings));
 
           assert.isDefined(scored);
-          assert.strictEqual(scored?.isDoubled, isDoubling);
+          assert.strictEqual(scored?.multiplier, multiplier);
           assert.strictEqual(
             Tally.subtotal(scored.tally, scored.tally.origins.length) *
-              (isDoubling ? 2 : 1),
+              multiplier,
             scored?.points
           );
         }
@@ -121,7 +121,7 @@ describe("when each thing happens", () => {
     Effect.gen(function* understoodLater() {
       const session = yield* open;
 
-      const beats = arrange(withTable(session, table, true), [
+      const beats = arrange(withTable(session, table, 2), [
         Happened.Turned({ card: id(0) }),
         Happened.Scored({ card: id(0), points: 6 }),
       ]);
@@ -186,7 +186,7 @@ describe("when each thing happens", () => {
         cardOf(index, "Flower", index === 0)
       );
 
-      const beats = arrange(withTable(session, crowd, true), [
+      const beats = arrange(withTable(session, crowd, 2), [
         Happened.Turned({ card: id(0) }),
         Happened.Scored({ card: id(0), points: 22 }),
       ]);
@@ -440,6 +440,32 @@ describe("Wind and Spring payouts", () => {
       })
   );
 
+  it.effect(
+    "each Cherry arms its x2 once it lands, though it scores nothing",
+    () =>
+      Effect.gen(function* armsCherry() {
+        const session = yield* open;
+
+        const cherries = [
+          cardOf(0, "Cherry", true),
+          cardOf(1, "Cherry", false),
+        ];
+
+        const before = withTable(session, cherries, 2);
+        const beats = arrange(before, [Happened.Turned({ card: id(0) })]);
+
+        assert.deepStrictEqual(
+          Beats.arming({ ...before, multiplier: 4 }, beats),
+          Option.some(id(0))
+        );
+        assert.strictEqual(
+          Beats.armsAt(beats, Beats.LAND),
+          Beats.LAND + Beats.ARM
+        );
+        assert.isTrue(Option.isNone(Beats.arming(before, [])));
+      })
+  );
+
   it.effect("Spring leaves Cherry for Mouth and never arms a new double", () =>
     Effect.gen(function* springPayout() {
       const session = yield* open;
@@ -447,7 +473,7 @@ describe("Wind and Spring payouts", () => {
       const before = withTable(
         session,
         [cardOf(0, "Mouth", true), cardOf(1, "Spring", false)],
-        true
+        2
       );
 
       const beats = arrange(before, [
@@ -459,13 +485,13 @@ describe("Wind and Spring payouts", () => {
 
       const scores = scoresIn(beats);
       assert.deepStrictEqual(
-        Array.map(scores, ({ isDoubled, tally }) => [isDoubled, tally]),
+        Array.map(scores, ({ multiplier, tally }) => [multiplier, tally]),
         [
-          [false, Tally.onReturn(before, id(1))],
-          [true, Tally.fixed],
+          [1, Tally.onReturn(before, id(1))],
+          [2, Tally.fixed],
         ]
       );
-      assert.isFalse(Beats.armsDouble(before, Array.take(beats, 3)));
+      assert.isTrue(Option.isNone(Beats.arming(before, Array.take(beats, 3))));
       assert.isAbove(
         Option.getOrThrow(Array.last(scores)).at,
         Option.getOrThrow(Array.head(scores)).at
