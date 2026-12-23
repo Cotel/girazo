@@ -88,16 +88,19 @@ const readMark = () => {
 
 const identity = (
   store: Outbox.StoragePort,
-  before: Option.Option<Contract.Snapshot>
+  before: Option.Option<Contract.Snapshot>,
+  forkRequired: boolean
 ) => {
   if (Option.isSome(before)) {
     const previous = before.value;
     const saved = Contract.decodeIdentity(store.read(currentKey));
 
-    const fork = Option.exists(
-      saved,
-      (item) => item.id === previous.id && item.revision !== previous.revision
-    );
+    const fork =
+      forkRequired ||
+      Option.exists(
+        saved,
+        (item) => item.id === previous.id && item.revision !== previous.revision
+      );
 
     return {
       id: fork ? Effect.runSync(uuid) : previous.id,
@@ -120,7 +123,27 @@ export const recorder = (
   let current = Contract.decode(store.read(currentKey));
   let opening = true;
 
-  return (save: Contract.Save, board: Board) => {
+  let changedElsewhere = false;
+
+  // The shared slot may already contain the next game by the time we play.
+  const onStorage = ({
+    key,
+    newValue,
+  }: Pick<StorageEvent, "key" | "newValue">) => {
+    if (key !== currentKey || Option.isNone(current)) {
+      return;
+    }
+
+    const { id } = current.value;
+
+    if (
+      Option.exists(Contract.decodeIdentity(newValue), (item) => item.id === id)
+    ) {
+      changedElsewhere = true;
+    }
+  };
+
+  const record = (save: Contract.Save, board: Board) => {
     const { game } = save;
 
     const before = Option.filter(
@@ -161,14 +184,17 @@ export const recorder = (
       return;
     }
 
+    // An unchanged opening returned above. If the save and history disagree,
+    // a reload must not revive the UUID of an already finished game.
     const snapshot = {
-      ...identity(store, before),
+      ...identity(store, before, first || changedElsewhere),
       ...save,
       // A resumed run can include scores recorded by an older build.
       edition: established ? before.value.edition : Contract.edition,
       results: results.value,
     };
 
+    changedElsewhere = false;
     current = Option.some(snapshot);
     store.write(currentKey, JSON.stringify(snapshot));
 
@@ -186,6 +212,8 @@ export const recorder = (
       Effect.runFork(queue.drain);
     }
   };
+
+  return { record, onStorage };
 };
 
 export const connect = () => {
@@ -193,7 +221,8 @@ export const connect = () => {
     const queue = Outbox.make(Outbox.storage, Outbox.post);
     readMark();
     window.addEventListener("hashchange", readMark);
-    const record = recorder(Outbox.storage, queue);
+    const { record, onStorage } = recorder(Outbox.storage, queue);
+    window.addEventListener("storage", onStorage);
     Effect.runFork(queue.watch);
     window.addEventListener("online", () => {
       Effect.runFork(queue.resume);

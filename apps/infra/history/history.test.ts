@@ -75,7 +75,7 @@ describe("game history", () => {
         );
 
         Browser.applyMark(store, "#mark=1");
-        const record = Browser.recorder(store, queue);
+        const { record } = Browser.recorder(store, queue);
         let game = Game.start(5);
         const fate = yield* Game.castFate(game);
         let run = Run.start(fate);
@@ -91,8 +91,8 @@ describe("game history", () => {
         const before = snapshot(store);
         Browser.applyMark(store, "#mark=0");
         const reload = Browser.recorder(store, queue);
-        reload({ game }, { fate, run });
-        reload({ game, hasGivenUp: true }, { fate, run });
+        reload.record({ game }, { fate, run });
+        reload.record({ game, hasGivenUp: true }, { fate, run });
         const saved = snapshot(store);
         const verification = yield* Replay.verify(saved);
 
@@ -159,7 +159,7 @@ describe("game history", () => {
           })
         );
 
-        const record = Browser.recorder(store, failing);
+        const { record } = Browser.recorder(store, failing);
         const game = Game.start(5);
         const fate = yield* Game.castFate(game);
         const run = Run.start(fate);
@@ -205,14 +205,17 @@ describe("game history", () => {
       const run = Run.start(fate);
       const board = { fate, run };
 
-      first({ game }, board);
+      first.record({ game }, board);
       const second = Browser.recorder(store, Outbox.make(store, unavailable));
-      second({ game }, board);
-      first({ game, hasGivenUp: true }, board);
+      second.record({ game }, board);
+      first.record({ game, hasGivenUp: true }, board);
       const finished = snapshot(store);
       const move = turn(1);
       const step = Result.getOrThrow(Run.play(fate, run, move));
-      second({ game: { ...game, moves: [move] } }, { fate, run: step.run });
+      second.record(
+        { game: { ...game, moves: [move] } },
+        { fate, run: step.run }
+      );
       const fork = snapshot(store);
 
       assert.notStrictEqual(finished.id, fork.id);
@@ -300,6 +303,95 @@ describe("game history", () => {
           expected.round.points
         );
         assert.strictEqual(recorded.rounds[0]?.turns[0]?.points, 11);
+      })
+  );
+
+  it.effect(
+    "remembers a finished game across subsequent writes in other tabs",
+    () =>
+      Effect.gen(function* threeTabs() {
+        const store = storage();
+
+        const tab = () =>
+          Browser.recorder(store, Outbox.make(store, unavailable));
+
+        const game = Game.start(5);
+        const fate = yield* Game.castFate(game);
+        const board = { fate, run: Run.start(fate) };
+        const first = tab();
+        first.record({ game }, board);
+        const second = tab();
+        const third = tab();
+        second.record({ game }, board);
+        third.record({ game }, board);
+        first.record({ game, hasGivenUp: true }, board);
+        const finished = snapshot(store);
+
+        const notify = () => {
+          const change = {
+            key: "girazo:history",
+            newValue: store.read("girazo:history"),
+          };
+
+          second.onStorage(change);
+          third.onStorage(change);
+        };
+
+        notify();
+
+        const next = Game.start(7);
+        const nextFate = yield* Game.castFate(next);
+        first.record(
+          { game: next },
+          { fate: nextFate, run: Run.start(nextFate) }
+        );
+        notify();
+        const move = turn(1);
+        const { run } = Result.getOrThrow(Run.play(fate, board.run, move));
+        const save = { game: { ...game, moves: [move] } };
+        second.record({ game }, board);
+        second.record(save, { fate, run });
+        const fork = snapshot(store);
+        third.onStorage({
+          key: "girazo:history",
+          newValue: store.read("girazo:history"),
+        });
+        third.record(save, { fate, run });
+        const other = snapshot(store);
+
+        assert.notStrictEqual(finished.id, fork.id);
+        assert.notStrictEqual(finished.id, other.id);
+        assert.notStrictEqual(fork.id, other.id);
+      })
+  );
+
+  it.effect(
+    "keeps a normal reload but forks when only the save rolled back",
+    () =>
+      Effect.gen(function* reload() {
+        const store = storage();
+
+        const tab = () =>
+          Browser.recorder(store, Outbox.make(store, unavailable));
+
+        const game = Game.start(5);
+        const fate = yield* Game.castFate(game);
+        const board = { fate, run: Run.start(fate) };
+        const first = tab();
+        first.record({ game }, board);
+        const initial = snapshot(store);
+        const resumed = tab();
+        resumed.record({ game: Game.start(5) }, board);
+        resumed.record({ game, hasGivenUp: true }, board);
+        const finished = snapshot(store);
+
+        assert.strictEqual(initial.id, finished.id);
+        const stale = tab();
+        stale.record({ game }, board);
+        const recovered = snapshot(store);
+
+        assert.notStrictEqual(recovered.id, finished.id);
+        assert.strictEqual(recovered.revision, 1);
       })
   );
 });
