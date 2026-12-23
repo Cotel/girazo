@@ -22,8 +22,8 @@ export const IntentSchema = Schema.TaggedUnion({
   LeavesTutorial: {},
   /** Between rounds: removes one copy from the deck; in the shop, paying. */
   RemovesCard: { kind: Card.KindSchema },
-  /** In the shop: pays to see three other cards. */
-  RenewsOffer: {},
+  /** In the shop: pays the price it was shown to see three other cards. */
+  RenewsOffer: { price: Schema.Int },
   StartsNew: {},
   StartsTutorial: {},
   /** Closes the viewer or drops the choice, without playing anything. */

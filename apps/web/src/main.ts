@@ -45,14 +45,20 @@ const attend = (
   attention: Selection.Attention
 ): View.View => ({ ...view, attention, happenings: [], refused: null });
 
-const playMoves = (view: View.View, moves: readonly Move.Move[]): View.View =>
-  Option.match(Session.playAll(view.session, moves), {
+const follow = (
+  view: View.View,
+  maybePlayed: Option.Option<Session.Played>
+): View.View =>
+  Option.match(maybePlayed, {
     onNone: () => attend(view, view.attention),
     onSome: ({ happenings, session }) => ({
       ...carryOn(view, session),
       happenings,
     }),
   });
+
+const playMoves = (view: View.View, moves: readonly Move.Move[]): View.View =>
+  follow(view, Session.playAll(view.session, moves));
 
 const refuse = (view: View.View, card: Card.Id): View.View => ({
   ...attend(view, view.attention),
@@ -154,10 +160,8 @@ const respond = (
       Effect.succeed(
         playMoves(view, [Move.MoveSchema.cases.RemoveCard.make({ kind })])
       ),
-    RenewsOffer: () =>
-      Effect.succeed(
-        playMoves(view, [Move.MoveSchema.cases.RenewOffer.make({})])
-      ),
+    RenewsOffer: ({ price }) =>
+      Effect.succeed(follow(view, Session.renewOffer(session, price))),
     StartsNew: () => Effect.map(Session.startNew, quiet),
     StartsTutorial: () => startTutorial(view),
     StepsBack: () => Effect.succeed(attend(view, Selection.idle)),

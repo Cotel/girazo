@@ -112,7 +112,7 @@ const renewalOf = (
 
   return {
     cost,
-    intent: cases.RenewsOffer.make({}),
+    intent: cases.RenewsOffer.make({ price: cost }),
     isReady: Option.isNone(maybeObstacle),
     mark: "Again",
     spoken: Array.join(

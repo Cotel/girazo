@@ -45,8 +45,9 @@ export const make = (className: string, ask: Ask) => {
   let changedAt = 0;
 
   node.type = "button";
-  node.addEventListener("click", () => {
-    const isSettled = performance.now() - changedAt > SETTLE_MS;
+  node.addEventListener("click", ({ timeStamp }) => {
+    // When it was pressed: a busy page may only hear of it much later.
+    const isSettled = timeStamp - changedAt > SETTLE_MS;
 
     if (current?.isReady === true && isSettled) {
       ask(current.intent);

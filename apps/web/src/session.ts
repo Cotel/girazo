@@ -3,6 +3,7 @@ import * as Game from "@girazo/rules/game";
 import * as Move from "@girazo/rules/move";
 import type * as Round from "@girazo/rules/round";
 import * as Run from "@girazo/rules/run";
+import * as Shop from "@girazo/rules/shop";
 import { Array, Effect, Option, pipe, Random, Result, Schema } from "effect";
 
 import * as Ending from "./ending.ts";
@@ -141,6 +142,22 @@ export const playAll = (
           session: after.session,
         }))
       )
+  );
+
+/**
+ * Each batch costs more than the last, so a second press on a button that has
+ * not changed yet asks for a price already paid, and buys nothing.
+ */
+export const renewOffer = (
+  session: Session,
+  price: number
+): Option.Option<Played> =>
+  pipe(
+    Option.liftPredicate(session.run.stage, Run.StageSchema.guards.Shopping),
+    Option.filter(({ shop }) => Shop.renewalPrice(shop) === price),
+    Option.flatMap(() =>
+      play(session, Move.MoveSchema.cases.RenewOffer.make({}))
+    )
   );
 
 /** Like losing, giving up cannot be undone. */
