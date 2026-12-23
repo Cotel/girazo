@@ -18,17 +18,21 @@ const Letter = Schema.Literals([
   "L",
   "T",
   "D",
+  "E",
+  "R",
 ]);
 
 const kinds: Record<typeof Letter.Type, Card.Kind> = {
   A: "GreenArrows",
   B: "RedArrows",
   D: "Sun",
+  E: "Spider",
   L: "Moon",
   F: "Eye",
   M: "Star",
   N: "Flower",
   P: "Arch",
+  R: "Lightning",
   S: "Spring",
   T: "Mountain",
   W: "Wind",

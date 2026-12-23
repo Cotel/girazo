@@ -27,6 +27,9 @@ import type { Scoreboard } from "./scoreboard.ts";
 
 const FONT = "Permanent Marker";
 
+/** A seal comes down before it sticks: the hit is when it does. */
+const SEAL_DROP = 0.12;
+
 /** With this many cards used in a turn, everything already hits its hardest. */
 const FULL_FORCE = 7;
 
@@ -44,7 +47,7 @@ const payerRole: Record<Card.Payment, CardView.Role> = {
 
 const aimRole: Record<Card.Aim, CardView.Role> = {
   Cloning: "Model",
-  FreezingForRound: "Freezer",
+  Locking: "Locker",
   Turning: "Turner",
   Straightening: "Target",
 };
@@ -130,7 +133,7 @@ const momentOf =
 
 const turningAt = momentOf(isTurning);
 
-const freezingAt = momentOf($is("Freezes"));
+const holdingAt = momentOf(Predicate.or($is("Freezes"), $is("Locks")));
 
 const isLeaving = $is("Leaves");
 
@@ -422,21 +425,13 @@ export const make = async ({
 
         return [];
       },
-      Freezes: ({ at, card, isForRound }) => [
+      Freezes: ({ at, card }) => [
         {
           act: () => {
-            const slot = slotOf(card);
-
             views.get(card)?.chill();
-            marks.frost({ ...slot, force }, isForRound);
-
-            if (isForRound) {
-              pulse(slot);
-              shake(9);
-            }
+            marks.frost({ ...slotOf(card), force });
           },
-          // The strip comes down before it sticks: the hit is the ice.
-          at: at + 0.12,
+          at: at + SEAL_DROP,
         },
       ],
       Leaves: ({ at, card, eater }) => {
@@ -451,6 +446,18 @@ export const make = async ({
           },
         ];
       },
+      Locks: ({ at, card }) => [
+        {
+          act: () => {
+            const slot = slotOf(card);
+
+            marks.clamp({ ...slot, force });
+            pulse(slot);
+            shake(9);
+          },
+          at: at + SEAL_DROP,
+        },
+      ],
       Loses: (lost) => {
         popups.lose(lost, placeOf(lost.card).slot);
 
@@ -535,7 +542,7 @@ export const make = async ({
         .get(card.id)
         ?.write(
           CardText.face(card.kind, Activation.terms(shown, card), isSmall),
-          Card.isFrozen(card, shown.turn)
+          Card.isHeld(card, shown.turn)
         );
     }
   };
@@ -603,7 +610,7 @@ export const make = async ({
 
     for (const card of round.table) {
       views.get(card.id)?.show(card, {
-        freezesAt: freezingAt(beats, card.id),
+        holdsAt: holdingAt(beats, card.id),
         role: roleOf(view, card),
         turn: round.turn,
         turnsAt: turningAt(beats, card.id),

@@ -13,16 +13,13 @@ export type Beat = Data.TaggedEnum<{
     readonly card: Card.Id;
     readonly model: Card.Id;
   };
-  Freezes: {
-    readonly at: number;
-    readonly card: Card.Id;
-    readonly isForRound: boolean;
-  };
+  Freezes: { readonly at: number; readonly card: Card.Id };
   Leaves: {
     readonly at: number;
     readonly card: Card.Id;
     readonly eater: Card.Id;
   };
+  Locks: { readonly at: number; readonly card: Card.Id };
   Loses: {
     readonly at: number;
     readonly card: Card.Id;
@@ -216,8 +213,9 @@ const activation = ({
         Beating.Freezes({
           at: isSource(card) ? land : Math.max(land, payAt(index)),
           card,
-          isForRound: Option.contains(maybeAim, "FreezingForRound"),
         }),
+      Locked: ({ card }): Beat =>
+        Beating.Locks({ at: Math.max(land, payAt(index)), card }),
       Removed: ({ card }): Beat =>
         Beating.Leaves({
           // Mouth goes last: the others are seen going into it.

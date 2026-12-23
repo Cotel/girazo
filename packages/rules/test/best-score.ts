@@ -74,22 +74,19 @@ export const movesFrom = (round: Round.Round): readonly Move.Move[] =>
 
 export const isMidway = Round.PhaseSchema.isAnyOf(["Aiming", "Straightening"]);
 
-const poseOf = (round: Round.Round, card: Card.Card) => {
-  if (card.upright) {
-    return Card.isFrozen(card, round.turn) ? "h" : "u";
-  }
+const iceOf = (round: Round.Round, card: Card.Card) =>
+  pipe(
+    card.maybeFreeze,
+    Option.filter(() => Card.isFrozen(card, round.turn)),
+    Option.match({
+      onNone: () => "",
+      // A clone leaves with the turn: how long its ice lasts is all the same.
+      onSome: ({ through }) => (card.isClone ? "i" : `i${through}`),
+    })
+  );
 
-  if (!Card.isFrozen(card, round.turn)) {
-    return "t";
-  }
-
-  return card.isClone
-    ? "b"
-    : Option.match(card.maybeFreeze, {
-        onNone: () => "t",
-        onSome: ({ through }) => `b${through}`,
-      });
-};
+const poseOf = (round: Round.Round, card: Card.Card) =>
+  `${card.upright ? "u" : "t"}${card.isLocked ? "l" : ""}${iceOf(round, card)}`;
 
 /** Two cards that look the same are worth the same from here on. */
 const lookOf = (round: Round.Round, card: Card.Card) => {
@@ -98,7 +95,11 @@ const lookOf = (round: Round.Round, card: Card.Card) => {
     Option.exists(({ source }) => source === card.id)
   );
 
-  return `${card.kind}${poseOf(round, card)}${card.isClone ? "*" : ""}${isSource ? "!" : ""}`;
+  const hasPaid =
+    Round.PhaseSchema.guards.Straightening(round.phase) &&
+    Array.contains(round.phase.paidWith, card.id);
+
+  return `${card.kind}${poseOf(round, card)}${card.isClone ? "*" : ""}${isSource ? "!" : ""}${hasPaid ? "$" : ""}`;
 };
 
 /** Of the ways to pay that lead to equal tables, only one. */

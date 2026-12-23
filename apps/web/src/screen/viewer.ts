@@ -192,8 +192,13 @@ export const make = ({
       Selection.hasOptions(round, card) &&
       !Round.PhaseSchema.guards.ChoosingFree(round.phase);
 
+    // It can act, so what holds it is not told by what it cannot do.
+    const held = Words.held(words, card, round.turn);
+    const holding = held === "" ? [] : [element("p", "strip", held)];
+
     if (hold === "Passing") {
       return [
+        ...holding,
         element(
           "p",
           "hint",
@@ -203,12 +208,13 @@ export const make = ({
     }
 
     if (Option.isNone(Selection.directMoves(round, card))) {
-      return [];
+      return holding;
     }
 
     const activates = cases.Activates.make({ card: card.id });
 
     return [
+      ...holding,
       hasOptions
         ? button("plain", activates, words.acts.justTilt)
         : button("primary", activates, actWords(round, card)),

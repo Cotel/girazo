@@ -360,6 +360,55 @@ describe("a saved game", () => {
     );
   });
 
+  // Spider is dealt first in the second round, before both Stars.
+  it("keeps the ice Spider put on before there were locks", () => {
+    const { fate, moves } = secondRound("Spider");
+    const star = Card.IdSchema.make(1);
+
+    const spidered = [
+      ...moves,
+      cases.Turn.make({ card: star }),
+      cases.Turn.make({ card: first }),
+      cases.Aim.make({ target: star }),
+    ];
+
+    const starAfter = (movesBeforeLocks: number) => {
+      const { round } = Result.getOrThrow(
+        Game.replay(fate, spidered, { movesBeforeLocks })
+      );
+
+      return Option.map(
+        Round.findCard(round, star),
+        ({ isLocked, maybeFreeze }) => ({
+          isFrozen: Option.isSome(maybeFreeze),
+          isLocked,
+        })
+      );
+    };
+
+    assert.deepStrictEqual(
+      starAfter(spidered.length),
+      Option.some({ isFrozen: true, isLocked: false })
+    );
+    assert.deepStrictEqual(
+      starAfter(0),
+      Option.some({ isFrozen: false, isLocked: true })
+    );
+  });
+
+  it("plays with today's rules what replaces an undone move", () => {
+    const moves = Array.map([0, 1, 2], (card) =>
+      cases.Turn.make({ card: Card.IdSchema.make(card) })
+    );
+
+    const undone = Option.getOrThrow(
+      Game.undo(inOrder, { moves, movesBeforeLocks: 3, seed: 1 })
+    );
+
+    assert.strictEqual(undone.game.movesBeforeLocks, 2);
+    assert.strictEqual(undone.run.round.edition, "Current");
+  });
+
   it("may say Bow stopped where it can no longer choose", () => {
     const stopped = [
       cases.Turn.make({ card: first }),

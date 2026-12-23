@@ -26,6 +26,7 @@ const cardOf = (
 ): Card.Card => ({
   id: id(index),
   isClone: false,
+  isLocked: false,
   kind,
   maybeFreeze: Option.none(),
   upright,
@@ -295,7 +296,7 @@ describe("what sounds", () => {
   );
 
   it.effect(
-    "Moon counts the ice where it was, including a held upright card",
+    "Moon counts what held each card, ice or lock, upright or not",
     () =>
       Effect.gen(function* moonCount() {
         const session = yield* open;
@@ -303,7 +304,7 @@ describe("what sounds", () => {
         const round = withTable(session, [
           cardOf(0, "Moon", true),
           Card.freeze(cardOf(1, "Eye", true), { through: 1 }),
-          Card.freeze(cardOf(2, "Spring", false), { through: Round.ROUND_END }),
+          Card.lock(cardOf(2, "Spring", false)),
         ]);
 
         const count = Tally.of(round, id(0));
@@ -315,7 +316,7 @@ describe("what sounds", () => {
         ]);
         assert.deepStrictEqual(
           count.maybeReason,
-          Option.some(Tally.Reasons.Thawed.make({ amount: 2 }))
+          Option.some(Tally.Reasons.Freed.make({ amount: 2 }))
         );
       })
   );

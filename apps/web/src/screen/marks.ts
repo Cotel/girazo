@@ -75,6 +75,8 @@ interface Hit extends Spot {
 
 const ICE = "#c9f1ff";
 
+const BRONZE = "#b98a4a";
+
 /** It leaves one place, reaches another and shrinks away. */
 const fling = (
   mark: Graphics,
@@ -272,20 +274,27 @@ export const make = ({
     dust: whenMoving((hit: Hit) => {
       drops(hit, 7);
     }),
-    frost: whenMoving((hit: Omit<Hit, "color">, isForRound: boolean) => {
+    /** A lock snapping shut: ink all round. */
+    clamp: whenMoving((hit: Omit<Hit, "color">) => {
+      blot({ ...hit, color: BRONZE });
       rays(hit, {
-        amount: isForRound ? 16 : 10,
+        amount: 12,
+        color: palette.ink,
+        length: 0.2,
+        picture: "tick",
+        start: 0.3,
+      });
+      drops({ ...hit, color: BRONZE }, 8);
+    }),
+    frost: whenMoving((hit: Omit<Hit, "color">) => {
+      rays(hit, {
+        amount: 10,
         color: ICE,
-        length: isForRound ? 0.3 : 0.2,
+        length: 0.2,
         picture: "shard",
         start: 0.3,
       });
-
-      if (isForRound) {
-        blot({ ...hit, color: "#7cc6ff" });
-      }
-
-      drops({ ...hit, color: ICE }, isForRound ? 14 : 6);
+      drops({ ...hit, color: ICE }, 6);
     }),
     /** A card landing tilted: the hardest hit. */
     impact: whenMoving((hit: Hit) => {

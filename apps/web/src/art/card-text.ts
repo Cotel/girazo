@@ -101,7 +101,15 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
   Moon: () => ({
     caption: cards.captions.Moon,
     hasCorner: false,
-    lines: [clear(sign("Turn"), text(":"), text("+2, +2/"), sign("Freeze"))],
+    lines: [
+      clear(
+        sign("Turn"),
+        text(":"),
+        text("+2, +2/"),
+        sign("Freeze"),
+        sign("Lock")
+      ),
+    ],
   }),
   Mountain: () => plainFace("Mountain", "+1, +2"),
   Spring: () => plainFace("Spring", "+2"),
@@ -120,7 +128,7 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
         sign("Turn"),
         text(":"),
         text("1"),
-        sign("FreezeRound"),
+        sign("Lock"),
         text(","),
         text("+6")
       ),
@@ -159,10 +167,7 @@ const paidWith: Record<Card.Payment, Glyph> = {
 const isSolo = (kind: Card.Kind): kind is SoloKind => kind in soloFaces;
 
 const isAim = (means: Activation.Means): means is Card.Aim =>
-  Array.contains(
-    ["Cloning", "FreezingForRound", "Straightening", "Turning"],
-    means
-  );
+  Array.contains(["Cloning", "Locking", "Straightening", "Turning"], means);
 
 const straightenerLine = (
   { amount, maybeObstacle, means, total }: Activation.Choice,

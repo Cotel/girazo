@@ -6,15 +6,17 @@ Estado: aprobada por Miguel el 22 de diciembre de 2026. Falta construirla.
 
 **Congelar en el turno 4 no tiene coste.** Lo decidió Miguel el 22 de diciembre de 2026: antes restaba 2 puntos por carta. La curva no cambia. Las cifras medidas de este documento son de antes de quitarlo. Medido después, el jugador bueno pasa de ganar cerca del 73 % de las partidas a cerca del 79 %, con unos 5 puntos de margen.
 
-**Brote puede congelar lo que endereza.** Lo decidió Miguel el 22 de diciembre de 2026: antes tenían que ser cartas distintas. La curva no cambia. Las cifras medidas de este documento son de antes de este cambio.
+**Congelar vale para cualquier carta, y una carta congelada no se mueve.** Lo decidió Miguel el 23 de diciembre de 2026: antes solo se congelaban cartas giradas. El hielo dura lo de siempre, hasta que acabe el turno siguiente. La curva no cambia. Las cifras medidas de este documento son de antes de este cambio, salvo las de «Hielo y candado, medidos».
+
+**Hay un estado nuevo, el candado.** Una carta con candado no se puede enderezar en toda la ronda; si está de pie, sí se puede girar. Solo lo pone la Araña. Una carta puede llevar hielo y candado a la vez, y entonces manda el más estricto. Lo decidió Miguel el 23 de diciembre de 2026.
 
 **Boca puede quitarse a sí misma.** Lo decidió Miguel el 22 de diciembre de 2026: antes tenía que quitar otras cartas. La curva no cambia. Las cifras medidas de este documento son de antes de este cambio.
 
 **El Arco solo se gira, y endereza otra carta que no sea un Arco.** Lo decidió Miguel el 22 de diciembre de 2026: antes pagaba el precio común girando otras cartas. La curva no cambia. Las cifras medidas de este documento son de antes de este cambio.
 
-**La Araña suma 6, congela cualquier otra girada y suma igual si no hay ninguna.** Lo decidió Miguel el 22 de diciembre de 2026: antes sumaba 7 y pedía otra girada sin congelar. Las cifras medidas de este documento son de antes de este cambio.
+**La Araña suma 6, pone un candado a cualquier otra carta y suma igual si no hay ninguna.** Lo decidió Miguel el 23 de diciembre de 2026: antes congelaba otra carta girada para el resto de la ronda. Los 6 puntos son del 22 de diciembre. Las cifras medidas de este documento son de antes de este cambio.
 
-**Flor, Luna, Montaña y Sol cambian al girar.** Las jugadas ya guardadas de la versión publicada conservan sus efectos y puntos. Las siguientes usan las reglas nuevas. Las cifras de simulación de este documento son anteriores al cambio.
+**Flor, Luna, Montaña y Sol cambian al girar.** Las jugadas ya guardadas de la versión publicada conservan sus efectos y puntos. Las siguientes usan las reglas nuevas. Lo mismo vale para el hielo y el candado del 23 de diciembre. Las cifras de simulación de este documento son anteriores al cambio.
 
 **Viento, Muelle y Flor se ofrecen desde la siguiente partida.** Las mediciones de este documento son anteriores a estas dos cartas.
 
@@ -22,7 +24,7 @@ Estado: aprobada por Miguel el 22 de diciembre de 2026. Falta construirla.
 
 ## 1. Las catorce cartas nuevas
 
-Símbolos del formato A3: ↷ girar esta carta, ↶ enderezar, 💰 puntos, ❄️ congelar hasta que acabe el turno siguiente. **N es el precio común de ese momento** (1, 2, 3...). En la carta se ve ya el número. Pagar N siempre sube el precio en 1.
+Símbolos del formato A3: ↷ girar esta carta, ↶ enderezar, 💰 puntos, ❄️ congelar hasta que acabe el turno siguiente, 🔒 candado hasta que acabe la ronda. **N es el precio común de ese momento** (1, 2, 3...). En la carta se ve ya el número. Pagar N siempre sube el precio en 1.
 
 | Carta y dibujo | Texto | Duda que crea | Combina con |
 | --- | --- | --- | --- |
@@ -30,11 +32,11 @@ Símbolos del formato A3: ↷ girar esta carta, ↶ enderezar, 💰 puntos, ❄�
 | **Rayo** (idea de Miguel: girar y congelar) | ↷, ❄️ esta: +7 | Mucho ahora, y el turno siguiente no la tienes | Boca, Cereza, Mariposa |
 | **Cereza** (idea de Miguel: x2) | ↷: +2. Tu próxima puntuación de este turno vale el doble | Qué carta doblas y qué dejas para antes | Montaña, Araña, Sol, Rayo |
 | **Mariposa** (idea de Miguel: clonar un turno) | ↷: pon de pie un clon de otra carta. Desaparece al acabar el turno | Qué carta merece repetirse hoy | Rayo, Araña, Llama |
-| **Araña** (idea de Miguel: congelar el resto de la ronda) | ↷: congela otra carta girada para el resto de la ronda, si hay alguna, y +6 | Qué carta entregas para siempre | Cartas flojas, clones, Boca |
+| **Araña** (idea de Miguel: inutilizar una carta el resto de la ronda) | ↷: 🔒 otra carta, si hay alguna, y +6 | Qué carta entregas para siempre | Cartas flojas, clones, Boca |
 | **Nube** (pagar puntos, sin girar) | N💰: pon en la mesa la carta de arriba del mazo, de pie | Pagar seguro por algo que no ves | Montaña, Flor, Sol |
 | **Lluvia** (pagar añadiendo) | ↷, pon N cartas del mazo, giradas: endereza otra y +1 | Gastas hoy las cartas de los turnos siguientes | Flor, Araña, Sol |
 | **Boca** (pagar quitando) | ↷, quita N cartas de la mesa, también ella misma: endereza otra y +4 | A qué carta renuncias hasta la próxima ronda | Luna, Rayo, Araña |
-| **Luna** | ↷: +2. Descongela todas las cartas y suma 2 más por cada carta descongelada | Cuándo liberar las cartas | Rayo, Semilla, Araña |
+| **Luna** | ↷: +2. Quita el hielo y los candados de todas las cartas y suma 2 más por cada carta que limpia | Cuándo liberar las cartas | Rayo, Semilla, Araña |
 | **Sol** | ↷: +1 por cada carta en la mesa, incluido Sol | Hacer crecer la mesa antes de girarlo | Nube, Lluvia, Mariposa |
 | **Montaña** (cartas de pie) | ↷: +1 y +2 por cada otra carta de pie | Girarla la primera, o no girar las demás | Ojo, Nube, Cereza |
 | **Espiral**, dibujada como caracola (precio alto) | ↷: +2 por el precio actual, máximo +8 | Esperar a que todo sea caro | Ola, Llama, Nube |
@@ -55,15 +57,28 @@ Las cinco ideas de Miguel están y las cinco funcionan. Un cambio y un aviso:
 - Se pueden tener copias de la misma carta.
 - Las cartas que quita Boca vuelven al mazo para la ronda siguiente.
 
+**Hielo y candado.** Miguel los decidió el 23 de diciembre de 2026.
+
+| Estado | De pie | Girada | Hasta cuándo | Quién lo pone |
+| --- | --- | --- | --- | --- |
+| Hielo ❄️ | No se gira | No se endereza | Acaba el turno siguiente | Semilla (Brote) y Rayo |
+| Candado 🔒 | Se puede girar | No se endereza | Acaba la ronda | Araña |
+| Los dos | No se gira hasta que se derrita | No se endereza | Cada uno, lo suyo |  |
+
+- Luna quita los dos. Un clon es efímero y nada le quita eso: llega sin hielo ni candado, los puede llevar y desaparece igual al acabar el turno.
+- Congelar una carta ya congelada alarga el hielo hasta que acabe el turno siguiente.
+- Al empezar un turno llega la carta y luego se endereza una gratis. Ni la congelada ni la que lleva candado pueden ser esa.
+- Un Ojo de pie suma sus 3 aunque esté congelado o con candado, y Montaña cuenta esas cartas como de pie.
+
 **Ola.** Una carta sigue sin poder enderezarse con su propio efecto. Ola es la excepción porque en ella enderezarse es el coste. Tiene que estar girada y sin congelar, paga N puntos y sube el precio. Si no lo subiera, con un coste fijo de 1 ganaría 2 puntos por vuelta sin fin.
 
 **Flor.** Suma 1 por cada girada, incluida ella. Si todas quedan giradas suma 2 más una sola vez. Una carta congelada de pie impide el bono y cuenta para Montaña.
 
-**Luna.** Quita todo el hielo, también el de Araña y el de las cartas de pie que ha congelado Semilla. Cada carta cuenta una vez. Conserva su posición, así que Muelle no cobra por descongelarse. Sin hielo Luna suma 2. Cereza duplica la suma completa, igual que con Flor.
+**Luna.** Quita todo el hielo y todos los candados, también los suyos y los de las cartas de pie. Cada carta cuenta una vez, aunque lleve los dos. Conserva su posición, así que Muelle no cobra por quedar libre. Si no hay nada que quitar, Luna suma 2. Cereza duplica la suma completa, igual que con Flor.
 
-**Rayo.** Congelar es lo mismo que ya hacen las Flechas verdes. En el turno 4 tampoco resta puntos: congelar ahí no tiene coste.
+**Rayo.** Congelar es lo mismo que ya hacen las Flechas verdes. Con candado también se gira, suma 7 y se congela. En el turno 4 tampoco resta puntos: congelar ahí no tiene coste.
 
-**Brote.** Son las Flechas verdes de la primera versión. Paga congelando cartas giradas: la propia Brote, otras o las mismas que endereza. Con precio 1, enderezar dos pide 3 cartas giradas. La que endereza y congela a la vez queda de pie, pero no se gira en ese turno. Al acabar el turno queda libre. Mientras tanto cuenta como carta de pie para Ojo y Montaña, Boca puede quitarla, Mariposa puede clonarla (el clon llega sin congelar) y Araña no puede elegirla.
+**Brote.** Son las Flechas verdes de la primera versión. Paga congelando cualquier carta de la mesa: la propia Brote, las que endereza, las que están de pie, las ya congeladas y las que llevan candado. Cada carta paga una vez por activación: con precio 1, enderezar dos pide 3 cartas en la mesa. No puede enderezar una carta que ya estaba congelada. La que endereza y congela a la vez queda de pie, pero no se gira hasta que acabe el turno siguiente. Mientras tanto cuenta como carta de pie para Ojo y Montaña, Boca puede quitarla, Mariposa puede clonarla (el clon llega sin congelar) y Araña puede elegirla.
 
 **Arco.** No paga con cartas ni con el precio común, y tampoco lo sube. Un clon de Arco es un Arco: ni lo endereza otro Arco ni endereza a otro. Una carta congelada sigue sin poder enderezarse. Si no hay a quién enderezar, se puede girar igual.
 
@@ -71,9 +86,9 @@ Las cinco ideas de Miguel están y las cinco funcionan. Un cambio y un aviso:
 
 **Mariposa.** El clon entra de pie y es una carta más: ocupa hueco, cuenta para Flor, Sol y Montaña, y sirve para pagar y congelarse. Desaparece al acabar el turno, también si estaba congelado. Un clon de Ojo de pie sí da su +3. No se puede clonar una Mariposa, así que no hay cadenas de clones.
 
-**Araña.** Congelar el resto de la ronda es parte del efecto, no un coste. Vale cualquier otra carta girada, aunque ya esté congelada, incluso hasta el final de la ronda, y también un clon. No vale una carta de pie. Si hay alguna girada, tienes que elegir una para sumar. Si no hay ninguna, no eliges nada y suma igual. Como con las demás cartas que piden elegir, puedes solo girarla: entonces ni congela ni suma. En el turno 4 congelar no quita nada, y ninguna carta congelada resta puntos.
+**Araña.** El candado es parte del efecto, no un coste. Vale cualquier otra carta: girada, de pie, congelada, con candado o un clon. Si hay otra carta en la mesa, tienes que elegir una para sumar. Si no hay ninguna, no eliges nada y suma igual. Como con las demás cartas que piden elegir, puedes solo girarla: entonces ni pone el candado ni suma. En el turno 4 el candado no quita nada, y ninguna carta con hielo o candado resta puntos.
 
-**Viento.** Si hay otra carta de pie sin congelar, tienes que girar una. Si no hay ninguna, suma los 6 igualmente. Cada Viento girado al acabar el turno suma 1, incluso si ya estaba girado al empezar el turno, está congelado o es un clon que va a desaparecer.
+**Viento.** Si hay otra carta de pie sin congelar, tienes que girar una. Vale una con candado. Si no hay ninguna, suma los 6 igualmente. Cada Viento girado al acabar el turno suma 1, incluso si ya estaba girado al empezar el turno, está congelado, lleva candado o es un clon que va a desaparecer.
 
 **Muelle.** Suma 4 cada vez que pasa de girado a enderezado, incluso al enderezarlo gratis al principio del turno o si Semilla lo congela a la vez. Llegar de pie a la mesa no cuenta, tampoco para un clon. Cereza puede doblar los puntos de la activación, pero no los bonos de Viento y Muelle.
 
@@ -107,6 +122,19 @@ Empieza en 22 y sube 4 cada vez. Son 8 rondas de 4 turnos con el mazo inicial de
 Entre 1.500 y 5.000 partidas por fila; el techo, 400. Solo el techo conoce las cartas que van a llegar.
 
 El mazo pesa mucho: el jugador bueno con la elección de cartas del medio gana solo un 16 %. Jugar bien también cuenta: el principiante con buenas elecciones sigue en 0 %.
+
+### Hielo y candado, medidos
+
+Con la regla del 23 de diciembre de 2026 y la misma curva se gana un poco más. 3.000 partidas por casilla, sin segunda oportunidad.
+
+| Jugador simulado | Antes | Hoy: los dos a la vez | Si el candado quitara el hielo |
+| --- | --- | --- | --- |
+| Medio: saca el máximo de cada turno | 44,9 % | 46,5 % | 46,9 % |
+| Una persona: planea a medias y se equivoca un poco | 39,1 % | 42,2 % | 41,7 % |
+| Bueno | 82,0 % | 84,8 % | 84,6 % |
+
+- Las tres columnas se comparan entre sí, pero no con la tabla de arriba: aquí ya están Viento, Muelle y las cifras de hoy de Flor, Luna, Montaña y Sol.
+- Entre las dos últimas columnas no hay diferencia que se note: con 3.000 partidas, menos de 2 puntos puede ser azar.
 
 ### Derrotas sin culpa
 
@@ -185,9 +213,9 @@ El mejor orden:
 2. Llama endereza Araña (1) y Cereza (2). Paga 3. Van 19 y el precio queda en 3.
 3. Montaña: hay otras dos de pie, son 4, y con el x2 son 8. Van 27.
 4. Cereza otra vez: +2 y otro x2. Van 29.
-5. Araña congela Estrella para el resto de la ronda: +6, y con el x2 son 12. **Van 41.**
+5. Araña pone un candado a Estrella: +6, y con el x2 son 12. **Van 41.**
 
-Son 15 puntos más, a cambio de quedarse sin Estrella y con todas las cartas giradas. El simulador recorrió todas las jugadas posibles de este turno y 41 es el máximo. Una segunda versión de las reglas da lo mismo.
+Son 15 puntos más, a cambio de quedarse sin Estrella y con todas las cartas giradas. El simulador recorrió todas las jugadas posibles de este turno y 41 es el máximo. Una segunda versión de las reglas da lo mismo. Con las reglas de hoy ese máximo es 43, porque Montaña suma 1 punto más.
 
 ## 5. No hay bucles
 
@@ -195,7 +223,7 @@ Son 15 puntos más, a cambio de quedarse sin Estrella y con todas las cartas gir
 
 1. Cada vez que se paga el precio, sube 1 y no baja en todo el turno. Cada precio se paga una sola vez.
 2. Pagar con cartas exige tantas cartas como el precio. Con 9 sitios en la mesa, a partir del precio 10 solo se puede pagar con puntos.
-3. Una activación da como mucho 36 puntos: Luna con otras ocho cartas congeladas y un x2.
+3. Una activación da como mucho 40 puntos: Luna con las nueve cartas de la mesa con hielo o candado (ella, con candado) y un x2.
 4. Girar gasta una carta de pie. Solo vuelve a haber otra pagando el precio, con un clon o con un Arco. El Arco gasta un Arco de pie y nunca levanta otro. Cada clon gasta una Mariposa, que no se puede clonar, y ocupa un hueco hasta que acaba el turno: entre dos pagos, no caben más clones que huecos.
 5. Por eso los puntos ganados crecen al ritmo de las veces que pagas, y lo pagado crece al ritmo de su cuadrado. Siempre llega un momento en que no alcanza.
 
@@ -204,6 +232,7 @@ Son 15 puntos más, a cambio de quedarse sin Estrella y con todas las cartas gir
 - Las 210 mesas posibles de 4 cartas, con copias, entre Ola, Mariposa, Cereza, Arco, Llama, Brote y Montaña: 3 millones de situaciones recorridas enteras. Todas acaban.
 - 200.000 turnos con mesas de 6 a 9 cartas, copias repetidas y las 18 cartas, sin parar nunca por gusto. Todos acaban. El más largo tuvo 49 activaciones y el precio más alto fue 22.
 - Con las reglas nuevas de Brote, Boca y Arco: 294 mesas pequeñas recorridas enteras y 30.000 turnos al azar. Todos acaban.
+- Con el hielo y el candado del 23 de diciembre: 784.892 situaciones recorridas enteras y 20.000 turnos al azar. Todos acaban; el más largo tuvo 41 activaciones.
 - En partidas normales, el jugador bueno hace 3 activaciones por turno; en el 95 % de los turnos, 6 o menos. El máximo fue 14.
 
 ## 6. Lo que no sé
@@ -218,8 +247,8 @@ Son 15 puntos más, a cambio de quedarse sin Estrella y con todas las cartas gir
 
 ## 7. Cómo se ha comprobado
 
-- La comprobación original comparó 300 repartos con Python. Ahora se contrastan 400, incluidos 40 con Flor, Luna, Montaña, Sol y Semilla.
-- Escribí las reglas de un turno por segunda vez, aparte y en otro lenguaje. El máximo coincide en 400 de 400 turnos al azar con las 18 cartas.
+- La comprobación original comparó 300 repartos con Python. Ahora se contrastan 426 con el hielo y el candado de hoy: 40 llevan Flor, Luna, Montaña, Sol y Semilla, y 26, Araña y Semilla. Otros 14 con Araña quedaron fuera porque el simulador en Python no pudo terminarlos.
+- Escribí las reglas de un turno por segunda vez, aparte y en otro lenguaje. El máximo coincide en 400 de 400 turnos al azar con las 18 cartas. Eso fue antes del hielo y el candado de hoy. Con ellos se guardan 1.251 turnos con las 20 cartas para comparar el juego con el simulador.
 - El jugador bueno elige cartas con una estimación aprendida del valor de cada mazo. Comparado con probar cada opción jugándola 80 veces (50 partidas, en una versión anterior de las cifras), los puntos salen parecidos.
 - Las cifras de las cartas se ajustaron en varias vueltas. Tres de ellas las descarté porque los parámetros no se leían bien. Los resultados de victorias, elecciones y mazos de este documento son de la versión final.
 

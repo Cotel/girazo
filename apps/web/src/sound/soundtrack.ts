@@ -82,13 +82,9 @@ const notesOf = (
   Beats.Beating.$match(beat, {
     Arrives: ({ at, card }) => [arrival(card, at, hasMotion)],
     Clones: ({ at, card }) => [note(Cued.Clones.make({}), { at, card })],
-    Freezes: ({ at, card, isForRound }) => [
-      note(isForRound ? Cued.FreezesForRound.make({}) : Cued.Freezes.make({}), {
-        at,
-        card,
-      }),
-    ],
+    Freezes: ({ at, card }) => [note(Cued.Freezes.make({}), { at, card })],
     Leaves: ({ at, card }) => [note(Cued.Bites.make({}), { at, card })],
+    Locks: ({ at, card }) => [note(Cued.Locks.make({}), { at, card })],
     Loses: ({ at, card }) => [note(Cued.Spends.make({}), { at, card })],
     Scores: (scored) => scoring(scored, step),
     Straightens: ({ at, card, price }) => [

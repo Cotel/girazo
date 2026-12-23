@@ -111,6 +111,29 @@ const silhouette = (color: string, grow: number) =>
 
 const BORDER = 8;
 
+/**
+ * What a lock puts between the paper and the drawing: the card falls into the
+ * dark from its edges, and the middle stays lit so it can still be read.
+ */
+const lockVeil = () =>
+  cardCanvas((context) => {
+    const [x, y] = center;
+    const light = context.createRadialGradient(x, y, 70, x, y, 350);
+
+    Marker.fill(context, cardOutline(0), {
+      color: palette.ink,
+      seed: 3,
+      wobble: 4,
+    });
+
+    light.addColorStop(0, "rgb(0 0 0 / 93%)");
+    light.addColorStop(0.45, "rgb(0 0 0 / 73%)");
+    light.addColorStop(1, "rgb(0 0 0 / 0%)");
+    context.globalCompositeOperation = "destination-out";
+    context.fillStyle = light;
+    context.fillRect(0, 0, WIDTH + MARGIN * 2, HEIGHT + MARGIN * 2);
+  });
+
 const PAPER_SEEDS = [1, 4, 7];
 
 const TILTS = [-0.05, 0.045, -0.03, 0.055, -0.045, 0.03, -0.035];
@@ -125,8 +148,8 @@ const GAP = 0.18;
 /** A struck row fades a little so the line does not swallow the figure. */
 const STRUCK_FADE = 0.62;
 
-/** The ice pales the row as well: fading it less keeps it readable. */
-const FROZEN_STRUCK_FADE = 0.85;
+/** Ice and lock mute the row as well: fading it less keeps it readable. */
+const HELD_STRUCK_FADE = 0.85;
 
 const setFont = (context: CanvasRenderingContext2D, size: number) => {
   context.font = `${size}px ${FONT}`;
@@ -207,12 +230,12 @@ const paintFace = (
   {
     face,
     glyphs,
-    isFrozen,
+    isHeld,
     picture,
   }: {
     face: CardText.Face;
     glyphs: Glyphs;
-    isFrozen: boolean;
+    isHeld: boolean;
     picture: Picture | undefined;
   }
 ) => {
@@ -233,7 +256,7 @@ const paintFace = (
   }
 
   const size = hasTwo && !face.hasCorner ? 56 : 70;
-  const struckFade = isFrozen ? FROZEN_STRUCK_FADE : STRUCK_FADE;
+  const struckFade = isHeld ? HELD_STRUCK_FADE : STRUCK_FADE;
 
   for (const [index, line] of face.lines.entries()) {
     writeLine(context, glyphs, {
@@ -271,8 +294,8 @@ const faceMaker =
       destroy: () => {
         texture.destroy(true);
       },
-      paint: (face: CardText.Face, isFrozen: boolean) => {
-        const key = JSON.stringify({ face, isFrozen });
+      paint: (face: CardText.Face, isHeld: boolean) => {
+        const key = JSON.stringify({ face, isHeld });
 
         if (key === painted || context === null) {
           return;
@@ -282,7 +305,7 @@ const faceMaker =
         paintFace(context, {
           face,
           glyphs,
-          isFrozen,
+          isHeld,
           picture: pictures.get(kind),
         });
         texture.source.update();
@@ -291,35 +314,20 @@ const faceMaker =
     };
   };
 
-/** A sign painted in cream, for dark grounds. */
-const inCream = (picture: Picture | undefined, size: number) =>
-  canvasOf(size, size, (context) => {
-    drawPicture(context, picture, { size, x: size / 2, y: size / 2 });
-    context.globalCompositeOperation = "source-in";
-    context.fillStyle = palette.cream;
-    context.fillRect(0, 0, size, size);
-  });
-
-/** The cards' own two freeze signs: an ink flake, or its negative. */
-const freezeTag = (flake: Picture | undefined, lasts: "Round" | "Turn") =>
+/** What holds a card, in ink on paper. */
+const seal = (picture: Picture | undefined) =>
   textureOf(
     canvasOf(190, 190, (context) => {
       const edge = Marker.rectangle([95, 95], [160, 160], 6);
 
       Marker.fill(context, edge, { color: palette.ink, seed: 8, wobble: 5 });
 
-      if (lasts === "Round") {
-        context.drawImage(inCream(flake, 124), 33, 33);
-
-        return;
-      }
-
       Marker.fill(context, Marker.rectangle([95, 95], [136, 136], 6), {
         color: palette.cream,
         seed: 8,
         wobble: 4,
       });
-      drawPicture(context, flake, { size: 112, x: 95, y: 95 });
+      drawPicture(context, picture, { size: 112, x: 95, y: 95 });
     })
   );
 
@@ -397,7 +405,7 @@ export const print = (
       onSome: (face) => {
         context.drawImage(
           canvasOf(WIDTH, HEIGHT, (written) => {
-            paintFace(written, { face, glyphs, isFrozen: false, picture });
+            paintFace(written, { face, glyphs, isHeld: false, picture });
           }),
           MARGIN,
           MARGIN
@@ -418,19 +426,21 @@ export const paintAll = async () => {
     badges: {
       Freeze: badge(palette.violet, glyphs.get("Freeze")),
       Clone: badge(palette.pink, glyphs.get("Clone")),
+      Lock: badge(palette.orange, glyphs.get("Lock")),
       Remove: badge(palette.coral, glyphs.get("Remove")),
       Target: badge(palette.teal, glyphs.get("Straighten")),
       Turn: badge(palette.gold, glyphs.get("Turn")),
     },
     bodies: Array.map(PAPER_SEEDS, (seed) => textureOf(paper(seed, BORDER))),
     edge: textureOf(silhouette(palette.ink, 10)),
-    ephemeralTag: freezeTag(glyphs.get("Ephemeral"), "Turn"),
-    freezeTags: {
-      Round: freezeTag(glyphs.get("Freeze"), "Round"),
-      Turn: freezeTag(glyphs.get("Freeze"), "Turn"),
-    },
     glow: textureOf(silhouette("#ffffff", 34)),
+    lockVeil: textureOf(lockVeil()),
     makeFace: faceMaker(pictures, glyphs),
+    seals: {
+      Ephemeral: seal(glyphs.get("Ephemeral")),
+      Ice: seal(glyphs.get("Freeze")),
+      Lock: seal(glyphs.get("Lock")),
+    },
   };
 };
 

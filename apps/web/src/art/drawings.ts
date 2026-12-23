@@ -4,9 +4,9 @@ import spider from "./svg/arana.svg";
 import arch from "./svg/arco.svg";
 import mouth from "./svg/boca.svg";
 import greenArrows from "./svg/brote.svg";
+import lock from "./svg/candado.svg";
 import cherry from "./svg/cereza.svg";
 import clone from "./svg/clon.svg";
-import freezeRound from "./svg/congelar-ronda.svg";
 import freeze from "./svg/congelar.svg";
 import straighten from "./svg/enderezar.svg";
 import spiral from "./svg/espiral.svg";
@@ -60,7 +60,7 @@ export const glyphs = {
   Freeze: freeze,
   Clone: clone,
   Ephemeral: hourglass,
-  FreezeRound: freezeRound,
+  Lock: lock,
   Pile: pile,
   Place: place,
   PlaceTurned: placeTurned,

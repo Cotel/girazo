@@ -68,7 +68,7 @@ const captions: Record<Card.Kind, readonly Piece[]> = {
   Flower: line`+2 si todas`,
   GreenArrows: [],
   Lightning: line`congela esta`,
-  Moon: line`Descongela todo`,
+  Moon: line`Las libera`,
   Mountain: line`por otra de pie`,
   Mouth: line`+4 puntos`,
   Rain: line`+1 punto`,
@@ -92,9 +92,9 @@ const gains: Partial<Record<Card.Kind, readonly string[]>> = {
   Eye: ["Suma 2 puntos."],
   Flower: ["Suma 1 por carta girada,", "incluida esta."],
   Moon: [
-    "Suma 2. Descongela todas",
-    "y suma 2 por cada una",
-    "que descongeles.",
+    "Suma 2. Quita todos los",
+    "hielos y candados, y suma 2",
+    "por cada carta que liberes.",
   ],
   Mountain: ["Suma 1 punto y 2 más", "por cada otra carta de pie."],
   Wind: ["Suma 6 puntos."],
@@ -114,9 +114,9 @@ const notes: Record<Card.Kind, string> = {
   Eye: "Al final de cada turno, si está de pie, suma 3 puntos.",
   Flower: "Si todas quedan giradas, suma 2 puntos más en total.",
   GreenArrows:
-    "Puedes congelar la propia Semilla y las que enderezas. Estas quedan de pie, pero no giran hasta el turno siguiente.",
+    "Vale cualquiera: de pie, ya congelada, con candado, la propia Semilla o las que enderezas. Congelada no se gira ni se endereza hasta que acabe el turno siguiente.",
   Lightning: "Congela hasta el fin del próximo turno.",
-  Moon: "También quita el hielo de Araña. Las cartas no cambian de posición.",
+  Moon: "Las cartas no cambian de posición. Un clon sigue siendo un clon.",
   Mountain: "",
   Mouth: "Puedes quitar la propia Boca. Quitas cartas solo esta ronda.",
   Rain: "Elige qué enderezar antes de robar.",
@@ -125,7 +125,7 @@ const notes: Record<Card.Kind, string> = {
   Spring:
     "Cada vez que se endereza, suma 4 puntos, incluso al hacerlo gratis. Llegar de pie no cuenta.",
   Spider:
-    "Congela otra girada, aunque ya esté congelada. Si no hay ninguna, suma igual.",
+    "Vale cualquier otra carta. Con candado no se endereza. De pie, aún puedes girarla, salvo que esté congelada. Si no hay otra, suma igual.",
   Spiral: "Máximo 8 puntos.",
   Star: "",
   Sun: "",
@@ -136,7 +136,7 @@ const signs: Record<Glyph, string> = {
   Freeze: "congelar",
   Clone: "clonar",
   Ephemeral: "se va al final del turno",
-  FreezeRound: "congelar hasta fin de ronda",
+  Lock: "candado hasta fin de ronda",
   Pile: "carta en el mazo",
   Place: "robar",
   PlaceTurned: "robar girada",
@@ -150,9 +150,9 @@ const straighten = (amount: number) => `Endereza ${otherCards(amount)}.`;
 
 const choices: Record<Activation.Means, (bill: Activation.Bill) => Wording> = {
   Freezing: ({ amount, total }) => ({
-    cost: line`${sign("Turn")}, ${sign("Freeze")} ${text(`${tilted(total)}:`)}`,
+    cost: line`${sign("Turn")}, ${sign("Freeze")} ${text(`${cards(total)}:`)}`,
     effect: straighten(amount),
-    spoken: `Gira esta carta y congela ${tiltedCards(total)}. ${straighten(amount)}`,
+    spoken: `Gira esta carta y congela ${cards(total)}. ${straighten(amount)}`,
   }),
   Cloning: () => ({
     cost: line`${sign("Turn")}:`,
@@ -170,11 +170,11 @@ const choices: Record<Activation.Means, (bill: Activation.Bill) => Wording> = {
     spoken:
       "Gira esta carta. Gira otra carta de pie sin activarla y suma 6 puntos.",
   }),
-  FreezingForRound: () => ({
+  Locking: () => ({
     cost: line`${sign("Turn")}:`,
-    effect: "Congela otra girada hasta fin de ronda y suma 6 puntos.",
+    effect: "Pon candado a otra carta hasta fin de ronda y suma 6 puntos.",
     spoken:
-      "Gira esta carta. Congela otra girada hasta fin de ronda y suma 6 puntos.",
+      "Gira esta carta. Pon candado a otra carta hasta fin de ronda y suma 6 puntos.",
   }),
   Points: ({ amount, total }) => ({
     cost: line`${sign("Turn")}, ${text(`${total}`)} ${sign("Purse")}:`,
@@ -234,8 +234,8 @@ const explainObstacle = Activation.Obstructed.$match({
     found === 0
       ? "No puedes enderezar otra carta"
       : `Solo puedes enderezar ${cards(found)}`,
-  FewTurned: ({ missing, total }) =>
-    `Congelas ${total}. Contando Semilla, ${plural(missing, { one: "te falta", other: "te faltan" })} ${tilted(missing)}`,
+  FewToFreeze: ({ missing, total }) =>
+    `Congelas ${total}. Contando Semilla, ${plural(missing, { one: "te falta", other: "te faltan" })} ${cards(missing)}`,
   NeverFits: ({ total }) => `No hay sitio para congelar ${cards(total)}`,
 });
 
@@ -247,7 +247,7 @@ const nothingToAim: Record<NeedyAim, string> = {
 const deals: Record<Activation.Means, (purchase: Purchase) => Deal> = {
   Freezing: ({ amount, total }) => ({
     confirm: `Congelar ${total} y enderezar ${amount}`,
-    cost: `Congelas ${tilted(total)}.`,
+    cost: `Congelas ${cards(total)}.`,
   }),
   Cloning: () => ({
     confirm: "Clonar",
@@ -261,9 +261,9 @@ const deals: Record<Activation.Means, (purchase: Purchase) => Deal> = {
     confirm: "Girar y sumar",
     cost: "La otra carta no se activa.",
   }),
-  FreezingForRound: () => ({
-    confirm: "Congelar y sumar",
-    cost: "Congelas otra girada para toda la ronda.",
+  Locking: () => ({
+    confirm: "Poner candado y sumar",
+    cost: "No se podrá enderezar en esta ronda.",
   }),
   Points: ({ amount, left, total }) => ({
     confirm: `Pagar ${total} y enderezar ${amount}`,
@@ -305,11 +305,12 @@ export const es: Catalog = {
     chosen: "Elegida.",
     chosenToPay: "Elegida para pagar.",
     chosenToPayForItself: "Elegida para enderezar y para congelar.",
-    heldUpright: "No puedes girarla.",
-    frozenThroughRound:
-      "Congelada hasta fin de ronda, salvo que Luna la descongele.",
     frozenThroughTurn: (turn) =>
       `Congelada ${throughTurn(turn)}, salvo que Luna la descongele.`,
+    frozenUpright: "No puedes girarla.",
+    locked: "Con candado hasta fin de ronda, salvo que Luna lo quite.",
+    lockedTilted: "No puedes enderezarla.",
+    lockedUpright: "Puedes girarla, pero no enderezarla después.",
     mayJustTilt: "También puedes girarla sin aplicar el efecto.",
     named: (name, isUpright) => `${name}, ${isUpright ? "de pie" : "girada"}.`,
     orElse: "O bien:",
@@ -330,14 +331,14 @@ export const es: Catalog = {
     aim: {
       Cloning: "Elige qué carta clonas.",
       Turning: "Elige otra de pie sin congelar.",
-      FreezingForRound: "Elige qué girada congelas.",
+      Locking: "Elige a qué carta pones el candado.",
       Straightening: "Elige cuál enderezas.",
     },
     springPayment: "Endereza Muelle primero para pagar la segunda.",
     confirmOrChange: "Confirma o cambia.",
     deals,
     freeze: (done, needed) =>
-      `Elige cuáles: ${done} de ${needed}. Valen las que enderezas.`,
+      `Elige cuáles: ${done} de ${needed}. Vale cualquiera.`,
     payWith: (done, needed) => `Elige con qué pagas: ${done} de ${needed}.`,
     straighten: (done, needed) => `Elige qué enderezas: ${done} de ${needed}.`,
   },
@@ -358,11 +359,8 @@ export const es: Catalog = {
   tallies: {
     onTable: (amount) => `${amount} en mesa`,
     allTilted: (amount) => `${amount} · todas +2`,
-    thawed: (amount) =>
-      plural(amount, {
-        one: "1 descongelada",
-        other: `${amount} descongeladas`,
-      }),
+    freed: (amount) =>
+      plural(amount, { one: "1 liberada", other: `${amount} liberadas` }),
     price: (price) => `precio ${price}`,
     stillTapped: "sigue girada",
     untapped: "se endereza",
@@ -400,7 +398,7 @@ export const es: Catalog = {
       "Viento gira otra carta de pie sin activarla si puede. No puede girar una congelada. Suma 6 igualmente y 1 más por cada turno que acaba girada. Muelle suma 4 cada vez que se endereza, también gratis. Cereza no duplica estos bonos.",
       "Antes de los dos puntos ves el coste. Después, el efecto.",
       "El precio empieza en 1 cada turno. Sube 1 por cada carta que enderezas pagando y por cada uso de Nube. Arco no paga ni lo sube. Enderezar dos al principio cuesta 1 + 2 = 3. Ya ves el total en la carta.",
-      "Una carta congelada no se endereza hasta que acabe el turno siguiente. Con Araña, hasta el final de la ronda. Si Semilla congela una que endereza, esa queda de pie, pero no gira hasta el turno siguiente. Luna quita todo el hielo, también el de Araña.",
+      "Una carta congelada no se gira ni se endereza hasta que acabe el turno siguiente. Una con candado no se endereza en toda la ronda, pero de pie aún se puede girar. Puede llevar las dos cosas: mientras dure el hielo, tampoco se gira. Luna quita hielos y candados.",
       "Entre rondas, añade una carta al mazo o quita una. Con 6, debes añadir.",
       "No puedes deshacer un robo, el fin de turno ni la elección entre rondas.",
       "Puedes rendirte desde el menú «Ronda y mazo».",

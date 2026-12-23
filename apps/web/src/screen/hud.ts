@@ -173,7 +173,7 @@ const signs = [
   "Straighten",
   "Purse",
   "Freeze",
-  "FreezeRound",
+  "Lock",
   "Place",
   "PlaceTurned",
   "Remove",

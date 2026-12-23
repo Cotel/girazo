@@ -22,12 +22,6 @@ const others = (amount: number) =>
 const moreCards = (amount: number) =>
   plural(amount, { one: `${amount} more card`, other: `${amount} more cards` });
 
-const moreTilted = (amount: number) =>
-  plural(amount, {
-    one: `${amount} more tapped card`,
-    other: `${amount} more tapped cards`,
-  });
-
 const points = (amount: number) =>
   plural(amount, { one: `${amount} point`, other: `${amount} points` });
 
@@ -73,7 +67,7 @@ const captions: Record<Card.Kind, readonly Piece[]> = {
   Flower: line`+2 if all`,
   GreenArrows: [],
   Lightning: line`freeze this`,
-  Moon: line`Thaw all`,
+  Moon: line`frees them`,
   Mountain: line`per untapped`,
   Mouth: line`+4 points`,
   Rain: line`+1 point`,
@@ -97,9 +91,9 @@ const gains: Partial<Record<Card.Kind, readonly string[]>> = {
   Eye: ["Score 2 points."],
   Flower: ["Score 1 per tapped card,", "including this one."],
   Moon: [
-    "Score 2. Thaw all cards",
-    "and score 2 more for",
-    "each card you thaw.",
+    "Score 2. Remove all ice",
+    "and locks, and score 2 more",
+    "for each card you free.",
   ],
   Mountain: ["Score 1 point plus 2", "per untapped card."],
   Wind: ["Score 6 points."],
@@ -119,9 +113,9 @@ const notes: Record<Card.Kind, string> = {
   Eye: "At the end of each turn, if it is untapped, score 3 points.",
   Flower: "If all cards are now tapped, score 2 extra points in total.",
   GreenArrows:
-    "You can freeze Sprout itself and the cards you untap. Those stay untapped, but you can’t tap them until next turn.",
+    "Any card counts: untapped, already frozen, locked, Sprout itself or the ones you untap. You can’t tap or untap a frozen card until the next turn ends.",
   Lightning: "Frozen until the end of the next turn.",
-  Moon: "Even Spider’s ice melts. Cards stay tapped or untapped as they were.",
+  Moon: "Cards stay tapped or untapped as they were. A clone is still a clone.",
   Mountain: "",
   Mouth:
     "You can remove Mouth itself. Removed cards are gone for this round only.",
@@ -131,7 +125,7 @@ const notes: Record<Card.Kind, string> = {
   Spring:
     "Whenever you untap Spring, score 4 points, even if you untap it for free. Entering untapped doesn’t count.",
   Spider:
-    "Freeze another tapped card, even a frozen one. If there is none, you still score.",
+    "Any other card counts. A locked card can’t be untapped. If it is untapped, you can still tap it unless it is frozen. If there is no other card, you still score.",
   Spiral: "8 points at most.",
   Star: "",
   Sun: "",
@@ -142,7 +136,7 @@ const signs: Record<Glyph, string> = {
   Freeze: "freeze",
   Clone: "clone",
   Ephemeral: "leaves at the end of the turn",
-  FreezeRound: "freeze until the round ends",
+  Lock: "lock until the round ends",
   Pile: "card in the deck",
   Place: "draw",
   PlaceTurned: "draw tapped",
@@ -163,9 +157,9 @@ const straighten = (amount: number) => `Untap ${otherCards(amount)}.`;
 
 const choices: Record<Activation.Means, (bill: Activation.Bill) => Wording> = {
   Freezing: ({ amount, total }) => ({
-    cost: line`${sign("Turn")}, ${sign("Freeze")} ${text(`${total} tapped:`)}`,
+    cost: line`${sign("Turn")}, ${sign("Freeze")} ${text(`${cards(total)}:`)}`,
     effect: straighten(amount),
-    spoken: `Tap this card and freeze ${tiltedCards(total)}. ${straighten(amount)}`,
+    spoken: `Tap this card and freeze ${cards(total)}. ${straighten(amount)}`,
   }),
   Cloning: () => ({
     cost: line`${sign("Turn")}:`,
@@ -184,12 +178,11 @@ const choices: Record<Activation.Means, (bill: Activation.Bill) => Wording> = {
     spoken:
       "Tap this card. Tap another untapped card without activating it and score 6 points.",
   }),
-  FreezingForRound: () => ({
+  Locking: () => ({
     cost: line`${sign("Turn")}:`,
-    effect:
-      "Freeze another tapped card until the round ends and score 6 points.",
+    effect: "Lock another card until the round ends and score 6 points.",
     spoken:
-      "Tap this card. Freeze another tapped card until the round ends and score 6 points.",
+      "Tap this card. Lock another card until the round ends and score 6 points.",
   }),
   Points: ({ amount, total }) => ({
     cost: line`${sign("Turn")}, ${text(`${total}`)} ${sign("Purse")}:`,
@@ -249,13 +242,13 @@ const explainObstacle = Activation.Obstructed.$match({
     found === 0
       ? "You can’t untap another card"
       : `You can only untap ${cards(found)}`,
-  FewTurned: ({ missing, total }) =>
-    `You freeze ${total}. Counting Sprout, you need ${moreTilted(missing)}`,
+  FewToFreeze: ({ missing, total }) =>
+    `You freeze ${total}. Counting Sprout, you need ${moreCards(missing)}`,
   NeverFits: ({ total }) => `There is no room to freeze ${cards(total)}`,
 });
 
 /** Spider and Wind score even without a target. */
-export type NeedyAim = Exclude<Card.Aim, "FreezingForRound" | "Turning">;
+export type NeedyAim = Exclude<Card.Aim, "Locking" | "Turning">;
 
 const nothingToAim: Record<NeedyAim, string> = {
   Cloning: "There is no card you can clone",
@@ -290,9 +283,9 @@ const deals: Record<Activation.Means, (purchase: Purchase) => Deal> = {
     confirm: "Tap and score",
     cost: "The other card doesn’t activate.",
   }),
-  FreezingForRound: () => ({
-    confirm: "Freeze and score",
-    cost: "You freeze it until the round ends.",
+  Locking: () => ({
+    confirm: "Lock and score",
+    cost: "You can’t untap it for the rest of the round.",
   }),
   Points: ({ amount, left, total }) => ({
     confirm: `Pay ${total} and untap ${amount}`,
@@ -335,10 +328,12 @@ export const en = {
     chosen: "Chosen.",
     chosenToPay: "Chosen to pay.",
     chosenToPayForItself: "Chosen to untap and to freeze.",
-    heldUpright: "You can’t tap it.",
-    frozenThroughRound: "Frozen until the round ends unless Moon thaws it.",
     frozenThroughTurn: (turn: number) =>
       `Frozen ${throughTurn(turn)} unless Moon thaws it.`,
+    frozenUpright: "You can’t tap it.",
+    locked: "Locked until the round ends unless Moon removes the lock.",
+    lockedTilted: "You can’t untap it.",
+    lockedUpright: "You can tap it, but not untap it afterwards.",
     mayJustTilt: "You can also tap it without using its effect.",
     named: (name: string, isUpright: boolean) =>
       `${name}, ${isUpright ? "untapped" : "tapped"}.`,
@@ -361,14 +356,14 @@ export const en = {
     aim: {
       Cloning: "Choose a card to clone.",
       Turning: "Choose another untapped, unfrozen card.",
-      FreezingForRound: "Choose a tapped card to freeze.",
+      Locking: "Choose a card to lock.",
       Straightening: "Choose a card to untap.",
     } satisfies Record<Card.Aim, string>,
     springPayment: "Untap Spring first to pay for the second card.",
     confirmOrChange: "Confirm or change.",
     deals,
     freeze: (done: number, needed: number) =>
-      `Choose which: ${done} of ${needed}. The ones you untap count.`,
+      `Choose which: ${done} of ${needed}. Any card counts.`,
     payWith: (done: number, needed: number) =>
       `Choose what to pay with: ${done} of ${needed}.`,
     straighten: (done: number, needed: number) =>
@@ -392,7 +387,7 @@ export const en = {
   tallies: {
     onTable: (amount: number) => `${amount} in play`,
     allTilted: (amount: number) => `${amount} · all +2`,
-    thawed: (amount: number) => `${amount} thawed`,
+    freed: (amount: number) => `${amount} freed`,
     price: (price: number) => `price ${price}`,
     stillTapped: "still tapped",
     untapped: "untapped",
@@ -446,7 +441,7 @@ export const en = {
       "Wind taps another untapped card without activating it if possible. It can’t tap frozen cards. It scores 6 either way and 1 more each turn it ends tapped. Spring scores 4 whenever you untap it, even for free. Cherry doesn’t double these bonuses.",
       "Before the colon is the cost. After it, the effect.",
       "The price starts at 1 each turn. It goes up by 1 for each card you pay to untap and each time you use Cloud. Bow neither pays it nor raises it. Untapping two at the start costs 1 + 2 = 3. The card already shows the total.",
-      "A frozen card can’t be untapped until the end of the next turn. With Spider, until the round ends. If Sprout freezes a card it untaps, that card stays untapped, but you can’t tap it until the next turn. Moon thaws all cards, even those frozen by Spider.",
+      "You can’t tap or untap a frozen card until the end of the next turn. A locked card can’t be untapped for the rest of the round, but if it is untapped you can still tap it. A card can be both: then it can’t be tapped or untapped until the ice melts. Moon removes ice and locks.",
       "Between rounds, add a card to your deck or remove one. With only 6, you must add.",
       "You can’t undo a draw, the end of a turn or the choice between rounds.",
       "You can give up from the “Round and deck” menu.",

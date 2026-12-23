@@ -76,6 +76,7 @@ describe("giving up", () => {
       assert.deepStrictEqual(session.game, {
         historicalMoves: 1,
         moves: [turn(0)],
+        movesBeforeLocks: 1,
         seed: 7,
       });
       assert.isTrue(guards.Playing(session.run.stage));

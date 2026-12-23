@@ -84,7 +84,7 @@ const describe = (
         Words.explainCloning(round, card, attention)
           ? state.cannotCloneButterfly
           : "",
-        Card.isFrozen(card, round.turn) ? Words.frozen(words, card) : "",
+        Words.held(words, card, round.turn),
         selectionOf(attention, card),
         ...effectsOf(round, card),
       ],

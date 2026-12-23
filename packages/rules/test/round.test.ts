@@ -165,7 +165,7 @@ describe("what is not allowed", () => {
 
     assert.strictEqual(round.points, 9);
     assert.strictEqual(refusal(unpaid, straighten(0, [])), "WrongPayment");
-    assert.strictEqual(refusal(unpaid, straighten(0, [1])), "WrongPayment");
+    assert.strictEqual(refusal(unpaid, straighten(0, [1, 2])), "WrongPayment");
     assert.strictEqual(refusal(unpaid, straighten(0, [2, 2])), "WrongPayment");
   });
 });

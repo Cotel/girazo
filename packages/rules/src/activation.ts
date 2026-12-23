@@ -32,7 +32,7 @@ export type Obstacle = Data.TaggedEnum<{
   FewRemovable: Bill & { readonly missing: number };
   FewSpaces: { readonly found: number; readonly needed: number };
   FewTargets: { readonly found: number };
-  FewTurned: { readonly missing: number; readonly total: number };
+  FewToFreeze: { readonly missing: number; readonly total: number };
   NeverFits: { readonly total: number };
 }>;
 
@@ -199,11 +199,11 @@ const missingCards = (
 const paymentObstacle: Record<Means, FindObstacle> = {
   Freezing: (round, source, { total }) =>
     Option.map(missingCards(round, source, total), (missing) =>
-      Obstructed.FewTurned({ missing, total })
+      Obstructed.FewToFreeze({ missing, total })
     ),
   Cloning: () => Option.none(),
   Drawing: (round, _source, { total }) => fewToDraw(round, total),
-  FreezingForRound: () => Option.none(),
+  Locking: () => Option.none(),
   Points: (round, source, { amount, total }) => {
     const canFundSecond =
       amount === 2 &&

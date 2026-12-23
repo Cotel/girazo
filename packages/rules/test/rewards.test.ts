@@ -149,7 +149,7 @@ describe("Cherry", () => {
   });
 });
 
-describe("Lightning and Spider freeze", () => {
+describe("Lightning freezes and Spider locks", () => {
   it("Lightning stays frozen until the next turn ends", () => {
     const second = playAll(tableOf(["Lightning", "Star"]), [
       turn(0),
@@ -162,7 +162,7 @@ describe("Lightning and Spider freeze", () => {
     assert.isNull(refusal(playAll(second, [free(1), end]), free(0)));
   });
 
-  it("what Spider freezes does not come back all round", () => {
+  it("what Spider locks does not come back all round", () => {
     const fourth = playAll(tableOf(["Star", "Spider"]), [
       turn(0),
       turn(1),
@@ -175,14 +175,12 @@ describe("Lightning and Spider freeze", () => {
 
     assert.strictEqual(fourth.turn, 4);
     assert.isTrue(
-      Option.exists(Round.findCard(fourth, id(0)), (card) =>
-        Card.isFrozen(card, 4)
-      )
+      Option.exists(Round.findCard(fourth, id(0)), ({ isLocked }) => isLocked)
     );
     assert.strictEqual(playAll(fourth, [end]).points, 3 + 6);
   });
 
-  it("freezing on the last turn costs no points either", () => {
+  it("holding cards on the last turn costs no points either", () => {
     const round = playAll(tableOf(["Star", "Spider", "Lightning"], last), [
       turn(0),
       turn(1),
@@ -194,18 +192,89 @@ describe("Lightning and Spider freeze", () => {
     assert.strictEqual(round.points, 3 + 6 + 7);
   });
 
-  it("Spider only takes another card that is tilted", () => {
+  it("Spider takes any other card, tilted or upright", () => {
     const round = playAll(tableOf(["Star", "Eye", "Spider"]), [
       turn(0),
       turn(2),
     ]);
 
-    assert.strictEqual(refusal(round, aim(1)), "CannotAim");
-    assert.strictEqual(refusal(round, aim(2)), "CannotAim");
     assert.isNull(refusal(round, aim(0)));
+    assert.isNull(refusal(round, aim(1)));
+    assert.strictEqual(refusal(round, aim(2)), "CannotAim");
   });
 
-  it("Spider takes a frozen card and keeps it frozen all round", () => {
+  it("an upright locked card can be tilted, and then stays that way", () => {
+    const locked = playAll(tableOf(["Star", "Spider", "Arch"]), [
+      turn(1),
+      aim(0),
+      turn(0),
+    ]);
+
+    assert.strictEqual(locked.points, 6 + 3);
+    assert.deepStrictEqual(Round.targets(playAll(locked, [turn(2)])), [id(1)]);
+    assert.strictEqual(
+      refusal(playAll(locked, [end]), free(0)),
+      "CannotStraighten"
+    );
+  });
+
+  it("Wind can tilt an upright locked card", () => {
+    const round = playAll(tableOf(["Star", "Spider", "Wind"]), [
+      turn(1),
+      aim(0),
+      turn(2),
+      aim(0),
+    ]);
+
+    assert.isTrue(Array.every(round.table, ({ upright }) => !upright));
+  });
+
+  it("a lock leaves the ice, and the card obeys both", () => {
+    const frozen = playAll(tableOf(["Eye", "GreenArrows", "Spider"]), [
+      turn(0),
+      turn(1),
+      straighten(0, [0]),
+      turn(2),
+    ]);
+
+    const locked = playAll(frozen, [aim(0)]);
+
+    const [eye] = locked.table;
+
+    assert.deepStrictEqual(
+      [eye?.isLocked, eye?.maybeFreeze],
+      [true, Option.some({ through: 2 })]
+    );
+    assert.strictEqual(refusal(locked, turn(0)), "CannotTurn");
+
+    // The ice melts first: then only the lock is left.
+    const third = playAll(locked, [end, free(1), end, free(2)]);
+    const tilted = playAll(third, [turn(0)]);
+
+    assert.strictEqual(tilted.points, third.points + 2);
+    assert.strictEqual(
+      refusal(playAll(tilted, [turn(2), aim(0), end]), free(0)),
+      "CannotStraighten"
+    );
+  });
+
+  it("Lightning tilts while locked and freezes as well", () => {
+    const round = playAll(tableOf(["Lightning", "Spider"]), [
+      turn(1),
+      aim(0),
+      turn(0),
+    ]);
+
+    const [lightning] = round.table;
+
+    assert.strictEqual(round.points, 6 + 7);
+    assert.deepStrictEqual(
+      [lightning?.isLocked, lightning?.maybeFreeze],
+      [true, Option.some({ through: 2 })]
+    );
+  });
+
+  it("Spider takes a frozen or locked card and keeps it down all round", () => {
     const third = playAll(tableOf(["Lightning", "Spider"]), [
       turn(0),
       turn(1),
@@ -229,11 +298,15 @@ describe("Lightning and Spider freeze", () => {
       turn(2),
     ]);
 
-    assert.deepStrictEqual(Round.targets(round), [id(1), id(3)]);
+    assert.isTrue(Array.contains(Round.targets(round), id(3)));
+
+    const { 3: clone } = playAll(round, [aim(3)]).table;
+
+    assert.deepStrictEqual([clone?.isClone, clone?.isLocked], [true, true]);
   });
 
-  it("Spider scores with no other card tilted, and Cherry doubles it", () => {
-    const alone = playAll(tableOf(["Spider", "Star"]), [turn(0)]);
+  it("Spider scores with no other card on the table, and Cherry doubles it", () => {
+    const alone = playAll(tableOf(["Spider"]), [turn(0)]);
 
     assert.strictEqual(alone.points, 6);
     assert.isTrue(Round.PhaseSchema.guards.Playing(alone.phase));
@@ -245,7 +318,7 @@ describe("Lightning and Spider freeze", () => {
     assert.strictEqual(doubled.points, 12);
   });
 
-  it("Spider does not score until the card to freeze is chosen", () => {
+  it("Spider does not score until the card to lock is chosen", () => {
     const round = playAll(tableOf(["Star", "Spider"]), [turn(0), turn(1)]);
 
     assert.strictEqual(round.points, 3);
@@ -393,7 +466,7 @@ describe("cards that count the table or the deck", () => {
     assert.strictEqual(playAll(start, [turn(0), turn(2)]).points, 2 + 3);
   });
 
-  it("Moon clears Spider, Lightning and Sprout ice without changing poses", () => {
+  it("Moon releases locked and frozen cards without changing poses", () => {
     const start = tableOf([
       "Star",
       "Spider",
@@ -419,12 +492,27 @@ describe("cards that count the table or the deck", () => {
     const thawed = playAll(frozen, [turn(6)]);
 
     assert.strictEqual(thawed.points - frozen.points, 2 * (2 + 3 * 2));
-    assert.deepStrictEqual(Round.frozenCards(thawed), []);
+    assert.deepStrictEqual(Round.heldCards(thawed), []);
     assert.deepStrictEqual(
       Array.map(thawed.table, ({ upright }) => upright),
       [false, false, false, false, true, false, false]
     );
     assert.strictEqual(playAll(thawed, [turn(4)]).points, thawed.points + 2);
+  });
+
+  it("Moon leaves a clone a clone", () => {
+    const round = playAll(tableOf(["Star", "Butterfly", "Spider", "Moon"]), [
+      turn(1),
+      aim(0),
+      turn(2),
+      aim(4),
+      turn(3),
+    ]);
+
+    const { 4: clone } = round.table;
+
+    assert.deepStrictEqual([clone?.isClone, clone?.isLocked], [true, false]);
+    assert.strictEqual(playAll(round, [end]).table.length, 4);
   });
 
   it("Cherry doubles Flower's full bonus only when no card remains upright", () => {
@@ -470,17 +558,18 @@ const held = (...others: readonly Card.Kind[]) =>
   ]);
 
 describe("a card Sprout straightens and freezes at once", () => {
-  it("stands up but does not tilt until the next turn", () => {
-    const round = held();
+  it("stands up but does not tilt until the next turn ends", () => {
+    const second = playAll(held(), [end, free(1)]);
 
-    assert.strictEqual(refusal(round, turn(0)), "CannotTurn");
-    assert.strictEqual(playAll(round, [end, free(1), turn(0)]).points, 3 + 3);
+    assert.strictEqual(refusal(held(), turn(0)), "CannotTurn");
+    assert.strictEqual(refusal(second, turn(0)), "CannotTurn");
+    assert.isNull(refusal(playAll(second, [end]), turn(0)));
   });
 
-  it("cannot be picked by Spider", () => {
+  it("can be picked by Spider", () => {
     const spider = playAll(held("Spider"), [turn(2)]);
 
-    assert.deepStrictEqual(Round.targets(spider), [id(1)]);
+    assert.deepStrictEqual(Round.targets(spider), [id(0), id(1)]);
   });
 
   it("counts as upright for Mountain and for Eye", () => {
@@ -508,6 +597,80 @@ describe("a card Sprout straightens and freezes at once", () => {
     ]);
 
     assert.deepStrictEqual(kindsOf(round), ["GreenArrows", "Mouth"]);
+  });
+});
+
+/** The Star waits tilted to be straightened by Sprout, last on the table. */
+const paying = (...others: readonly Card.Kind[]) =>
+  tableOf(["Star", ...others, "GreenArrows"]);
+
+describe("what Sprout can freeze", () => {
+  it("takes an upright card, which cannot tilt until the next turn ends", () => {
+    const round = playAll(paying("Eye"), [
+      turn(0),
+      turn(2),
+      straighten(0, [1]),
+    ]);
+
+    const second = playAll(round, [end, free(2)]);
+
+    assert.strictEqual(refusal(round, turn(1)), "CannotTurn");
+    assert.strictEqual(refusal(second, turn(1)), "CannotTurn");
+    assert.isNull(refusal(playAll(second, [end]), turn(1)));
+  });
+
+  it("takes a frozen card and keeps it frozen a whole turn more", () => {
+    const second = playAll(paying("Lightning"), [
+      turn(1),
+      end,
+      turn(0),
+      turn(2),
+      straighten(0, [1]),
+    ]);
+
+    const third = playAll(second, [end]);
+
+    assert.strictEqual(refusal(third, free(1)), "CannotStraighten");
+    assert.isNull(refusal(playAll(third, [free(2), end]), free(1)));
+  });
+
+  it("takes each card once per activation, and never the frozen one to straighten", () => {
+    const start = playAll(paying("Eye", "Sun"), [
+      turn(0),
+      turn(1),
+      turn(3),
+      straighten(0, [2]),
+    ]);
+
+    assert.strictEqual(refusal(start, straighten(1, [2, 0])), "WrongPayment");
+    assert.isNull(refusal(start, straighten(1, [3, 0])));
+
+    const frozen = playAll(paying("Lightning"), [turn(0), turn(1), turn(2)]);
+
+    assert.deepStrictEqual(Round.targets(frozen), [id(0)]);
+  });
+
+  it("takes a locked card too, which stays locked", () => {
+    const round = playAll(paying("Eye", "Spider"), [
+      turn(0),
+      turn(2),
+      aim(1),
+      turn(3),
+    ]);
+
+    assert.deepStrictEqual(Round.payers(round, id(0)), [
+      id(0),
+      id(1),
+      id(2),
+      id(3),
+    ]);
+
+    const [, paid] = playAll(round, [straighten(0, [1])]).table;
+
+    assert.deepStrictEqual(
+      [paid?.isLocked, paid?.maybeFreeze],
+      [true, Option.some({ through: 2 })]
+    );
   });
 });
 

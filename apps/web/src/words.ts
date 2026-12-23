@@ -17,29 +17,44 @@ export const obstacle = (
   pipe(
     Card.aim(kind),
     Option.filter(() => Activation.Obstructed.$is("FewTargets")(reason)),
-    Option.filter((aim) => aim !== "FreezingForRound" && aim !== "Turning"),
+    Option.filter((aim) => aim !== "Locking" && aim !== "Turning"),
     Option.match({
       onNone: () => obstacles.explain(reason),
       onSome: (aim) => obstacles.nothingToAim[aim],
     })
   );
 
-/** How long the ice lasts, which the flake only tells by its color. */
-const thaw = ({ state }: Catalog, card: Card.Card) =>
+/** What a lock forbids depends on how the card stands. */
+export const locked = ({ state }: Catalog, card: Card.Card) =>
+  card.isLocked
+    ? [state.locked, card.upright ? state.lockedUpright : state.lockedTilted]
+    : [];
+
+/** On an upright frozen card the ice already said it cannot be tilted. */
+const lockedUnderIce = (words: Catalog, card: Card.Card) =>
+  card.isLocked && card.upright ? [words.state.locked] : locked(words, card);
+
+const frozen = ({ state }: Catalog, card: Card.Card, turn: number) =>
   pipe(
     card.maybeFreeze,
-    Option.filter(() => !Round.isFrozenForRound(card)),
+    Option.filter(() => Card.isFrozen(card, turn)),
     Option.match({
-      onNone: () => state.frozenThroughRound,
-      onSome: ({ through }) =>
+      onNone: () => [],
+      onSome: ({ through }) => [
         state.frozenThroughTurn(Math.min(through, Round.TURNS)),
+        ...(card.upright ? [state.frozenUpright] : []),
+      ],
     })
   );
 
-export const frozen = (words: Catalog, card: Card.Card) =>
-  card.upright
-    ? `${thaw(words, card)} ${words.state.heldUpright}`
-    : thaw(words, card);
+/** What holds the card, and for how long: its marks do not tell. */
+export const held = (words: Catalog, card: Card.Card, turn: number) =>
+  Array.join(
+    Card.isFrozen(card, turn)
+      ? [...frozen(words, card, turn), ...lockedUnderIce(words, card)]
+      : locked(words, card),
+    " "
+  );
 
 /** How the card stands, when it cannot be used now. */
 export const standing = (
@@ -47,8 +62,8 @@ export const standing = (
   round: Round.Round,
   card: Card.Card
 ) => {
-  if (Card.isFrozen(card, round.turn)) {
-    return frozen(words, card);
+  if (Card.isHeld(card, round.turn)) {
+    return held(words, card, round.turn);
   }
 
   if (!card.upright) {
@@ -66,7 +81,7 @@ export const tally = ({ tallies }: Catalog, reason: Tally.Reason) =>
     OnTable: ({ amount }) => tallies.onTable(amount),
     AllTilted: ({ amount }) => tallies.allTilted(amount),
     Price: ({ price }) => tallies.price(price),
-    Thawed: ({ amount }) => tallies.thawed(amount),
+    Freed: ({ amount }) => tallies.freed(amount),
     StillTapped: () => tallies.stillTapped,
     Untapped: () => tallies.untapped,
     StillUpright: () => tallies.stillUpright,

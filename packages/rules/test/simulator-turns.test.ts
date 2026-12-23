@@ -11,7 +11,7 @@ import { simulated } from "./simulator-turns.ts";
 /** A few turns lead to so many tables that they alone take a minute. */
 const MANY = 10_000;
 
-// A sample on every commit. The two simulator scripts cover all 1,000.
+// A sample on every commit. The two simulator scripts cover the rest.
 const shortTurns = Array.filter(
   simulated,
   ({ expected }) => expected.situations < MANY

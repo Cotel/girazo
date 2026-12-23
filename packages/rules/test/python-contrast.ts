@@ -3,7 +3,7 @@ import { Array } from "effect";
 import { bestScore } from "./best-score.ts";
 import { deals } from "./python-deals.ts";
 
-// `bun python-contrast.ts 0 2` checks the even half of the 400 deals and `1 2`
+// `bun python-contrast.ts 0 2` checks the even half of the deals and `1 2`
 // the odd one, to split the work between two processes.
 const [part = 0, parts = 1] = Array.map(process.argv.slice(2), Number);
 

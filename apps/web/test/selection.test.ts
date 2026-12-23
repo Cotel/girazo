@@ -189,6 +189,8 @@ describe("choosing cards before paying", () => {
       Option.some([
         cases.Turn.make({ card: first }),
         cases.Straighten.make({ payWith: [first], target: second }),
+        // The two Stars could still pay for a second one.
+        cases.StopStraightening.make({}),
       ])
     );
   });
@@ -235,11 +237,8 @@ describe("choosing cards before paying", () => {
     );
   });
 
-  it("Spider only asks to confirm when there is nothing to freeze", () => {
-    const alone = tableOf([
-      ["Spider", "Upright"],
-      ["Star", "Upright"],
-    ]);
+  it("Spider only asks to confirm when there is no other card to lock", () => {
+    const alone = tableOf([["Spider", "Upright"]]);
 
     const [spider] = alone.table;
 
@@ -254,12 +253,45 @@ describe("choosing cards before paying", () => {
       Option.some([cases.Turn.make({ card: first })])
     );
 
-    const accompanied = tableOf([
-      ["Spider", "Upright"],
-      ["Star", "Turned"],
-    ]);
+    for (const pose of ["Turned", "Upright"] as const) {
+      const accompanied = tableOf([
+        ["Spider", "Upright"],
+        ["Star", pose],
+      ]);
 
-    assert.isTrue(Selection.hasOptions(accompanied, spider));
+      assert.isTrue(Selection.hasOptions(accompanied, spider));
+    }
+  });
+
+  it("Sprout can freeze any card: upright, frozen or locked", () => {
+    const round = tableOf(
+      [
+        ["GreenArrows", "Upright"],
+        ["Star", "Turned"],
+        ["Eye", "Upright"],
+        ["Eye", "Turned"],
+        ["Moon", "Upright"],
+      ],
+      { price: 2 }
+    );
+
+    const held = {
+      ...round,
+      table: Array.map(round.table, (card) => {
+        if (card.id === fourth) {
+          return Card.freeze(card, { through: 2 });
+        }
+
+        return card.kind === "Moon" ? Card.lock(card) : card;
+      }),
+    };
+
+    const aimed = tapAll(held, choose(held, 1), [second]);
+
+    assert.deepStrictEqual(
+      isAttending.Choosing(aimed) ? Selection.candidates(held, aimed.plan) : [],
+      Array.map(held.table, (card) => card.id)
+    );
   });
 });
 

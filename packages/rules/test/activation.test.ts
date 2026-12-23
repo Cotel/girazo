@@ -189,12 +189,12 @@ describe("the choices of a card", () => {
       [3, null],
     ]);
     assert.deepStrictEqual(obstacles(tableOf(cards, { price: 5 })), [
-      [5, "FewTurned"],
+      [5, "FewToFreeze"],
       [11, "NeverFits"],
     ]);
   });
 
-  it("Sprout says how many tilted cards are missing for its second effect", () => {
+  it("Sprout says how many cards are missing for its second effect", () => {
     const round = tableOf([
       ["GreenArrows", "Upright"],
       ["Eye", "Turned"],
@@ -203,7 +203,7 @@ describe("the choices of a card", () => {
     ]);
 
     assert.deepStrictEqual(reasons({ ...round, price: 2 }), [
-      Activation.Obstructed.FewTurned({ missing: 2, total: 5 }),
+      Activation.Obstructed.FewToFreeze({ missing: 1, total: 5 }),
     ]);
   });
 
@@ -234,8 +234,8 @@ describe("the choices of a card", () => {
         ]),
         [
           [false, true, true],
-          [true, true, false],
-          [true, true, false],
+          [true, true, true],
+          [true, true, true],
         ]
       );
     }

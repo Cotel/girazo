@@ -1,5 +1,4 @@
 import * as Card from "@girazo/rules/card";
-import * as Round from "@girazo/rules/round";
 import { Option } from "effect";
 import { gsap } from "gsap";
 import { Container, Sprite } from "pixi.js";
@@ -19,6 +18,7 @@ export type Role =
   /** Straightened and frozen at once. */
   | "FrozenTarget"
   | "Idle"
+  | "Locker"
   | "Model"
   /** Straightened, and it can still be frozen too. */
   | "PayingTarget"
@@ -27,7 +27,7 @@ export type Role =
   | "Turner";
 
 interface Showing {
-  readonly freezesAt: number;
+  readonly holdsAt: number;
   readonly role: Role;
   readonly turn: number;
   readonly turnsAt: number;
@@ -54,6 +54,7 @@ const roleGlow: Record<Role, { alpha: number; tint: string }> = {
   Dimmed: { alpha: 0, tint: "#ffffff" },
   FrozenTarget: { alpha: 1, tint: "#12d6c0" },
   Idle: { alpha: 0, tint: "#ffffff" },
+  Locker: { alpha: 1, tint: "#ff8b1f" },
   Model: { alpha: 1, tint: "#ff7cbc" },
   PayingTarget: { alpha: 0.95, tint: "#12d6c0" },
   Removed: { alpha: 1, tint: "#ff4236" },
@@ -66,11 +67,23 @@ const breathing: ReadonlySet<Role> = new Set(["Candidate", "PayingTarget"]);
 /** How icy a card stays while frozen, upright or tilted. */
 const FROZEN_CHILL = 0.42;
 
-/** On a clone the ice hangs under the hourglass, which never moves. */
-const UNDER_HOURGLASS = { x: 26, y: 158 };
+/** Two darkenings at once would swallow the lettering. */
+const LOCKED_WHILE_DIMMED = 0.35;
+
+/** Seals gather in the corner opposite the turn sign and never cover the text. */
+const SEALS = { size: 1, step: 166 };
+
+/** A clone can carry three, so they are smaller to fit its width. */
+const CLONE_SEALS = { size: 0.88, step: 150 };
 
 const mix = (from: number, to: number, part: number) =>
   from + (to - from) * part;
+
+/** A seal drops from above and sticks at once. */
+const stick = (seal: Sprite, part: number, size: number) => {
+  seal.alpha = Math.min(1, part * 1.6);
+  seal.scale.set(size * (1.8 - part * 0.8));
+};
 
 const centered = (texture: ConstructorParameters<typeof Sprite>[0]) => {
   const sprite = new Sprite(texture);
@@ -98,8 +111,12 @@ export const make = ({
   const glow = centered(art.glow);
   const body = centered(art.bodies[card.id % art.bodies.length]);
   const face = art.makeFace(card.kind);
-  const ephemeralTag = centered(art.ephemeralTag);
-  const freezeTag = centered(art.freezeTags.Turn);
+  const drawing = centered(face.texture);
+  const hourglass = centered(art.seals.Ephemeral);
+  const ice = centered(art.seals.Ice);
+  const lock = centered(art.seals.Lock);
+  // Between the paper and the drawing: a lock never touches the lettering.
+  const veil = centered(art.lockVeil);
   // The white of the silhouette, tinted with ice: only seen while freezing.
   const chillness = centered(art.glow);
   const badge = centered(art.badges.Target);
@@ -109,15 +126,17 @@ export const make = ({
 
   chillness.alpha = 0;
   chillness.tint = "#d4f4ff";
-  frame.addChild(body, centered(face.texture), chillness);
-  ephemeralTag.visible = card.isClone;
-  root.addChild(edge, glow, frame, ephemeralTag, freezeTag, secondBadge, badge);
-
-  const freezeTagOffset = card.isClone ? UNDER_HOURGLASS : { x: 0, y: 0 };
+  frame.addChild(body, veil, drawing, chillness);
+  root.addChild(edge, glow, frame, hourglass, ice, lock, secondBadge, badge);
 
   if (card.isClone) {
     body.tint = CLONE_TINT;
   }
+
+  const seals = card.isClone ? CLONE_SEALS : SEALS;
+
+  hourglass.visible = card.isClone;
+  hourglass.scale.set(seals.size);
 
   const tilt = CardArt.tiltOf(card.id);
 
@@ -128,6 +147,7 @@ export const make = ({
     glow: 0,
     hover: 0,
     lift: 0,
+    locked: 0,
     nudgeX: 0,
     nudgeY: 0,
     press: 0,
@@ -170,19 +190,20 @@ export const make = ({
     edge.position.set(-13 - height * 34, 17 + height * 78);
     edge.alpha = 1 - height * 0.45;
 
-    ephemeralTag.position.set(
-      mix(150, 226, pose.angle),
-      mix(-222, -146, pose.angle)
-    );
-    ephemeralTag.rotation = tilt;
-    freezeTag.position.set(
-      ephemeralTag.x + freezeTagOffset.x,
-      ephemeralTag.y + freezeTagOffset.y
-    );
-    freezeTag.rotation = tilt;
-    freezeTag.alpha = Math.min(1, pose.frozen * 1.6);
-    // The flake drops from above and sticks at once.
-    freezeTag.scale.set(1.8 - pose.frozen * 0.8);
+    veil.alpha = pose.locked * (role === "Dimmed" ? LOCKED_WHILE_DIMMED : 1);
+
+    for (const seal of [hourglass, ice, lock]) {
+      seal.position.set(mix(150, 226, pose.angle), mix(-222, -146, pose.angle));
+      seal.rotation = tilt;
+    }
+
+    // The hourglass holds the corner and the lock goes beside it. The ice hangs
+    // below either: beside them it would cover the turn sign.
+    lock.x -= card.isClone ? seals.step : 0;
+    ice.y += seals.step * (card.isClone ? 1 : pose.locked);
+
+    stick(ice, pose.frozen, seals.size);
+    stick(lock, pose.locked, seals.size);
     badge.position.set(mix(168, 244, pose.angle), mix(-236, -160, pose.angle));
     badge.scale.set(pose.badge * 0.95);
     secondBadge.position.set(badge.x - 132, badge.y);
@@ -317,6 +338,7 @@ export const make = ({
       Dimmed: null,
       FrozenTarget: art.badges.Target,
       Idle: null,
+      Locker: art.badges.Lock,
       Model: art.badges.Clone,
       PayingTarget: art.badges.Target,
       Removed: art.badges.Remove,
@@ -338,29 +360,28 @@ export const make = ({
     });
   };
 
-  // When a saved game opens, the card arrives already frozen and without a flake.
-  let hasFreezeTag = false;
-  let nextFreezeTag: gsap.core.Tween | null = null;
+  let hasIce = false;
+  let hasLock = false;
   let restingChill = 0;
 
-  const showFreeze = (
+  const seal = (status: "frozen" | "locked", isOn: boolean, delay: number) => {
+    gsap.killTweensOf(pose, status);
+    animate({
+      [status]: isOn ? 1 : 0,
+      delay,
+      duration: isOn ? 0.2 : 0.3,
+      ease: isOn ? "power3.in" : "power2.out",
+    });
+  };
+
+  const showHolds = (
     next: Card.Card,
     { delay, turn }: { delay: number; turn: number }
   ) => {
     const isFrozen = Card.isFrozen(next, turn);
 
-    if (isFrozen) {
-      const lasts = Round.isFrozenForRound(next) ? "Round" : "Turn";
-
-      nextFreezeTag?.kill();
-      // Spider freezes a frozen card again: its flake changes with the hit.
-      nextFreezeTag = gsap.delayedCall(hasFreezeTag ? delay : 0, () => {
-        freezeTag.texture = art.freezeTags[lasts];
-      });
-    }
-
-    if (isFrozen !== hasFreezeTag) {
-      hasFreezeTag = isFrozen;
+    if (isFrozen !== hasIce) {
+      hasIce = isFrozen;
       restingChill = isFrozen ? FROZEN_CHILL : 0;
       gsap.to(chillness, {
         alpha: restingChill,
@@ -369,20 +390,18 @@ export const make = ({
         // Undoing mid-sweep would otherwise leave a thawed card icy.
         overwrite: "auto",
       });
-      gsap.killTweensOf(pose, "frozen");
-      animate({
-        frozen: isFrozen ? 1 : 0,
-        delay,
-        duration: isFrozen ? 0.2 : 0.3,
-        ease: isFrozen ? "power3.in" : "power2.out",
-      });
+      seal("frozen", isFrozen, delay);
+    }
+
+    if (next.isLocked !== hasLock) {
+      hasLock = next.isLocked;
+      seal("locked", hasLock, delay);
     }
   };
 
   const destroy = () => {
     flip?.kill();
     entrance?.kill();
-    nextFreezeTag?.kill();
 
     // One at a time: given a list, GSAP leaves alive the one not yet started.
     for (const target of [pose, spot, root, chillness]) {
@@ -593,11 +612,11 @@ export const make = ({
     },
     show: (
       next: Card.Card,
-      { freezesAt, role: nextRole, turn, turnsAt }: Showing
+      { holdsAt, role: nextRole, turn, turnsAt }: Showing
     ) => {
       const isFlipping = next.upright !== shown.upright;
 
-      showFreeze(next, { delay: freezesAt, turn });
+      showHolds(next, { delay: holdsAt, turn });
       showRole(nextRole);
 
       if (isFlipping) {
@@ -613,8 +632,8 @@ export const make = ({
       turnTo(1, delay);
       root.zIndex = depth;
     },
-    write: (next: CardText.Face, isFrozen: boolean) => {
-      face.paint(next, isFrozen);
+    write: (next: CardText.Face, isHeld: boolean) => {
+      face.paint(next, isHeld);
     },
   };
 };

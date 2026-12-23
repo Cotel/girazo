@@ -11,7 +11,7 @@ export interface Origin {
 const ReasonSchema = Schema.TaggedUnion({
   OnTable: { amount: Schema.Finite },
   Price: { price: Schema.Finite },
-  Thawed: { amount: Schema.Finite },
+  Freed: { amount: Schema.Finite },
   AllTilted: { amount: Schema.Finite },
   StillTapped: {},
   Untapped: {},
@@ -86,11 +86,11 @@ const tallies: Partial<
     };
   },
   Moon: (round, card) => {
-    const frozen = Round.frozenCards(round);
+    const held = Round.heldCards(round);
 
     return {
-      origins: [{ card, points: 2 }, ...Array.map(frozen, two)],
-      maybeReason: Option.some(Reasons.Thawed.make({ amount: frozen.length })),
+      origins: [{ card, points: 2 }, ...Array.map(held, two)],
+      maybeReason: Option.some(Reasons.Freed.make({ amount: held.length })),
     };
   },
   Mountain: (round, card) => {

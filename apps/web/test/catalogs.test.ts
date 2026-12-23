@@ -63,8 +63,8 @@ describe("the languages of the game", () => {
     assert.strictEqual(es.ending.short(1), "Te falta 1 punto.");
     assert.strictEqual(es.ending.short(2), "Te faltan 2 puntos.");
     assert.strictEqual(es.tallies.tilted(1), "1 girada");
-    assert.strictEqual(en.tallies.thawed(0), "0 thawed");
-    assert.strictEqual(es.tallies.thawed(1), "1 descongelada");
+    assert.strictEqual(en.tallies.freed(0), "0 freed");
+    assert.strictEqual(es.tallies.freed(1), "1 liberada");
   });
 
   it("read a whole choice as a sentence", () => {
@@ -72,11 +72,11 @@ describe("the languages of the game", () => {
 
     assert.strictEqual(
       en.cards.choices.Freezing(bill).spoken,
-      "Tap this card and freeze 3 tapped cards. Untap 2 other cards."
+      "Tap this card and freeze 3 cards. Untap 2 other cards."
     );
     assert.strictEqual(
       es.cards.choices.Freezing({ amount: 1, total: 1 }).spoken,
-      "Gira esta carta y congela 1 carta girada. Endereza otra carta."
+      "Gira esta carta y congela 1 carta. Endereza otra carta."
     );
     assert.strictEqual(
       en.cards.choices.Points({ amount: 1, total: 1 }).spoken,
@@ -100,23 +100,23 @@ describe("the languages of the game", () => {
   });
 
   it("tell where the cards of a blocked effect go", () => {
-    const sprout = Obstructed.FewTurned({ missing: 1, total: 3 });
-    const costly = Obstructed.FewTurned({ missing: 2, total: 4 });
+    const sprout = Obstructed.FewToFreeze({ missing: 1, total: 3 });
+    const costly = Obstructed.FewToFreeze({ missing: 2, total: 4 });
     const mouth = Obstructed.FewRemovable({ amount: 1, missing: 1, total: 2 });
 
     assert.deepStrictEqual(
       Array.map([sprout, costly, mouth], es.obstacles.explain),
       [
-        "Congelas 3. Contando Semilla, te falta 1 girada",
-        "Congelas 4. Contando Semilla, te faltan 2 giradas",
+        "Congelas 3. Contando Semilla, te falta 1 carta",
+        "Congelas 4. Contando Semilla, te faltan 2 cartas",
         "Quitas 2 y enderezas otra. Contando Boca, te falta 1 carta",
       ]
     );
     assert.deepStrictEqual(
       Array.map([sprout, costly, mouth], en.obstacles.explain),
       [
-        "You freeze 3. Counting Sprout, you need 1 more tapped card",
-        "You freeze 4. Counting Sprout, you need 2 more tapped cards",
+        "You freeze 3. Counting Sprout, you need 1 more card",
+        "You freeze 4. Counting Sprout, you need 2 more cards",
         "You remove 2 and untap another. Counting Mouth, you need 1 more card",
       ]
     );

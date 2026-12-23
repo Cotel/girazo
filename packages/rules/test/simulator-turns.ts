@@ -8,9 +8,39 @@ import * as Round from "../src/round.ts";
 // Random turns with all 20 cards, solved in full by the C++ simulator that the
 // figures in reglas-partida-completa.md come from.
 const PoseSchema = Schema.Literals([
-  "BlockedBefore",
-  "LockedBefore",
+  "Frozen",
+  "FrozenLocked",
+  "FrozenLockedUpright",
+  "FrozenUpright",
+  "Locked",
+  "LockedUpright",
   "Turned",
+  "Upright",
+]);
+
+type Pose = typeof PoseSchema.Type;
+
+const isIn = (poses: readonly Pose[]) => (pose: Pose) =>
+  Array.contains(poses, pose);
+
+const isFrozen = isIn([
+  "Frozen",
+  "FrozenLocked",
+  "FrozenLockedUpright",
+  "FrozenUpright",
+]);
+
+const isLocked = isIn([
+  "FrozenLocked",
+  "FrozenLockedUpright",
+  "Locked",
+  "LockedUpright",
+]);
+
+const isUpright = isIn([
+  "FrozenLockedUpright",
+  "FrozenUpright",
+  "LockedUpright",
   "Upright",
 ]);
 
@@ -34,13 +64,6 @@ const turns = Schema.decodeSync(
 const roundOf = ({ isLast, pile, points, table }: Turn): Round.Round => {
   const turn = isLast ? Round.TURNS : 2;
 
-  const freezes: Record<typeof PoseSchema.Type, Card.Card["maybeFreeze"]> = {
-    BlockedBefore: Option.some({ through: turn }),
-    LockedBefore: Option.some({ through: Round.ROUND_END }),
-    Turned: Option.none(),
-    Upright: Option.none(),
-  };
-
   return {
     ...Round.deal([]),
     arrivals: table.length,
@@ -48,8 +71,12 @@ const roundOf = ({ isLast, pile, points, table }: Turn): Round.Round => {
     points,
     table: Array.map(table, ([kind, pose], index) => ({
       ...Card.arrive(kind, index),
-      maybeFreeze: freezes[pose],
-      upright: pose === "Upright",
+      isLocked: isLocked(pose),
+      // Frozen in an earlier turn: it thaws when this one ends.
+      maybeFreeze: isFrozen(pose)
+        ? Option.some({ through: turn })
+        : Option.none(),
+      upright: isUpright(pose),
     })),
     turn,
   };

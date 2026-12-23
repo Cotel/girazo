@@ -41,25 +41,35 @@ export const giveUp = (session: Session): Session =>
         run: Ending.abandon(session.run),
       };
 
+/**
+ * An older save does not say when the rules changed: all the moves it brings
+ * were made before.
+ */
+const datedMoves = (saved: Game.Game): Game.Game => {
+  const { length } = saved.moves;
+
+  const dated = {
+    ...saved,
+    movesBeforeLocks: saved.movesBeforeLocks ?? length,
+  };
+
+  return saved.rewardCount === undefined && saved.historicalMoves === undefined
+    ? { ...dated, historicalMoves: length }
+    : dated;
+};
+
 const open = Effect.fn("Session.open")(function* openSave({
   game: saved,
   hasGivenUp = false,
 }: Save) {
-  const game =
-    saved.rewardCount === undefined && saved.historicalMoves === undefined
-      ? { ...saved, historicalMoves: saved.moves.length }
-      : saved;
-
+  const game = datedMoves(saved);
   const fate = yield* Game.castFate(game);
 
-  return Result.map(
-    Game.replay(fate, game.moves, game.historicalMoves),
-    (run) => {
-      const session: Session = { fate, game, maybeLeftAt: Option.none(), run };
+  return Result.map(Game.replay(fate, game.moves, game), (run) => {
+    const session: Session = { fate, game, maybeLeftAt: Option.none(), run };
 
-      return hasGivenUp ? giveUp(session) : session;
-    }
-  );
+    return hasGivenUp ? giveUp(session) : session;
+  });
 });
 
 export const startNew = Effect.gen(function* startNewGame() {
@@ -171,9 +181,7 @@ export const pointsByTurn = ({
 
   return pipe(
     turnEnds,
-    Array.map((end) =>
-      Game.replay(fate, Array.take(game.moves, end), game.historicalMoves)
-    ),
+    Array.map((end) => Game.replay(fate, Array.take(game.moves, end), game)),
     Array.getSuccesses,
     Array.map(({ round }) => round.points),
     Array.appendAll(leftMidTurn)

@@ -55,15 +55,35 @@ export const PhaseSchema = Schema.TaggedUnion({
   ChoosingFree: { maybeArrived: Schema.Option(Card.IdSchema) },
   Finished: {},
   Playing: {},
-  Straightening: { left: Schema.Int, source: Card.IdSchema },
+  Straightening: {
+    left: Schema.Int,
+    /** Cards that already paid in this activation: each one pays once. */
+    paidWith: Schema.Array(Card.IdSchema),
+    source: Card.IdSchema,
+  },
 });
 
 export type Phase = typeof PhaseSchema.Type;
+
+/**
+ * The rules a move is played with. Saved games repeat each move with the ones
+ * it was made under; every new move uses the current ones.
+ */
+export const EditionSchema = Schema.Literals([
+  /** Flower, Moon, Mountain and Sun still scored the way they first did. */
+  "BeforeScoring",
+  /** Only tilted cards could be frozen, and Spider froze for the round. */
+  "BeforeLocks",
+  "Current",
+]);
+
+export type Edition = typeof EditionSchema.Type;
 
 export const RoundSchema = Schema.Struct({
   /** Cards that have been on the table: it numbers the next one. */
   arrivals: Schema.Int,
   drawPile: Schema.Array(Card.KindSchema),
+  edition: EditionSchema,
   /** Cherry: the next activation that scores counts double. */
   isDoubling: Schema.Boolean,
   phase: PhaseSchema,
@@ -79,6 +99,7 @@ export type Round = typeof RoundSchema.Type;
 export type Happening = Data.TaggedEnum<{
   Arrived: { readonly card: Card.Id };
   Frozen: { readonly card: Card.Id };
+  Locked: { readonly card: Card.Id };
   Cloned: { readonly card: Card.Id; readonly from: Card.Id };
   Removed: { readonly card: Card.Id };
   Scored: { readonly card: Card.Id; readonly points: number };
@@ -108,6 +129,7 @@ export interface Step {
 export const deal = (order: readonly Card.Kind[]): Round => ({
   arrivals: Math.min(order.length, OPENING_HAND),
   drawPile: Array.drop(order, OPENING_HAND),
+  edition: "Current",
   isDoubling: false,
   phase: PhaseSchema.cases.Playing.make({}),
   points: 0,
@@ -119,14 +141,15 @@ export const deal = (order: readonly Card.Kind[]): Round => ({
 export const findCard = (round: Round, id: Card.Id) =>
   Array.findFirst(round.table, (card) => card.id === id);
 
-/** Later than any card frozen turn by turn, also on the last turn. */
-export const ROUND_END = TURNS + 2;
+/** Past the last turn. Only Spider froze for so long, before it locked. */
+const ROUND_END = TURNS + 2;
 
-export const isFrozenForRound = ({ maybeFreeze }: Card.Card) =>
-  Option.exists(maybeFreeze, ({ through }) => through >= ROUND_END);
+const isFrozenPast = ({ maybeFreeze }: Card.Card, turn: number) =>
+  Option.exists(maybeFreeze, ({ through }) => through > turn);
 
+/** Ice from an older game may last longer: more ice never shortens it. */
 const freezeNow = (card: Card.Card, turn: number) =>
-  Card.freeze(card, { through: turn + 1 });
+  isFrozenPast(card, turn) ? card : Card.freeze(card, { through: turn + 1 });
 
 const updateCards = (
   round: Round,
@@ -138,20 +161,16 @@ const updateCards = (
   );
 
 /** Spring scores for the change of pose, independently of Cherry. */
-const stand = (round: Round, id: Card.Id, freezesItself = false): Step => {
+const stand = (round: Round, id: Card.Id): Step => {
   const springs = Option.exists(
     findCard(round, id),
     ({ kind }) => kind === "Spring"
   );
 
-  const table = updateCards(round, [id], (card) => {
-    const standing = { ...card, upright: true };
-
-    // Having paid for itself it stays frozen, but only for this turn.
-    return freezesItself
-      ? Card.freeze(standing, { through: round.turn })
-      : standing;
-  });
+  const table = updateCards(round, [id], (card) => ({
+    ...card,
+    upright: true,
+  }));
 
   return {
     happenings: [
@@ -214,7 +233,7 @@ const saidArrived = (cards: readonly Card.Card[]) =>
 export const freeSpaces = (round: Round) => CAPACITY - round.table.length;
 
 export const canBeStraightened = (round: Round, card: Card.Card) =>
-  !card.upright && !Card.isFrozen(card, round.turn);
+  !card.upright && !Card.isHeld(card, round.turn);
 
 /** How payment works right now, if a card is straightening others. */
 export const payment = (round: Round) =>
@@ -225,9 +244,18 @@ export const payment = (round: Round) =>
     Option.map((straightener) => straightener.payment)
   );
 
+const hasPaid = ({ phase }: Round, { id }: Card.Card) =>
+  PhaseSchema.guards.Straightening(phase) && Array.contains(phase.paidWith, id);
+
+/** Only a tilted card paid, unless it would already stay frozen as long. */
+const couldBeFrozen = ({ turn }: Round, card: Card.Card) =>
+  !card.upright && !isFrozenPast(card, turn);
+
 export const canPay = {
   Freezing: (round: Round, card: Card.Card) =>
-    !card.upright && !Card.isFrozenPast(card, round.turn),
+    round.edition === "Current"
+      ? !hasPaid(round, card)
+      : couldBeFrozen(round, card),
   Drawing: () => false,
   Points: () => false,
   Removing: () => true,
@@ -268,7 +296,7 @@ const isAffordable = (round: Round, target: Card.Id) => {
 
 const canAim: Record<Card.Aim, (round: Round, card: Card.Card) => boolean> = {
   Cloning: (round, { kind }) => kind !== "Butterfly" && freeSpaces(round) > 0,
-  FreezingForRound: (_round, { upright }) => !upright,
+  Locking: ({ edition }, { upright }) => edition === "Current" || !upright,
   Straightening: (round, card) =>
     card.kind !== "Arch" && canBeStraightened(round, card),
   Turning: ({ turn }, card) => card.upright && !Card.isFrozen(card, turn),
@@ -325,8 +353,9 @@ export const endBonuses = (round: Round) =>
       : [];
   });
 
-export const frozenCards = ({ table, turn }: Round) =>
-  Array.filter(table, (card) => Card.isFrozen(card, turn));
+/** Frozen or locked: what Moon releases. */
+export const heldCards = ({ table, turn }: Round) =>
+  Array.filter(table, (card) => Card.isHeld(card, turn));
 
 type TurningScore = (round: Round, source: Card.Id) => number;
 
@@ -344,15 +373,16 @@ const basePoints: Record<Card.Kind, TurningScore> = {
   },
   GreenArrows: () => 0,
   Lightning: () => LIGHTNING_POINTS,
-  Moon: (round) => 2 + 2 * frozenCards(round).length,
+  Moon: (round) => 2 + 2 * heldCards(round).length,
   // The one being tilted is upright until now: it does not count.
   Mountain: ({ table }) =>
     1 + (table.length - Card.countTurned(table) - 1) * MOUNTAIN_POINTS,
   Mouth: () => 0,
   Rain: () => 0,
   RedArrows: () => 0,
-  // With another card tilted, it scores once that card is frozen.
-  Spider: ({ table }) => (Card.countTurned(table) === 0 ? SPIDER_POINTS : 0),
+  // With a card to lock, it scores once that card is locked.
+  Spider: (round, source) =>
+    Array.isReadonlyArrayEmpty(aimTargets(round, source)) ? SPIDER_POINTS : 0,
   Spiral: ({ price }) => Math.min(SPIRAL_LIMIT, price * SPIRAL_POINTS),
   Spring: () => SPRING_POINTS,
   Star: () => STAR_POINTS,
@@ -398,7 +428,7 @@ const phaseAfterTurning = ({ id, kind }: Card.Card): Phase => {
   return pipe(
     Card.straightener(kind),
     Option.map(({ reach }): Phase =>
-      Straightening.make({ left: reach, source: id })
+      Straightening.make({ left: reach, paidWith: [], source: id })
     ),
     Option.orElse(() =>
       Option.map(Card.aim(kind), (): Phase => Aiming.make({ source: id }))
@@ -420,11 +450,7 @@ const publishedPoints: Record<Card.Kind, TurningScore> = {
   Sun: ({ drawPile }) => Math.max(0, 8 - drawPile.length),
 };
 
-const turnCard = (
-  round: Round,
-  id: Card.Id,
-  isHistorical: boolean
-): Result.Result<Step, Refusal> => {
+const turnCard = (round: Round, id: Card.Id): Result.Result<Step, Refusal> => {
   if (!PhaseSchema.guards.Playing(round.phase)) {
     return Result.fail(Refused.WrongPhase({ phase: round.phase }));
   }
@@ -436,15 +462,13 @@ const turnCard = (
     Result.map((card) => {
       const freezesItself = card.kind === "Lightning";
 
-      const values = isHistorical ? publishedPoints : basePoints;
+      const isFirst = round.edition === "BeforeScoring";
+      const values = isFirst ? publishedPoints : basePoints;
       const scored = score(round, id, values[card.kind](round, id));
-      const thaws = card.kind === "Moon" && !isHistorical;
+      const releases = card.kind === "Moon" && !isFirst;
 
-      const table = thaws
-        ? Array.map(round.table, (other) => ({
-            ...other,
-            maybeFreeze: Option.none<Card.Freeze>(),
-          }))
+      const table = releases
+        ? Array.map(round.table, Card.release)
         : round.table;
 
       const turned: Round = {
@@ -563,15 +587,20 @@ const aimEffect: Record<
       },
     };
   },
-  FreezingForRound: (round, { source, target: { id } }) => {
+  Locking: (round, { source, target: { id } }) => {
     const scored = score(round, source, SPIDER_POINTS);
+    const locks = round.edition === "Current";
+
+    const held = locks
+      ? Happened.Locked({ card: id })
+      : Happened.Frozen({ card: id });
 
     return {
-      happenings: [Happened.Frozen({ card: id }), ...scored.happenings],
+      happenings: [held, ...scored.happenings],
       round: {
         ...scored.round,
         table: updateCards(round, [id], (card) =>
-          Card.freeze(card, { through: ROUND_END })
+          locks ? Card.lock(card) : Card.freeze(card, { through: ROUND_END })
         ),
       },
     };
@@ -715,14 +744,23 @@ const straighten = (
   }
 
   const paid = charge[maybeKind.value](round, phase.source, move.payWith);
+  const standing = stand(paid.round, move.target);
 
-  const standing = stand(
-    paid.round,
-    move.target,
-    Array.contains(move.payWith, move.target)
+  // It used to stay frozen for one turn less when it paid for itself.
+  const thawsSooner =
+    round.edition !== "Current" && Array.contains(move.payWith, move.target);
+
+  const table = thawsSooner
+    ? updateCards(standing.round, [move.target], (card) =>
+        Card.freeze(card, { through: round.turn })
+      )
+    : standing.round.table;
+
+  const scored = score(
+    { ...standing.round, table },
+    phase.source,
+    bonus[maybeKind.value]
   );
-
-  const scored = score(standing.round, phase.source, bonus[maybeKind.value]);
 
   return Result.succeed({
     happenings: [
@@ -734,6 +772,7 @@ const straighten = (
       ...scored.round,
       phase: PhaseSchema.cases.Straightening.make({
         left: phase.left - 1,
+        paidWith: [...phase.paidWith, ...move.payWith],
         source: phase.source,
       }),
       price: round.price + 1,
@@ -804,8 +843,7 @@ const endTurn = (round: Round): Result.Result<Step, Refusal> => {
 
 export const play = (
   round: Round,
-  move: Move.Move,
-  isHistorical = false
+  move: Move.Move
 ): Result.Result<Step, Refusal> =>
   Move.MoveSchema.match(move, {
     AddCard: () => Result.fail(Refused.WrongPhase({ phase: round.phase })),
@@ -817,5 +855,5 @@ export const play = (
     Straighten: (straightening) => straighten(round, straightening),
     StraightenFree: ({ target }) => straightenFree(round, target),
     StraightenItself: ({ card }) => straightenItself(round, card),
-    Turn: ({ card }) => turnCard(round, card, isHistorical),
+    Turn: ({ card }) => turnCard(round, card),
   });

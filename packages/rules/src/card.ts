@@ -64,6 +64,11 @@ export const CardSchema = Schema.Struct({
   id: IdSchema,
   /** Butterfly put it there: it leaves when the turn ends. */
   isClone: Schema.Boolean,
+  /**
+   * It cannot be straightened for the rest of the round. While upright it can
+   * still be tilted.
+   */
+  isLocked: Schema.Boolean,
   kind: KindSchema,
   maybeFreeze: Schema.Option(FreezeSchema),
   upright: Schema.Boolean,
@@ -75,7 +80,7 @@ export type Card = typeof CardSchema.Type;
 export type Payment = "Freezing" | "Drawing" | "Points" | "Removing";
 
 /** What is done to another card without paying the shared price. */
-export type Aim = "Cloning" | "FreezingForRound" | "Straightening" | "Turning";
+export type Aim = "Cloning" | "Locking" | "Straightening" | "Turning";
 
 export interface Straightener {
   readonly payment: Payment;
@@ -92,7 +97,7 @@ const straighteners: Partial<Record<Kind, Straightener>> = {
 const aims: Partial<Record<Kind, Aim>> = {
   Arch: "Straightening",
   Butterfly: "Cloning",
-  Spider: "FreezingForRound",
+  Spider: "Locking",
   Wind: "Turning",
 };
 
@@ -108,6 +113,7 @@ export const hasTargets = (kind: Kind) =>
 export const arrive = (kind: Kind, position: number): Card => ({
   id: IdSchema.make(position),
   isClone: false,
+  isLocked: false,
   kind,
   maybeFreeze: Option.none(),
   upright: true,
@@ -116,17 +122,26 @@ export const arrive = (kind: Kind, position: number): Card => ({
 export const isFrozen = (card: Card, turn: number) =>
   Option.exists(card.maybeFreeze, ({ through }) => through >= turn);
 
-/** Freezing it again would not keep it frozen any longer. */
-export const isFrozenPast = (card: Card, turn: number) =>
-  Option.exists(card.maybeFreeze, ({ through }) => through > turn);
+export const isHeld = (card: Card, turn: number) =>
+  card.isLocked || isFrozen(card, turn);
 
 /** Frozen while upright: it cannot be tilted. */
 export const isHeldUpright = (card: Card, turn: number) =>
   card.upright && isFrozen(card, turn);
 
+/** Ice and a lock can hold the same card: whatever either forbids is forbidden. */
+export const lock = (card: Card): Card => ({ ...card, isLocked: true });
+
 export const freeze = (card: Card, { through }: Freeze): Card => ({
   ...card,
   maybeFreeze: Option.some({ through }),
+});
+
+/** Being a clone is not something Moon can take away. */
+export const release = (card: Card): Card => ({
+  ...card,
+  isLocked: false,
+  maybeFreeze: Option.none(),
 });
 
 export const countTurned = (cards: readonly Card[]) =>
