@@ -6,7 +6,7 @@ import type * as Card from "../src/card.ts";
 
 // Deals and best scores from the Python simulator behind the figures in
 // reglas-primera-version.md, which writes each card as a letter.
-const Letter = Schema.Literals(["M", "F", "N", "B", "P", "A"]);
+const Letter = Schema.Literals(["M", "F", "N", "B", "P", "A", "W", "S"]);
 
 const kinds: Record<typeof Letter.Type, Card.Kind> = {
   A: "GreenArrows",
@@ -15,6 +15,8 @@ const kinds: Record<typeof Letter.Type, Card.Kind> = {
   M: "Star",
   N: "Flower",
   P: "Arch",
+  S: "Spring",
+  W: "Wind",
 };
 
 const DealsSchema = Schema.fromJsonString(

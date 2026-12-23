@@ -5,7 +5,7 @@ import * as Card from "./card.ts";
 export const MoveSchema = Schema.TaggedUnion({
   /** Between rounds. */
   AddCard: { kind: Card.RewardSchema },
-  /** The target of Bow, Butterfly or Spider. */
+  /** The target of Bow, Butterfly, Spider or Wind. */
   Aim: { target: Card.IdSchema },
   /** Cloud. */
   DrawCard: { card: Card.IdSchema },

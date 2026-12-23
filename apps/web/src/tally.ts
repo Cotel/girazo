@@ -17,6 +17,8 @@ const ReasonSchema = Schema.TaggedUnion({
   InDeck: { amount: Schema.Finite },
   Price: { price: Schema.Finite },
   Spaces: { amount: Schema.Finite },
+  StillTapped: {},
+  Untapped: {},
   StillUpright: {},
   Tilted: { amount: Schema.Finite },
   Upright: { amount: Schema.Finite },
@@ -45,6 +47,10 @@ const because = (reason: Reason): Tally => ({
   ...fixed,
   maybeReason: Option.some(reason),
 });
+
+export const tappedWind = because(Reasons.StillTapped.make({}));
+
+export const untappedSpring = because(Reasons.Untapped.make({}));
 
 export const uprightEye: Tally = because(Reasons.StillUpright.make({}));
 

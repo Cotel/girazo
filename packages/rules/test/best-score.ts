@@ -35,7 +35,7 @@ const paymentsFor = (round: Round.Round, target: Card.Id) =>
 export const movesFrom = (round: Round.Round): readonly Move.Move[] =>
   Round.PhaseSchema.match(round.phase, {
     Aiming: () => [
-      cases.StopStraightening.make({}),
+      ...(Round.requiresAim(round) ? [] : [cases.StopStraightening.make({})]),
       ...Array.map(Round.targets(round), (target) =>
         cases.Aim.make({ target })
       ),
@@ -199,8 +199,10 @@ export const emptyFrontier = () => {
       ranks[rank] = tables;
     },
     *visit() {
-      for (const tables of ranks) {
+      // Later moves only increase the rank. Large turns need this memory back.
+      for (const [rank, tables] of ranks.entries()) {
         yield* tables?.values() ?? [];
+        ranks[rank] = undefined;
       }
     },
   };

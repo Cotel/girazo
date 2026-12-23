@@ -45,7 +45,7 @@ const open = Effect.fn("Session.open")(function* openSave({
   game,
   hasGivenUp = false,
 }: Save) {
-  const fate = yield* Run.castFate(game.seed);
+  const fate = yield* Game.castFate(game);
 
   return Result.map(Game.replay(fate, game.moves), (run) => {
     const session: Session = { fate, game, maybeLeftAt: Option.none(), run };
@@ -56,11 +56,12 @@ const open = Effect.fn("Session.open")(function* openSave({
 
 export const startNew = Effect.gen(function* startNewGame() {
   const seed = yield* Random.nextIntBetween(1, MAX_SEED);
-  const fate = yield* Run.castFate(seed);
+  const game = Game.start(seed);
+  const fate = yield* Game.castFate(game);
 
   const session: Session = {
     fate,
-    game: Game.start(seed),
+    game,
     maybeLeftAt: Option.none(),
     run: Run.start(fate),
   };

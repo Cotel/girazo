@@ -29,6 +29,14 @@ const CHERRY_POINTS = 2;
 
 const SPIDER_POINTS = 6;
 
+const WIND_POINTS = 6;
+
+const TURNED_WIND_POINTS = 1;
+
+const SPRING_POINTS = 2;
+
+export const SPRING_RETURN_POINTS = 4;
+
 const RAIN_POINTS = 1;
 
 const MOUTH_POINTS = 4;
@@ -129,8 +137,36 @@ const updateCards = (
     Array.contains(ids, card.id) ? update(card) : card
   );
 
-const stand = (round: Round, id: Card.Id) =>
-  updateCards(round, [id], (card) => ({ ...card, upright: true }));
+/** Spring scores for the change of pose, independently of Cherry. */
+const stand = (round: Round, id: Card.Id, freezesItself = false): Step => {
+  const springs = Option.exists(
+    findCard(round, id),
+    ({ kind }) => kind === "Spring"
+  );
+
+  const table = updateCards(round, [id], (card) => {
+    const standing = { ...card, upright: true };
+
+    // Having paid for itself it stays frozen, but only for this turn.
+    return freezesItself
+      ? Card.freeze(standing, { through: round.turn })
+      : standing;
+  });
+
+  return {
+    happenings: [
+      Happened.Straightened({ card: id }),
+      ...(springs
+        ? [Happened.Scored({ card: id, points: SPRING_RETURN_POINTS })]
+        : []),
+    ],
+    round: {
+      ...round,
+      points: round.points + (springs ? SPRING_RETURN_POINTS : 0),
+      table,
+    },
+  };
+};
 
 /** Adds the points of an activation, doubled if Cherry was waiting for them. */
 const score = (round: Round, card: Card.Id, points: number): Step => {
@@ -235,9 +271,10 @@ const canAim: Record<Card.Aim, (round: Round, card: Card.Card) => boolean> = {
   FreezingForRound: (_round, { upright }) => !upright,
   Straightening: (round, card) =>
     card.kind !== "Arch" && canBeStraightened(round, card),
+  Turning: ({ turn }, card) => card.upright && !Card.isFrozen(card, turn),
 };
 
-/** Cards that Bow can straighten, Butterfly can clone or Spider can freeze. */
+/** Possible targets for the effect of this card. */
 export const aimTargets = (round: Round, source: Card.Id): readonly Card.Id[] =>
   pipe(
     findCard(round, source),
@@ -276,12 +313,22 @@ export const targets = (round: Round): readonly Card.Id[] => {
   });
 };
 
-/** Points the upright Eyes would give if the turn ended now. */
-export const uprightEyes = (round: Round) =>
-  Array.filter(round.table, (card) => card.kind === "Eye" && card.upright);
+/** Clones earn these points before they disappear. */
+export const endBonuses = (round: Round) =>
+  Array.flatMap(round.table, ({ id, kind, upright }) => {
+    if (kind === "Eye" && upright) {
+      return [Happened.Scored({ card: id, points: UPRIGHT_EYE_POINTS })];
+    }
+
+    return kind === "Wind" && !upright
+      ? [Happened.Scored({ card: id, points: TURNED_WIND_POINTS })]
+      : [];
+  });
+
+type TurningScore = (round: Round, source: Card.Id) => number;
 
 /** Points a card gives when tilted, not counting a pending double. */
-const basePoints: Record<Card.Kind, (round: Round) => number> = {
+const basePoints: Record<Card.Kind, TurningScore> = {
   Arch: () => 0,
   Butterfly: () => 0,
   Cherry: () => CHERRY_POINTS,
@@ -300,21 +347,32 @@ const basePoints: Record<Card.Kind, (round: Round) => number> = {
   // With another card tilted, it scores once that card is frozen.
   Spider: ({ table }) => (Card.countTurned(table) === 0 ? SPIDER_POINTS : 0),
   Spiral: ({ price }) => Math.min(SPIRAL_LIMIT, price * SPIRAL_POINTS),
+  Spring: () => SPRING_POINTS,
   Star: () => STAR_POINTS,
   Sun: ({ drawPile }) => Math.max(0, SUN_POINTS - drawPile.length),
   Wave: () => WAVE_POINTS,
+  Wind: (round, source) =>
+    Array.isReadonlyArrayEmpty(aimTargets(round, source)) ? WIND_POINTS : 0,
 };
 
 /** Points a card would give if tilted now, counting the table as it is. */
-export const pointsForTurning = (round: Round, { kind }: Card.Card) =>
-  basePoints[kind](round) * (round.isDoubling ? 2 : 1);
+export const pointsForTurning = (round: Round, { id, kind }: Card.Card) =>
+  basePoints[kind](round, id) * (round.isDoubling ? 2 : 1);
 
 const isChoosing = ({ phase }: Round) =>
   PhaseSchema.isAnyOf(["Aiming", "Straightening"])(phase);
 
+export const requiresAim = (round: Round) =>
+  PhaseSchema.guards.Aiming(round.phase) &&
+  Option.exists(
+    findCard(round, round.phase.source),
+    ({ kind }) => kind === "Wind"
+  ) &&
+  Array.isReadonlyArrayNonEmpty(targets(round));
+
 /** Straightens or aims at no more cards. */
 export const stopChoosing = (round: Round): Round =>
-  isChoosing(round)
+  isChoosing(round) && !requiresAim(round)
     ? { ...round, phase: PhaseSchema.cases.Playing.make({}) }
     : round;
 
@@ -358,7 +416,7 @@ const turnCard = (round: Round, id: Card.Id): Result.Result<Step, Refusal> => {
     Result.map((card) => {
       const freezesItself = card.kind === "Lightning";
 
-      const scored = score(round, id, basePoints[card.kind](round));
+      const scored = score(round, id, basePoints[card.kind](round, id));
 
       const turned: Round = {
         ...scored.round,
@@ -439,18 +497,16 @@ const straightenItself = (
     Result.fromOption(() => Refused.CannotStraighten({ card: id })),
     Result.map(() => {
       const paid = payPrice(round, id);
-      const scored = score(paid.round, id, WAVE_RETURN_POINTS);
+      const standing = stand(paid.round, id);
+      const scored = score(standing.round, id, WAVE_RETURN_POINTS);
 
       return {
         happenings: [
           ...paid.happenings,
-          Happened.Straightened({ card: id }),
+          ...standing.happenings,
           ...scored.happenings,
         ],
-        round: {
-          ...scored.round,
-          table: stand(round, id),
-        },
+        round: scored.round,
       };
     })
   );
@@ -491,10 +547,21 @@ const aimEffect: Record<
       },
     };
   },
-  Straightening: (round, { target: { id } }) => ({
-    happenings: [Happened.Straightened({ card: id })],
-    round: { ...round, table: stand(round, id) },
-  }),
+  Straightening: (round, { target: { id } }) => stand(round, id),
+  Turning: (round, { source, target: { id } }) => {
+    const scored = score(round, source, WIND_POINTS);
+
+    return {
+      happenings: [Happened.Turned({ card: id }), ...scored.happenings],
+      round: {
+        ...scored.round,
+        table: updateCards(round, [id], (card) => ({
+          ...card,
+          upright: false,
+        })),
+      },
+    };
+  },
 };
 
 const takeAim = (
@@ -536,14 +603,9 @@ const straightenFree = (
     return Result.fail(Refused.CannotStraighten({ card: target }));
   }
 
-  return Result.succeed({
-    happenings: [Happened.Straightened({ card: target })],
-    round: {
-      ...round,
-      phase: PhaseSchema.cases.Playing.make({}),
-      table: stand(round, target),
-    },
-  });
+  return Result.succeed(
+    stand({ ...round, phase: PhaseSchema.cases.Playing.make({}) }, target)
+  );
 };
 
 const charge: Record<
@@ -624,12 +686,19 @@ const straighten = (
   }
 
   const paid = charge[maybeKind.value](round, phase.source, move.payWith);
-  const scored = score(paid.round, phase.source, bonus[maybeKind.value]);
+
+  const standing = stand(
+    paid.round,
+    move.target,
+    Array.contains(move.payWith, move.target)
+  );
+
+  const scored = score(standing.round, phase.source, bonus[maybeKind.value]);
 
   return Result.succeed({
     happenings: [
       ...paid.happenings,
-      Happened.Straightened({ card: move.target }),
+      ...standing.happenings,
       ...scored.happenings,
     ],
     round: settle({
@@ -639,20 +708,12 @@ const straighten = (
         source: phase.source,
       }),
       price: round.price + 1,
-      table: updateCards(paid.round, [move.target], (card) => {
-        const standing = { ...card, upright: true };
-
-        // Having paid for itself it stays frozen, but only for this turn.
-        return Array.contains(move.payWith, card.id)
-          ? Card.freeze(standing, { through: round.turn })
-          : standing;
-      }),
     }),
   });
 };
 
 const stopStraightening = (round: Round): Result.Result<Step, Refusal> =>
-  isChoosing(round)
+  isChoosing(round) && !requiresAim(round)
     ? Result.succeed({ happenings: [], round: stopChoosing(round) })
     : Result.fail(Refused.WrongPhase({ phase: round.phase }));
 
@@ -690,12 +751,16 @@ const endTurn = (round: Round): Result.Result<Step, Refusal> => {
     return Result.fail(Refused.WrongPhase({ phase: round.phase }));
   }
 
-  const eyes = uprightEyes(round);
+  const bonuses = endBonuses(round);
 
   const scored: Round = {
     ...round,
     isDoubling: false,
-    points: round.points + eyes.length * UPRIGHT_EYE_POINTS,
+    points: Array.reduce(
+      bonuses,
+      round.points,
+      (sum, { points }) => sum + points
+    ),
     table: Array.filter(round.table, ({ isClone }) => !isClone),
   };
 
@@ -703,12 +768,7 @@ const endTurn = (round: Round): Result.Result<Step, Refusal> => {
     round.turn === TURNS ? finish(scored) : startNextTurn(scored);
 
   return Result.succeed({
-    happenings: [
-      ...Array.map(eyes, ({ id }) =>
-        Happened.Scored({ card: id, points: UPRIGHT_EYE_POINTS })
-      ),
-      ...happenings,
-    ],
+    happenings: [...bonuses, ...happenings],
     round: next,
   });
 };

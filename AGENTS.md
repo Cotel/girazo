@@ -2,7 +2,7 @@
 
 Juego de cartas para navegador. Una partida son 8 rondas de 4 turnos.
 
-- **Reglas:** mandan `reglas-primera-version.md` (la ronda y las 6 cartas iniciales) y `reglas-partida-completa.md` (las 8 rondas, los puntos que pide cada una y las 12 cartas nuevas). Donde se contradigan, vale la segunda. No se cambian sin permiso de Miguel; ante una duda, la opción más simple, y se cuenta al entregar.
+- **Reglas:** mandan `reglas-primera-version.md` (la ronda y las 6 cartas iniciales) y `reglas-partida-completa.md` (las 8 rondas, los puntos que pide cada una y las 14 cartas nuevas). Donde se contradigan, vale la segunda. No se cambian sin permiso de Miguel; ante una duda, la opción más simple, y se cuenta al entregar.
 - **Aspecto:** mesa como `moodboards/tinta/Fuga.png`; cartas como la lámina A3 (`cartas/sistema.md`), con un solo borde y sin rayado. `moodboards/`, `icono/` y `cartas/` son de solo lectura y no están en git: añade ficheros por su nombre, nunca `git add -A`.
 - **Letra:** Permanent Marker (`--marker`) en cartas, rótulos, cifras y botones. Rubik (`--neutral`) solo para explicar: ayuda, tutorial y aclaraciones de una carta.
 - **Git:** el repositorio es para publicarlo en GitHub, en la cuenta Cotel, con licencia MIT: nada privado en ficheros, mensajes ni firmas (claves, correos, rutas del equipo). Los commits se firman como «Cotel» con su correo `noreply` de GitHub. Se sube solo cuando Miguel lo pide, y solo `main`. Lo copiado de otras personas se apunta en `PROVENANCE.md`.
@@ -23,7 +23,7 @@ Juego de cartas para navegador. Una partida son 8 rondas de 4 turnos.
 - `apps/infra`: Alchemy para una web estática en Cloudflare. Se publica solo cuando Miguel lo pide, con su sesión, y sin buscar credenciales. Cómo: `apps/infra/PUBLICAR.md`.
 - `apps/web/public`: iconos, imagen al compartir y cabeceras (`_headers`) de la web publicada. El HTML único no los lleva.
 
-Una partida es `{ seed, moves }`: la mesa sale de repetir las jugadas. Guardar, recargar, deshacer y repetir reparto son eso mismo. Rendirse no es una jugada: se guarda al lado (`hasGivenUp`) y cierra la partida desde fuera de las reglas (`apps/web/src/ending.ts`).
+Una partida guarda `{ seed, moves, rewardCount }`. Sin `rewardCount` conserva las 12 recompensas originales. Con 15 incluye Viento, Muelle y Flor. La mesa sale de repetir las jugadas. Guardar, recargar, deshacer y repetir reparto son eso mismo. Rendirse no es una jugada: se guarda al lado (`hasGivenUp`) y cierra la partida desde fuera de las reglas (`apps/web/src/ending.ts`).
 
 Effect lleva el estado, las jugadas y el guardado. Dentro del bucle por fotograma, solo PixiJS y GSAP.
 
@@ -34,8 +34,8 @@ PixiJS solo dibuja. Encima de cada carta hay un botón transparente (`hands.ts`)
 - `bun install`, `bun run dev`
 - `bun run check`: tipos, lint, formato, tests y prueba de que la valla muerde. Lo pasa Husky en cada commit; no te lo saltes.
 - `bun run fix`: arregla lint y formato.
-- `bun run test:python`: compara el máximo de 300 repartos con los del simulador en Python (guardados en `packages/rules/test/fixtures`). Pásalo si tocas las reglas.
-- `bun run test:simulator`: compara 800 turnos al azar con las 18 cartas con los del simulador en C++ (guardados en los mismos fixtures). Pásalo también si tocas las reglas.
+- `bun run test:python`: compara el máximo de 360 repartos con los del simulador en Python (guardados en `packages/rules/test/fixtures`). Pásalo si tocas las reglas.
+- `bun run test:simulator`: compara 1000 turnos al azar con las 20 cartas con los del simulador en C++ (guardados en los mismos fixtures). Pásalo también si tocas las reglas.
 - `bun run build:single`: deja `apps/web/dist-single/index.html`, que se abre sin red ni servidor.
 
 ## Antes de escribir código

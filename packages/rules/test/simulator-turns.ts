@@ -5,7 +5,7 @@ import { Array, Option, Schema } from "effect";
 import * as Card from "../src/card.ts";
 import * as Round from "../src/round.ts";
 
-// Random turns with all 18 cards, solved in full by the C++ simulator that the
+// Random turns with all 20 cards, solved in full by the C++ simulator that the
 // figures in reglas-partida-completa.md come from.
 const PoseSchema = Schema.Literals([
   "BlockedBefore",

@@ -180,6 +180,17 @@ describe("between rounds", () => {
 });
 
 describe("luck", () => {
+  it("offers Flower without duplicating it among the twenty kinds", () => {
+    assert.deepStrictEqual(Card.RewardSchema.literals, [
+      ...Card.originalRewards,
+      "Wind",
+      "Spring",
+      "Flower",
+    ]);
+    assert.strictEqual(Card.KindSchema.literals.length, 20);
+    assert.strictEqual(Array.dedupe(Card.KindSchema.literals).length, 20);
+  });
+
   it.effect("gives the same game for the same seed", () =>
     Effect.gen(function* sameSeed() {
       const fate = yield* Run.castFate(7);
@@ -191,9 +202,12 @@ describe("luck", () => {
     })
   );
 
-  it.effect("offers three different cards, and all twelve about as often", () =>
+  it.effect("offers three different cards and each reward about as often", () =>
     Effect.gen(function* fairOffers() {
-      const fates = yield* Effect.forEach(Array.range(1, 400), Run.castFate);
+      const fates = yield* Effect.forEach(Array.range(1, 400), (seed) =>
+        Game.castFate(Game.start(seed))
+      );
+
       const offers = Array.flatMap(fates, (fate) => fate.offers);
 
       const isFair = Array.every(
@@ -204,7 +218,7 @@ describe("luck", () => {
       assert.isTrue(isFair);
 
       const kinds = Array.flatten(offers);
-      const expected = kinds.length / 12;
+      const expected = kinds.length / Card.RewardSchema.literals.length;
 
       for (const kind of Card.RewardSchema.literals) {
         const times = Array.filter(kinds, (other) => other === kind).length;
@@ -216,7 +230,9 @@ describe("luck", () => {
 
   it.effect("deals each card first about as often", () =>
     Effect.gen(function* fairDeals() {
-      const fates = yield* Effect.forEach(Array.range(1, 4000), Run.castFate);
+      const fates = yield* Effect.forEach(Array.range(1, 4000), (seed) =>
+        Run.castFate(seed)
+      );
 
       const opening = Array.map(
         fates,

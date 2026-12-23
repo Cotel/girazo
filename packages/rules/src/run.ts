@@ -49,8 +49,10 @@ export interface Step {
 
 const { cases, guards } = StageSchema;
 
-export const castFate = (seed: number) =>
-  Fate.cast(seed, { deckSize: LARGEST_DECK, rounds: ROUNDS });
+export const castFate = (
+  seed: number,
+  rewards: readonly Card.Reward[] = Card.RewardSchema.literals
+) => Fate.cast(seed, { deckSize: LARGEST_DECK, rewards, rounds: ROUNDS });
 
 export const goalOf = ({ number }: Run) => goals[number - 1] ?? 0;
 

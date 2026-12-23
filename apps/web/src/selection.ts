@@ -58,10 +58,7 @@ const pick = (
     });
   }
 
-  const canTarget = Array.contains(
-    Activation.targets(round, plan.source),
-    card
-  );
+  const canTarget = Array.contains(Activation.targetOptions(round, plan), card);
 
   const aimed = { ...plan, targets: [...plan.targets, card] };
 
@@ -101,7 +98,7 @@ export const candidates = (
 ): readonly Card.Id[] => {
   if (plan.targets.length < plan.amount) {
     return Array.filter(
-      Activation.targets(round, plan.source),
+      Activation.targetOptions(round, plan),
       (card) =>
         !Array.contains(plan.payWith, card) ||
         canPay(round, { ...plan, targets: [...plan.targets, card] }, card)
@@ -109,7 +106,7 @@ export const candidates = (
   }
 
   return Activation.cardsToPay(round, plan) === 0
-    ? Activation.targets(round, plan.source)
+    ? Activation.targetOptions(round, plan)
     : Activation.payers(round, plan);
 };
 
@@ -159,16 +156,27 @@ const asksFirst = (round: Round.Round, card: Card.Card) =>
   (card.upright && Card.hasTargets(card.kind)) ||
   (card.kind === "Cloud" && Round.PhaseSchema.guards.Playing(round.phase));
 
-const activate = (round: Round.Round, card: Card.Card): Tap =>
-  Option.match(directMoves(round, card), {
+const mustChoose = (round: Round.Round, card: Card.Card) =>
+  card.kind === "Wind" &&
+  Round.PhaseSchema.guards.Playing(round.phase) &&
+  Round.canBeTurned(round, card) &&
+  hasOptions(round, card);
+
+export const canActivate = (round: Round.Round, card: Card.Card) =>
+  mustChoose(round, card) || Option.isSome(directMoves(round, card));
+
+const activate = (round: Round.Round, card: Card.Card): Tap => {
+  if (asksFirst(round, card) && canActivate(round, card)) {
+    return Tapped.Attends({
+      attention: Attending.Consulting.make({ card: card.id }),
+    });
+  }
+
+  return Option.match(directMoves(round, card), {
     onNone: () => Tapped.Refuses({ card: card.id }),
-    onSome: (moves) =>
-      asksFirst(round, card)
-        ? Tapped.Attends({
-            attention: Attending.Consulting.make({ card: card.id }),
-          })
-        : Tapped.Plays({ moves }),
+    onSome: (moves) => Tapped.Plays({ moves }),
   });
+};
 
 export const tap = (
   round: Round.Round,
@@ -204,7 +212,7 @@ export const chooseOption = (
 ): Option.Option<Attention> =>
   pipe(
     Round.findCard(round, source),
-    Option.filter((card) => Option.isSome(directMoves(round, card))),
+    Option.filter((card) => canActivate(round, card)),
     Option.map((card) => Activation.choices(round, card)),
     Option.flatMap(
       Array.findFirst(

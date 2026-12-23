@@ -49,6 +49,8 @@ const names: Record<Card.Kind, string> = {
   Mouth: "Boca",
   Rain: "Lluvia",
   RedArrows: "Llama",
+  Wind: "Viento",
+  Spring: "Muelle",
   Spider: "Araña",
   Spiral: "Espiral",
   Star: "Estrella",
@@ -71,6 +73,8 @@ const captions: Record<Card.Kind, readonly Piece[]> = {
   Mouth: line`+4 puntos`,
   Rain: line`+1 punto`,
   RedArrows: [],
+  Wind: line`Acaba girada +1`,
+  Spring: line`Al enderezarse +4`,
   Spider: line`hasta fin de ronda`,
   Spiral: line`máx. 8`,
   Star: line`puntos`,
@@ -89,6 +93,8 @@ const gains: Partial<Record<Card.Kind, readonly string[]>> = {
   Flower: ["Suma 1 punto por carta", "girada, incluida esta."],
   Moon: ["Suma 1 punto", "por cada hueco de la mesa."],
   Mountain: ["Suma 2 puntos", "por cada carta que siga de pie."],
+  Wind: ["Suma 6 puntos."],
+  Spring: ["Suma 2 puntos."],
   Spider: ["Suma 6 puntos."],
   Spiral: ["Suma el doble", "del precio actual."],
   Star: ["Suma 3 puntos."],
@@ -111,6 +117,9 @@ const notes: Record<Card.Kind, string> = {
   Mouth: "Puedes quitar la propia Boca. Quitas cartas solo esta ronda.",
   Rain: "Elige qué enderezar antes de robar.",
   RedArrows: "Ya ves el coste total.",
+  Wind: "Si no puedes girar otra, sumas igual. Al final de cada turno, si Viento está girada, suma 1 punto.",
+  Spring:
+    "Cada vez que se endereza, suma 4 puntos, incluso al hacerlo gratis. Llegar de pie no cuenta.",
   Spider:
     "Congela otra girada, aunque ya esté congelada. Si no hay ninguna, suma igual.",
   Spiral: "Máximo 8 puntos.",
@@ -149,6 +158,12 @@ const choices: Record<Activation.Means, (bill: Activation.Bill) => Wording> = {
     cost: line`${sign("Turn")}, ${sign("PlaceTurned")} ${text(`${tiltedCards(total)}:`)}`,
     effect: "Endereza otra carta y suma 1 punto.",
     spoken: `Gira esta carta y roba ${tiltedCards(total)}. Endereza otra carta y suma 1 punto.`,
+  }),
+  Turning: () => ({
+    cost: line`${sign("Turn")}:`,
+    effect: "Gira otra carta de pie sin activarla y suma 6 puntos.",
+    spoken:
+      "Gira esta carta. Gira otra carta de pie sin activarla y suma 6 puntos.",
   }),
   FreezingForRound: () => ({
     cost: line`${sign("Turn")}:`,
@@ -237,6 +252,10 @@ const deals: Record<Activation.Means, (purchase: Purchase) => Deal> = {
     confirm: `Poner ${total} y enderezar ${amount}`,
     cost: `Pones ${cards(total)} del mazo, ${plural(total, { one: "girada", other: "giradas" })}.`,
   }),
+  Turning: () => ({
+    confirm: "Girar y sumar",
+    cost: "La otra carta no se activa.",
+  }),
   FreezingForRound: () => ({
     confirm: "Congelar y sumar",
     cost: "Congelas otra girada para toda la ronda.",
@@ -302,9 +321,11 @@ export const es: Catalog = {
   choosing: {
     aim: {
       Cloning: "Elige qué carta clonas.",
+      Turning: "Elige otra de pie sin congelar.",
       FreezingForRound: "Elige qué girada congelas.",
       Straightening: "Elige cuál enderezas.",
     },
+    springPayment: "Endereza Muelle primero para pagar la segunda.",
     confirmOrChange: "Confirma o cambia.",
     deals,
     freeze: (done, needed) =>
@@ -330,6 +351,8 @@ export const es: Catalog = {
     inDeck: (amount) => `${amount} en el mazo`,
     price: (price) => `precio ${price}`,
     spaces,
+    stillTapped: "sigue girada",
+    untapped: "se endereza",
     stillUpright: "sigue de pie",
     tilted,
     upright: (amount) => `${amount} de pie`,
@@ -361,6 +384,7 @@ export const es: Catalog = {
       `Supera ${Run.ROUNDS} rondas de ${Round.TURNS} turnos. Necesitas ${Run.goals[0]} puntos en la primera y 4 más en cada nueva ronda. Si al final de una ronda no llegas, pierdes.`,
       "Empiezas cada ronda con 3 cartas y 0 puntos. Activa las cartas que quieras en cualquier orden. Solo puedes girar cartas de pie. Termina el turno cuando quieras.",
       "Robar es poner la primera carta del mazo en la mesa. Desde el turno 2, roba una de pie si queda alguna y hay sitio. Después, si puedes, endereza una gratis.",
+      "Viento gira otra carta de pie sin activarla si puede. No puede girar una congelada. Suma 6 igualmente y 1 más por cada turno que acaba girada. Muelle suma 4 cada vez que se endereza, también gratis. Cereza no duplica estos bonos.",
       "Antes de los dos puntos ves el coste. Después, el efecto.",
       "El precio empieza en 1 cada turno. Sube 1 por cada carta que enderezas pagando y por cada uso de Nube. Arco no paga ni lo sube. Enderezar dos al principio cuesta 1 + 2 = 3. Ya ves el total en la carta.",
       "Una carta congelada no se endereza hasta que acabe el turno siguiente. Con Araña, hasta el final de la ronda. Si Semilla congela una que endereza, esa queda de pie, pero no gira hasta el turno siguiente.",

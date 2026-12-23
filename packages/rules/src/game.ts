@@ -1,19 +1,35 @@
 import { Array, Option, pipe, Result, Schema } from "effect";
 
+import * as Card from "./card.ts";
 import type * as Fate from "./fate.ts";
 import * as Move from "./move.ts";
 import * as Round from "./round.ts";
 import * as Run from "./run.ts";
 
-/** A game is its seed and its moves: the table is always recomputed. */
 export const GameSchema = Schema.Struct({
   moves: Schema.Array(Move.MoveSchema),
+  /** Saves without this field shuffled the original twelve rewards. */
+  rewardCount: Schema.optionalKey(
+    Schema.Literal(Card.RewardSchema.literals.length)
+  ),
   seed: Schema.Int,
 });
 
 export type Game = typeof GameSchema.Type;
 
-export const start = (seed: number): Game => ({ moves: [], seed });
+export const start = (seed: number): Game => ({
+  moves: [],
+  rewardCount: Card.RewardSchema.literals.length,
+  seed,
+});
+
+export const castFate = ({ rewardCount, seed }: Game) =>
+  Run.castFate(
+    seed,
+    rewardCount === undefined
+      ? Card.originalRewards
+      : Card.RewardSchema.literals
+  );
 
 /** These only ever follow a turned card, so they are undone with it. */
 const isFollowUp = Move.MoveSchema.isAnyOf([

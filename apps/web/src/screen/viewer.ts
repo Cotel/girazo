@@ -181,7 +181,7 @@ export const make = ({
     const standing = Words.standing(words, round, card);
 
     const canAct =
-      Option.isSome(Selection.directMoves(round, card)) &&
+      Selection.canActivate(round, card) &&
       !Selection.isAttending.Choosing(attention);
 
     if (!canAct) {
@@ -200,6 +200,10 @@ export const make = ({
           hasOptions ? words.acts.clickToChoose : actWords(round, card)
         ),
       ];
+    }
+
+    if (Option.isNone(Selection.directMoves(round, card))) {
+      return [];
     }
 
     const activates = cases.Activates.make({ card: card.id });
@@ -277,9 +281,7 @@ export const make = ({
     const hold: Hold = Option.isSome(pinned) ? "Pinned" : "Passing";
 
     const canChoose =
-      hold === "Pinned" &&
-      card.upright &&
-      Option.isSome(Selection.directMoves(round, card));
+      hold === "Pinned" && card.upright && Selection.canActivate(round, card);
 
     if (!Option.contains(maybeShown, card.id) || node.dataset.hold !== hold) {
       openedAt = performance.now();

@@ -4,7 +4,7 @@ import * as Game from "@girazo/rules/game";
 import * as Move from "@girazo/rules/move";
 import * as Round from "@girazo/rules/round";
 import * as Run from "@girazo/rules/run";
-import { Array, Effect, Option } from "effect";
+import { Array, Effect, Option, Schema } from "effect";
 
 import * as Session from "../src/session.ts";
 
@@ -29,6 +29,12 @@ const playAll = (session: Session.Session, moves: readonly Move.Move[]) =>
 
 const save = { game: Game.start(7) };
 
+const stored = Schema.fromJsonString(Session.SaveSchema);
+
+const decode = Schema.decodeUnknownEffect(stored);
+
+const encode = Schema.encodeEffect(stored);
+
 /** The same game, with just enough points to pass the round. */
 const withGoalReached = (session: Session.Session): Session.Session => ({
   ...session,
@@ -39,6 +45,62 @@ const withGoalReached = (session: Session.Session): Session.Session => ({
 });
 
 describe("the game in progress", () => {
+  it.effect(
+    "a pending offer and a pick from the twelve-card pool still replay",
+    () =>
+      Effect.gen(function* originalOffers() {
+        // Captured before Wind and Spring changed the seeded shuffle.
+        const pending = yield* decode(
+          '{"game":{"moves":[{"_tag":"EndTurn"},{"_tag":"EndTurn"},{"_tag":"EndTurn"},{"_tag":"EndTurn"}],"seed":7},"hasGivenUp":false}'
+        );
+
+        const chosen = yield* decode(
+          '{"game":{"moves":[{"_tag":"EndTurn"},{"_tag":"EndTurn"},{"_tag":"EndTurn"},{"_tag":"EndTurn"},{"_tag":"AddCard","kind":"Rain"}],"seed":7},"hasGivenUp":false}'
+        );
+
+        const choosing = yield* Session.resume(Option.some(pending));
+        const second = yield* Session.resume(Option.some(chosen));
+
+        assert.deepStrictEqual(
+          choosing.run.stage,
+          Run.StageSchema.cases.Choosing.make({
+            offer: ["Rain", "Sun", "Mouth"],
+          })
+        );
+        assert.strictEqual(second.run.number, 2);
+        assert.deepStrictEqual(
+          Array.map(second.run.round.table, ({ kind }) => kind),
+          ["Star", "Rain", "Eye"]
+        );
+
+        const text = yield* encode(Session.toSave(second));
+        const saved = yield* decode(text);
+        const reopened = yield* Session.resume(Option.some(saved));
+
+        assert.deepStrictEqual(reopened.fate.offers[1], [
+          "Wave",
+          "Mountain",
+          "Mouth",
+        ]);
+        assert.deepStrictEqual(reopened, second);
+      })
+  );
+
+  it.effect("a new game keeps its larger reward pool after saving", () =>
+    Effect.gen(function* expandedOffers() {
+      const session = yield* Session.startNew;
+      const text = yield* encode(Session.toSave(session));
+      const saved = yield* decode(text);
+      const resumed = yield* Session.resume(Option.some(saved));
+
+      assert.strictEqual(
+        resumed.game.rewardCount,
+        Card.RewardSchema.literals.length
+      );
+      assert.deepStrictEqual(resumed.fate, session.fate);
+    })
+  );
+
   it.effect("reloading brings back the same table", () =>
     Effect.gen(function* sameTable() {
       const session = yield* Session.resume(Option.some(save));

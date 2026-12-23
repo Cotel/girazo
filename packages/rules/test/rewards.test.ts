@@ -467,3 +467,137 @@ describe("a card Sprout straightens and freezes at once", () => {
     assert.deepStrictEqual(kindsOf(round), ["GreenArrows", "Mouth"]);
   });
 });
+
+describe("Wind", () => {
+  it("must tilt another upright card without activating it", () => {
+    const choosing = playAll(tableOf(["Wind", "Lightning", "Cloud"]), [
+      turn(0),
+    ]);
+
+    assert.deepStrictEqual(Round.targets(choosing), [id(1), id(2)]);
+    assert.strictEqual(
+      refusal(choosing, cases.StopStraightening.make({})),
+      "WrongPhase"
+    );
+    assert.strictEqual(refusal(choosing, aim(0)), "CannotAim");
+    assert.strictEqual(choosing.points, 0);
+
+    const tilted = Result.getOrThrow(Round.play(choosing, aim(1)));
+
+    assert.deepStrictEqual(tilted.happenings, [
+      Round.Happened.Turned({ card: id(1) }),
+      Round.Happened.Scored({ card: id(0), points: 6 }),
+    ]);
+    assert.deepStrictEqual(
+      Array.map(tilted.round.table, ({ upright }) => upright),
+      [false, false, true]
+    );
+    assert.deepStrictEqual(Round.targets(playAll(tilted.round, [end])), [
+      id(0),
+      id(1),
+    ]);
+  });
+
+  it("scores even when the only other upright card is frozen", () => {
+    const round = playAll(held("Wind"), [turn(2)]);
+
+    assert.strictEqual(round.phase._tag, "Playing");
+    assert.strictEqual(round.points, 3 + 6);
+  });
+
+  it("keeps scoring while frozen and tilted, through the last turn", () => {
+    const round = playAll(tableOf(["Wind", "Spider", "Star"]), [
+      turn(0),
+      aim(2),
+      turn(1),
+      aim(0),
+      end,
+      free(2),
+      end,
+      free(1),
+      end,
+      end,
+    ]);
+
+    assert.strictEqual(round.points, 6 + 6 + 4);
+  });
+
+  it("scores for a tilted clone before it leaves and doubles only the activation", () => {
+    const round = playAll(tableOf(["Butterfly", "Wind", "Cherry"]), [
+      turn(0),
+      aim(1),
+      turn(2),
+      turn(3),
+      aim(1),
+      end,
+    ]);
+
+    assert.strictEqual(round.points, 2 + 12 + 1 + 1);
+    assert.deepStrictEqual(kindsOf(round), ["Butterfly", "Wind", "Cherry"]);
+  });
+
+  it("does not score at the end if straightened", () => {
+    const round = playAll(tableOf(["Wind", "Arch", "Star"], last), [
+      turn(0),
+      aim(2),
+      turn(1),
+      aim(0),
+      end,
+    ]);
+
+    assert.strictEqual(round.points, 6);
+  });
+});
+
+describe("Spring", () => {
+  it("scores when straightened for free but not on arrival or cloning", () => {
+    const next = playAll(
+      Round.deal(["Spring", "Butterfly", "Star", "Spring"]),
+      [turn(0), turn(1), aim(0), end]
+    );
+
+    assert.strictEqual(next.points, 2);
+
+    const restored = Result.getOrThrow(Round.play(next, free(0)));
+
+    assert.deepStrictEqual(restored.happenings, [
+      Round.Happened.Straightened({ card: id(0) }),
+      Round.Happened.Scored({ card: id(0), points: 4 }),
+    ]);
+    assert.strictEqual(restored.round.points, 6);
+  });
+
+  it("scores on every return without consuming Cherry", () => {
+    const round = playAll(tableOf(["Spring", "Arch", "Cherry", "RedArrows"]), [
+      turn(0),
+      turn(2),
+      turn(1),
+      aim(0),
+      turn(0),
+      turn(3),
+      straighten(0),
+    ]);
+
+    assert.strictEqual(round.points, 2 + 2 + 4 + 4 - 1 + 4);
+  });
+
+  it("scores when Sprout freezes it as it stands", () => {
+    const round = playAll(tableOf(["Spring", "GreenArrows"]), [
+      turn(0),
+      turn(1),
+      straighten(0, [0]),
+    ]);
+
+    assert.strictEqual(round.points, 6);
+    assert.strictEqual(refusal(round, turn(0)), "CannotTurn");
+  });
+
+  it("leaves Cherry to double Rain even when straightened by it", () => {
+    const round = playAll(
+      tableOf(["Spring", "Cherry", "Rain"], { drawPile: ["Spring"] }),
+      [turn(0), turn(1), turn(2), straighten(0)]
+    );
+
+    assert.strictEqual(round.points, 2 + 2 + 4 + 2);
+  });
+});

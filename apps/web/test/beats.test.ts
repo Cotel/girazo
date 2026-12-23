@@ -337,3 +337,79 @@ describe("what sounds", () => {
     })
   );
 });
+
+describe("Wind and Spring payouts", () => {
+  it.effect(
+    "Wind taps its target before scoring and collects its own end bonus",
+    () =>
+      Effect.gen(function* windPayout() {
+        const session = yield* open;
+
+        const before = withTable(session, [
+          cardOf(0, "Wind", true),
+          cardOf(1, "Star", true),
+        ]);
+
+        const beats = arrange(before, [
+          Happened.Turned({ card: id(0) }),
+          Happened.Turned({ card: id(1) }),
+          Happened.Scored({ card: id(0), points: 6 }),
+        ]);
+
+        assert.deepStrictEqual(
+          Array.map(beats, ({ at }) => at),
+          [0, Beats.APART, Beats.LAND + Beats.APART]
+        );
+
+        const closing = withTable(session, [
+          cardOf(0, "Wind", false),
+          cardOf(1, "Eye", true),
+        ]);
+
+        const bonuses = scoresIn(
+          arrange(closing, Round.endBonuses(closing), [cases.EndTurn.make({})])
+        );
+
+        assert.deepStrictEqual(
+          Array.map(bonuses, ({ points, tally }) => [points, tally]),
+          [
+            [1, Tally.tappedWind],
+            [3, Tally.uprightEye],
+          ]
+        );
+      })
+  );
+
+  it.effect("Spring leaves Cherry for Rain and never arms a new double", () =>
+    Effect.gen(function* springPayout() {
+      const session = yield* open;
+
+      const before = withTable(
+        session,
+        [cardOf(0, "Rain", true), cardOf(1, "Spring", false)],
+        true
+      );
+
+      const beats = arrange(before, [
+        Happened.Turned({ card: id(0) }),
+        Happened.Straightened({ card: id(1) }),
+        Happened.Scored({ card: id(1), points: 4 }),
+        Happened.Scored({ card: id(0), points: 2 }),
+      ]);
+
+      const scores = scoresIn(beats);
+      assert.deepStrictEqual(
+        Array.map(scores, ({ isDoubled, tally }) => [isDoubled, tally]),
+        [
+          [false, Tally.untappedSpring],
+          [true, Tally.fixed],
+        ]
+      );
+      assert.isFalse(Beats.armsDouble(before, Array.take(beats, 3)));
+      assert.isAbove(
+        Option.getOrThrow(Array.last(scores)).at,
+        Option.getOrThrow(Array.head(scores)).at
+      );
+    })
+  );
+});

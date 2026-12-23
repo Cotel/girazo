@@ -1,6 +1,6 @@
 import { Array, Effect, Order, pipe, Random } from "effect";
 
-import * as Card from "./card.ts";
+import type * as Card from "./card.ts";
 
 const OFFERED = 3;
 
@@ -16,7 +16,15 @@ export interface Fate {
 
 export const cast = (
   seed: number,
-  { deckSize, rounds }: { readonly deckSize: number; readonly rounds: number }
+  {
+    deckSize,
+    rewards,
+    rounds,
+  }: {
+    readonly deckSize: number;
+    readonly rewards: readonly Card.Reward[];
+    readonly rounds: number;
+  }
 ): Effect.Effect<Fate> =>
   Effect.gen(function* castFate() {
     const shuffles = yield* Effect.replicateEffect(
@@ -25,7 +33,7 @@ export const cast = (
     );
 
     const offers = yield* Effect.replicateEffect(
-      Random.shuffle(Card.RewardSchema.literals),
+      Random.shuffle(rewards),
       rounds
     );
 

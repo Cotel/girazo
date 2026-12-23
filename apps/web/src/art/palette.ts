@@ -29,6 +29,8 @@ export const colorOf: Record<Card.Kind, string> = {
   Rain: palette.blue,
   RedArrows: "#ff493b",
   Spider: palette.violet,
+  Spring: palette.orange,
+  Wind: palette.green,
   Spiral: palette.pink,
   Star: palette.coral,
   Sun: palette.orange,

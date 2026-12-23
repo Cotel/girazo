@@ -29,16 +29,21 @@ const { words } = Catalogs;
 /** What the choice under way takes, and what its button says. */
 const dealOf = (
   round: Round.Round,
-  { amount }: Activation.Plan,
+  plan: Activation.Plan,
   means: Activation.Means
 ) => {
+  const { amount } = plan;
   const total = Activation.totalFor(round.price, amount);
 
-  return words.choosing.deals[means]({
+  const deal = words.choosing.deals[means]({
     amount,
     left: round.points - total,
     total,
   });
+
+  return Activation.requiresSpring(round, plan)
+    ? { ...deal, cost: words.choosing.springPayment }
+    : deal;
 };
 
 /** What is being chosen, with the words for its payment. */

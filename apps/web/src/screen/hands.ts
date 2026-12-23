@@ -48,6 +48,7 @@ const effectsOf = (round: Round.Round, card: Card.Card) => {
     Array.join(spoken, ` ${state.orElse} `),
     cards.notes[card.kind],
     ...(Array.isReadonlyArrayNonEmpty(terms.choices) &&
+    card.kind !== "Wind" &&
     !Card.isHeldUpright(card, round.turn)
       ? [state.mayJustTilt]
       : []),

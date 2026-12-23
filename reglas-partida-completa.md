@@ -2,7 +2,7 @@
 
 Estado: aprobada por Miguel el 22 de diciembre de 2026. Falta construirla.
 
-**Lo decidido:** las 12 cartas, la curva de 22 a 50 puntos y **sin segunda oportunidad: si no llegas, pierdes**. Las cifras «con segunda oportunidad» de este documento quedan solo como comparación. Las que valen para el juego son las de «sin».
+**Lo decidido:** las 14 cartas, la curva de 22 a 50 puntos y **sin segunda oportunidad: si no llegas, pierdes**. Las cifras «con segunda oportunidad» de este documento quedan solo como comparación. Las que valen para el juego son las de «sin».
 
 **Congelar en el turno 4 no tiene coste.** Lo decidió Miguel el 22 de diciembre de 2026: antes restaba 2 puntos por carta. La curva no cambia. Las cifras medidas de este documento son de antes de quitarlo. Medido después, el jugador bueno pasa de ganar cerca del 73 % de las partidas a cerca del 79 %, con unos 5 puntos de margen.
 
@@ -14,9 +14,11 @@ Estado: aprobada por Miguel el 22 de diciembre de 2026. Falta construirla.
 
 **La Araña suma 6, congela cualquier otra girada y suma igual si no hay ninguna.** Lo decidió Miguel el 22 de diciembre de 2026: antes sumaba 7 y pedía otra girada sin congelar. Las cifras medidas de este documento son de antes de este cambio.
 
+**Viento, Muelle y Flor se ofrecen desde la siguiente partida.** Las mediciones de este documento son anteriores a estas dos cartas.
+
 **Cómo leerlo.** «Medido» sale del simulador. «Supongo» es opinión mía. Un jugador simulado no dice si el juego divierte.
 
-## 1. Las doce cartas nuevas
+## 1. Las catorce cartas nuevas
 
 Símbolos del formato A3: ↷ girar esta carta, ↶ enderezar, 💰 puntos, ❄️ congelar hasta que acabe el turno siguiente. **N es el precio común de ese momento** (1, 2, 3...). En la carta se ve ya el número. Pagar N siempre sube el precio en 1.
 
@@ -34,6 +36,8 @@ Símbolos del formato A3: ↷ girar esta carta, ↶ enderezar, 💰 puntos, ❄�
 | **Sol** (mazo corto) | ↷: +8, menos 1 por cada carta que quede en el mazo | Si adelgazas el mazo para que rinda | Quitar cartas, Nube, Lluvia |
 | **Montaña** (cartas de pie) | ↷: +2 por cada otra carta de pie | Girarla la primera, o no girar las demás | Ojo, Nube, Cereza |
 | **Espiral**, dibujada como caracola (precio alto) | ↷: +2 por el precio actual, máximo +8 | Esperar a que todo sea caro | Ola, Llama, Nube |
+| **Viento** | ↷: gira otra carta de pie sin activarla y suma 6. Si acaba el turno girada, +1 | ¿Esperas a que sea la última o giras otra para preparar la Flor? | Flor, Muelle, Araña |
+| **Muelle** | ↷: +2. Cada vez que se endereza, +4 | ¿Usas el Arco para cobrar 4 y volver a girar Muelle? | Viento, Arco, Llama |
 
 Las cinco ideas de Miguel están y las cinco funcionan. Un cambio y un aviso:
 
@@ -63,7 +67,11 @@ Las cinco ideas de Miguel están y las cinco funcionan. Un cambio y un aviso:
 
 **Araña.** Congelar el resto de la ronda es parte del efecto, no un coste. Vale cualquier otra carta girada, aunque ya esté congelada, incluso hasta el final de la ronda, y también un clon. No vale una carta de pie. Si hay alguna girada, tienes que elegir una para sumar. Si no hay ninguna, no eliges nada y suma igual. Como con las demás cartas que piden elegir, puedes solo girarla: entonces ni congela ni suma. En el turno 4 congelar no quita nada, y ninguna carta congelada resta puntos.
 
-**Nube.** No se gira. Se puede usar esté como esté y varias veces, mientras haya puntos, cartas en el mazo y sitio.
+**Viento.** Si hay otra carta de pie sin congelar, tienes que girar una. Si no hay ninguna, suma los 6 igualmente. Cada Viento girado al acabar el turno suma 1, incluso si ya estaba girado al empezar el turno, está congelado o es un clon que va a desaparecer.
+
+**Muelle.** Suma 4 cada vez que pasa de girado a enderezado, incluso al enderezarlo gratis al principio del turno o si Semilla lo congela a la vez. Llegar de pie a la mesa no cuenta, tampoco para un clon. Cereza puede doblar los puntos de la activación, pero no los bonos de Viento y Muelle.
+
+**Nube.** No se gira para activarse. Se puede usar esté como esté y varias veces, mientras haya puntos, cartas en el mazo y sitio.
 
 **Lluvia y Boca.** Primero eliges la carta que enderezas; después pagas. Boca se gira igual y puede ser una de las cartas que quita, pero no puede quitar la que endereza.
 
@@ -108,7 +116,9 @@ Se reducen empezando en 22 en vez de 32. La segunda oportunidad las bajaba más,
 
 ## 3. Qué cartas se ofrecen
 
-Tres cartas distintas al azar entre las doce nuevas, todas con la misma probabilidad. Sin rarezas. Ofrecer también las seis iniciales no cambia las victorias (91,9 % frente a 91,5 %), y esas cartas apenas se cogían.
+Tres cartas distintas al azar entre las catorce nuevas y Flor, todas con la misma probabilidad. Sin rarezas. Las partidas empezadas antes de añadir Viento y Muelle conservan las mismas ofertas entre las doce originales hasta el final.
+
+Ofrecer también las seis iniciales no cambia las victorias (91,9 % frente a 91,5 %), y esas cartas apenas se cogían.
 
 ### ¿Añadir o quitar?
 

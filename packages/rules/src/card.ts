@@ -9,8 +9,8 @@ export const StarterSchema = Schema.Literals([
   "GreenArrows",
 ]);
 
-/** The ones offered between rounds. */
-export const RewardSchema = Schema.Literals([
+/** Earlier games keep their original offers. */
+export const originalRewards = [
   "Wave",
   "Lightning",
   "Cherry",
@@ -23,13 +23,17 @@ export const RewardSchema = Schema.Literals([
   "Sun",
   "Mountain",
   "Spiral",
-]);
+] as const;
+
+const additions = [...originalRewards, "Wind", "Spring"] as const;
+
+export const RewardSchema = Schema.Literals([...additions, "Flower"]);
 
 export type Reward = typeof RewardSchema.Type;
 
 export const KindSchema = Schema.Literals([
   ...StarterSchema.literals,
-  ...RewardSchema.literals,
+  ...additions,
 ]);
 
 export type Kind = typeof KindSchema.Type;
@@ -71,7 +75,7 @@ export type Card = typeof CardSchema.Type;
 export type Payment = "Freezing" | "Drawing" | "Points" | "Removing";
 
 /** What is done to another card without paying the shared price. */
-export type Aim = "Cloning" | "FreezingForRound" | "Straightening";
+export type Aim = "Cloning" | "FreezingForRound" | "Straightening" | "Turning";
 
 export interface Straightener {
   readonly payment: Payment;
@@ -89,6 +93,7 @@ const aims: Partial<Record<Kind, Aim>> = {
   Arch: "Straightening",
   Butterfly: "Cloning",
   Spider: "FreezingForRound",
+  Wind: "Turning",
 };
 
 export const straightener = (kind: Kind) =>

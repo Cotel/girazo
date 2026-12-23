@@ -99,6 +99,26 @@ export const targets = (
         )
       );
 
+const isSpring = (round: Round.Round, id: Card.Id) =>
+  Option.exists(Round.findCard(round, id), ({ kind }) => kind === "Spring");
+
+/** Flame can pay for its second target with the first Spring's points. */
+export const requiresSpring = (round: Round.Round, { amount, source }: Plan) =>
+  amount === 2 &&
+  round.points < totalFor(round.price, amount) &&
+  Option.contains(paymentOf(round, source), "Points");
+
+/** With both chosen the next pick replaces the first, so only the last stays. */
+export const targetOptions = (round: Round.Round, plan: Plan) => {
+  const available = targets(round, plan.source);
+  const last = Array.last(plan.targets);
+
+  return requiresSpring(round, plan) &&
+    Option.exists(last, (id) => !isSpring(round, id))
+    ? Array.filter(available, (id) => isSpring(round, id))
+    : available;
+};
+
 /** Cards that can pay once these targets are chosen. */
 export const payers = (
   round: Round.Round,
@@ -129,7 +149,12 @@ export const cardsToPay = (round: Round.Round, { amount, source }: Plan) => {
 
 export const isComplete = (round: Round.Round, plan: Plan) =>
   plan.targets.length === plan.amount &&
-  plan.payWith.length === cardsToPay(round, plan);
+  plan.payWith.length === cardsToPay(round, plan) &&
+  (plan.amount !== 0 ||
+    !Option.contains(aimOf(round, plan.source), "Turning") ||
+    Array.isReadonlyArrayEmpty(targets(round, plan.source))) &&
+  (!requiresSpring(round, plan) ||
+    Array.some(plan.targets, (id) => isSpring(round, id)));
 
 type FindObstacle = (
   round: Round.Round,
@@ -179,12 +204,21 @@ const paymentObstacle: Record<Means, FindObstacle> = {
   Cloning: () => Option.none(),
   Drawing: (round, _source, { total }) => fewToDraw(round, total),
   FreezingForRound: () => Option.none(),
-  Points: (round, _source, { total }) => fewPoints(round, total),
+  Points: (round, source, { amount, total }) => {
+    const canFundSecond =
+      amount === 2 &&
+      round.points >= round.price &&
+      round.points + Round.SPRING_RETURN_POINTS >= total &&
+      Array.some(targets(round, source), (id) => isSpring(round, id));
+
+    return canFundSecond ? Option.none() : fewPoints(round, total);
+  },
   Removing: (round, source, { amount, total }) =>
     Option.map(missingCards(round, source, total + amount), (missing) =>
       Obstructed.FewRemovable({ amount, missing, total })
     ),
   Straightening: () => Option.none(),
+  Turning: () => Option.none(),
 };
 
 const obstacle = (
@@ -245,14 +279,15 @@ const choicesAt = (
   });
 
 /**
- * The activations of a card at the current price. Spider offers none with
- * nothing to freeze: it only scores.
+ * The activations of a card at the current price. With no target,
+ * Spider and Wind just score.
  */
 export const choices = (
   round: Round.Round,
   { id, kind }: Card.Card
 ): readonly Choice[] =>
-  kind === "Spider" && Array.isReadonlyArrayEmpty(targets(round, id))
+  (kind === "Spider" || kind === "Wind") &&
+  Array.isReadonlyArrayEmpty(targets(round, id))
     ? []
     : choicesAt(kind, round.price, (choice) => obstacle(round, id, choice));
 
@@ -297,6 +332,17 @@ export const fill = (round: Round.Round, plan: Plan): Plan => {
 
   const chosen = possible.length === plan.amount ? possible : plan.targets;
 
+  if (
+    requiresSpring(round, plan) &&
+    !Array.some(chosen, (id) => isSpring(round, id))
+  ) {
+    const springs = Array.filter(possible, (id) => isSpring(round, id));
+
+    if (springs.length === 1) {
+      return { ...plan, targets: [...springs, ...chosen] };
+    }
+  }
+
   if (chosen.length < plan.amount) {
     return plan;
   }
@@ -337,9 +383,15 @@ export const moves = (
 ): Option.Option<readonly Move.Move[]> => {
   const isAiming = Option.isSome(aimOf(round, plan.source));
 
+  const ordered =
+    requiresSpring(round, plan) &&
+    Option.exists(Array.head(plan.targets), (id) => !isSpring(round, id))
+      ? Array.reverse(plan.targets)
+      : plan.targets;
+
   const followUps = isAiming
     ? Array.map(plan.targets, (target) => cases.Aim.make({ target }))
-    : Array.zipWith(plan.targets, payments(round, plan), (target, payWith) =>
+    : Array.zipWith(ordered, payments(round, plan), (target, payWith) =>
         cases.Straighten.make({ payWith, target })
       );
 
@@ -358,9 +410,13 @@ export const moves = (
       )
   );
 
-  return Option.map(Result.getSuccess(played), ({ phase }) =>
-    Round.PhaseSchema.isAnyOf(["Aiming", "Straightening"])(phase)
-      ? [...planned, cases.StopStraightening.make({})]
-      : planned
+  return pipe(
+    Result.getSuccess(played),
+    Option.filter((after) => !Round.requiresAim(after)),
+    Option.map(({ phase }) =>
+      Round.PhaseSchema.isAnyOf(["Aiming", "Straightening"])(phase)
+        ? [...planned, cases.StopStraightening.make({})]
+        : planned
+    )
   );
 };

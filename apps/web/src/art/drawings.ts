@@ -20,6 +20,7 @@ import moon from "./svg/luna.svg";
 import butterfly from "./svg/mariposa.svg";
 import pile from "./svg/mazo.svg";
 import mountain from "./svg/montana.svg";
+import spring from "./svg/muelle.svg";
 import cloud from "./svg/nube.svg";
 import eye from "./svg/ojo.svg";
 import wave from "./svg/ola.svg";
@@ -28,6 +29,7 @@ import place from "./svg/poner.svg";
 import remove from "./svg/quitar.svg";
 import lightning from "./svg/rayo.svg";
 import sun from "./svg/sol.svg";
+import wind from "./svg/viento.svg";
 
 export const pictures: Record<Card.Kind, string> = {
   Arch: arch,
@@ -43,6 +45,8 @@ export const pictures: Record<Card.Kind, string> = {
   Mouth: mouth,
   Rain: rain,
   RedArrows: redArrows,
+  Spring: spring,
+  Wind: wind,
   Spider: spider,
   Spiral: spiral,
   Star: star,

@@ -39,7 +39,7 @@ bun run dev
 | `apps/web` | The game on screen. [Effect](https://effect.website) runs state, moves and saving; [PixiJS](https://pixijs.com) draws the table and [GSAP](https://gsap.com) moves it. |
 | `apps/infra` | Publishes the static site to Cloudflare with [Alchemy](https://alchemy.run). |
 
-A game is stored as `{ seed, moves }`, plus whether the player gave up, which is not a move. All the luck is cast from the seed at the start, and the table is what you get by replaying the moves. Saving, reloading and undoing all work that way.
+A game stores `{ seed, moves, rewardCount }` and a separate flag for giving up. Games saved without `rewardCount` keep the original 12 rewards. New games draw from 15, including Flower. All the luck is cast from the seed at the start, and the table is what you get by replaying the moves. Saving, reloading and undoing all work that way.
 
 PixiJS only draws. Every card has a transparent HTML button on top, so mouse, touch, keyboard and screen readers share one way in.
 
@@ -55,7 +55,7 @@ bun run check
 
 Types, lint, formatting and tests, plus a test that writes deliberate mistakes and makes sure the linter rejects them. It runs on every commit.
 
-The rules are also checked against two simulators written separately, in Python and C++, whose results are saved in the repository. `bun run test:python` compares the best possible score of 300 deals, and `bun run test:simulator` compares 800 random turns that use all 18 cards.
+The rules are also checked against two simulators written separately, in Python and C++, whose results are saved in the repository. `bun run test:python` compares the best possible score of 360 deals, and `bun run test:simulator` compares 1,000 random turns that use all 20 cards.
 
 ## License
 

@@ -262,3 +262,61 @@ describe("choosing cards before paying", () => {
     assert.isTrue(Selection.hasOptions(accompanied, spider));
   });
 });
+
+describe("forced effects", () => {
+  it("Wind opens the viewer but cannot skip an available target", () => {
+    const round = tableOf([
+      ["Wind", "Upright"],
+      ["Spring", "Upright"],
+      ["Star", "Turned"],
+    ]);
+
+    const wind = Option.getOrThrow(Round.findCard(round, first));
+    assert.deepStrictEqual(
+      Selection.tap(round, Selection.idle, direct(first)),
+      Tapped.Attends({ attention: Attending.Consulting.make({ card: first }) })
+    );
+    assert.isTrue(Option.isNone(Selection.directMoves(round, wind)));
+    assert.deepStrictEqual(
+      Selection.readyMoves(round, choose(round, 1)),
+      Option.some([
+        cases.Turn.make({ card: first }),
+        cases.Aim.make({ target: second }),
+      ])
+    );
+  });
+
+  it("Wind can score alone when no other card can tap", () => {
+    const round = tableOf([
+      ["Wind", "Upright"],
+      ["Spring", "Turned"],
+    ]);
+
+    const wind = Option.getOrThrow(Round.findCard(round, first));
+    assert.isFalse(Selection.hasOptions(round, wind));
+    assert.deepStrictEqual(
+      Selection.directMoves(round, wind),
+      Option.some([cases.Turn.make({ card: first })])
+    );
+  });
+
+  it("Flame keeps a Spring in a pair it could not otherwise afford", () => {
+    const round = tableOf(
+      [
+        ["RedArrows", "Upright"],
+        ["Star", "Turned"],
+        ["Spring", "Turned"],
+        ["Eye", "Turned"],
+      ],
+      { points: 1 }
+    );
+
+    const attention = tapAll(round, choose(round, 2), [second]);
+    const moves = Option.getOrThrow(Selection.readyMoves(round, attention));
+    assert.deepStrictEqual(Array.take(moves, 3), [
+      cases.Turn.make({ card: first }),
+      cases.Straighten.make({ target: third, payWith: [] }),
+      cases.Straighten.make({ target: second, payWith: [] }),
+    ]);
+  });
+});

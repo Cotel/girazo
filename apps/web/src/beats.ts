@@ -92,8 +92,8 @@ const PAY = 0.28;
 
 const EFFECT = 0.56;
 
-/** How long the Eyes are seen scoring before the new card arrives. */
-const EYES = 0.45;
+/** How long the end bonuses are seen before the new card arrives. */
+const BONUS_PAUSE = 0.45;
 
 /** From a payment to its effect, and from the effect to its points. */
 const FOLLOWS = 0.18;
@@ -170,15 +170,41 @@ const activation = ({
   const straightened = (index: number) =>
     countBefore(index, Round.Happened.$is("Straightened"));
 
-  const effectAt = (index: number) =>
-    isFree ? 0 : effectStart + straightened(index) * APART;
+  // Flame can spend the points from the first Spring on its second target.
+  const secondPayment = effectStart + FOLLOWS + APART;
+
+  const effectAt = (index: number) => {
+    if (isFree) {
+      return 0;
+    }
+
+    return countBefore(index, isScored) > 0
+      ? secondPayment + FOLLOWS
+      : effectStart + straightened(index) * APART;
+  };
+
+  const isReturn = (card: Card.Id) =>
+    !isSource(card) &&
+    Option.exists(
+      Round.findCard(before, card),
+      ({ kind }) => kind === "Spring"
+    );
 
   const scoreAt = (index: number) => {
-    const hasEffect = straightened(index) > 0;
+    const last = Array.findLastIndex(
+      Array.take(happenings, index),
+      Round.Happened.$is("Straightened")
+    );
 
-    return hasEffect
-      ? effectAt(index) - APART + FOLLOWS
-      : Math.max(land, countBefore(index, isPayment) > 0 ? EFFECT : 0);
+    if (Option.isSome(last)) {
+      return effectAt(last.value) + FOLLOWS + (index - last.value - 1) * APART;
+    }
+
+    if (Option.contains(maybeAim, "Turning") && index > 1) {
+      return land + APART;
+    }
+
+    return Math.max(land, countBefore(index, isPayment) > 0 ? EFFECT : 0);
   };
 
   return Array.map(happenings, (happening, index) =>
@@ -205,12 +231,16 @@ const activation = ({
         Beating.Scores({
           at: scoreAt(index),
           card,
-          isDoubled: before.isDoubling && countBefore(index, isScored) === 0,
+          isDoubled: before.isDoubling && !isReturn(card),
           points,
-          tally: isSource(card) ? Tally.of(before, card) : Tally.fixed,
+          tally: isReturn(card) ? Tally.untappedSpring : Tally.of(before, card),
         }),
       Spent: ({ card, points }): Beat =>
-        Beating.Loses({ at: payAt(index), card, points }),
+        Beating.Loses({
+          at: countBefore(index, isScored) > 0 ? secondPayment : payAt(index),
+          card,
+          points,
+        }),
       Straightened: ({ card }): Beat =>
         Beating.Straightens({
           at: effectAt(index),
@@ -220,26 +250,32 @@ const activation = ({
               ? 0
               : before.price + straightened(index),
         }),
-      Turned: ({ card }): Beat => Beating.Turns({ at: 0, card }),
+      Turned: ({ card }): Beat =>
+        Beating.Turns({ at: isSource(card) ? 0 : APART, card }),
     })
   );
 };
 
-/** Eyes score first; then the new card arrives. */
-const turnEnd = ({ happenings }: Played): readonly Beat[] => {
-  const eyes = Array.filter(happenings, isScored);
-  const start = Array.isReadonlyArrayEmpty(eyes) ? 0.05 : EYES;
+/** End bonuses come first; then the new card arrives. */
+const turnEnd = ({ before, happenings }: Played): readonly Beat[] => {
+  const bonuses = Array.filter(happenings, isScored);
+  const start = Array.isReadonlyArrayEmpty(bonuses) ? 0.05 : BONUS_PAUSE;
 
   const arrived = Array.filter(happenings, isArrival);
 
   return [
-    ...Array.map(eyes, ({ card, points }, index) =>
+    ...Array.map(bonuses, ({ card, points }, index) =>
       Beating.Scores({
         at: index * APART,
         card,
         isDoubled: false,
         points,
-        tally: Tally.uprightEye,
+        tally: Option.exists(
+          Round.findCard(before, card),
+          ({ kind }) => kind === "Wind"
+        )
+          ? Tally.tappedWind
+          : Tally.uprightEye,
       })
     ),
     ...Array.map(arrived, ({ card }) => Beating.Arrives({ at: start, card })),
@@ -300,7 +336,16 @@ export const understoodAt = (beats: readonly Beat[]) =>
  * Only Cherry scores and leaves an x2 behind: the others spend it by scoring.
  */
 export const armsDouble = (after: Round.Round, beats: readonly Beat[]) =>
-  after.isDoubling && Array.some(beats, Beating.$is("Scores"));
+  after.isDoubling &&
+  Array.some(
+    beats,
+    (beat) =>
+      Beating.$is("Scores")(beat) &&
+      Option.exists(
+        Round.findCard(after, beat.card),
+        ({ kind }) => kind === "Cherry"
+      )
+  );
 
 const opensTurn = Move.MoveSchema.isAnyOf(["AddCard", "EndTurn", "RemoveCard"]);
 

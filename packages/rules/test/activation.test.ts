@@ -39,8 +39,16 @@ const plannedEndings = (round: Round.Round, card: Card.Card) => {
     );
   });
 
-  return Array.map([Activation.start(card.id, 0), ...plans], (plan) =>
-    Array.reduce(Option.getOrThrow(Activation.moves(round, plan)), round, after)
+  const all = [Activation.start(card.id, 0), ...plans];
+
+  return Array.map(
+    Array.filter(all, (plan) => Activation.isComplete(round, plan)),
+    (plan) =>
+      Array.reduce(
+        Option.getOrThrow(Activation.moves(round, plan)),
+        round,
+        after
+      )
   );
 };
 
@@ -271,5 +279,71 @@ describe("the choices of a card", () => {
       Activation.fill(round, Activation.start(source, 2)),
       { amount: 2, payWith: ids, source, targets }
     );
+  });
+});
+
+describe("Wind and Spring plans", () => {
+  it("only lets Wind skip its target when there is none", () => {
+    const wind = Card.IdSchema.make(0);
+    const plan = Activation.start(wind, 0);
+    const alone = Round.deal(["Wind"]);
+    const pair = Round.deal(["Wind", "Star"]);
+
+    assert.deepStrictEqual(firstChoices(alone), []);
+    assert.isTrue(Option.isSome(Activation.moves(alone, plan)));
+    assert.isFalse(Activation.isComplete(pair, plan));
+    assert.isTrue(Option.isNone(Activation.moves(pair, plan)));
+    assert.deepStrictEqual(
+      Activation.fill(pair, Activation.start(wind, 1)).targets,
+      [Card.IdSchema.make(1)]
+    );
+  });
+
+  it("uses Spring first when Flame needs its points to afford the second target", () => {
+    const round = tableOf(
+      [
+        ["RedArrows", "Upright"],
+        ["Star", "Turned"],
+        ["Spring", "Turned"],
+        ["Eye", "Turned"],
+      ],
+      { points: 2, price: 2 }
+    );
+
+    const source = Card.IdSchema.make(0);
+    const star = Card.IdSchema.make(1);
+    const spring = Card.IdSchema.make(2);
+    const eye = Card.IdSchema.make(3);
+    const plan = Activation.start(source, 2);
+
+    assert.deepStrictEqual(obstacles(round), [
+      [2, null],
+      [5, null],
+    ]);
+    assert.deepStrictEqual(Activation.fill(round, plan).targets, [spring]);
+    assert.deepStrictEqual(
+      Activation.targetOptions(round, { ...plan, targets: [star] }),
+      [spring]
+    );
+    assert.isFalse(
+      Activation.isComplete(round, { ...plan, targets: [star, eye] })
+    );
+
+    const moves = Option.getOrThrow(
+      Activation.moves(round, { ...plan, targets: [star, spring] })
+    );
+
+    const result = Array.reduce(moves, round, after);
+
+    assert.strictEqual(result.points, 2 - 2 + 4 - 3);
+    assert.strictEqual(result.price, 4);
+    assert.deepStrictEqual(obstacles({ ...round, points: 1 }), [
+      [2, "FewPoints"],
+      [5, "FewPoints"],
+    ]);
+    assert.deepStrictEqual(obstacles({ ...round, price: 4, points: 4 }), [
+      [4, null],
+      [9, "FewPoints"],
+    ]);
   });
 });

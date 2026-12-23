@@ -54,6 +54,8 @@ const names: Record<Card.Kind, string> = {
   Mouth: "Mouth",
   Rain: "Rain",
   RedArrows: "Flame",
+  Wind: "Wind",
+  Spring: "Spring",
   Spider: "Spider",
   Spiral: "Snail",
   Star: "Star",
@@ -76,6 +78,8 @@ const captions: Record<Card.Kind, readonly Piece[]> = {
   Mouth: line`+4 points`,
   Rain: line`+1 point`,
   RedArrows: [],
+  Wind: line`ends tapped +1`,
+  Spring: line`when untapped +4`,
   Spider: line`this round`,
   Spiral: line`max. 8`,
   Star: line`points`,
@@ -94,6 +98,8 @@ const gains: Partial<Record<Card.Kind, readonly string[]>> = {
   Flower: ["Score 1 point per tapped", "card, including this one."],
   Moon: ["Score 1 point", "per space on the table."],
   Mountain: ["Score 2 points", "per card still untapped."],
+  Wind: ["Score 6 points."],
+  Spring: ["Score 2 points."],
   Spider: ["Score 6 points."],
   Spiral: ["Score twice", "the current price."],
   Star: ["Score 3 points."],
@@ -117,6 +123,9 @@ const notes: Record<Card.Kind, string> = {
     "You can remove Mouth itself. Removed cards are gone for this round only.",
   Rain: "Choose what to untap before you draw.",
   RedArrows: "The cost shown is the total.",
+  Wind: "If you can’t tap another card, you still score. At the end of each turn, if Wind is tapped, score 1 point.",
+  Spring:
+    "Whenever you untap Spring, score 4 points, even if you untap it for free. Entering untapped doesn’t count.",
   Spider:
     "Freeze another tapped card, even a frozen one. If there is none, you still score.",
   Spiral: "8 points at most.",
@@ -162,6 +171,13 @@ const choices: Record<Activation.Means, (bill: Activation.Bill) => Wording> = {
     cost: line`${sign("Turn")}, ${sign("PlaceTurned")} ${text(`${tiltedCards(total)}:`)}`,
     effect: "Untap another card and score 1 point.",
     spoken: `Tap this card and draw ${tiltedCards(total)}. Untap another card and score 1 point.`,
+  }),
+  Turning: () => ({
+    cost: line`${sign("Turn")}:`,
+    effect:
+      "Tap another untapped card without activating it and score 6 points.",
+    spoken:
+      "Tap this card. Tap another untapped card without activating it and score 6 points.",
   }),
   FreezingForRound: () => ({
     cost: line`${sign("Turn")}:`,
@@ -233,8 +249,8 @@ const explainObstacle = Activation.Obstructed.$match({
   NeverFits: ({ total }) => `There is no room to freeze ${cards(total)}`,
 });
 
-/** Spider scores all the same with nothing to freeze. */
-export type NeedyAim = Exclude<Card.Aim, "FreezingForRound">;
+/** Spider and Wind score even without a target. */
+export type NeedyAim = Exclude<Card.Aim, "FreezingForRound" | "Turning">;
 
 const nothingToAim: Record<NeedyAim, string> = {
   Cloning: "There is no card you can clone",
@@ -264,6 +280,10 @@ const deals: Record<Activation.Means, (purchase: Purchase) => Deal> = {
   Drawing: ({ amount, total }) => ({
     confirm: `Draw ${total} and untap ${amount}`,
     cost: `You draw ${tiltedCards(total)}.`,
+  }),
+  Turning: () => ({
+    confirm: "Tap and score",
+    cost: "The other card doesn’t activate.",
   }),
   FreezingForRound: () => ({
     confirm: "Freeze and score",
@@ -333,9 +353,11 @@ export const en = {
   choosing: {
     aim: {
       Cloning: "Choose a card to clone.",
+      Turning: "Choose another untapped, unfrozen card.",
       FreezingForRound: "Choose a tapped card to freeze.",
       Straightening: "Choose a card to untap.",
     } satisfies Record<Card.Aim, string>,
+    springPayment: "Untap Spring first to pay for the second card.",
     confirmOrChange: "Confirm or change.",
     deals,
     freeze: (done: number, needed: number) =>
@@ -364,6 +386,8 @@ export const en = {
     inDeck: (amount: number) => `${amount} in the deck`,
     price: (price: number) => `price ${price}`,
     spaces,
+    stillTapped: "still tapped",
+    untapped: "untapped",
     stillUpright: "still untapped",
     tilted: (amount: number) => `${amount} tapped`,
     upright: (amount: number) => `${amount} untapped`,
@@ -411,6 +435,7 @@ export const en = {
       `Beat ${Run.ROUNDS} rounds of ${Round.TURNS} turns. You need ${Run.goals[0]} points in the first and 4 more in each new round. End a round short and you lose.`,
       "You start each round with 3 cards and 0 points. Use as many cards as you like, in any order. You can only tap untapped cards. End the turn whenever you want.",
       "To draw, put the top card of the deck on the table. From turn 2 on, you draw one untapped if there is a card and a space for it. Then, if you can, untap one for free.",
+      "Wind taps another untapped card without activating it if possible. It can’t tap frozen cards. It scores 6 either way and 1 more each turn it ends tapped. Spring scores 4 whenever you untap it, even for free. Cherry doesn’t double these bonuses.",
       "Before the colon is the cost. After it, the effect.",
       "The price starts at 1 each turn. It goes up by 1 for each card you pay to untap and each time you use Cloud. Bow neither pays it nor raises it. Untapping two at the start costs 1 + 2 = 3. The card already shows the total.",
       "A frozen card can’t be untapped until the end of the next turn. With Spider, until the round ends. If Sprout freezes a card it untaps, that card stays untapped, but you can’t tap it until the next turn.",
