@@ -22,50 +22,23 @@ const checkpoint = Move.MoveSchema.isAnyOf([
   "RemoveCard",
 ]);
 
-const update = (
-  snapshot: Contract.Snapshot,
+const observed = (
+  previous: Contract.Snapshot,
   save: Contract.Save,
   { run }: Board
-): Contract.Results => {
-  const { rounds } = snapshot.results;
-  const previous = rounds.at(-1);
-  const move = Array.last(save.game.moves);
-
-  if (!previous) {
-    return snapshot.results;
-  }
-
+) => {
   if (save.hasGivenUp === true) {
-    return { ...snapshot.results, ending: "GaveUp" };
+    return Replay.giveUp(previous.results);
   }
 
-  const advances = save.game.moves.length > snapshot.game.moves.length;
-  const turns = Array.filter(previous.turns, (turn) => turn.complete);
+  const { moves } = save.game;
 
-  if (advances && Option.isSome(move)) {
-    if (Move.MoveSchema.guards.EndTurn(move.value)) {
-      turns.push({
-        complete: true,
-        points: run.round.points,
-        price: previous.turns.at(-1)?.price ?? 1,
-      });
-    } else if (checkpoint(move.value)) {
-      return Replay.results(run, {
-        gaveUp: false,
-        rounds: [
-          ...Array.dropRight(rounds, 1),
-          Replay.choice(previous, move.value),
-        ],
-        turns: [],
-      });
-    }
-  }
+  const maybeMove =
+    moves.length > previous.game.moves.length
+      ? Array.last(moves)
+      : Option.none<Move.Move>();
 
-  return Replay.results(run, {
-    gaveUp: false,
-    rounds: Array.dropRight(rounds, 1),
-    turns,
-  });
+  return Replay.advance(previous.results, run, maybeMove);
 };
 
 const shouldSend = (
@@ -87,17 +60,63 @@ const uuid = Effect.gen(function* uuid() {
   return yield* random.uuidV4();
 }).pipe(Effect.provide(SecureRandom.layerWebCrypto));
 
-export const recorder = (
-  store: Outbox.StoragePort,
-  queue: ReturnType<typeof Outbox.make>,
-  hash: string
-) => {
-  const mark = new URLSearchParams(hash.slice(1)).get("mark");
+export const applyMark = (store: Outbox.StoragePort, hash: string) => {
+  const params = new URLSearchParams(hash.slice(1));
+  const mark = params.get("mark");
 
-  if (mark === "1" || mark === "0") {
-    store.write(markKey, mark);
+  if (mark !== "1" && mark !== "0") {
+    return Option.none<string>();
   }
 
+  store.write(markKey, mark);
+  params.delete("mark");
+
+  return Option.some(params.size === 0 ? "" : `#${params.toString()}`);
+};
+
+const readMark = () => {
+  const maybeHash = applyMark(Outbox.storage, location.hash);
+
+  if (Option.isSome(maybeHash)) {
+    history.replaceState(
+      history.state,
+      "",
+      location.pathname + location.search + maybeHash.value
+    );
+  }
+};
+
+const identity = (
+  store: Outbox.StoragePort,
+  before: Option.Option<Contract.Snapshot>
+) => {
+  if (Option.isSome(before)) {
+    const previous = before.value;
+    const saved = Contract.decodeIdentity(store.read(currentKey));
+
+    const fork = Option.exists(
+      saved,
+      (item) => item.id === previous.id && item.revision !== previous.revision
+    );
+
+    return {
+      id: fork ? Effect.runSync(uuid) : previous.id,
+      marked: previous.marked,
+      revision: fork ? 1 : previous.revision + 1,
+    };
+  }
+
+  return {
+    id: Effect.runSync(uuid),
+    marked: store.read(markKey) === "1",
+    revision: 1,
+  };
+};
+
+export const recorder = (
+  store: Outbox.StoragePort,
+  queue: ReturnType<typeof Outbox.make>
+) => {
   let current = Contract.decode(store.read(currentKey));
   let opening = true;
 
@@ -135,27 +154,15 @@ export const recorder = (
 
     const results =
       !first && established
-        ? Option.some(update(before.value, save, board))
+        ? Option.some(observed(before.value, save, board))
         : Replay.reconstruct(board.fate, save);
 
     if (Option.isNone(results)) {
       return;
     }
 
-    const identity = established
-      ? {
-          id: before.value.id,
-          marked: before.value.marked,
-          revision: before.value.revision + 1,
-        }
-      : {
-          id: Effect.runSync(uuid),
-          marked: store.read(markKey) === "1",
-          revision: 1,
-        };
-
     const snapshot = {
-      ...identity,
+      ...identity(store, before),
       ...save,
       // A resumed run can include scores recorded by an older build.
       edition: established ? before.value.edition : Contract.edition,
@@ -184,7 +191,9 @@ export const recorder = (
 export const connect = () => {
   try {
     const queue = Outbox.make(Outbox.storage, Outbox.post);
-    const record = recorder(Outbox.storage, queue, location.hash);
+    readMark();
+    window.addEventListener("hashchange", readMark);
+    const record = recorder(Outbox.storage, queue);
     Effect.runFork(queue.watch);
     window.addEventListener("online", () => {
       Effect.runFork(queue.resume);

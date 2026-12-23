@@ -3,15 +3,11 @@ import * as FileSystem from "node:fs";
 import * as Card from "@girazo/rules/card";
 import { Array, Option, pipe, Schema } from "effect";
 
-import * as Contract from "../contract.ts";
+import type * as Contract from "../contract.ts";
+import * as Report from "../report.ts";
 
 const decode = Schema.decodeUnknownSync(
-  Schema.fromJsonString(
-    Schema.Struct({
-      ...Contract.SnapshotSchema.fields,
-      verification: Schema.Literals(["Verified", "OtherEdition"]),
-    })
-  )
+  Schema.fromJsonString(Report.RowSchema)
 );
 
 const [file, group = "all"] = process.argv.slice(2);
@@ -29,14 +25,13 @@ const games = pipe(
   Array.filter((line) => line.trim() !== ""),
   Array.map((line) => decode(line)),
   Array.filter(
-    (item) => group === "all" || item.marked === (group === "marked")
+    (item) =>
+      group === "all" ||
+      ("marked" in item && item.marked === (group === "marked"))
   )
 );
 
-const verified = Array.filter(
-  games,
-  (game) => game.verification === "Verified"
-);
+const { verified, invalid, otherEdition, legacy } = Report.classify(games);
 
 const rounds = Array.flatMap(verified, (game) => game.results.rounds);
 
@@ -103,5 +98,5 @@ const byRound = Array.makeBy(8, (index) => {
 });
 
 process.stdout.write(
-  `${JSON.stringify({ verified: verified.length, otherEdition: games.length - verified.length, cards, byRound }, null, 2)}\n`
+  `${JSON.stringify({ verified: verified.length, invalid, otherEdition, legacy, cards, byRound }, null, 2)}\n`
 );

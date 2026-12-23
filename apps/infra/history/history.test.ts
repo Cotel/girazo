@@ -10,6 +10,7 @@ import * as Browser from "./browser.ts";
 import * as Contract from "./contract.ts";
 import * as Outbox from "./outbox.ts";
 import * as Replay from "./replay.ts";
+import * as Report from "./report.ts";
 
 const { cases } = Move.MoveSchema;
 const id = (value: number) => Card.IdSchema.make(value);
@@ -57,6 +58,8 @@ const storage = (): Outbox.StoragePort => {
   };
 };
 
+const unavailable = () => Effect.succeed(new Response(null, { status: 503 }));
+
 const snapshot = (store: Outbox.StoragePort) =>
   Option.getOrThrow(Contract.decode(store.read("girazo:history")));
 
@@ -71,7 +74,8 @@ describe("game history", () => {
           Effect.succeed(new Response(null, { status: 204 }))
         );
 
-        const record = Browser.recorder(store, queue, "#mark=1");
+        Browser.applyMark(store, "#mark=1");
+        const record = Browser.recorder(store, queue);
         let game = Game.start(5);
         const fate = yield* Game.castFate(game);
         let run = Run.start(fate);
@@ -85,13 +89,14 @@ describe("game history", () => {
         }
 
         const before = snapshot(store);
-        const reload = Browser.recorder(store, queue, "#mark=0");
+        Browser.applyMark(store, "#mark=0");
+        const reload = Browser.recorder(store, queue);
         reload({ game }, { fate, run });
         reload({ game, hasGivenUp: true }, { fate, run });
         const saved = snapshot(store);
         const verification = yield* Replay.verify(saved);
 
-        assert.strictEqual(verification, "Verified");
+        assert.strictEqual(verification.verification, "Verified");
         assert.strictEqual(saved.id, before.id);
         assert.isTrue(saved.marked);
         assert.strictEqual(saved.results.ending, "GaveUp");
@@ -122,9 +127,15 @@ describe("game history", () => {
           game: { ...game, moves: [turn(999)] },
         });
 
-        assert.strictEqual(other, "OtherEdition");
-        assert.strictEqual(tampered, "Invalid");
-        assert.strictEqual(illegal, "Invalid");
+        assert.strictEqual(other.verification, "OtherEdition");
+        assert.deepStrictEqual(tampered, {
+          verification: "Invalid",
+          reason: "ResultMismatch",
+        });
+        assert.deepStrictEqual(illegal, {
+          verification: "Invalid",
+          reason: "IllegalPlay",
+        });
         assert.isTrue(
           Option.isNone(
             Contract.decode(JSON.stringify({ ...saved, extra: "unexpected" }))
@@ -148,7 +159,7 @@ describe("game history", () => {
           })
         );
 
-        const record = Browser.recorder(store, failing, "");
+        const record = Browser.recorder(store, failing);
         const game = Game.start(5);
         const fate = yield* Game.castFate(game);
         const run = Run.start(fate);
@@ -182,6 +193,113 @@ describe("game history", () => {
         assert.strictEqual(sent[0]?.id, played.id);
         assert.strictEqual(sent[0]?.revision, played.revision + 1);
         assert.deepStrictEqual(sent[0]?.game.moves, []);
+      })
+  );
+
+  it.effect("forks a stale tab and keeps both pending games when offline", () =>
+    Effect.gen(function* tabs() {
+      const store = storage();
+      const first = Browser.recorder(store, Outbox.make(store, unavailable));
+      const game = Game.start(5);
+      const fate = yield* Game.castFate(game);
+      const run = Run.start(fate);
+      const board = { fate, run };
+
+      first({ game }, board);
+      const second = Browser.recorder(store, Outbox.make(store, unavailable));
+      second({ game }, board);
+      first({ game, hasGivenUp: true }, board);
+      const finished = snapshot(store);
+      const move = turn(1);
+      const step = Result.getOrThrow(Run.play(fate, run, move));
+      second({ game: { ...game, moves: [move] } }, { fate, run: step.run });
+      const fork = snapshot(store);
+
+      assert.notStrictEqual(finished.id, fork.id);
+      assert.strictEqual(fork.revision, 1);
+
+      const sent: Contract.Snapshot[] = [];
+
+      const queue = Outbox.make(store, (item) =>
+        Effect.sync(() => {
+          sent.push(item);
+
+          return new Response(null, { status: 204 });
+        })
+      );
+
+      yield* queue.drain;
+
+      assert.deepStrictEqual(sent, [finished, fork]);
+    })
+  );
+
+  it.effect(
+    "counts legacy games separately from invalid and foreign editions",
+    () =>
+      Effect.gen(function* editions() {
+        const game = Game.start(5);
+        const fate = yield* Game.castFate(game);
+        const results = Option.getOrThrow(Replay.reconstruct(fate, { game }));
+
+        const row = {
+          game,
+          results,
+          edition: Contract.edition,
+          marked: false,
+          revision: 1,
+          day: "2026-01-01",
+          id: "00000000-0000-4000-8000-000000000001",
+          verification: "Verified",
+        } as const;
+
+        const groups = Report.classify([
+          row,
+          { ...row, game: { seed: game.seed, moves: [] } },
+          {
+            ...row,
+            game: { ...game, rewardCount: Card.rewardsBeforeBubble.length },
+          },
+          { ...row, game: { ...game, moves: [end], historicalMoves: 1 } },
+          { ...row, game: { ...game, moves: [end], movesBeforeLocks: 1 } },
+          { ...row, game: { ...game, moves: [end], movesBeforeBubble: 1 } },
+          { ...row, verification: "OtherEdition" },
+          {
+            day: row.day,
+            verification: "Invalid",
+            reason: "MalformedSnapshot",
+          },
+        ]);
+
+        assert.deepStrictEqual(groups, {
+          verified: [row],
+          legacy: 5,
+          invalid: 1,
+          otherEdition: 1,
+        });
+      })
+  );
+
+  it.effect(
+    "replays the old prefix once and continues with the current rules",
+    () =>
+      Effect.gen(function* oldSave() {
+        const game = {
+          ...Game.start(5),
+          movesBeforeBubble: 6,
+          moves: firstRound,
+        };
+
+        const fate = yield* Game.castFate(game);
+        const expected = Result.getOrThrow(Game.replay(fate, game.moves, game));
+        const recorded = Option.getOrThrow(Replay.reconstruct(fate, { game }));
+
+        assert.strictEqual(recorded.rounds.length, expected.number);
+        assert.strictEqual(
+          recorded.rounds.at(-1)?.turns.at(-1)?.points,
+          expected.round.points
+        );
+        assert.strictEqual(recorded.rounds[0]?.turns[0]?.points, 11);
       })
   );
 });

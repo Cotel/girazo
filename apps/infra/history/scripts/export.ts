@@ -13,7 +13,11 @@ const page = Schema.decodeUnknownSync(
     Schema.Tuple([
       Schema.Struct({
         results: Schema.Array(
-          Schema.Struct({ rowid: Schema.Int, snapshot: Schema.String })
+          Schema.Struct({
+            rowid: Schema.Int,
+            day: Schema.String,
+            snapshot: Schema.String,
+          })
         ),
         success: Schema.Literal(true),
       }),
@@ -22,7 +26,7 @@ const page = Schema.decodeUnknownSync(
 );
 
 const read = (after: number) => {
-  const sql = `SELECT rowid, snapshot FROM games WHERE rowid > ${after} ORDER BY rowid LIMIT ${batch}`;
+  const sql = `SELECT rowid, day, snapshot FROM games WHERE rowid > ${after} ORDER BY rowid LIMIT ${batch}`;
 
   const target = remote
     ? ["girazo-history", "--remote"]
@@ -50,7 +54,6 @@ const read = (after: number) => {
 };
 
 let after = 0;
-let invalid = 0;
 
 while (true) {
   const rows = read(after);
@@ -60,25 +63,20 @@ while (true) {
     const maybeSnapshot = Contract.decode(row.snapshot);
 
     if (Option.isNone(maybeSnapshot)) {
-      invalid += 1;
+      process.stdout.write(
+        `${JSON.stringify({ day: row.day, verification: "Invalid", reason: "MalformedSnapshot" })}\n`
+      );
       continue;
     }
 
     const snapshot = maybeSnapshot.value;
-    const verification = Effect.runSync(Replay.verify(snapshot));
-
-    if (verification === "Invalid") {
-      invalid += 1;
-    } else {
-      process.stdout.write(
-        `${JSON.stringify({ ...snapshot, verification })}\n`
-      );
-    }
+    const outcome = Effect.runSync(Replay.verify(snapshot));
+    process.stdout.write(
+      `${JSON.stringify({ ...snapshot, day: row.day, ...outcome })}\n`
+    );
   }
 
   if (rows.length < batch) {
     break;
   }
 }
-
-process.stderr.write(`Descartadas: ${invalid}\n`);

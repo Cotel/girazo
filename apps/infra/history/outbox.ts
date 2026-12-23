@@ -48,10 +48,22 @@ export const post = (snapshot: Contract.Snapshot) =>
   ).pipe(Effect.timeout("10 seconds"));
 
 export const make = (store: StoragePort, send: typeof post) => {
+  let cached = store.read(key);
+
   let pending: readonly Contract.Snapshot[] = Option.getOrElse(
-    decodeQueue(store.read(key)),
+    decodeQueue(cached),
     () => []
   );
+
+  // Re-read before each change, including acknowledgements from a slow POST.
+  const refresh = () => {
+    const latest = store.read(key);
+
+    if (latest !== cached) {
+      pending = Option.getOrElse(decodeQueue(latest), () => pending);
+      cached = latest;
+    }
+  };
 
   let busy = false;
   let cooling = false;
@@ -59,10 +71,16 @@ export const make = (store: StoragePort, send: typeof post) => {
   let requested = false;
 
   const persist = () => {
-    store.write(key, JSON.stringify(pending));
+    const serialized = JSON.stringify(pending);
+    store.write(key, serialized);
+
+    if (store.read(key) === serialized) {
+      cached = serialized;
+    }
   };
 
   const enqueue = (snapshot: Contract.Snapshot) => {
+    refresh();
     pending = Array.takeRight(
       [...Array.filter(pending, (item) => item.id !== snapshot.id), snapshot],
       limit
@@ -86,6 +104,7 @@ export const make = (store: StoragePort, send: typeof post) => {
     try {
       do {
         requested = false;
+        refresh();
 
         for (const snapshot of pending) {
           const response = yield* Effect.option(send(snapshot));
@@ -103,7 +122,12 @@ export const make = (store: StoragePort, send: typeof post) => {
           failures = 0;
 
           // A newer revision may have arrived while this request was in flight.
-          pending = Array.filter(pending, (item) => item !== snapshot);
+          refresh();
+          pending = Array.filter(
+            pending,
+            (item) =>
+              item.id !== snapshot.id || item.revision !== snapshot.revision
+          );
           persist();
         }
       } while (requested);

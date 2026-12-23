@@ -40,13 +40,15 @@ export const ResultsSchema = Schema.Struct({
 
 export type Results = typeof ResultsSchema.Type;
 
-export const IdentitySchema = Schema.Struct({
+const IdentitySchema = Schema.Struct({
   id: Schema.String.check(Schema.isUUID(4)),
   marked: Schema.Boolean,
   revision: Schema.Int.check(Schema.isGreaterThan(0)),
 });
 
-export type Identity = typeof IdentitySchema.Type;
+export const decodeIdentity = Schema.decodeUnknownOption(
+  Schema.fromJsonString(IdentitySchema)
+);
 
 export const SnapshotSchema = Schema.Struct({
   ...IdentitySchema.fields,

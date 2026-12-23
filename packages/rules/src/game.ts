@@ -1,4 +1,4 @@
-import { Array, Option, pipe, Result, Schema } from "effect";
+import { Array, Option, Result, Schema } from "effect";
 
 import * as Card from "./card.ts";
 import type * as Fate from "./fate.ts";
@@ -139,6 +139,34 @@ const playedUnder = (run: Run.Run, edition: Round.Edition): Run.Run => ({
   round: { ...run.round, edition },
 });
 
+export const replayMove = (
+  fate: Fate.Fate,
+  current: Run.Run,
+  {
+    move,
+    index,
+    older,
+  }: {
+    readonly move: Move.Move;
+    readonly index: number;
+    readonly older: OlderMoves;
+  }
+) => {
+  const dated = playedUnder(current, editionAt(older, index));
+  const run = isFollowUp(move) ? dated : stopChoosing(dated);
+
+  return Option.match(replayOldBow(run.round, move), {
+    onNone: () => Result.map(Run.play(fate, run, move), (step) => step.run),
+    onSome: (changes) =>
+      Result.succeed(
+        stopChoosing({ ...run, round: { ...run.round, ...changes } })
+      ),
+  });
+};
+
+export const resumeCurrent = (run: Run.Run) =>
+  playedUnder(stopChoosing(run), "Current");
+
 /** Fails with the refusal of the first illegal move. */
 export const replay = (
   fate: Fate.Fate,
@@ -150,26 +178,12 @@ export const replay = (
   );
 
   const replayed = Array.reduce(moves, started, (current, move, index) =>
-    pipe(
-      current,
-      Result.map((run) => playedUnder(run, editionAt(older, index))),
-      Result.map((run) => (isFollowUp(move) ? run : stopChoosing(run))),
-      Result.flatMap((run) =>
-        Option.match(replayOldBow(run.round, move), {
-          onNone: () =>
-            Result.map(Run.play(fate, run, move), (step) => step.run),
-          onSome: (changes) =>
-            Result.succeed(
-              stopChoosing({ ...run, round: { ...run.round, ...changes } })
-            ),
-        })
-      )
+    Result.flatMap(current, (run) =>
+      replayMove(fate, run, { move, index, older })
     )
   );
 
-  return Result.map(replayed, (run) =>
-    playedUnder(stopChoosing(run), "Current")
-  );
+  return Result.map(replayed, resumeCurrent);
 };
 
 /** These moves reveal cards, so they cannot be undone. */

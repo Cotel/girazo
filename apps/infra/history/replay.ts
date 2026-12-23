@@ -8,28 +8,7 @@ import * as Contract from "./contract.ts";
 
 const between = Move.MoveSchema.isAnyOf(["AddCard", "RemoveCard"]);
 
-const finish = (run: Run.Run, gaveUp: boolean): Contract.Results["ending"] => {
-  if (Run.StageSchema.isAnyOf(["Won", "Lost"])(run.stage)) {
-    return run.stage._tag;
-  }
-
-  return gaveUp ? "GaveUp" : "Incomplete";
-};
-
-export const summarize = (
-  run: Run.Run,
-  turns: readonly Contract.Turn[]
-): Contract.Round => ({
-  goal: Run.goalOf(run),
-  offer: Run.StageSchema.guards.Choosing(run.stage) ? run.stage.offer : [],
-  surplus: run.round.points - Run.goalOf(run),
-  turns,
-});
-
-export const choice = (
-  round: Contract.Round,
-  move: Move.Move
-): Contract.Round =>
+const choice = (round: Contract.Round, move: Move.Move): Contract.Round =>
   Move.MoveSchema.matchOrElse(
     move,
     {
@@ -39,32 +18,74 @@ export const choice = (
     () => round
   );
 
-export const results = (
+const summarize = (
   run: Run.Run,
-  state: {
-    readonly rounds: readonly Contract.Round[];
-    readonly turns: readonly Contract.Turn[];
-    readonly gaveUp: boolean;
-  }
+  rounds: readonly Contract.Round[],
+  turns: readonly Contract.Turn[]
 ): Contract.Results => {
-  const { rounds, turns, gaveUp } = state;
-
-  const current = Run.StageSchema.guards.Playing(run.stage)
-    ? Array.append(turns, {
-        complete: false,
-        points: run.round.points,
-        price: run.round.price,
-      })
-    : turns;
+  const { stage, round } = run;
+  const goal = Run.goalOf(run);
 
   return {
-    ending: finish(run, gaveUp),
-    rounds: Array.append(rounds, summarize(run, current)),
+    ending: Run.StageSchema.isAnyOf(["Won", "Lost"])(stage)
+      ? stage._tag
+      : "Incomplete",
+    rounds: Array.append(rounds, {
+      goal,
+      offer: Run.StageSchema.guards.Choosing(stage) ? stage.offer : [],
+      surplus: round.points - goal,
+      turns: Run.StageSchema.guards.Playing(stage)
+        ? Array.append(turns, {
+            complete: false,
+            points: round.points,
+            price: round.price,
+          })
+        : turns,
+    }),
   };
 };
 
-// Old saves include moves from earlier rule editions. Only Game.replay knows
-// their compatibility exceptions. New moves must pass Run.play unmodified.
+// The browser already has the next board. Replaying a whole game on every
+// action would do the same work again on the rendering thread.
+export const advance = (
+  previous: Contract.Results,
+  run: Run.Run,
+  maybeMove: Option.Option<Move.Move>
+) => {
+  const last = previous.rounds.at(-1);
+
+  if (!last) {
+    return summarize(run, [], []);
+  }
+
+  const rounds = Array.dropRight(previous.rounds, 1);
+
+  if (Option.isSome(maybeMove) && between(maybeMove.value)) {
+    return summarize(
+      run,
+      Array.append(rounds, choice(last, maybeMove.value)),
+      []
+    );
+  }
+
+  const turns = Array.filter(last.turns, (turn) => turn.complete);
+
+  if (Option.exists(maybeMove, Move.MoveSchema.guards.EndTurn)) {
+    turns.push({
+      complete: true,
+      points: run.round.points,
+      price: last.turns.at(-1)?.price ?? 1,
+    });
+  }
+
+  return summarize(run, rounds, turns);
+};
+
+export const giveUp = (results: Contract.Results): Contract.Results => ({
+  ...results,
+  ending: "GaveUp",
+});
+
 export const reconstruct = (
   fate: Fate.Fate,
   { game, hasGivenUp = false }: Contract.Save
@@ -76,53 +97,47 @@ export const reconstruct = (
   );
 
   let run = Run.start(fate);
-  const rounds: Contract.Round[] = [];
-  let turns: Contract.Turn[] = [];
+  let results = summarize(run, [], []);
 
   for (const [index, move] of game.moves.entries()) {
+    // Compatibility exceptions (notably old Bow payments) must never be
+    // applied to newly played moves.
     const next =
       index < legacy
-        ? Game.replay(fate, Array.take(game.moves, index + 1), game)
+        ? Game.replayMove(fate, run, { move, index, older: game })
         : Result.map(Run.play(fate, run, move), (step) => step.run);
 
     if (Result.isFailure(next)) {
       return Option.none<Contract.Results>();
     }
 
-    if (between(move)) {
-      rounds.push(choice(summarize(run, turns), move));
-      turns = [];
-    } else if (Move.MoveSchema.guards.EndTurn(move)) {
-      turns.push({
-        complete: true,
-        points: next.success.round.points,
-        price: run.round.price,
-      });
-    }
-
-    run = next.success;
+    run =
+      index + 1 === legacy ? Game.resumeCurrent(next.success) : next.success;
+    results = advance(results, run, Option.some(move));
   }
 
   if (hasGivenUp && Run.StageSchema.isAnyOf(["Won", "Lost"])(run.stage)) {
     return Option.none<Contract.Results>();
   }
 
-  return Option.some(results(run, { rounds, turns, gaveUp: hasGivenUp }));
+  return Option.some(hasGivenUp ? giveUp(results) : results);
 };
 
 export const verify = Effect.fn("History.verify")(function* verify(
   snapshot: Contract.Snapshot
 ) {
   if (snapshot.edition !== Contract.edition) {
-    return "OtherEdition" as const;
+    return { verification: "OtherEdition" } as const;
   }
 
   const fate = yield* Game.castFate(snapshot.game);
   const maybeResults = reconstruct(fate, snapshot);
 
-  return Option.exists(maybeResults, (expected) =>
-    Equal.equals(expected, snapshot.results)
-  )
-    ? ("Verified" as const)
-    : ("Invalid" as const);
+  if (Option.isNone(maybeResults)) {
+    return { verification: "Invalid", reason: "IllegalPlay" } as const;
+  }
+
+  return Equal.equals(maybeResults.value, snapshot.results)
+    ? ({ verification: "Verified" } as const)
+    : ({ verification: "Invalid", reason: "ResultMismatch" } as const);
 });

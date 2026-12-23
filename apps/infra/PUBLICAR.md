@@ -109,7 +109,9 @@ Para desconectarlo, en `alchemy.run.ts` cambia únicamente la importación de `.
 
 ## Qué se guarda
 
-Abrir `/#mark=1` una vez en cada navegador para marcar las partidas nuevas y `/#mark=0` para quitar la marca. El fragmento no viaja al servidor. Es una etiqueta local que cualquiera puede poner. Cada partida usa un UUID aleatorio. Al recargar se conserva. D1 solo acepta revisiones mayores por UUID. Ante dos pestañas con igual revisión gana la primera.
+Abrir `/#mark=1` una vez en cada navegador para marcar las partidas nuevas y `/#mark=0` para quitar la marca. Funciona con la página ya abierta. El navegador quita la marca de la dirección al leerla y conserva la de la partida en curso. El fragmento no viaja al servidor. Es una etiqueta local que cualquiera puede poner. Cada partida usa un UUID aleatorio. Al recargar se conserva. D1 solo acepta revisiones mayores por UUID. Si otra pestaña ha avanzado la misma partida, la que iba detrás continúa con otro UUID. La cola vuelve a leer los pendientes antes de escribir y al confirmar cada envío. Esto protege las escrituras sucesivas. Dos cambios simultáneos de localStorage no son atómicos y pueden competir. Con igual UUID y revisión gana la primera escritura en D1.
+
+`day` es el día UTC del primer envío recibido por D1. No cambia con las revisiones y puede ser posterior al día en que se jugó si no había red.
 
 Se envía el guardado con su edición y los resultados observados desde la primera jugada, al acabar turno, elegir, deshacer, rendirse y salir de la página. El navegador conserva la última revisión de hasta 12 partidas. Si falla la red o se agota el cupo, se espera al siguiente ciclo de dos minutos. Tras tres fallos consecutivos solo se vuelve a intentar al recargar o recuperar la conexión. Sin almacenamiento local solo hay cola en memoria. Si se cierra sin conexión y no se vuelve, pueden faltar las últimas jugadas.
 
@@ -127,6 +129,13 @@ bun run history:stats girazo-history.jsonl unmarked
 
 La segunda orden requiere una sesión de Wrangler con acceso a leer D1 en la cuenta correcta, independiente de Alchemy. No busca la sesión de Alchemy. La exportación pagina por fila y escribe una partida por línea. Si falla el comando, descarta el archivo parcial. No publicar los archivos.
 
-Se descartan las partidas imposibles o que no coinciden con el resultado. `OtherEdition` conserva los datos de otras versiones y queda fuera de las estadísticas. Para comprobarlos usa el código de su versión. Al cambiar las reglas incrementa `edition` y conserva los esquemas anteriores al cambiar el contrato. Las pestañas antiguas siguen enviando la versión con la que se abrieron.
+La exportación conserva las partidas con su veredicto. Las estadísticas separan cuatro grupos sin solaparlos.
+
+- `verified` cuenta las partidas verificadas con reglas actuales. Solo estas alimentan las medias y los recuentos por carta.
+- `legacy` cuenta las verificadas con recompensas anteriores o alguna jugada con reglas antiguas.
+- `otherEdition` cuenta las `OtherEdition`. Para comprobarlas hace falta el código de su versión.
+- `invalid` cuenta las `Invalid`. El campo `reason` distingue una jugada o rendición imposible (`IllegalPlay`), un resultado distinto al repetir (`ResultMismatch`) y una fila ilegible (`MalformedSnapshot`). En este último caso solo se exportan día, veredicto y motivo.
+
+La prueba `history/scripts/edition.test.ts` compara la edición y la huella del código ejecutable que importa `@girazo/rules/game`. Si cambian las reglas, incrementa `edition` en `history/contract.ts` y actualiza ambos valores en la prueba. Para una refactorización equivalente basta actualizar la huella. Conserva los esquemas anteriores al cambiar el contrato. Las pestañas antiguas siguen enviando la versión con la que se abrieron.
 
 Cada turno guarda los puntos acumulados y el precio antes de reiniciarlo. La vista calcula la ganancia media por turno completo y el excedente medio de rondas terminadas, negativo si faltaron puntos. Cuenta ofertas, elecciones y retiradas por carta. Distingue derrotas, victorias, rendiciones y partidas a medias. Una partida a medias aún puede continuar.
