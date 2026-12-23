@@ -16,7 +16,7 @@ A card game for one player. Tap your cards to score, untap them to use them agai
 - Some cards untap others, for a price: 1 the first time in a turn, 2 the second, 3 the third. Each card says what you pay with, such as points, other cards or freezing them. Bow does it for free.
 - Between rounds there is a shop. The points you scored above the goal are your money: pay to see three other cards or to remove one from your deck, then take one card for free.
 
-![Between rounds: add Rain, Cherry or Mouth to the deck, or remove a card](docs/between-rounds.jpg)
+![Between rounds: take Mouth, Cherry or Rain, or pay to see three other cards or to remove one](docs/between-rounds.jpg)
 
 The order matters: Flower scores a point per tapped card, plus 2 if every card is tapped, so it is worth more at the end of a turn. The game has a playable tutorial.
 
