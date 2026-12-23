@@ -139,7 +139,12 @@ describe("the tutorial", () => {
 
       const chosen = playAll(passed, [endTurn, endTurn, endTurn, endTurn]);
 
-      const next = playAll(chosen, [cases.RemoveCard.make({ kind: "Star" })]);
+      const next = playAll(
+        chosen,
+        Array.map(Array.take(Run.offerOf(chosen.run.stage), 1), (kind) =>
+          cases.AddCard.make({ kind })
+        )
+      );
 
       assert.isFalse(Tutorial.isLearned(chosen));
       assert.isTrue(Tutorial.isLearned(next));

@@ -41,9 +41,15 @@ const latest = [
   "Bubble",
 ] as const;
 
+/** What was offered before the shop: none of the first deck but Flower. */
+export const rewardsBeforeShop = [...rewardsBeforeBubble, ...latest] as const;
+
+/** Every kind but Eye and Star. */
 export const RewardSchema = Schema.Literals([
-  ...rewardsBeforeBubble,
-  ...latest,
+  ...rewardsBeforeShop,
+  "RedArrows",
+  "Arch",
+  "GreenArrows",
 ]);
 
 export type Reward = typeof RewardSchema.Type;

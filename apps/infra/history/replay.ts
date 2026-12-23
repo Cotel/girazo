@@ -2,11 +2,10 @@ import type * as Fate from "@girazo/rules/fate";
 import * as Game from "@girazo/rules/game";
 import * as Move from "@girazo/rules/move";
 import * as Run from "@girazo/rules/run";
+import * as Shop from "@girazo/rules/shop";
 import { Array, Effect, Equal, Option, Result } from "effect";
 
 import * as Contract from "./contract.ts";
-
-const between = Move.MoveSchema.isAnyOf(["AddCard", "RemoveCard"]);
 
 const choice = (round: Contract.Round, move: Move.Move): Contract.Round =>
   Move.MoveSchema.matchOrElse(
@@ -17,6 +16,23 @@ const choice = (round: Contract.Round, move: Move.Move): Contract.Round =>
     },
     () => round
   );
+
+const betweenRounds = Run.StageSchema.matchOrElse(
+  {
+    Choosing: ({ offer }) => ({ offer }),
+    Shopping: ({ shop }) => ({
+      offer: Shop.offer(shop),
+      shop: {
+        discarded: Array.initNonEmpty(shop.offers),
+        spent: Shop.spent(shop),
+      },
+      ...(Option.isSome(shop.maybeRemoved) && {
+        removed: shop.maybeRemoved.value,
+      }),
+    }),
+  },
+  () => ({ offer: [] })
+);
 
 const summarize = (
   run: Run.Run,
@@ -32,7 +48,7 @@ const summarize = (
       : "Incomplete",
     rounds: Array.append(rounds, {
       goal,
-      offer: Run.StageSchema.guards.Choosing(stage) ? stage.offer : [],
+      ...betweenRounds(stage),
       surplus: round.points - goal,
       turns: Run.StageSchema.guards.Playing(stage)
         ? Array.append(turns, {
@@ -60,7 +76,8 @@ export const advance = (
 
   const rounds = Array.dropRight(previous.rounds, 1);
 
-  if (Option.isSome(maybeMove) && between(maybeMove.value)) {
+  // Removing a card starts the next round in the old games, not in the shop.
+  if (Option.isSome(maybeMove) && run.number > previous.rounds.length) {
     return summarize(
       run,
       Array.append(rounds, choice(last, maybeMove.value)),
@@ -126,7 +143,8 @@ export const reconstruct = (
 export const verify = Effect.fn("History.verify")(function* verify(
   snapshot: Contract.Snapshot
 ) {
-  if (snapshot.edition !== Contract.edition) {
+  // The rules replay every earlier edition: the game says which ones it had.
+  if (snapshot.edition > Contract.edition) {
     return { verification: "OtherEdition" } as const;
   }
 

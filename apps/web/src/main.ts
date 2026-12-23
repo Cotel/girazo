@@ -154,6 +154,10 @@ const respond = (
       Effect.succeed(
         playMoves(view, [Move.MoveSchema.cases.RemoveCard.make({ kind })])
       ),
+    RenewsOffer: () =>
+      Effect.succeed(
+        playMoves(view, [Move.MoveSchema.cases.RenewOffer.make({})])
+      ),
     StartsNew: () => Effect.map(Session.startNew, quiet),
     StartsTutorial: () => startTutorial(view),
     StepsBack: () => Effect.succeed(attend(view, Selection.idle)),

@@ -1,9 +1,11 @@
+import * as FileSystem from "node:fs";
+
 import { assert, describe, it } from "@effect/vitest";
 import * as Card from "@girazo/rules/card";
 import * as Game from "@girazo/rules/game";
 import * as Move from "@girazo/rules/move";
 import * as Run from "@girazo/rules/run";
-import { Array, Effect, Option, Result } from "effect";
+import { Array, Effect, Option, Result, Schema } from "effect";
 import { TestClock } from "effect/testing";
 
 import * as Browser from "./browser.ts";
@@ -44,8 +46,22 @@ const firstRound = [
   turn(1),
   turn(5),
   end,
-  cases.AddCard.make({ kind: "Mountain" }),
+  cases.AddCard.make({ kind: "Lightning" }),
 ];
+
+const read = (path: string) =>
+  FileSystem.readFileSync(new URL(path, import.meta.url), "utf-8");
+
+const decodeSave = Schema.decodeEffect(
+  Schema.fromJsonString(Contract.SaveSchema)
+);
+
+/** Sent by the code of edition 1: one choosing in round 3, and one won. */
+const decodeFirstEdition = Schema.decodeEffect(
+  Schema.fromJsonString(Schema.Array(Contract.SnapshotSchema))
+);
+
+const accepted = () => Effect.succeed(new Response(null, { status: 204 }));
 
 const storage = (): Outbox.StoragePort => {
   const data = new Map<string, string>();
@@ -101,9 +117,10 @@ describe("game history", () => {
         assert.isTrue(saved.marked);
         assert.strictEqual(saved.results.ending, "GaveUp");
         assert.deepStrictEqual(saved.results.rounds[0], {
-          added: "Mountain",
+          added: "Lightning",
           goal: 22,
-          offer: ["Spark", "Lightning", "Mountain"],
+          offer: ["Heron", "Spring", "Lightning"],
+          shop: { discarded: [], spent: 0 },
           surplus: 7,
           turns: Array.map([11, 14, 21, 29], (points) => ({
             points,
@@ -256,8 +273,14 @@ describe("game history", () => {
           verification: "Verified",
         } as const;
 
-        const groups = Report.classify([
+        const beforeShop = {
+          ...row,
+          game: { ...game, rewardCount: Card.rewardsBeforeShop.length },
+        } as const;
+
+        const rows = [
           row,
+          beforeShop,
           { ...row, game: { seed: game.seed, moves: [] } },
           {
             ...row,
@@ -272,13 +295,17 @@ describe("game history", () => {
             verification: "Invalid",
             reason: "MalformedSnapshot",
           },
-        ]);
+        ] as const;
 
-        assert.deepStrictEqual(groups, {
+        const others = { legacy: 5, invalid: 1, otherEdition: 2 };
+
+        assert.deepStrictEqual(Report.classify(rows, 2), {
+          ...others,
           verified: [row],
-          legacy: 5,
-          invalid: 1,
-          otherEdition: 1,
+        });
+        assert.deepStrictEqual(Report.classify(rows, 1), {
+          ...others,
+          verified: [beforeShop],
         });
       })
   );
@@ -393,5 +420,180 @@ describe("game history", () => {
         assert.notStrictEqual(recovered.id, finished.id);
         assert.strictEqual(recovered.revision, 1);
       })
+  );
+
+  it.effect(
+    "records every purchase, and an undone removal leaves no trace",
+    () =>
+      Effect.gen(function* purchases() {
+        const save = yield* decodeSave(
+          read("../../web/test/fixtures/shop-game.json")
+        );
+
+        const fate = yield* Game.castFate(save.game);
+        const store = storage();
+
+        const { record } = Browser.recorder(
+          store,
+          Outbox.make(store, accepted)
+        );
+
+        const show = (moves: readonly Move.Move[]) => {
+          const game = { ...save.game, moves };
+          const run = Result.getOrThrow(Game.replay(fate, moves, game));
+          record({ game }, { fate, run });
+
+          return snapshot(store).results.rounds;
+        };
+
+        const { moves } = save.game;
+        const renew = cases.RenewOffer.make({});
+        const remove = cases.RemoveCard.make({ kind: "Star" });
+        const opened = show(moves);
+        show([...moves, remove]);
+        const undone = show(moves);
+        show([...moves, renew]);
+        show([...moves, renew, remove]);
+
+        const rounds = show([
+          ...moves,
+          renew,
+          remove,
+          cases.AddCard.make({ kind: "Spider" }),
+        ]);
+
+        const verification = yield* Replay.verify(snapshot(store));
+
+        assert.deepStrictEqual(undone, opened);
+        assert.deepStrictEqual(rounds[2], {
+          added: "Spider",
+          goal: 30,
+          offer: ["Top", "Spider", "Arch"],
+          removed: "Star",
+          shop: { discarded: [["Scales", "RedArrows", "Moon"]], spent: 28 },
+          surplus: 29,
+          turns: opened[2]?.turns ?? [],
+        });
+        assert.strictEqual(rounds.length, 4);
+        assert.strictEqual(verification.verification, "Verified");
+        assert.deepStrictEqual(Report.shopping(rounds.slice(0, 3)), {
+          visits: 3,
+          visitsByChanges: [2, 1],
+          removals: 1,
+          meanMoney: 18.33,
+          meanSpent: 9.33,
+          meanUnspent: 9,
+        });
+
+        const maybeMoon = Array.findFirst(
+          Report.cards(rounds),
+          ({ card }) => card === "Moon"
+        );
+
+        const maybeSpider = Array.findFirst(
+          Report.cards(rounds),
+          ({ card }) => card === "Spider"
+        );
+
+        assert.deepStrictEqual(
+          maybeMoon,
+          Option.some({
+            card: "Moon",
+            offered: 2,
+            offeredByBatch: [2, 0],
+            picked: 1,
+            removed: 0,
+          })
+        );
+        assert.deepStrictEqual(
+          maybeSpider,
+          Option.some({
+            card: "Spider",
+            offered: 1,
+            offeredByBatch: [0, 1],
+            picked: 1,
+            removed: 0,
+          })
+        );
+      })
+  );
+
+  it.effect("verifies, continues and counts what edition 1 sent", () =>
+    Effect.gen(function* firstEdition() {
+      const sent = yield* decodeFirstEdition(read("fixtures/edition-1.json"));
+
+      const pending = Option.getOrThrow(Array.head(sent));
+      const chosen = Option.getOrThrow(Array.get(pending.results.rounds, 2));
+
+      for (const old of sent) {
+        const { verification } = yield* Replay.verify(old);
+        const received = Contract.decode(JSON.stringify(old));
+
+        assert.strictEqual(old.edition, 1);
+        assert.strictEqual(verification, "Verified");
+        assert.deepStrictEqual(received, Option.some(old));
+        assert.isNull(Report.shopping(old.results.rounds));
+      }
+
+      const store = storage();
+      store.write("girazo:history", JSON.stringify(pending));
+      const { record } = Browser.recorder(store, Outbox.make(store, accepted));
+      const fate = yield* Game.castFate(pending.game);
+
+      const show = (moves: readonly Move.Move[]) => {
+        const game = { ...pending.game, moves };
+        const run = Result.getOrThrow(Game.replay(fate, moves, game));
+        record({ game, hasGivenUp: false }, { fate, run });
+      };
+
+      show(pending.game.moves);
+      show([...pending.game.moves, cases.RemoveCard.make({ kind: "Eye" })]);
+      const continued = snapshot(store);
+      const verdict = yield* Replay.verify(continued);
+
+      assert.strictEqual(continued.id, pending.id);
+      assert.strictEqual(continued.edition, 1);
+      assert.strictEqual(continued.results.rounds.length, 4);
+      assert.deepStrictEqual(continued.results.rounds[2], {
+        ...chosen,
+        removed: "Eye",
+      });
+      assert.strictEqual(verdict.verification, "Verified");
+    })
+  );
+
+  it.effect("sends what an older tab left, and leaves its queue alone", () =>
+    Effect.gen(function* olderTab() {
+      const left = yield* decodeFirstEdition(read("fixtures/edition-1.json"));
+      const store = storage();
+      store.write("girazo:outbox", JSON.stringify(left));
+      const sent: Contract.Snapshot[] = [];
+
+      const queue = Outbox.make(store, (item) =>
+        Effect.sync(() => {
+          sent.push(item);
+
+          return new Response(null, { status: 204 });
+        })
+      );
+
+      const adopted = store.read("girazo:outbox");
+      yield* queue.drain;
+
+      const { record } = Browser.recorder(
+        store,
+        Outbox.make(store, unavailable)
+      );
+
+      const game = Game.start(5);
+      const fate = yield* Game.castFate(game);
+      const run = Run.start(fate);
+      record({ game }, { fate, run });
+      record({ game, hasGivenUp: true }, { fate, run });
+
+      assert.deepStrictEqual(sent, left);
+      assert.strictEqual(adopted, "[]");
+      assert.strictEqual(store.read("girazo:outbox"), "[]");
+    })
   );
 });

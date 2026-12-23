@@ -3,12 +3,12 @@ import * as Card from "@girazo/rules/card";
 import type * as Round from "@girazo/rules/round";
 import { Array, Equivalence, Option } from "effect";
 
-import * as CardText from "../art/card-text.ts";
 import * as Catalogs from "../language/catalogs.ts";
 import * as Selection from "../selection.ts";
 import * as View from "../view.ts";
 import * as Words from "../words.ts";
 import { element } from "./element.ts";
+import * as Spoken from "./spoken.ts";
 import type { Table } from "./table.ts";
 import type { Viewer } from "./viewer.ts";
 
@@ -24,29 +24,13 @@ const sameOrder = Array.makeEquivalence(Equivalence.strictEqual<Card.Id>());
 
 const UPRIGHT_WIDTH = 0.714;
 
-const LONG_PRESS_MS = 380;
+export const LONG_PRESS_MS = 380;
 
 const effectsOf = (round: Round.Round, card: Card.Card) => {
   const terms = Activation.terms(round, card);
 
-  const clauses = CardText.clauses(card.kind, terms);
-
-  const spoken = Array.map(clauses, ({ maybeObstacle, spoken: rule }) =>
-    Option.match(maybeObstacle, {
-      onNone: () => rule,
-      onSome: (obstacle) =>
-        `${rule} ${state.unavailable(Words.obstacle(words, card.kind, obstacle))}`,
-    })
-  );
-
-  const gains = Array.isReadonlyArrayEmpty(clauses)
-    ? (cards.gains[card.kind] ?? [])
-    : [];
-
   return [
-    ...(Array.isReadonlyArrayEmpty(gains) ? [] : [state.whenTilted, ...gains]),
-    Array.join(spoken, ` ${state.orElse} `),
-    cards.notes[card.kind],
+    ...Spoken.rulesOf(card.kind, terms),
     ...(Array.isReadonlyArrayNonEmpty(terms.choices) &&
     card.kind !== "Wind" &&
     !Card.isHeldUpright(card, round.turn)

@@ -12,6 +12,8 @@ export const MoveSchema = Schema.TaggedUnion({
   EndTurn: {},
   /** Between rounds: removes a single copy. */
   RemoveCard: { kind: Card.KindSchema },
+  /** In the shop: pays to see three other cards. */
+  RenewOffer: {},
   StopStraightening: {},
   Straighten: { payWith: Schema.Array(Card.IdSchema), target: Card.IdSchema },
   StraightenFree: { target: Card.IdSchema },

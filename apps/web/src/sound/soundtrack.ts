@@ -100,6 +100,7 @@ const verdictOf = Run.StageSchema.match({
   Choosing: () => Option.some(Cued.PassesRound.make({})),
   Lost: () => Option.some(Cued.Loses.make({})),
   Playing: () => Option.none<Cue.Cue>(),
+  Shopping: () => Option.some(Cued.PassesRound.make({})),
   Won: () => Option.some(Cued.Wins.make({})),
 });
 
@@ -207,5 +208,11 @@ export const between = (heard: Heard): readonly Note[] => {
     return [note(Cued.TurnsBack.make({}))];
   }
 
-  return Change.goesOn(heard) ? playing(heard) : attending(heard);
+  if (!Change.goesOn(heard)) {
+    return attending(heard);
+  }
+
+  return Change.staysBetweenRounds(heard)
+    ? [note(Cued.Spends.make({}))]
+    : playing(heard);
 };

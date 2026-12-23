@@ -508,16 +508,18 @@ export const make = async ({
     at: index * 0.24,
   }));
 
-  const verdict = Run.StageSchema.match({
-    Choosing: (): readonly Agenda.Entry[] => [
-      { act: hopAll, at: 0 },
-      {
-        act: () => {
-          cheer(0.5);
-        },
-        at: 0,
+  const passing: readonly Agenda.Entry[] = [
+    { act: hopAll, at: 0 },
+    {
+      act: () => {
+        cheer(0.5);
       },
-    ],
+      at: 0,
+    },
+  ];
+
+  const verdict = Run.StageSchema.match({
+    Choosing: () => passing,
     Lost: () => [
       {
         act: () => {
@@ -529,6 +531,7 @@ export const make = async ({
       },
     ],
     Playing: () => [],
+    Shopping: () => passing,
     Won: () => [{ act: hopAll, at: 0 }, ...winning],
   });
 

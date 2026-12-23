@@ -6,7 +6,7 @@ What a player can do in Girazo, how to get there and how to drive it. Each file 
 | --- | --- |
 | [Table and turn](table-and-turn.md) | `apps/web/src/selection.ts`, `screen/table.ts`, `screen/hands.ts`, `screen/scoreboard.ts` |
 | [Card viewer](card-viewer.md) | `apps/web/src/screen/viewer.ts` |
-| [Choice between rounds](choice-between-rounds.md) | `apps/web/src/screen/chooser.ts`, `screen/progress-dialog.ts` |
+| [The shop between rounds](choice-between-rounds.md) | `apps/web/src/screen/chooser.ts`, `screen/progress-dialog.ts` |
 | [Tutorial](tutorial.md) | `apps/web/src/tutorial.ts`, `screen/coach.ts` |
 | [Settings](settings.md) | `apps/web/src/settings.ts`, `settings-desk.ts`, `screen/motion.ts` |
 

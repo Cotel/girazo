@@ -841,7 +841,7 @@ body.choosing #game {
 
 #choice[open] {
   display: flex;
-  width: min(820px, 100vw);
+  width: min(1120px, 100vw);
   max-width: none;
   height: 100dvh;
   max-height: none;
@@ -852,6 +852,8 @@ body.choosing #game {
   background: none;
   color: var(--cream);
   gap: 10px;
+  scrollbar-color: var(--cream) transparent;
+  scrollbar-width: thin;
 }
 
 #choice::backdrop {
@@ -871,18 +873,81 @@ body.choosing #game {
   text-shadow: 2px 3px 0 var(--ink);
 }
 
+/* If it does not all fit, the cards scroll: money and button stay in view. */
 #choice .heading {
+  position: sticky;
+  z-index: 1;
+  top: 0;
   display: grid;
   width: 100%;
-  padding: 12px 16px;
+  flex-shrink: 0;
+  padding: 12px 14px;
   gap: 4px;
   text-align: center;
   text-wrap: balance;
 }
 
-#choice .heading:has(> .opener) {
-  position: relative;
-  padding-inline: 64px;
+#choice .heading > h2,
+#choice .heading > p:not(.spoken) {
+  padding-inline: 50px;
+}
+
+/* The button keeps its place and size whatever it says. */
+.till {
+  display: grid;
+  align-items: center;
+  margin-top: 6px;
+  gap: 12px;
+}
+
+.till:has(> .money:not([hidden])) {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.till > .primary {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  height: 56px;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  font-size: min(1.25rem, 5.1vw);
+  gap: 0 8px;
+}
+
+.money {
+  display: grid;
+  min-width: 92px;
+  font: 400 1rem/1.1 var(--marker);
+  gap: 2px;
+  justify-items: center;
+}
+
+.money .price {
+  color: var(--gold);
+  font-size: 1.6rem;
+}
+
+.price {
+  display: inline-flex;
+  align-items: center;
+  font: 400 1em/1 var(--marker);
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.price b {
+  font-weight: 400;
+}
+
+/* The purse is ink: on dark it needs its paper. */
+.money .glyph,
+.renew .glyph {
+  border-radius: 50%;
+  background: var(--cream);
 }
 
 .opener {
@@ -933,52 +998,96 @@ body.choosing #game {
   width: 52px;
 }
 
+.renew {
+  display: flex;
+  min-height: 46px;
+  flex-shrink: 0;
+  align-items: center;
+  padding: 6px 16px;
+  background: var(--ink);
+  font-size: 1.1rem;
+  gap: 12px;
+}
+
+.renew svg {
+  width: 26px;
+  height: 26px;
+}
+
+/* Tall enough for the button that takes the place of the price. */
+.row {
+  display: flex;
+  min-height: 44px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 14px;
+}
+
+.row h3 {
+  text-shadow: 2px 3px 0 var(--ink);
+}
+
+.row .plain {
+  min-height: 44px;
+  background: var(--ink);
+}
+
+.tag {
+  display: flex;
+  padding: 5px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 8px 12px 7px 11px;
+  background: var(--gold);
+  color: var(--ink);
+  font-size: 1.15rem;
+  rotate: -2deg;
+}
+
+/* The tilt lifts the figure: this brings it back level with the purse. */
+.tag b {
+  translate: 0 0.07em;
+}
+
+/* Dimmed, but still to be read: it says why it cannot be bought. */
+#choice [aria-disabled="true"] {
+  opacity: 1;
+}
+
+#choice .primary[aria-disabled="true"],
+.tag[aria-disabled="true"] {
+  background: color-mix(in srgb, var(--gold) 25%, var(--ink));
+  color: color-mix(in srgb, var(--cream) 80%, var(--ink));
+}
+
+.renew[aria-disabled="true"] {
+  border-color: color-mix(in srgb, var(--cream) 35%, var(--ink));
+  color: color-mix(in srgb, var(--cream) 60%, var(--ink));
+}
+
+#choice [aria-disabled="true"] .glyph {
+  border-radius: 50%;
+  background: var(--cream);
+  opacity: 0.6;
+}
+
+.hold {
+  display: none;
+  font-size: 0.88rem;
+  text-shadow: 0 1px 3px var(--ink);
+}
+
+/* With a mouse the card shows by itself. */
+@media (hover: none) and (pointer: coarse) {
+  .hold {
+    display: block;
+  }
+}
+
 [aria-pressed="true"] {
   outline: 5px solid var(--teal);
   outline-offset: 5px;
-}
-
-/* If it does not all fit, the cards scroll: the button always stays in view. */
-#choice .footer {
-  position: sticky;
-  z-index: 1;
-  bottom: 0;
-  display: grid;
-  width: 100%;
-  flex-shrink: 0;
-  margin-top: auto;
-  padding: 12px 14px;
-  gap: 10px;
-}
-
-#choice .footer:has(> .plain:not([hidden])) {
-  grid-template-columns: auto 1fr;
-}
-
-#choice .footer .detail {
-  grid-column: 1 / -1;
-}
-
-/* The text changes with each marked card: the button must not move. */
-.detail {
-  display: grid;
-  align-content: center;
-  min-height: 118px;
-  gap: 3px;
-}
-
-.detail .line {
-  font-family: var(--marker);
-  font-weight: 400;
-  flex-wrap: wrap;
-  justify-content: flex-start;
-}
-
-/* The signs are ink: on dark they are cream. */
-.detail .glyph {
-  padding: 1px;
-  border-radius: 3px;
-  background: var(--cream);
 }
 
 /* On the narrowest phones the longest tutorial note still has to fit. */
@@ -1029,18 +1138,32 @@ body.choosing #game {
     width: 62px;
   }
 
-  #choice .footer {
+  .till {
+    justify-content: center;
+    gap: 22px;
+    grid-template-columns: 340px;
+  }
+
+  .till > .primary {
+    font-size: 1.375rem;
+  }
+
+  .till:has(> .money:not([hidden])) {
+    grid-template-columns: auto 340px;
+  }
+
+  /* As wide with one figure as with three, so that the button stays put. */
+  .money {
+    display: flex;
+    min-width: 222px;
     align-items: center;
-    padding: 14px 22px;
-    grid-template-columns: 1fr auto;
+    justify-content: end;
+    font-size: 1.35rem;
+    gap: 10px;
   }
 
-  #choice .footer:has(> .plain:not([hidden])) {
-    grid-template-columns: 1fr auto auto;
-  }
-
-  #choice .footer .detail {
-    grid-column: 1;
+  .money .price {
+    font-size: 2rem;
   }
 
   h1 {
@@ -1148,21 +1271,56 @@ body.choosing #game {
     gap: 8px;
   }
 
-  #choice .heading,
-  #choice .footer {
+  #choice .heading {
     padding-block: 8px;
+  }
+
+  .printed {
+    width: min(100%, 24vh);
+  }
+
+  .stamp {
+    width: 50px;
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  /* In a row, so that the cards keep most of the screen. */
+  #choice .heading {
+    align-items: center;
+    padding-right: 64px;
+    column-gap: 16px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    text-align: start;
+  }
+
+  #choice .heading > h2,
+  #choice .heading > p:not(.spoken) {
+    padding: 0;
+    grid-column: 1;
+  }
+
+  #choice .till {
+    margin: 0;
+    grid-area: 1 / 2 / 3;
+  }
+
+  #choice .till:has(> .money:not([hidden])) {
+    grid-template-columns: auto 250px;
+  }
+
+  #choice .money {
+    min-width: 0;
+  }
+
+  .printed {
+    width: min(100%, 38vh);
   }
 
   .stamp {
     width: 50px;
   }
 
-  .detail {
-    min-height: 84px;
-  }
-}
-
-@media (max-height: 520px) and (orientation: landscape) {
   #game {
     grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 270px;
   }

@@ -12,6 +12,7 @@ import * as Game from "../../../../packages/rules/src/game.ts";
 import * as Move from "../../../../packages/rules/src/move.ts";
 import * as Round from "../../../../packages/rules/src/round.ts";
 import * as Run from "../../../../packages/rules/src/run.ts";
+import * as Shop from "../../../../packages/rules/src/shop.ts";
 import {
   distinctMovesFrom,
   isMidway,
@@ -39,6 +40,8 @@ type Range = readonly [low: number, high: number];
 export interface Wanted {
   readonly cards?: Range;
   readonly deck: readonly Card.Kind[];
+  /** What is left to spend in the shop. */
+  readonly money?: Range;
   readonly multiplier?: Range;
   readonly offer: readonly Card.Kind[];
   readonly points?: Range;
@@ -50,7 +53,7 @@ export interface Wanted {
   readonly turn?: Range;
 }
 
-export const STAGES = ["playing", "free", "choosing", "won", "lost"];
+export const STAGES = ["playing", "free", "shopping", "won", "lost"];
 
 const listOf = (text: string | undefined) =>
   (text ?? "")
@@ -84,6 +87,7 @@ type Options = Readonly<Record<string, string | undefined>>;
 export const NAMES = [
   "cards",
   "deck",
+  "money",
   "multiplier",
   "offer",
   "points",
@@ -96,7 +100,7 @@ export const NAMES = [
 
 export const wantedFrom = (options: Options): Wanted => {
   const ranges = Object.fromEntries(
-    ["cards", "multiplier", "points", "price", "turn"].flatMap((name) => {
+    ["cards", "money", "multiplier", "points", "price", "turn"].flatMap((name) => {
       const text = options[name];
 
       return text === undefined ? [] : [[name, rangeOf(text)]];
@@ -104,7 +108,8 @@ export const wantedFrom = (options: Options): Wanted => {
   );
 
   const offer = listOf(options["offer"]).map(Rules.kindOf);
-  const stage = options["stage"] ?? (offer.length > 0 ? "choosing" : "playing");
+  const asksForShop = offer.length > 0 || options["money"] !== undefined;
+  const stage = options["stage"] ?? (asksForShop ? "shopping" : "playing");
 
   if (!STAGES.includes(stage)) {
     throw new Error(`"${stage}" is not a stage. Stages: ${STAGES.join(", ")}`);
@@ -178,8 +183,8 @@ const matches = (session: Session.Session, wanted: Wanted) => {
     inRange(wanted.multiplier, it.multiplier) &&
     inRange(wanted.cards, it.table.length) &&
     holdsKinds(run.deck, wanted.deck) &&
-    (run.stage._tag !== "Choosing" ||
-      holdsKinds(run.stage.offer, wanted.offer)) &&
+    inRange(wanted.money, Rules.moneyOf(session) ?? 0) &&
+    holdsKinds(Run.offerOf(run.stage), wanted.offer) &&
     holds(it.table, wanted.table)
   );
 };
@@ -239,7 +244,7 @@ const likeness = (wanted: Wanted) => (run: Run.Run) => {
   const { points, round, stage, table } = wanted;
 
   // To end a round well, what counts is still the points.
-  if (stage === "choosing" || stage === "won") {
+  if (stage === "shopping" || stage === "won") {
     return worth(run);
   }
 
@@ -388,6 +393,9 @@ const strongest = (offer: readonly Card.Reward[]) =>
       rankOf(a) - rankOf(b)
   )[0] as Card.Reward;
 
+const offerIn = (fate: Fate.Fate, round: number) =>
+  Shop.firstOffer(fate.rewardShuffles[round - 1] ?? []);
+
 /** What a player who wants these cards takes in each round. */
 const planPicks = (fate: Fate.Fate, rounds: number, needed: readonly Card.Kind[]) => {
   let missing = missingFrom(Card.starterDeck, needed);
@@ -395,7 +403,7 @@ const planPicks = (fate: Fate.Fate, rounds: number, needed: readonly Card.Kind[]
   const picks: Card.Reward[] = [];
 
   for (let round = 1; round < rounds; round += 1) {
-    const offer = fate.offers[round - 1] ?? [];
+    const offer = offerIn(fate, round);
 
     const pick =
       offer.find((kind) => missing.includes(kind)) ?? strongest(offer);
@@ -512,7 +520,7 @@ const candidates = function* candidates(
 
       if (
         plan !== null &&
-        holdsKinds(fate.offers[round - 1] ?? [], wanted.offer) &&
+        holdsKinds(offerIn(fate, round), wanted.offer) &&
         couldBring(fate, { deck: plan.deck, round }, wanted)
       ) {
         yield { fate, game, picks: plan.picks, round };

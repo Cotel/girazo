@@ -14,7 +14,7 @@ A card game for one player. Tap your cards to score, untap them to use them agai
 - Tap an untapped card to use it. Once tapped, it stays that way.
 - From the second turn on, a new card arrives and you untap one for free.
 - Some cards untap others, for a price: 1 the first time in a turn, 2 the second, 3 the third. Each card says what you pay with, such as points, other cards or freezing them. Bow does it for free.
-- Between rounds you add one of three cards to your deck, or remove one.
+- Between rounds there is a shop. The points you scored above the goal are your money: pay to see three other cards or to remove one from your deck, then take one card for free.
 
 ![Between rounds: add Rain, Cherry or Mouth to the deck, or remove a card](docs/between-rounds.jpg)
 

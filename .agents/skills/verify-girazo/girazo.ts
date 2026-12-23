@@ -12,6 +12,7 @@ import { join, relative } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 
+import * as Card from "../../../packages/rules/src/card.ts";
 import * as Cdp from "./scripts/cdp.ts";
 import * as Find from "./scripts/find.ts";
 import * as Keeper from "./scripts/keeper.ts";
@@ -36,7 +37,7 @@ girazo.ts find   the options of a table, to save the game without opening it
 girazo.ts do "STEP" "STEP"...   [--only VIEW]
 girazo.ts state | doctor | stop   [--session NAME]
 
-Table: --table --deck --offer --round --turn --points --price --multiplier --cards
+Table: --table --deck --offer --round --turn --points --price --multiplier --cards --money
        --stage ${Find.STAGES.join("|")} --seconds 40
 Poses in --table: up (if none is given), tapped, frozen, locked, ephemeral, any
 Steps:
@@ -147,7 +148,7 @@ const gameAsked = () => {
         moves: [],
         movesBeforeBubble: 0,
         movesBeforeLocks: 0,
-        rewardCount: 23,
+        rewardCount: Card.RewardSchema.literals.length,
         seed: Number(options["seed"]),
       },
       hasGivenUp: false,

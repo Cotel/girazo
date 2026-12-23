@@ -413,10 +413,39 @@ export const make = async (
   const pressCard = (it: Screen, wanted: string) =>
     pressIn(`#table button:nth-of-type(${placeOf(it, wanted) + 1})`, wanted);
 
+  const inShop = (wanted: string) =>
+    `#choice button[aria-label="${words.cards.names[Rules.kindOf(wanted)]}"]`;
+
+  /** Between rounds, a finger shows a card for as long as it stays down. */
+  const lookInShop = async (wanted: string) => {
+    const node = await nodeOf(inShop(wanted));
+
+    if (node === null) {
+      throw new Error(`${wanted} is neither offered nor in the deck`);
+    }
+
+    const at = await pointOf(node, wanted);
+
+    await (view.phone
+      ? send("Input.dispatchTouchEvent", {
+          touchPoints: [at],
+          type: "touchStart",
+        })
+      : mouse("mouseMoved", at));
+  };
+
+  /** Lifts the finger, or takes the mouse away. */
+  const moveAway = () =>
+    view.phone
+      ? send("Input.dispatchTouchEvent", { touchPoints: [], type: "touchEnd" })
+      : mouse("mouseMoved", AWAY);
+
   const look = async (wanted: string) => {
     const it = await screen();
 
-    if (view.phone) {
+    if (it.dialog === "choice") {
+      await lookInShop(wanted);
+    } else if (view.phone) {
       await pressCard(it, wanted);
     } else {
       const node = await nodeOf(
@@ -426,7 +455,8 @@ export const make = async (
       await mouse("mouseMoved", await pointOf(node ?? 0, wanted));
     }
 
-    await passTime(0.6);
+    // In the shop the phone waits for a long press.
+    await passTime(it.dialog === "choice" && view.phone ? 1.2 : 0.6);
 
     if ((await screen()).viewer === "") {
       throw new Error(`Looking at ${wanted} does not show its large copy`);
@@ -524,8 +554,10 @@ export const make = async (
     errors: () => [...errors],
     evaluate,
     excess,
+    inShop,
     key,
     look,
+    moveAway,
     name: view.name,
     nodeOf,
     passTime,

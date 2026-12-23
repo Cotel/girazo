@@ -2,6 +2,8 @@ import * as Activation from "@girazo/rules/activation";
 import type * as Card from "@girazo/rules/card";
 import * as Round from "@girazo/rules/round";
 import * as Run from "@girazo/rules/run";
+import * as Shop from "@girazo/rules/shop";
+import { Array } from "effect";
 
 import type { Glyph } from "../art/drawings.ts";
 import { line, sign, text } from "../art/piece.ts";
@@ -431,6 +433,7 @@ export const es: Catalog = {
     newGame: "Otra partida",
     play: "A jugar",
     undo: "Deshacer jugada",
+    undoRemoval: "Devolverla",
   },
   tallies: {
     onTable: (amount) => `${amount} en mesa`,
@@ -478,8 +481,8 @@ export const es: Catalog = {
       "Antes de los dos puntos ves el coste. Después, el efecto.",
       "El precio empieza en 1 cada turno. Sube 1 por cada carta que enderezas pagando y cada vez que pagas con Nube. Arco no paga ni lo sube. Enderezar dos al principio cuesta 1 + 2 = 3. Ya ves el total en la carta.",
       "Una carta congelada no se gira ni se endereza hasta que acabe el turno siguiente. Una con candado no se endereza en toda la ronda, pero de pie aún se puede girar. Puede llevar las dos cosas: mientras dure el hielo, tampoco se gira. Luna quita hielos y candados.",
-      "Entre rondas, añade una carta al mazo o quita una. Con 6, debes añadir.",
-      "No puedes deshacer un robo, el fin de turno ni la elección entre rondas.",
+      `Entre rondas hay una tienda. Te llevas gratis una de tres cartas y gastas los puntos que te han sobrado: ver otras tres cuesta ${Shop.RENEWAL_STEP}, y ${Shop.RENEWAL_STEP} más cada vez; quitar una carta del mazo cuesta ${Shop.REMOVAL_PRICE}, una vez por tienda. Lo que no gastas se pierde.`,
+      "No puedes deshacer un robo, el fin de turno, ver otras tres ni la carta que te llevas.",
       "Puedes rendirte desde el menú «Ronda y mazo».",
       "Teclado: flechas o números del 1 al 9 para moverte, Esc para volver, Z para deshacer y T para terminar el turno.",
     ],
@@ -498,12 +501,28 @@ export const es: Catalog = {
     beaten: (round, total) => `Ronda ${round} superada con ${points(total)}`,
     chooseCard: "Elige una carta",
     chooseOneToAdd: "Elige una carta para añadir",
-    hint: "Elige una carta para leerla. Confirma para cambiar el mazo.",
-    next: ({ canRemove, goal, round }) =>
-      `Ronda ${round} · ${points(goal)}. ${canRemove ? "Añade una carta o quita una." : "Añade una carta."}`,
+    explain: Run.Obstructed.$match({
+      AlreadyRemoved: () => "Solo una por tienda",
+      NoCardsLeft: () => "No quedan más cartas",
+      SmallestDeck: () => "Elige una carta para añadir",
+      TooDear: ({ missing }) =>
+        `${plural(missing, { one: "Te falta", other: "Te faltan" })} ${missing}`,
+    }),
+    hold: "Mantén pulsada una carta para verla en grande.",
+    money: (amount) => plural(amount, { one: "Te sobra", other: "Te sobran" }),
+    next: ({ goal, round }) => `Ronda ${round} · ${points(goal)}`,
+    offered: (kinds) => `Te ofrecen: ${Array.join(kinds, ", ")}.`,
     remove: (name) => `Quitar ${name}`,
+    removeFor: (name, price) => `Quitar ${name} por ${points(price)}`,
+    removed: (name) => `Has quitado ${name}`,
+    removePaying: "Paga por quitar una",
     removeTitle: "O quita una del mazo",
+    renew: "Otras tres",
+    renewFor: (price) => `Ver otras tres cartas por ${points(price)}`,
     smallestDeck: (size) => `Tu mazo debe tener al menos ${cards(size)}`,
+    spokenMoney: (amount) =>
+      `${plural(amount, { one: "Te sobra", other: "Te sobran" })} ${points(amount)}.`,
+    takeTitle: "Llévate una carta",
   },
   ending: {
     beatAll: `Has superado las ${Run.ROUNDS} rondas. Tu mazo final:`,

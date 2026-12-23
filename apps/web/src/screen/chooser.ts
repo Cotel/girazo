@@ -1,22 +1,31 @@
 import * as Activation from "@girazo/rules/activation";
 import type * as Card from "@girazo/rules/card";
 import * as Run from "@girazo/rules/run";
+import * as Shop from "@girazo/rules/shop";
 import { Array, Data, Option, pipe } from "effect";
 
 import * as CardArt from "../art/card-art.ts";
 import * as CardText from "../art/card-text.ts";
-import { line, sign } from "../art/piece.ts";
 import * as Catalogs from "../language/catalogs.ts";
+import * as Session from "../session.ts";
 import * as View from "../view.ts";
 import * as ActionButton from "./action-button.ts";
-import { dialogById, element, pieces, ruled } from "./element.ts";
+import { byId, dialogById, element, price } from "./element.ts";
+import { LONG_PRESS_MS } from "./hands.ts";
 import * as Icons from "./icons.ts";
+import * as Motion from "./motion.ts";
+import * as Spoken from "./spoken.ts";
+import type { Viewer } from "./viewer.ts";
 
 const { cases } = View.IntentSchema;
 
-const { cards, chooser, progress, state } = Catalogs.words;
+const { buttons: buttonWords, cards, chooser, progress } = Catalogs.words;
 
 const PHONE_WIDTH = 700;
+
+const DEAL_MS = 220;
+
+const DEAL_APART_MS = 60;
 
 /** The marked card, offered or from the deck, by its place in the row. */
 type Pick = Data.TaggedEnum<{
@@ -31,6 +40,44 @@ const isPicked = (maybePick: Option.Option<Pick>, pick: Pick) =>
     maybePick,
     ({ _tag, index }) => _tag === pick._tag && index === pick.index
   );
+
+/** Games dealt before the shop have none. */
+const shopOf = ({ stage }: Run.Run): Option.Option<Shop.Shop> =>
+  Run.StageSchema.guards.Shopping(stage)
+    ? Option.some(stage.shop)
+    : Option.none();
+
+const removalFrom = (
+  run: Run.Run,
+  shop: Shop.Shop,
+  kind: Card.Kind
+): ActionButton.Action => {
+  const intent = cases.RemovesCard.make({ kind });
+  const name = cards.names[kind];
+
+  return Option.match(Run.removalObstacle(run, shop), {
+    onNone: () => ({
+      cost: Shop.REMOVAL_PRICE,
+      intent,
+      isReady: true,
+      spoken: chooser.removeFor(name, Shop.REMOVAL_PRICE),
+      text: chooser.remove(name),
+    }),
+    onSome: (obstacle) => ({
+      intent,
+      isReady: false,
+      text: chooser.explain(obstacle),
+    }),
+  });
+};
+
+const freeRemoval = (run: Run.Run, kind: Card.Kind): ActionButton.Action => ({
+  intent: cases.RemovesCard.make({ kind }),
+  isReady: Run.canRemove(run),
+  text: Run.canRemove(run)
+    ? chooser.remove(cards.names[kind])
+    : chooser.chooseOneToAdd,
+});
 
 const actionFor = (
   run: Run.Run,
@@ -48,61 +95,35 @@ const actionFor = (
         isReady: true,
         text: chooser.add(cards.names[kind]),
       }),
-      Owned: ({ kind }): ActionButton.Action => ({
-        intent: cases.RemovesCard.make({ kind }),
-        isReady: Run.canRemove(run),
-        text: Run.canRemove(run)
-          ? chooser.remove(cards.names[kind])
-          : chooser.chooseOneToAdd,
-      }),
+      Owned: ({ kind }) =>
+        Option.match(shopOf(run), {
+          onNone: () => freeRemoval(run, kind),
+          onSome: (shop) => removalFrom(run, shop, kind),
+        }),
     }),
   });
 
-/** The full text of the marked card, which does not fit on the small one. */
-const detailOf = (kind: Card.Kind): readonly Node[] => {
-  const clauses = CardText.clauses(kind, Activation.printedTerms(kind));
+const renewalOf = (
+  { fate, run }: Session.Session,
+  shop: Shop.Shop
+): ActionButton.Action => {
+  const cost = Shop.renewalPrice(shop);
+  const maybeObstacle = Run.renewalObstacle(fate, run, shop);
 
-  const gain = Array.join(cards.gains[kind] ?? [], " ");
-
-  const rules = Array.isReadonlyArrayEmpty(clauses)
-    ? [
-        element(
-          "p",
-          "line",
-          ...ruled(
-            `${state.whenTilted} ${gain}`,
-            element(
-              "span",
-              "",
-              ...pieces(line`${sign("Turn")}:`),
-              element("span", "effect", gain)
-            )
-          )
-        ),
-      ]
-    : Array.map(clauses, ({ cost, effect, spoken }) =>
-        element(
-          "p",
-          "line",
-          ...ruled(
-            spoken,
-            element(
-              "span",
-              "",
-              ...pieces(cost),
-              element("span", "effect", effect)
-            )
-          )
-        )
-      );
-
-  const note = cards.notes[kind];
-
-  return [
-    element("h3", "", cards.names[kind]),
-    ...rules,
-    ...(note === "" ? [] : [element("p", "soft", note)]),
-  ];
+  return {
+    cost,
+    intent: cases.RenewsOffer.make({}),
+    isReady: Option.isNone(maybeObstacle),
+    mark: "Again",
+    spoken: Array.join(
+      [
+        chooser.renewFor(cost),
+        ...pipe(maybeObstacle, Option.map(chooser.explain), Option.toArray),
+      ],
+      ". "
+    ),
+    text: chooser.renew,
+  };
 };
 
 /** On phones they are as small as on the table, so they use the large text. */
@@ -113,46 +134,80 @@ const printedFace = (kind: Card.Kind) =>
     globalThis.innerWidth < PHONE_WIDTH
   );
 
-/** Between rounds: add one of the cards offered or remove one from the deck. */
+/**
+ * Between rounds: the shop, or adding a card or removing one in the games dealt
+ * before it.
+ */
 export const make = ({
   ask,
   openProgress,
   setTableVisible,
+  viewer,
 }: {
   ask: ActionButton.Ask;
   openProgress: () => void;
   setTableVisible: (isVisible: boolean) => void;
+  viewer: Viewer;
 }) => {
   const node = dialogById("choice");
   const confirm = ActionButton.make("primary", ask);
+  const renew = ActionButton.make("plain renew", ask);
+  const undo = ActionButton.make("plain", ask);
 
-  const heading = element("div", "ink-panel heading");
+  const title = element("h2", "");
+  const next = element("p", "");
   // The dialog covers the one in the header.
   const opener = element("button", "opener", Icons.draw("Progress"));
+  const money = element("div", "money");
+  const news = element("p", "spoken");
+  const till = element("div", "till", money, confirm.node);
+
+  const heading = element(
+    "div",
+    "ink-panel heading",
+    title,
+    next,
+    till,
+    news,
+    opener
+  );
+
+  const offeredTitle = element("h3", "");
   const offered = element("div", "offer");
   const ownedTitle = element("h3", "");
-  const owned = element("div", "own");
-  const detail = element("div", "detail");
-  const footer = element("div", "ink-panel footer", detail, confirm.node);
+  const ownedPrice = element("span", "tag");
 
+  const ownedRow = element("div", "row", ownedTitle, ownedPrice, undo.node);
+
+  const owned = element("div", "own");
+
+  title.id = "choice-title";
+  title.tabIndex = -1;
+  money.ariaHidden = "true";
+  news.setAttribute("role", "status");
   opener.type = "button";
   opener.ariaHasPopup = "dialog";
   opener.ariaLabel = progress.open;
   opener.title = progress.open;
   opener.addEventListener("click", openProgress);
-  detail.setAttribute("role", "status");
   node.append(
     heading,
-    element("h3", "", chooser.addTitle),
+    offeredTitle,
     offered,
-    ownedTitle,
+    renew.node,
+    ownedRow,
     owned,
-    footer
+    element("p", "hold", chooser.hold)
   );
 
   // You have to choose to go on: Escape cannot leave the game halfway.
   node.addEventListener("cancel", (event) => {
     event.preventDefault();
+  });
+  node.addEventListener("keydown", ({ key, repeat }) => {
+    if (key.toLowerCase() === "z" && !repeat) {
+      ask(cases.Undoes.make({}));
+    }
   });
 
   let buttons: readonly (readonly [Pick, HTMLButtonElement])[] = [];
@@ -163,12 +218,55 @@ export const make = ({
     }
 
     confirm.show(Option.some(actionFor(run, maybePick)));
-    detail.replaceChildren(
-      ...Option.match(maybePick, {
-        onNone: () => [element("p", "soft", chooser.hint)],
-        onSome: ({ kind }) => detailOf(kind),
-      })
-    );
+  };
+
+  /** Shows the card as on the table: hover, focus or a long press. */
+  const makeViewable = (button: HTMLButtonElement, kind: Card.Kind) => {
+    let pressTimer: ReturnType<typeof setTimeout> | undefined;
+    let isLongPress = false;
+
+    const look = () => {
+      viewer.passPrinted(Option.some({ beside: button, kind, under: heading }));
+    };
+
+    const leave = () => {
+      globalThis.clearTimeout(pressTimer);
+      viewer.passPrinted(Option.none());
+    };
+
+    button.addEventListener("pointerenter", ({ pointerType }) => {
+      if (pointerType === "mouse") {
+        look();
+      }
+    });
+    button.addEventListener("pointerdown", ({ pointerType }) => {
+      isLongPress = false;
+
+      if (pointerType !== "mouse") {
+        pressTimer = globalThis.setTimeout(() => {
+          isLongPress = true;
+          look();
+        }, LONG_PRESS_MS);
+      }
+    });
+    button.addEventListener("pointerup", ({ pointerType }) => {
+      if (pointerType !== "mouse") {
+        leave();
+      }
+    });
+    button.addEventListener("pointercancel", leave);
+    button.addEventListener("pointerleave", leave);
+    button.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+    });
+    button.addEventListener("focus", () => {
+      if (button.matches(":focus-visible")) {
+        look();
+      }
+    });
+    button.addEventListener("blur", leave);
+
+    return { wasLongPress: () => isLongPress };
   };
 
   const makeCard = (run: Run.Run, pick: Pick) => {
@@ -185,21 +283,105 @@ export const make = ({
       })
     );
 
+    const { wasLongPress } = makeViewable(button, pick.kind);
+
     button.type = "button";
     button.style.rotate = `${CardArt.tiltOf(pick.index)}rad`;
     button.setAttribute("aria-label", cards.names[pick.kind]);
-    button.addEventListener("click", () => {
+    button.setAttribute(
+      "aria-description",
+      Array.join(
+        Spoken.rulesOf(pick.kind, Activation.printedTerms(pick.kind)),
+        " "
+      )
+    );
+    button.addEventListener("click", ({ detail }) => {
+      if (detail > 0 && wasLongPress()) {
+        return;
+      }
+
       mark(run, Option.some(pick));
+
+      // With the keyboard (detail 0), on to confirm, as on the table.
+      if (detail === 0) {
+        confirm.node.focus();
+      }
     });
 
     return [pick, button] as const;
   };
 
-  const fill = (run: Run.Run, offer: readonly Card.Reward[]) => {
-    const { deck, number, round } = run;
-    const size = deck.length;
+  /** The new cards drop in, so that it shows that they have changed. */
+  const deal = () => {
+    if (Motion.isReduced()) {
+      return;
+    }
 
-    const toAdd = Array.map(offer, (kind, index) =>
+    for (const [index, card] of [...offered.children].entries()) {
+      card.animate(
+        [
+          { opacity: 0, transform: "translateY(-24px) scale(1.06)" },
+          { opacity: 1, transform: "none" },
+        ],
+        {
+          delay: index * DEAL_APART_MS,
+          duration: DEAL_MS,
+          easing: "ease-out",
+          fill: "backwards",
+        }
+      );
+    }
+  };
+
+  const fillShop = (session: Session.Session, shop: Shop.Shop) => {
+    const { run } = session;
+    const left = Run.moneyOf(run, shop);
+    const names = Array.map(Shop.offer(shop), (kind) => cards.names[kind]);
+
+    money.hidden = false;
+    money.replaceChildren(
+      element("span", "", chooser.money(left)),
+      price(left)
+    );
+    news.textContent = `${chooser.spokenMoney(left)} ${chooser.offered(names)}`;
+    offeredTitle.textContent = chooser.takeTitle;
+    renew.show(Option.some(renewalOf(session, shop)));
+    ownedTitle.textContent = Option.match(shop.maybeRemoved, {
+      onNone: () => chooser.removePaying,
+      onSome: (kind) => chooser.removed(cards.names[kind]),
+    });
+    ownedPrice.hidden = Option.isSome(shop.maybeRemoved);
+    ownedPrice.replaceChildren(price(Shop.REMOVAL_PRICE));
+    ownedPrice.setAttribute(
+      "aria-disabled",
+      `${Option.isSome(Run.removalObstacle(run, shop))}`
+    );
+    undo.show(
+      Option.map(Session.undo(session), () => ({
+        intent: cases.Undoes.make({}),
+        isReady: true,
+        text: buttonWords.undoRemoval,
+      }))
+    );
+  };
+
+  const fillFree = (run: Run.Run) => {
+    money.hidden = true;
+    news.textContent = "";
+    offeredTitle.textContent = chooser.addTitle;
+    renew.show(Option.none());
+    ownedTitle.textContent = Run.canRemove(run)
+      ? chooser.removeTitle
+      : chooser.smallestDeck(run.deck.length);
+    ownedPrice.hidden = true;
+    undo.show(Option.none());
+  };
+
+  const fill = (session: Session.Session) => {
+    const { run } = session;
+    const { deck, number, round, stage } = run;
+
+    const toAdd = Array.map(Run.offerOf(stage), (kind, index) =>
       makeCard(run, Picked.Offered({ index, kind }))
     );
 
@@ -207,60 +389,80 @@ export const make = ({
       makeCard(run, Picked.Owned({ index, kind }))
     );
 
+    // The card it was showing may be gone.
+    viewer.passPrinted(Option.none());
     buttons = [...toAdd, ...toRemove];
     offered.replaceChildren(...Array.map(toAdd, ([, button]) => button));
     owned.replaceChildren(...Array.map(toRemove, ([, button]) => button));
-
-    const title = element("h2", "", chooser.beaten(number, round.points));
-
-    title.id = "choice-title";
-    title.tabIndex = -1;
-    heading.replaceChildren(
-      title,
-      element(
-        "p",
-        "",
-        chooser.next({
-          canRemove: Run.canRemove(run),
-          goal: Run.goals[number] ?? 0,
-          round: number + 1,
-        })
-      ),
-      opener
-    );
-    ownedTitle.textContent = Run.canRemove(run)
-      ? chooser.removeTitle
-      : chooser.smallestDeck(size);
+    title.textContent = chooser.beaten(number, round.points);
+    next.textContent = chooser.next({
+      goal: Run.goals[number] ?? 0,
+      round: number + 1,
+    });
+    Option.match(shopOf(run), {
+      onNone: () => {
+        fillFree(run);
+      },
+      onSome: (shop) => {
+        fillShop(session, shop);
+      },
+    });
     mark(run, Option.none());
   };
 
+  const open = () => {
+    document.body.classList.add("choosing");
+    setTableVisible(false);
+    viewer.moveTo(node);
+    node.showModal();
+
+    // Otherwise focus lands on the first card, which then looks already chosen.
+    title.focus();
+    node.scrollTop = 0;
+  };
+
+  let maybeShown: Option.Option<Run.Run> = Option.none();
+
+  const isNewOffer = (run: Run.Run) =>
+    Option.exists(
+      maybeShown,
+      (before) =>
+        before.number === run.number &&
+        Run.offerOf(before.stage) !== Run.offerOf(run.stage)
+    );
+
   return {
     close: () => {
+      if (!node.open) {
+        return;
+      }
+
+      viewer.passPrinted(Option.none());
+      viewer.moveTo(byId("game"));
       node.close();
       document.body.classList.remove("choosing");
       setTableVisible(true);
+      maybeShown = Option.none();
     },
-    open: (run: Run.Run) => {
-      pipe(
-        Option.liftPredicate(run.stage, Run.StageSchema.guards.Choosing),
-        Option.map(({ offer }) => {
-          fill(run, offer);
-          document.body.classList.add("choosing");
-          setTableVisible(false);
+    isOpen: () => node.open,
+    show: (session: Session.Session) => {
+      const { run } = session;
+      const hadFocus = node.contains(document.activeElement);
 
-          if (!node.open) {
-            node.showModal();
-          }
+      fill(session);
 
-          // Otherwise focus lands on the first card, which then looks already
-          // chosen.
-          node.querySelector("h2")?.focus();
+      if (isNewOffer(run)) {
+        deal();
+      }
 
-          node.scrollTop = 0;
+      maybeShown = Option.some(run);
 
-          return node;
-        })
-      );
+      if (!node.open) {
+        open();
+      } else if (hadFocus && !node.contains(document.activeElement)) {
+        // What was pressed is no longer there.
+        confirm.node.focus();
+      }
     },
   };
 };

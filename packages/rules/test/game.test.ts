@@ -7,6 +7,7 @@ import * as Game from "../src/game.ts";
 import * as Move from "../src/move.ts";
 import * as Round from "../src/round.ts";
 import * as Run from "../src/run.ts";
+import * as Shop from "../src/shop.ts";
 
 const { cases } = Move.MoveSchema;
 
@@ -14,9 +15,10 @@ const endTurn = cases.EndTurn.make({});
 
 const first = Card.IdSchema.make(0);
 
-/** Unshuffled: every deck comes out in order. */
+/** Unshuffled, and from before the shop: every deck comes out in order. */
 const inOrder: Fate.Fate = {
-  offers: Array.replicate(["Wave", "Sun", "Moon"] as const, Run.ROUNDS),
+  hasShop: false,
+  rewardShuffles: Array.replicate(["Wave", "Sun", "Moon"] as const, Run.ROUNDS),
   shuffles: Array.replicate(
     Array.makeBy(20, (index) => index),
     Run.ROUNDS
@@ -43,7 +45,7 @@ const start = Run.start(inOrder);
 // The second round deals the new cards first.
 const withRewards = (kinds: readonly Card.Reward[]): Fate.Fate => ({
   ...inOrder,
-  offers: Array.replicate(kinds, Run.ROUNDS),
+  rewardShuffles: Array.replicate(kinds, Run.ROUNDS),
   shuffles: Array.map(inOrder.shuffles, (numbers) =>
     Array.map(numbers, (number) => (number >= 8 ? number - 100 : number))
   ),
@@ -137,7 +139,7 @@ describe("the eight rounds", () => {
   });
 });
 
-describe("between rounds", () => {
+describe("between rounds, before the shop", () => {
   const choosing = winRound(start);
 
   it("adds only an offered card, or removes one copy", () => {
@@ -171,6 +173,10 @@ describe("between rounds", () => {
     assert.isTrue(Result.isSuccess(play(smallest, add)));
   });
 
+  it("sells nothing", () => {
+    assert.isTrue(Result.isFailure(play(choosing, cases.RenewOffer.make({}))));
+  });
+
   it("offers no choice in the middle of a round", () => {
     assert.isTrue(Result.isFailure(play(start, add)));
     assert.isTrue(
@@ -194,6 +200,9 @@ describe("luck", () => {
       "Heron",
       "Broom",
       "Bubble",
+      "RedArrows",
+      "Arch",
+      "GreenArrows",
     ]);
     assert.strictEqual(Card.KindSchema.literals.length, 28);
     assert.strictEqual(Array.dedupe(Card.KindSchema.literals).length, 28);
@@ -202,7 +211,7 @@ describe("luck", () => {
   it.effect("keeps the rewards a game was dealt with", () =>
     Effect.gen(function* sameRewards() {
       const kindsWith = Effect.fnUntraced(function* offered(
-        rewardCount?: 15 | 23
+        rewardCount?: Game.Game["rewardCount"]
       ) {
         const fates = yield* Effect.forEach(Array.range(1, 60), (seed) =>
           Game.castFate(
@@ -213,7 +222,7 @@ describe("luck", () => {
         );
 
         return Array.dedupe(
-          Array.flatten(Array.flatMap(fates, (f) => f.offers))
+          Array.flatten(Array.flatMap(fates, (f) => f.rewardShuffles))
         );
       });
 
@@ -224,6 +233,10 @@ describe("luck", () => {
       );
       assert.sameMembers(
         [...(yield* kindsWith(23))],
+        [...Card.rewardsBeforeShop]
+      );
+      assert.sameMembers(
+        [...(yield* kindsWith(26))],
         [...Card.RewardSchema.literals]
       );
     })
@@ -246,7 +259,9 @@ describe("luck", () => {
         Game.castFate(Game.start(seed))
       );
 
-      const offers = Array.flatMap(fates, (fate) => fate.offers);
+      const offers = Array.flatMap(fates, ({ rewardShuffles }) =>
+        Array.map(rewardShuffles, Shop.firstOffer)
+      );
 
       const isFair = Array.every(
         offers,

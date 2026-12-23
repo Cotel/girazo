@@ -28,7 +28,10 @@ const landing = () => (Motion.isReduced() ? Beats.LAND_STILL : Beats.LAND);
 const tellFrom = (after: View.View, before: View.View): Table.Told => {
   const change = { after, before };
 
-  const goesOn = Change.goesOn(change) && !Change.isNewRound(change);
+  const goesOn =
+    Change.goesOn(change) &&
+    !Change.isNewRound(change) &&
+    !Change.staysBetweenRounds(change);
 
   const beats = goesOn
     ? Beats.arrange({
@@ -79,15 +82,17 @@ export const make = async ({
 
   const progressDialog = ProgressDialog.make(ask);
 
+  const viewer = Viewer.make({ ask, slotOf: table.slotOf });
+
   const hud = Hud.make({
     ask,
     openProgress: progressDialog.open,
     setTableVisible: table.setVisible,
+    viewer,
   });
 
   // After the others: it adds its own to the dialogs they have set up.
   const coach = Coach.make(ask);
-  const viewer = Viewer.make({ ask, slotOf: table.slotOf });
   const agenda = Agenda.make();
 
   const panOf = (id: Card.Id) =>

@@ -20,10 +20,14 @@ export const GameSchema = Schema.Struct({
   movesBeforeLocks: Schema.optionalKey(
     Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
   ),
-  /** Saves without this field shuffled the original twelve rewards. */
+  /**
+   * Saves without this field shuffled the original twelve rewards. Only the
+   * games with all of them have a shop.
+   */
   rewardCount: Schema.optionalKey(
     Schema.Literals([
       Card.rewardsBeforeBubble.length,
+      Card.rewardsBeforeShop.length,
       Card.RewardSchema.literals.length,
     ])
   ),
@@ -40,19 +44,27 @@ export const start = (seed: number): Game => ({
   seed,
 });
 
-/** A game keeps the rewards it was dealt with. */
-const rewardsOf = ({ rewardCount }: Game): readonly Card.Reward[] => {
+const oldTrade = (rewards: readonly Card.Reward[]): Run.Trade => ({
+  hasShop: false,
+  rewards,
+});
+
+/** A game keeps the rewards it was dealt with, and the way to choose them. */
+const tradeOf = ({ rewardCount }: Game): Run.Trade => {
   if (rewardCount === undefined) {
-    return Card.originalRewards;
+    return oldTrade(Card.originalRewards);
   }
 
-  return rewardCount === Card.rewardsBeforeBubble.length
-    ? Card.rewardsBeforeBubble
-    : Card.RewardSchema.literals;
+  if (rewardCount === Card.rewardsBeforeBubble.length) {
+    return oldTrade(Card.rewardsBeforeBubble);
+  }
+
+  return rewardCount === Card.rewardsBeforeShop.length
+    ? oldTrade(Card.rewardsBeforeShop)
+    : Run.currentTrade;
 };
 
-export const castFate = (game: Game) =>
-  Run.castFate(game.seed, rewardsOf(game));
+export const castFate = (game: Game) => Run.castFate(game.seed, tradeOf(game));
 
 /** These only ever follow a turned card, so they are undone with it. */
 const isFollowUp = Move.MoveSchema.isAnyOf([
@@ -187,11 +199,12 @@ export const replay = (
 };
 
 /** These moves reveal cards, so they cannot be undone. */
-const isFinal = Move.MoveSchema.isAnyOf(["AddCard", "EndTurn", "RemoveCard"]);
+const isFinal = Move.MoveSchema.isAnyOf(["AddCard", "EndTurn", "RenewOffer"]);
 
 /**
- * Takes back the whole last activation. Whatever revealed a card stays: ending
- * the turn, Cloud, Rain or Bubble.
+ * Takes back the whole last activation, or the card just paid to leave the
+ * deck. Whatever revealed a card stays: ending the turn, Cloud, Rain, Bubble,
+ * other cards in the shop or a new round.
  */
 export const undo = (
   fate: Fate.Fate,
@@ -227,6 +240,7 @@ export const undo = (
         : { ...dated, historicalMoves: Math.min(game.historicalMoves, index) };
 
     const hasSeenCards =
+      run.number !== undone.number ||
       run.round.drawPile.length !== undone.round.drawPile.length;
 
     return yield* hasSeenCards

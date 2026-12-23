@@ -210,6 +210,22 @@ const changeDeck =
     });
   };
 
+const renew: Act = (page) =>
+  mustPlay(page, "renew", async () => {
+    await page.pressIn("#choice .renew", "button for three other cards");
+  });
+
+const undo: Act = async (page) => {
+  const { dialog } = await page.screen();
+  const { undo: name, undoRemoval } = page.words.buttons;
+
+  await mustPlay(page, "undo", () =>
+    dialog === "choice"
+      ? page.press(undoRemoval)
+      : page.pressAction("undo", [name])
+  );
+};
+
 const PANELS = {
   help: "#help",
   progress: "#progress-open",
@@ -253,7 +269,9 @@ const close: Act = async (page) => {
     throw new Error("There is nothing to close");
   }
 
-  if (dialog === "" && !(await isPinned(page))) {
+  if (dialog === "choice") {
+    await page.moveAway();
+  } else if (dialog === "" && !(await isPinned(page))) {
     // Only passing over the card: moving on is what closes it.
     await page.pressIn("#panel", "scoreboard");
   } else {
@@ -264,7 +282,12 @@ const close: Act = async (page) => {
 
   const after = await page.screen();
 
-  if (dialog === "" ? after.viewer !== "" : after.dialog === dialog) {
+  const isStillOpen =
+    dialog === "" || dialog === "choice"
+      ? after.viewer !== ""
+      : after.dialog === dialog;
+
+  if (isStillOpen) {
     throw new Error("It did not close");
   }
 };
@@ -387,6 +410,7 @@ const expect: Act = async (page, rest) => {
           pile: `${game.run.round.drawPile.length}`,
           round: `${game.run.number}`,
           stage: Rules.stageOf(game),
+          money: `${Rules.moneyOf(game) ?? "none"}`,
         }),
   };
 
@@ -478,7 +502,7 @@ export const steps: Readonly<
       ),
     help: "end-turn",
   },
-  expect: { act: expect, help: "expect FACT=VALUE... CARD=POSE...: fails if the screen says otherwise.\n      Facts: points goal turn price multiplier round stage cards deck pile dialog.\n      Poses: up tapped frozen locked ephemeral free gone" },
+  expect: { act: expect, help: "expect FACT=VALUE... CARD=POSE...: fails if the screen says otherwise.\n      Facts: points goal turn price multiplier round stage money cards deck pile dialog.\n      Poses: up tapped frozen locked ephemeral free gone" },
   "give-up": { act: giveUp, help: "give-up: with its warning" },
   key: {
     act: (page, name) => acting(() => page.key(name))(page, ""),
@@ -491,13 +515,21 @@ export const steps: Readonly<
   },
   open: { act: openPanel, help: "open help|progress|settings" },
   play: { act: play, help: "play CARD [> CARD, CARD] [pay CARD, CARD]: use it, choosing those cards" },
+  pick: {
+    act: async (page, card) => {
+      await page.pressIn(page.inShop(card), card);
+      await page.passTime(0.5);
+    },
+    help: "pick CARD: between rounds, choose it without confirming",
+  },
   press: {
     act: (page, name) => acting(() => page.press(name))(page, ""),
     help: "press NAME: anything else, by its accessible name",
   },
   read: { act: read, help: "read TEXT: fails if the screen does not say it" },
   reload: { act: reload, help: "reload: fails if the game is not the same afterwards" },
-  remove: { act: changeDeck("own"), help: "remove CARD: between rounds, take a card out of the deck" },
+  remove: { act: changeDeck("own"), help: "remove CARD: between rounds, pay to take a card out of the deck" },
+  renew: { act: renew, help: "renew: in the shop, pay to see three other cards" },
   set: { act: set, help: "set music|effects 0-100, set motion full|reduced|system (settings open)" },
   shot: { act: shoot, help: "shot NAME: save a picture of each view" },
   "skip-tutorial": {
@@ -505,11 +537,5 @@ export const steps: Readonly<
     help: "skip-tutorial",
   },
   tilt: { act: tilt, help: "tilt CARD: only tap it, without its choice" },
-  undo: {
-    act: (page) =>
-      mustPlay(page, "undo", () =>
-        page.pressAction("undo", [page.words.buttons.undo])
-      ),
-    help: "undo: the last play",
-  },
+  undo: { act: undo, help: "undo: the last play, or the card just removed in the shop" },
 };

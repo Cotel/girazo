@@ -1,20 +1,24 @@
 import * as FileSystem from "node:fs";
 
-import * as Card from "@girazo/rules/card";
 import { Array, Option, pipe, Schema } from "effect";
 
-import type * as Contract from "../contract.ts";
+import * as Contract from "../contract.ts";
 import * as Report from "../report.ts";
 
 const decode = Schema.decodeUnknownSync(
   Schema.fromJsonString(Report.RowSchema)
 );
 
-const [file, group = "all"] = process.argv.slice(2);
+const [file, group = "all", wanted = Contract.edition] = process.argv.slice(2);
+const edition = Number(wanted);
 
-if (file === undefined || !["all", "marked", "unmarked"].includes(group)) {
+if (
+  file === undefined ||
+  !["all", "marked", "unmarked"].includes(group) ||
+  !Schema.is(Report.EditionSchema)(edition)
+) {
   throw new Error(
-    "bun run history:stats <archivo.jsonl> [all|marked|unmarked]"
+    "bun run history:stats <archivo.jsonl> [all|marked|unmarked] [1|2]"
   );
 }
 
@@ -31,26 +35,12 @@ const games = pipe(
   )
 );
 
-const { verified, invalid, otherEdition, legacy } = Report.classify(games);
+const { verified, invalid, otherEdition, legacy } = Report.classify(
+  games,
+  edition
+);
 
 const rounds = Array.flatMap(verified, (game) => game.results.rounds);
-
-const mean = (values: readonly number[]) =>
-  Array.isReadonlyArrayEmpty(values)
-    ? null
-    : Number(
-        (
-          Array.reduce(values, 0, (total, n) => total + n) / values.length
-        ).toFixed(2)
-      );
-
-const cards = Array.map(Card.KindSchema.literals, (kind) => ({
-  card: kind,
-  offered: Array.filter(rounds, (round) => Array.contains(round.offer, kind))
-    .length,
-  picked: Array.filter(rounds, (round) => round.added === kind).length,
-  removed: Array.filter(rounds, (round) => round.removed === kind).length,
-}));
 
 const byRound = Array.makeBy(8, (index) => {
   const played = Array.getSomes(
@@ -77,7 +67,8 @@ const byRound = Array.makeBy(8, (index) => {
     gaveUp: count("GaveUp"),
     incomplete: count("Incomplete"),
     won: count("Won"),
-    meanSurplus: mean(Array.map(completed, (round) => round.surplus)),
+    meanSurplus: Report.mean(Array.map(completed, (round) => round.surplus)),
+    shop: Report.shopping(played),
     turns: Array.makeBy(4, (turn) => {
       const scores = pipe(
         played,
@@ -92,11 +83,15 @@ const byRound = Array.makeBy(8, (index) => {
         Array.getSomes
       );
 
-      return { turn: turn + 1, count: scores.length, meanPoints: mean(scores) };
+      return {
+        turn: turn + 1,
+        count: scores.length,
+        meanPoints: Report.mean(scores),
+      };
     }),
   };
 });
 
 process.stdout.write(
-  `${JSON.stringify({ verified: verified.length, invalid, otherEdition, legacy, cards, byRound }, null, 2)}\n`
+  `${JSON.stringify({ edition, verified: verified.length, invalid, otherEdition, legacy, cards: Report.cards(rounds), shop: Report.shopping(rounds), byRound }, null, 2)}\n`
 );

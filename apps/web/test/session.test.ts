@@ -4,6 +4,7 @@ import * as Game from "@girazo/rules/game";
 import * as Move from "@girazo/rules/move";
 import * as Round from "@girazo/rules/round";
 import * as Run from "@girazo/rules/run";
+import * as Shop from "@girazo/rules/shop";
 import { Array, Effect, Option, Schema } from "effect";
 
 import * as Session from "../src/session.ts";
@@ -95,11 +96,10 @@ describe("the game in progress", () => {
         const saved = yield* decode(text);
         const reopened = yield* Session.resume(Option.some(saved));
 
-        assert.deepStrictEqual(reopened.fate.offers[1], [
-          "Wave",
-          "Mountain",
-          "Mouth",
-        ]);
+        assert.deepStrictEqual(
+          Shop.firstOffer(reopened.fate.rewardShuffles[1] ?? []),
+          ["Wave", "Mountain", "Mouth"]
+        );
         assert.deepStrictEqual(reopened, second);
       })
   );
@@ -250,9 +250,7 @@ describe("the game in progress", () => {
         Array.replicate(endTurn, Round.TURNS)
       );
 
-      const offer = Run.StageSchema.guards.Choosing(chosen.run.stage)
-        ? chosen.run.stage.offer
-        : [];
+      const offer = Run.offerOf(chosen.run.stage);
 
       const next = playAll(
         chosen,

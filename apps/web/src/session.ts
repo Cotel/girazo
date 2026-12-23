@@ -153,8 +153,6 @@ export const undo = (session: Session): Option.Option<Session> =>
     Option.map(({ game, run }) => ({ ...session, game, run }))
   );
 
-const startsRound = Move.MoveSchema.isAnyOf(["AddCard", "RemoveCard"]);
-
 /** Points at the end of each turn of this round, or when it was given up. */
 export const pointsByTurn = ({
   fate,
@@ -163,7 +161,7 @@ export const pointsByTurn = ({
   run,
 }: Session): readonly number[] => {
   const roundStart = Option.match(
-    Array.findLastIndex(game.moves, startsRound),
+    Array.findLastIndex(game.moves, (move) => Run.startsRound(fate, move)),
     { onNone: () => 0, onSome: (index) => index + 1 }
   );
 

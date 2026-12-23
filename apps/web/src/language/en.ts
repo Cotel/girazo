@@ -2,6 +2,8 @@ import * as Activation from "@girazo/rules/activation";
 import type * as Card from "@girazo/rules/card";
 import * as Round from "@girazo/rules/round";
 import * as Run from "@girazo/rules/run";
+import * as Shop from "@girazo/rules/shop";
+import { Array } from "effect";
 
 import type { Glyph } from "../art/drawings.ts";
 import { line, sign, text } from "../art/piece.ts";
@@ -455,6 +457,7 @@ export const en = {
     newGame: "New game",
     play: "Play",
     undo: "Undo",
+    undoRemoval: "Put it back",
   },
   /** Why a card gives the points it gives, beside the number. */
   tallies: {
@@ -518,8 +521,8 @@ export const en = {
       "Before the colon is the cost. After it, the effect.",
       "The price starts at 1 each turn. It goes up by 1 for each card you pay to untap and each time you pay with Cloud. Bow neither pays it nor raises it. Untapping two at the start costs 1 + 2 = 3. The card already shows the total.",
       "You can’t tap or untap a frozen card until the end of the next turn. A locked card can’t be untapped for the rest of the round, but if it is untapped you can still tap it. A card can be both: then it can’t be tapped or untapped until the ice melts. Moon removes ice and locks.",
-      "Between rounds, add a card to your deck or remove one. With only 6, you must add.",
-      "You can’t undo a draw, the end of a turn or the choice between rounds.",
+      `Between rounds there is a shop. You take one of three cards for free, and you spend the points you scored over the goal: three new cards cost ${Shop.RENEWAL_STEP}, and ${Shop.RENEWAL_STEP} more each time; removing a card from your deck costs ${Shop.REMOVAL_PRICE}, once per shop. You lose what you don’t spend.`,
+      "You can’t undo a draw, the end of a turn, the three new cards or the card you take.",
       "You can give up from the “Round and deck” menu.",
       "Keyboard: arrows or 1 to 9 to move, Esc to go back, Z to undo and T to end the turn.",
     ],
@@ -539,20 +542,34 @@ export const en = {
       `Round ${round} beaten with ${points(total)}`,
     chooseCard: "Choose a card",
     chooseOneToAdd: "Choose a card to add",
-    hint: "Choose a card to read it. Confirm to change your deck.",
+    explain: Run.Obstructed.$match({
+      AlreadyRemoved: () => "Only one per shop",
+      NoCardsLeft: () => "No new cards left",
+      SmallestDeck: () => "Choose a card to add",
+      TooDear: ({ missing }) => `You need ${missing} more`,
+    }),
+    hold: "Touch and hold a card to see it up close.",
+    money: (_amount: number) => "To spend",
     next: ({
-      canRemove,
       goal,
       round,
     }: {
-      readonly canRemove: boolean;
       readonly goal: number;
       readonly round: number;
-    }) =>
-      `Round ${round} · ${points(goal)}. ${canRemove ? "Add a card or remove one." : "Add a card."}`,
+    }) => `Round ${round} · ${points(goal)}`,
+    offered: (kinds: readonly string[]) =>
+      `On offer: ${Array.join(kinds, ", ")}.`,
     remove: (name: string) => `Remove ${name}`,
+    removeFor: (name: string, price: number) =>
+      `Remove ${name} for ${points(price)}`,
+    removed: (name: string) => `You removed ${name}`,
+    removePaying: "Pay to remove one",
     removeTitle: "Or remove one from your deck",
+    renew: "Three new cards",
+    renewFor: (price: number) => `See three new cards for ${points(price)}`,
     smallestDeck: (size: number) => `Your deck needs at least ${cards(size)}`,
+    spokenMoney: (amount: number) => `You have ${points(amount)} to spend.`,
+    takeTitle: "Take a card",
   },
   ending: {
     beatAll: `You beat all ${Run.ROUNDS} rounds. Your final deck:`,

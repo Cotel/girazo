@@ -49,6 +49,10 @@ export const picture = (kind: Card.Kind) =>
 export const glyph = (name: Drawings.Glyph) =>
   image("glyph", Drawings.glyphs[name], cards.signs[name]);
 
+/** Points to pay or to spend: the purse sign and the figure. */
+export const price = (points: number) =>
+  element("span", "price", glyph("Purse"), element("b", "", `${points}`));
+
 /** Lettering and signs in a row, as on the card. */
 export const pieces = (line: readonly Piece.Piece[]) =>
   Array.map(

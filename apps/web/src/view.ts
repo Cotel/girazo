@@ -20,8 +20,10 @@ export const IntentSchema = Schema.TaggedUnion({
   GivesUp: {},
   /** Finishes or skips it: the waiting game comes back, or a new one starts. */
   LeavesTutorial: {},
-  /** Between rounds: removes one copy from the deck. */
+  /** Between rounds: removes one copy from the deck; in the shop, paying. */
   RemovesCard: { kind: Card.KindSchema },
+  /** In the shop: pays to see three other cards. */
+  RenewsOffer: {},
   StartsNew: {},
   StartsTutorial: {},
   /** Closes the viewer or drops the choice, without playing anything. */

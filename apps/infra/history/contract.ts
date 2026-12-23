@@ -5,7 +5,7 @@ import { Array, Schema } from "effect";
 
 export const path = "/api/games";
 export const maxBytes = 48 * 1024;
-export const edition = 1;
+export const edition = 2;
 
 export const SaveSchema = Schema.Struct({
   game: Game.GameSchema,
@@ -22,11 +22,22 @@ const TurnSchema = Schema.Struct({
 
 export type Turn = typeof TurnSchema.Type;
 
+// Only rounds that ended in the shop carry it, so what edition 1 sent, and what
+// its open tabs still send, keeps its exact shape.
+const ShopSchema = Schema.Struct({
+  /** The offers paid to go away, in order. The last one shown is `offer`. */
+  discarded: Schema.Array(
+    Schema.Array(Card.RewardSchema).check(Schema.isMaxLength(3))
+  ).check(Schema.isMaxLength(16)),
+  spent: Schema.Int,
+});
+
 const RoundSchema = Schema.Struct({
   added: Schema.optionalKey(Card.RewardSchema),
   goal: Schema.Int,
   offer: Schema.Array(Card.RewardSchema).check(Schema.isMaxLength(3)),
   removed: Schema.optionalKey(Card.KindSchema),
+  shop: Schema.optionalKey(ShopSchema),
   surplus: Schema.Int,
   turns: Schema.Array(TurnSchema).check(Schema.isMaxLength(4)),
 });

@@ -62,7 +62,7 @@ const canGiveUp = ({ maybeLesson, session }: View.View) =>
 
 /** Between rounds the pile is what the last one left, and says nothing. */
 const deckOf = (run: Run.Run) =>
-  Run.StageSchema.guards.Choosing(run.stage)
+  Run.isBetweenRounds(run.stage)
     ? []
     : [
         element("h3", "", progress.deck(run.round.drawPile.length)),

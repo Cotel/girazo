@@ -2,7 +2,10 @@ import { Array, Effect, Option, Schedule, Schema } from "effect";
 
 import * as Contract from "./contract.ts";
 
-const key = "girazo:outbox";
+const key = "girazo:outbox:2";
+
+// Tabs opened before the shop cannot read its games and would write over them.
+const oldKey = "girazo:outbox";
 const limit = 12;
 
 export interface StoragePort {
@@ -47,13 +50,12 @@ export const post = (snapshot: Contract.Snapshot) =>
     })
   ).pipe(Effect.timeout("10 seconds"));
 
+const readQueue = (value: string | null) =>
+  Option.getOrElse(decodeQueue(value), Array.empty<Contract.Snapshot>);
+
 export const make = (store: StoragePort, send: typeof post) => {
   let cached = store.read(key);
-
-  let pending: readonly Contract.Snapshot[] = Option.getOrElse(
-    decodeQueue(cached),
-    () => []
-  );
+  let pending = readQueue(cached);
 
   // Re-read before each change, including acknowledgements from a slow POST.
   const refresh = () => {
@@ -78,6 +80,15 @@ export const make = (store: StoragePort, send: typeof post) => {
       cached = serialized;
     }
   };
+
+  // An old tab still open may send the same games: the server keeps only one.
+  const left = readQueue(store.read(oldKey));
+
+  if (Array.isReadonlyArrayNonEmpty(left)) {
+    pending = Array.takeRight([...left, ...pending], limit);
+    persist();
+    store.write(oldKey, "[]");
+  }
 
   const enqueue = (snapshot: Contract.Snapshot) => {
     refresh();

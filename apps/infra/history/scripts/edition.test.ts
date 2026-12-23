@@ -26,9 +26,9 @@ describe("history edition", () => {
     assert.deepStrictEqual(
       { edition: Contract.edition, fingerprint },
       {
-        edition: 1,
+        edition: 2,
         fingerprint:
-          "a1d762b52e60d14ff7cb8ddd8e46a63f3fe182ddd4e95f3702062dc68272b7fb",
+          "5cdd5128ce06325e0e0d35afde2757b340b4f3ff621f7ec7f45c4bf6ce855edb",
       },
       "Replay code changed. Bump edition in contract.ts if the rules changed, then update the edition and fingerprint here. For equivalent rules, update only the fingerprint."
     );

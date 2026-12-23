@@ -60,7 +60,14 @@ describe("every turn ends, because", () => {
       assert.isAtMost(far, near, GROWS);
 
       assert.sameMembers(
-        [...seen, "AddCard", "EndTurn", "RemoveCard", "StraightenFree"],
+        [
+          ...seen,
+          "AddCard",
+          "EndTurn",
+          "RemoveCard",
+          "RenewOffer",
+          "StraightenFree",
+        ],
         Object.keys(Move.MoveSchema.cases),
         "This check does not know every kind of move"
       );

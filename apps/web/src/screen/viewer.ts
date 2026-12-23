@@ -17,6 +17,22 @@ type Ask = (intent: View.Intent) => void;
 /** Pinned, it can be pressed; in passing, it is only looked at. */
 type Hold = "Passing" | "Pinned";
 
+/** A card outside the table, with its terms as printed. */
+export interface Printed {
+  readonly beside: HTMLElement;
+  readonly kind: Card.Kind;
+  /** What the copy leaves in view. */
+  readonly under: HTMLElement;
+}
+
+interface Spot {
+  /** From the middle of the card to the edge of its copy. */
+  readonly reach: number;
+  readonly top: number;
+  readonly x: number;
+  readonly y: number;
+}
+
 const { cases } = View.IntentSchema;
 
 const { words } = Catalogs;
@@ -116,6 +132,7 @@ export const make = ({
 
   let view: View.View | null = null;
   let maybePassing: Option.Option<Card.Id> = Option.none();
+  let maybePrinted: Option.Option<Printed> = Option.none();
   let maybeShown: Option.Option<Card.Id> = Option.none();
   let openedAt = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -137,10 +154,11 @@ export const make = ({
     return made;
   };
 
+  /** `maybeChooser`: the card whose options can be pressed here. */
   const clauseNode = (
-    card: Card.Card,
+    kind: Card.Kind,
     { cost, effect, maybeAmount, maybeObstacle, spoken }: CardText.Clause,
-    canChoose: boolean
+    maybeChooser: Option.Option<Card.Id>
   ) => {
     const lines = ruled(
       spoken,
@@ -155,16 +173,11 @@ export const make = ({
     return Option.match(maybeObstacle, {
       onNone: () =>
         pipe(
-          maybeAmount,
-          Option.filter(() => canChoose),
+          Option.all({ amount: maybeAmount, card: maybeChooser }),
           Option.match({
             onNone: () => element("div", "choice", ...lines),
-            onSome: (amount) =>
-              button(
-                "choice",
-                cases.ChoosesOption.make({ amount, card: card.id }),
-                ...lines
-              ),
+            onSome: (option) =>
+              button("choice", cases.ChoosesOption.make(option), ...lines),
           })
         ),
       onSome: (reason) =>
@@ -172,25 +185,25 @@ export const make = ({
           "div",
           "choice struck",
           element("s", "", ...lines),
-          element("span", "strip", Words.obstacle(words, card.kind, reason))
+          element("span", "strip", Words.obstacle(words, kind, reason))
         ),
     });
   };
 
   const rulesOf = (
-    round: Round.Round,
-    card: Card.Card,
-    canChoose: boolean
+    kind: Card.Kind,
+    terms: Activation.Terms,
+    maybeChooser: Option.Option<Card.Id>
   ): readonly Node[] => {
-    const clauses = CardText.clauses(card.kind, Activation.terms(round, card));
+    const clauses = CardText.clauses(kind, terms);
 
     if (Array.isReadonlyArrayEmpty(clauses)) {
-      return gainNodes(card.kind);
+      return gainNodes(kind);
     }
 
     return Array.flatMap(clauses, (clause, index) => [
       ...(index > 0 ? [element("p", "or", words.cards.or)] : []),
-      clauseNode(card, clause, canChoose),
+      clauseNode(kind, clause, maybeChooser),
     ]);
   };
 
@@ -255,7 +268,30 @@ export const make = ({
     ];
   };
 
-  const place = (card: Card.Card) => {
+  const spotOf = (card: Card.Card): Spot => {
+    const { size, x, y } = slotOf(card.id);
+
+    return {
+      reach: (size * (card.upright ? UPRIGHT_WIDTH : 1)) / 2 + GAP,
+      // The points and the price are above.
+      top: byId("table").getBoundingClientRect().top,
+      x,
+      y,
+    };
+  };
+
+  const spotBeside = ({ beside, under }: Printed): Spot => {
+    const { height, left, top, width } = beside.getBoundingClientRect();
+
+    return {
+      reach: width / 2 + GAP,
+      top: under.getBoundingClientRect().bottom + EDGE,
+      x: left + width / 2,
+      y: top + height / 2,
+    };
+  };
+
+  const place = ({ reach, top, x, y }: Spot) => {
     const isPhone = globalThis.innerWidth < PHONE_WIDTH;
 
     node.classList.toggle("sheet", isPhone);
@@ -266,19 +302,13 @@ export const make = ({
       return;
     }
 
-    const { size, x, y } = slotOf(card.id);
     const { offsetHeight, offsetWidth } = node;
 
-    // Clear of the scoreboard if it fits: the points and the price are there.
+    // Clear of what is above, if it fits.
     const clearTop = Math.max(
       EDGE,
-      Math.min(
-        byId("table").getBoundingClientRect().top,
-        globalThis.innerHeight - offsetHeight - EDGE
-      )
+      Math.min(top, globalThis.innerHeight - offsetHeight - EDGE)
     );
-
-    const reach = (size * (card.upright ? UPRIGHT_WIDTH : 1)) / 2 + GAP;
 
     const left =
       x < globalThis.innerWidth / 2 ? x + reach : x - reach - offsetWidth;
@@ -294,7 +324,64 @@ export const make = ({
     maybeShown = Option.none();
   };
 
+  const write = ({
+    foot,
+    hold,
+    kind,
+    note,
+    rules,
+  }: {
+    readonly foot: readonly Node[];
+    readonly hold: Hold;
+    readonly kind: Card.Kind;
+    readonly note: string;
+    readonly rules: readonly Node[];
+  }) => {
+    const close = button("close", cases.StepsBack.make({}), "×");
+
+    close.setAttribute("aria-label", words.buttons.close);
+    node.dataset.hold = hold;
+    node.dataset.kind = kind;
+    node.setAttribute("aria-label", words.cards.names[kind]);
+    node.replaceChildren(
+      picture(kind),
+      element(
+        "div",
+        "text",
+        element(
+          "div",
+          "rules",
+          ...rules,
+          ...(note === "" ? [] : [element("p", "note", note)])
+        ),
+        element("div", "foot", ...foot)
+      ),
+      ...(hold === "Pinned" ? [close] : [])
+    );
+    node.hidden = false;
+  };
+
+  const paintPrinted = (printed: Printed) => {
+    const { kind } = printed;
+
+    write({
+      foot: [],
+      hold: "Passing",
+      kind,
+      note: words.cards.notes[kind],
+      rules: rulesOf(kind, Activation.printedTerms(kind), Option.none()),
+    });
+    maybeShown = Option.none();
+    place(spotBeside(printed));
+  };
+
   const paint = () => {
+    if (Option.isSome(maybePrinted)) {
+      paintPrinted(maybePrinted.value);
+
+      return;
+    }
+
     const pinned = pipe(
       Option.fromNullishOr(view),
       Option.map(({ attention }) => attention),
@@ -339,30 +426,18 @@ export const make = ({
     ).trim();
 
     maybeShown = Option.some(card.id);
-    node.dataset.hold = hold;
-    node.dataset.kind = card.kind;
-    node.setAttribute("aria-label", words.cards.names[card.kind]);
-
-    const close = button("close", cases.StepsBack.make({}), "×");
-
-    close.setAttribute("aria-label", words.buttons.close);
-    node.replaceChildren(
-      picture(card.kind),
-      element(
-        "div",
-        "text",
-        element(
-          "div",
-          "rules",
-          ...rulesOf(round, card, canChoose),
-          ...(note === "" ? [] : [element("p", "note", note)])
-        ),
-        element("div", "foot", ...footOf(view, card, hold))
+    write({
+      foot: footOf(view, card, hold),
+      hold,
+      kind: card.kind,
+      note,
+      rules: rulesOf(
+        card.kind,
+        Activation.terms(round, card),
+        canChoose ? Option.some(card.id) : Option.none()
       ),
-      ...(hold === "Pinned" ? [close] : [])
-    );
-    node.hidden = false;
-    place(card);
+    });
+    place(spotOf(card));
   };
 
   /**
@@ -414,6 +489,26 @@ export const make = ({
         },
         isChoosing ? CHOOSING_DELAY_MS : PASSING_DELAY_MS
       );
+    },
+    /** Where the copy is drawn: a dialog hides whatever is outside it. */
+    moveTo: (host: HTMLElement) => {
+      host.append(node);
+    },
+    passPrinted: (next: Option.Option<Printed>) => {
+      globalThis.clearTimeout(timer);
+
+      const show = () => {
+        maybePrinted = next;
+        paint();
+      };
+
+      if (Option.isNone(next)) {
+        show();
+
+        return;
+      }
+
+      timer = globalThis.setTimeout(show, PASSING_DELAY_MS);
     },
     render: (next: View.View) => {
       view = next;

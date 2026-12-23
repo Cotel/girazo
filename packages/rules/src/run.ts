@@ -4,6 +4,7 @@ import * as Card from "./card.ts";
 import * as Fate from "./fate.ts";
 import * as Move from "./move.ts";
 import * as Round from "./round.ts";
+import * as Shop from "./shop.ts";
 
 export const goals = [22, 26, 30, 34, 38, 42, 46, 50] as const;
 
@@ -15,9 +16,11 @@ export const SMALLEST_DECK = Round.DEALT;
 const LARGEST_DECK = Card.starterDeck.length + ROUNDS - 1;
 
 export const StageSchema = Schema.TaggedUnion({
+  /** Between rounds, in the games dealt before the shop. */
   Choosing: { offer: Schema.Array(Card.RewardSchema) },
   Lost: {},
   Playing: {},
+  Shopping: { shop: Shop.ShopSchema },
   Won: {},
 });
 
@@ -36,6 +39,7 @@ export type Run = typeof RunSchema.Type;
 export type Refusal = Data.TaggedEnum<{
   CannotAdd: { readonly kind: Card.Kind };
   CannotRemove: { readonly kind: Card.Kind };
+  CannotRenew: object;
   InRound: { readonly refusal: Round.Refusal };
   WrongStage: { readonly stage: Stage };
 }>;
@@ -49,16 +53,72 @@ export interface Step {
 
 const { cases, guards } = StageSchema;
 
-export const castFate = (
-  seed: number,
-  rewards: readonly Card.Reward[] = Card.RewardSchema.literals
-) => Fate.cast(seed, { deckSize: LARGEST_DECK, rewards, rounds: ROUNDS });
+export const isBetweenRounds = StageSchema.isAnyOf(["Choosing", "Shopping"]);
+
+/** What a game brings between rounds, fixed when it is dealt. */
+export type Trade = Pick<Fate.Fate, "hasShop"> & {
+  readonly rewards: readonly Card.Reward[];
+};
+
+export const currentTrade: Trade = {
+  hasShop: true,
+  rewards: Card.RewardSchema.literals,
+};
+
+export const castFate = (seed: number, trade: Trade = currentTrade) =>
+  Fate.cast(seed, { ...trade, deckSize: LARGEST_DECK, rounds: ROUNDS });
 
 export const goalOf = ({ number }: Run) => goals[number - 1] ?? 0;
 
 export const reachedGoal = (run: Run) => run.round.points >= goalOf(run);
 
+/** Points over the goal: what the shop is paid with. */
+export const surplusOf = (run: Run) => run.round.points - goalOf(run);
+
+export const moneyOf = (run: Run, shop: Shop.Shop) =>
+  surplusOf(run) - Shop.spent(shop);
+
 export const canRemove = ({ deck }: Run) => deck.length > SMALLEST_DECK;
+
+const shuffledFor = ({ rewardShuffles }: Fate.Fate, { number }: Run) =>
+  rewardShuffles[number - 1] ?? [];
+
+/** Why something in the shop cannot be bought. */
+export type Obstacle = Data.TaggedEnum<{
+  AlreadyRemoved: object;
+  NoCardsLeft: object;
+  SmallestDeck: object;
+  TooDear: { readonly missing: number };
+}>;
+
+export const Obstructed = Data.taggedEnum<Obstacle>();
+
+const tooDear = (money: number, price: number) =>
+  money < price
+    ? Option.some(Obstructed.TooDear({ missing: price - money }))
+    : Option.none();
+
+export const removalObstacle = (
+  run: Run,
+  shop: Shop.Shop
+): Option.Option<Obstacle> => {
+  if (Option.isSome(shop.maybeRemoved)) {
+    return Option.some(Obstructed.AlreadyRemoved());
+  }
+
+  return canRemove(run)
+    ? tooDear(moneyOf(run, shop), Shop.REMOVAL_PRICE)
+    : Option.some(Obstructed.SmallestDeck());
+};
+
+export const renewalObstacle = (
+  fate: Fate.Fate,
+  run: Run,
+  shop: Shop.Shop
+): Option.Option<Obstacle> =>
+  Option.isNone(Shop.nextOffer(shop, shuffledFor(fate, run)))
+    ? Option.some(Obstructed.NoCardsLeft())
+    : tooDear(moneyOf(run, shop), Shop.renewalPrice(shop));
 
 const startRound = (
   fate: Fate.Fate,
@@ -78,9 +138,15 @@ const stageAfterRound = (fate: Fate.Fate, run: Run): Stage => {
     return cases.Lost.make({});
   }
 
-  return run.number === ROUNDS
-    ? cases.Won.make({})
-    : cases.Choosing.make({ offer: fate.offers[run.number - 1] ?? [] });
+  if (run.number === ROUNDS) {
+    return cases.Won.make({});
+  }
+
+  const shuffled = shuffledFor(fate, run);
+
+  return fate.hasShop
+    ? cases.Shopping.make({ shop: Shop.open(shuffled) })
+    : cases.Choosing.make({ offer: Shop.firstOffer(shuffled) });
 };
 
 const playInRound = (
@@ -117,36 +183,118 @@ const nextRound = (
   run: startRound(fate, { deck, number: run.number + 1 }),
 });
 
+/** The cards that can be taken now. */
+export const offerOf = StageSchema.match({
+  Choosing: ({ offer }) => offer,
+  Lost: () => [],
+  Playing: () => [],
+  Shopping: ({ shop }) => Shop.offer(shop),
+  Won: () => [],
+});
+
 const addCard = (
   fate: Fate.Fate,
   run: Run,
   kind: Card.Reward
 ): Result.Result<Step, Refusal> => {
-  if (!guards.Choosing(run.stage)) {
+  if (!isBetweenRounds(run.stage)) {
     return Result.fail(Refused.WrongStage({ stage: run.stage }));
   }
 
-  return Array.contains(run.stage.offer, kind)
+  return Array.contains(offerOf(run.stage), kind)
     ? Result.succeed(nextRound(fate, run, [...run.deck, kind]))
     : Result.fail(Refused.CannotAdd({ kind }));
 };
+
+const without = (deck: readonly Card.Kind[], kind: Card.Kind) =>
+  pipe(
+    Array.findFirstIndex(deck, (other) => other === kind),
+    Option.map((index) => Array.remove(deck, index))
+  );
+
+const buyRemoval = (
+  run: Run,
+  shop: Shop.Shop,
+  kind: Card.Kind
+): Option.Option<Step> =>
+  pipe(
+    without(run.deck, kind),
+    Option.filter(() => Option.isNone(removalObstacle(run, shop))),
+    Option.map((deck) => ({
+      happenings: [],
+      run: {
+        ...run,
+        deck,
+        stage: cases.Shopping.make({
+          shop: { ...shop, maybeRemoved: Option.some(kind) },
+        }),
+      },
+    }))
+  );
+
+/** Before the shop, removing a card was instead of adding one. */
+const removeInstead = (
+  fate: Fate.Fate,
+  run: Run,
+  kind: Card.Kind
+): Option.Option<Step> =>
+  pipe(
+    without(run.deck, kind),
+    Option.filter(() => canRemove(run)),
+    Option.map((deck) => nextRound(fate, run, deck))
+  );
 
 const removeCard = (
   fate: Fate.Fate,
   run: Run,
   kind: Card.Kind
 ): Result.Result<Step, Refusal> => {
-  if (!guards.Choosing(run.stage)) {
-    return Result.fail(Refused.WrongStage({ stage: run.stage }));
+  const { stage } = run;
+
+  if (!isBetweenRounds(stage)) {
+    return Result.fail(Refused.WrongStage({ stage }));
   }
 
-  return pipe(
-    Array.findFirstIndex(run.deck, (other) => other === kind),
-    Option.filter(() => canRemove(run)),
-    Option.map((index) => nextRound(fate, run, Array.remove(run.deck, index))),
-    Result.fromOption(() => Refused.CannotRemove({ kind }))
+  return Result.fromOption(
+    guards.Shopping(stage)
+      ? buyRemoval(run, stage.shop, kind)
+      : removeInstead(fate, run, kind),
+    () => Refused.CannotRemove({ kind })
   );
 };
+
+const renewOffer = (
+  fate: Fate.Fate,
+  run: Run
+): Result.Result<Step, Refusal> => {
+  const { stage } = run;
+
+  if (!guards.Shopping(stage)) {
+    return Result.fail(Refused.WrongStage({ stage }));
+  }
+
+  const { shop } = stage;
+
+  return pipe(
+    Shop.nextOffer(shop, shuffledFor(fate, run)),
+    Option.filter(() => Option.isNone(renewalObstacle(fate, run, shop))),
+    Option.map((next) => ({
+      happenings: [],
+      run: {
+        ...run,
+        stage: cases.Shopping.make({
+          shop: { ...shop, offers: Array.append(shop.offers, next) },
+        }),
+      },
+    })),
+    Result.fromOption(() => Refused.CannotRenew())
+  );
+};
+
+/** In the shop, removing a card is one more purchase: the round waits. */
+export const startsRound = ({ hasShop }: Fate.Fate, move: Move.Move) =>
+  Move.MoveSchema.guards.AddCard(move) ||
+  (Move.MoveSchema.guards.RemoveCard(move) && !hasShop);
 
 export const play = (
   fate: Fate.Fate,
@@ -158,6 +306,7 @@ export const play = (
     {
       AddCard: ({ kind }) => addCard(fate, run, kind),
       RemoveCard: ({ kind }) => removeCard(fate, run, kind),
+      RenewOffer: () => renewOffer(fate, run),
     },
     (inRound) => playInRound(fate, run, inRound)
   );

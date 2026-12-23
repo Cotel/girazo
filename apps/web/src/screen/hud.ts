@@ -17,6 +17,7 @@ import { byId, dialogById, element, glyph, picture } from "./element.ts";
 import * as Icons from "./icons.ts";
 import * as Motion from "./motion.ts";
 import type { Told } from "./table.ts";
+import type { Viewer } from "./viewer.ts";
 
 type Ask = ActionButton.Ask;
 
@@ -133,7 +134,7 @@ const actionOf = (view: View.View): Option.Option<Action> => {
 
 const gaveUpWords = ({ maybeLeftAt, run }: Session.Session) =>
   Option.map(maybeLeftAt, (stage) =>
-    Run.StageSchema.guards.Choosing(stage)
+    Run.isBetweenRounds(stage)
       ? words.ending.gaveUpAfter(run.number)
       : words.ending.gaveUp(run.number)
   );
@@ -164,6 +165,7 @@ const savoring = Run.StageSchema.match({
   Choosing: () => 0.75,
   Lost: () => 0.95,
   Playing: () => 0,
+  Shopping: () => 0.75,
   Won: () => 1.5,
 });
 
@@ -193,16 +195,24 @@ export const make = ({
   ask,
   openProgress,
   setTableVisible,
+  viewer,
 }: {
   ask: Ask;
   openProgress: () => void;
   setTableVisible: (isVisible: boolean) => void;
+  viewer: Viewer;
 }) => {
   const message = byId("message");
   const intro = dialogById("intro");
   const result = dialogById("result");
   const help = byId("help");
-  const chooser = Chooser.make({ ask, openProgress, setTableVisible });
+
+  const chooser = Chooser.make({
+    ask,
+    openProgress,
+    setTableVisible,
+    viewer,
+  });
 
   const undo = ActionButton.make("plain", ask);
   const primary = ActionButton.make("primary", ask);
@@ -442,7 +452,9 @@ export const make = ({
 
       finalTimer?.kill();
 
-      if (isFinished) {
+      if (chooser.isOpen() && Run.isBetweenRounds(stage)) {
+        chooser.show(view.session);
+      } else if (isFinished) {
         // On returning to a saved game there is no ending to wait for.
         const wait = goesOn ? waitFor(run, beats) : 0.05;
 
@@ -451,7 +463,7 @@ export const make = ({
             chooser.close();
             showResult(view);
           } else {
-            chooser.open(run);
+            chooser.show(view.session);
           }
         });
       } else {

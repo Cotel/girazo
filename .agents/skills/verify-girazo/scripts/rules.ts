@@ -96,6 +96,12 @@ export const seen = ({ run }: Session.Session): Seen => {
   };
 };
 
+/** What is left to spend in the shop, or null out of it. */
+export const moneyOf = ({ run }: Session.Session) =>
+  Run.StageSchema.guards.Shopping(run.stage)
+    ? Run.moneyOf(run, run.stage.shop)
+    : null;
+
 export const stageOf = ({ run }: Session.Session) => {
   if (run.stage._tag !== "Playing") {
     return run.stage._tag.toLowerCase();

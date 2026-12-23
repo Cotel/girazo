@@ -24,6 +24,8 @@ Estado: aprobada por Miguel el 22 de diciembre de 2026. Falta construirla.
 
 **Cereza acumula hasta x4 y suma 2 si acaba girada.** Lo decidió Miguel el 23 de diciembre de 2026: antes sumaba 2 al girar y dos Cerezas no hacían x4. Sin el máximo habría turnos sin fin. Las jugadas ya guardadas conservan la Cereza que tenían. Las cifras medidas de este documento son de antes de este cambio.
 
+**Entre rondas hay una tienda.** Lo decidió Miguel el 23 de diciembre de 2026: antes se añadía una carta o se quitaba una, gratis las dos cosas. Las reglas están en «La tienda». Las partidas ya empezadas conservan hasta el final su elección y sus ofertas de entonces. La curva no cambia. Las cifras medidas de este documento son de antes de este cambio.
+
 **Cómo leerlo.** «Medido» sale del simulador. «Supongo» es opinión mía. Un jugador simulado no dice si el juego divierte.
 
 ## 1. Las cartas nuevas
@@ -72,7 +74,7 @@ Las cinco ideas de Miguel están y las cinco funcionan. Un cambio y un aviso:
 **Generales**
 
 - En la mesa caben 9 cartas (tres filas de tres en el móvil). Si está llena, no llega ninguna.
-- El mazo nunca baja de 6 cartas, que son las que se ven en una ronda. Con 6 hay que añadir.
+- El mazo nunca baja de 6 cartas, que son las que se ven en una ronda. Con 6 no se puede quitar ninguna.
 - Se pueden tener copias de la misma carta.
 - Las cartas que quitan Boca, Escoba y Pompa vuelven al mazo para la ronda siguiente.
 
@@ -193,13 +195,29 @@ Una ronda es «imposible» si ni conociendo el orden se llegaba. Para el jugador
 
 Se reducen empezando en 22 en vez de 32. La segunda oportunidad las bajaba más, pero está descartada: queda ese 8,3 %. Quien elige mal las cartas encuentra muchas más rondas imposibles (cerca del 39 % de las partidas del medio), porque su mazo no da para más.
 
-## 3. Qué cartas se ofrecen
+## 3. La tienda
 
-Tres cartas distintas al azar entre las catorce nuevas y Flor, todas con la misma probabilidad. Sin rarezas. Las partidas empezadas antes de añadir Viento y Muelle conservan las mismas ofertas entre las doce originales hasta el final.
+Al superar una ronda, menos la octava, se abre la tienda. El dinero es el excedente: los puntos de la ronda menos los que pedía. Lo que no se gasta se pierde al salir.
+
+| Qué | Cuánto cuesta | Cuántas veces |
+| --- | --- | --- |
+| Llevarse una de las tres cartas | Gratis | Una, obligatoria: cierra la tienda y empieza la ronda siguiente |
+| Ver otras tres | 8, y 8 más cada vez: 8, 16, 24... En la tienda siguiente vuelve a 8 | Las que se puedan pagar, mientras queden tres sin ver |
+| Quitar una carta del mazo | 20 | Una por tienda |
+
+- Se ofrecen todas las cartas menos Ojo y Estrella, 26, con la misma probabilidad y sin rarezas. Arco, Llama y Semilla entran ahora en las ofertas.
+- Ver otras tres trae siempre cartas que no han salido en esa tienda: las siguientes del barajado de esa ronda, echado al empezar la partida. Las que se dejan atrás ya no se pueden coger. Con 26 cartas salen ocho tandas como mucho.
+- Quitar y ver otras tres se hace antes de llevarse la carta, en cualquier orden y sin que cambien los precios.
+- Cada compra es una jugada, así que recargar y repetir el reparto dan lo mismo.
+- Una carta quitada se puede devolver, y se recupera lo pagado, si fue la última jugada. Ver otras tres y llevarse una carta no se deshacen, porque enseñan cartas nuevas.
+
+### Qué se ofrecía antes de la tienda
+
+Tres cartas distintas al azar entre las catorce nuevas y Flor, todas con la misma probabilidad. Sin rarezas. Después se sumaron las ocho del 23 de diciembre. Las partidas empezadas antes de añadir Viento y Muelle conservan las mismas ofertas entre las doce originales hasta el final.
 
 Ofrecer también las seis iniciales no cambia las victorias (91,9 % frente a 91,5 %), y esas cartas apenas se cogían.
 
-### ¿Añadir o quitar?
+### ¿Añadir o quitar? (antes de la tienda)
 
 Ninguna gana siempre. Victorias del jugador bueno según cuántas de las siete veces quita, con segunda oportunidad:
 
