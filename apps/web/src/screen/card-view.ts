@@ -70,6 +70,9 @@ const FROZEN_CHILL = 0.42;
 /** Two darkenings at once would swallow the lettering. */
 const LOCKED_WHILE_DIMMED = 0.35;
 
+/** How far the mark of a chosen card moves aside to leave a seal in view. */
+const BESIDE_SEAL = 152;
+
 /** Seals gather in the corner opposite the turn sign and never cover the text. */
 const SEALS = { size: 1, step: 166 };
 
@@ -164,6 +167,9 @@ export const make = ({
 
   let shown = card;
   let role: Role = "Idle";
+  let hasIce = false;
+  let hasLock = false;
+  let badgeShift = 0;
   let flip: gsap.core.Timeline | null = null;
   let entrance: gsap.core.Timeline | null = null;
 
@@ -209,7 +215,10 @@ export const make = ({
 
     stick(ice, pose.frozen, seals.size);
     stick(lock, pose.locked, seals.size);
-    badge.position.set(mix(168, 244, pose.angle), mix(-236, -160, pose.angle));
+    badge.position.set(
+      mix(168, 244, pose.angle) - badgeShift,
+      mix(-236, -160, pose.angle)
+    );
     badge.scale.set(pose.badge * 0.95);
     secondBadge.position.set(badge.x - 132, badge.y);
     secondBadge.scale.set(pose.secondBadge * 0.95);
@@ -355,6 +364,7 @@ export const make = ({
 
     if (picked !== null) {
       badge.texture = picked;
+      badgeShift = card.isEphemeral || hasIce || hasLock ? BESIDE_SEAL : 0;
     }
 
     animate({
@@ -365,8 +375,6 @@ export const make = ({
     });
   };
 
-  let hasIce = false;
-  let hasLock = false;
   let restingChill = 0;
 
   const seal = (status: "frozen" | "locked", isOn: boolean, delay: number) => {

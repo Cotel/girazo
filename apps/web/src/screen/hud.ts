@@ -238,7 +238,7 @@ export const make = ({
         element("li", "", Icons.draw(icon), words.help.signs[icon])
       )
     ),
-    close
+    element("div", "buttons", close)
   );
 
   // Focus goes to the last button: without this, on a phone the help would open

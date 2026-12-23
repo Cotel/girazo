@@ -726,13 +726,6 @@ dialog ol {
   margin: 14px 0 10px;
 }
 
-dialog > .primary {
-  position: sticky;
-  bottom: 0;
-  width: 100%;
-  margin-top: 14px;
-}
-
 #intro > .plain {
   width: 100%;
   margin-top: 14px;
@@ -787,8 +780,8 @@ dialog > .primary {
   cursor: default;
 }
 
-/* A long deck scrolls behind the buttons, which stay in view. */
-#progress .buttons {
+/* What does not fit scrolls behind the buttons, which stay in view. */
+:is(#audio, #intro, #progress) > .buttons {
   position: sticky;
   bottom: -22px;
   padding: 8px 0 22px;

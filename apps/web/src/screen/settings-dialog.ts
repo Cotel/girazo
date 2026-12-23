@@ -132,7 +132,13 @@ export const make = ({
   close.addEventListener("click", () => {
     node.close();
   });
-  node.append(title, music.node, effects.node, motion.node, close);
+  node.append(
+    title,
+    music.node,
+    effects.node,
+    motion.node,
+    element("div", "buttons", close)
+  );
   opener.addEventListener("click", () => {
     node.showModal();
   });
