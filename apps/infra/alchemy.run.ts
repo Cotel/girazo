@@ -2,7 +2,7 @@ import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Alchemy from "alchemy";
 import { Effect, Option } from "effect";
 
-import * as Cartridge from "./history/install.ts";
+import * as History from "./history.ts";
 
 const webRoot = `${import.meta.dirname}/../web`;
 
@@ -16,10 +16,9 @@ export default Alchemy.Stack(
     state: Alchemy.localState(),
   },
   Effect.gen(function* deployGirazo() {
-    const cartridge = yield* Cartridge.install;
+    const history = yield* History.install;
 
     const site = yield* Cloudflare.Website.StaticSite("Web", {
-      ...cartridge,
       // Alchemy runs this without a shell, so `env` sets the variable.
       command: Option.match(maybeSiteUrl, {
         onNone: () => "bun run build",
@@ -27,12 +26,15 @@ export default Alchemy.Stack(
       }),
       compatibility: { date: "2026-11-24" },
       cwd: webRoot,
+      env: history.env,
+      logpush: history.logpush,
+      main: history.main,
       memo: {
         include: [
           "**/*",
           "../../packages/rules/src/**",
           "../../favicon.svg",
-          "../infra/history/**",
+          ...history.sources,
         ],
         lockfile: true,
       },

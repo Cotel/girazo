@@ -1,8 +1,8 @@
 {
   "name": "girazo",
-  "main": "worker.ts",
+  "main": "src/worker.ts",
   "compatibility_date": "2026-11-24",
-  "assets": { "directory": "../../web/dist" },
+  "assets": { "directory": "../../apps/web/dist" },
   "observability": { "enabled": false },
   "d1_databases": [
     {

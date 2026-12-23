@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "diagnostics": false,
+        "namespaceImportPackages": ["effect"],
+        "allowedUnstableApis": ["effect/crypto/SecureRandom", "@effect/vitest"]
+      }
+    ]
+  },
+  "include": ["src", "test", "scripts"]
+}

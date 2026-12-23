@@ -8,11 +8,11 @@ import * as Run from "@girazo/rules/run";
 import { Array, Effect, Option, Result, Schema } from "effect";
 import { TestClock } from "effect/testing";
 
-import * as Browser from "./browser.ts";
-import * as Contract from "./contract.ts";
-import * as Outbox from "./outbox.ts";
-import * as Replay from "./replay.ts";
-import * as Report from "./report.ts";
+import * as Browser from "../src/browser.ts";
+import * as Contract from "../src/contract.ts";
+import * as Outbox from "../src/outbox.ts";
+import * as Replay from "../src/replay.ts";
+import * as Report from "../src/report.ts";
 
 const { cases } = Move.MoveSchema;
 const id = (value: number) => Card.IdSchema.make(value);
@@ -427,7 +427,7 @@ describe("game history", () => {
     () =>
       Effect.gen(function* purchases() {
         const save = yield* decodeSave(
-          read("../../web/test/fixtures/shop-game.json")
+          read("../../../apps/web/test/fixtures/shop-game.json")
         );
 
         const fate = yield* Game.castFate(save.game);

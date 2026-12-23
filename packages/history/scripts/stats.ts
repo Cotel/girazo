@@ -2,8 +2,8 @@ import * as FileSystem from "node:fs";
 
 import { Array, Option, pipe, Schema } from "effect";
 
-import * as Contract from "../contract.ts";
-import * as Report from "../report.ts";
+import * as Contract from "../src/contract.ts";
+import * as Report from "../src/report.ts";
 
 const decode = Schema.decodeUnknownSync(
   Schema.fromJsonString(Report.RowSchema)

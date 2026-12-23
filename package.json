@@ -14,8 +14,8 @@
     "dev": "bun run --filter @girazo/web dev",
     "build": "bun run --filter @girazo/web build",
     "build:single": "bun run --filter @girazo/web build:single",
-    "check": "bun run typecheck && bun run lint && bun run test && bun run test:fence",
-    "typecheck": "tsrs --noEmit -p tsconfig.json && tsrs --noEmit -p packages/rules/tsconfig.json && tsrs --noEmit -p apps/web/tsconfig.json && tsrs --noEmit -p apps/infra/tsconfig.json && tsrs --noEmit -p .agents/skills/verify-girazo/tsconfig.json",
+    "check": "bun run typecheck && bun run lint && bun run test && bun run test:fence && bun run test:removal",
+    "typecheck": "tsrs --noEmit -p tsconfig.json && tsrs --noEmit -p packages/rules/tsconfig.json && tsrs --noEmit -p packages/history/tsconfig.json && tsrs --noEmit -p apps/web/tsconfig.json && tsrs --noEmit -p apps/infra/tsconfig.json && tsrs --noEmit -p .agents/skills/verify-girazo/tsconfig.json",
     "lint": "ultracite check --deny-warnings && oxfmt --check .",
     "fix": "ultracite fix && oxfmt .",
     "test": "vitest run && bun run test:rules",
@@ -25,8 +25,9 @@
     "test:simulator:heavy": "bun packages/rules/test/simulator-contrast.ts heavy",
     "test:turns": "vitest run packages/rules/test/turn-ends",
     "test:fence": "bun scripts/fence-smoke.ts",
-    "history": "bun apps/infra/history/scripts/export.ts",
-    "history:stats": "bun apps/infra/history/scripts/stats.ts"
+    "test:removal": "bun scripts/removal-smoke.ts",
+    "history": "bun packages/history/scripts/export.ts",
+    "history:stats": "bun packages/history/scripts/stats.ts"
   },
   "devDependencies": {
     "@effect/tsgo": "0.78.0",

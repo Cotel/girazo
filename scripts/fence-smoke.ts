@@ -12,6 +12,10 @@ const projects = [
     directory: "packages/rules/src",
     tsconfig: "packages/rules/tsconfig.json",
   },
+  {
+    directory: "packages/history/src",
+    tsconfig: "packages/history/tsconfig.json",
+  },
   { directory: "apps/web/src", tsconfig: "apps/web/tsconfig.json" },
   { directory: "apps/infra", tsconfig: "apps/infra/tsconfig.json" },
 ];
@@ -76,6 +80,17 @@ const boundaries = [
       {
         rule: relativeImports,
         specifier: "../../../packages/rules/src/round.ts",
+      },
+    ],
+  },
+  {
+    allowed: ["./history.ts", "effect", "alchemy"],
+    directory: "apps/infra",
+    refused: [
+      { rule: restrictedImports, specifier: "@girazo/history/site" },
+      {
+        rule: relativeImports,
+        specifier: "../../packages/history/src/site.ts",
       },
     ],
   },

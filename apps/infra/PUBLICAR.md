@@ -99,13 +99,13 @@ Después, verificar la adopción con `--adopt` antes de volver a Alchemy.
 Desde la raíz, con Node 24 y Bun. Solo el build que pide el observador lleva envíos. No lo incluyen el desarrollo normal, las pruebas del juego ni el HTML único. El fichero de Wrangler tiene un ID ficticio para desarrollo. Nunca se usa para desplegar.
 
 ```sh
-GIRAZO_OBSERVER=../infra/history/browser.ts bun run build
-cd apps/infra/history
+GIRAZO_OBSERVER=../../packages/history/src/browser.ts bun run build
+cd packages/history
 WRANGLER_SEND_METRICS=false bunx wrangler@4.176.0 d1 migrations apply HISTORY --local
 WRANGLER_SEND_METRICS=false bunx wrangler@4.176.0 dev --local
 ```
 
-Para desconectarlo, en `alchemy.run.ts` cambia únicamente la importación de `./history/install.ts` a `./static.ts`. Así se omiten D1, el manejador y el observador. Se puede retirar la carpeta `history` y ejecutar `bun run check` y `bun run build`. En ese caso las órdenes de consulta también dejan de estar disponibles.
+Para desconectarlo, en `alchemy.run.ts` cambia únicamente la importación de `./history.ts` a `./history-off.ts`. Así se omiten D1, el manejador y el observador. Para borrar también el código, los pasos están en [`packages/history/README.md`](../../packages/history/README.md). En ese caso las órdenes de consulta también dejan de estar disponibles.
 
 ## Qué se guarda
 
@@ -171,7 +171,7 @@ La exportación conserva las partidas con su veredicto. Las estadísticas separa
 - `otherEdition` cuenta las verificadas de la otra edición y las `OtherEdition`, que son de una posterior a este código y necesitan el de su versión.
 - `invalid` cuenta las `Invalid`. El campo `reason` distingue una jugada o rendición imposible (`IllegalPlay`), un resultado distinto al repetir (`ResultMismatch`) y una fila ilegible (`MalformedSnapshot`). En este último caso solo se exportan día, veredicto y motivo.
 
-La prueba `history/scripts/edition.test.ts` compara la edición y la huella del código ejecutable que importa `@girazo/rules/game`. Si cambian las reglas, incrementa `edition` en `history/contract.ts` y actualiza ambos valores en la prueba. Para una refactorización equivalente basta actualizar la huella. Conserva los esquemas anteriores al cambiar el contrato. Las pestañas antiguas siguen enviando la versión con la que se abrieron. La prueba guarda dos partidas que envió la edición 1 (`history/fixtures/edition-1.json`) y comprueba que se aceptan, se verifican y se pueden seguir.
+La prueba `packages/history/test/edition.test.ts` compara la edición y la huella del código ejecutable que importa `@girazo/rules/game`. Si cambian las reglas, incrementa `edition` en `packages/history/src/contract.ts` y actualiza ambos valores en la prueba. Para una refactorización equivalente basta actualizar la huella. Conserva los esquemas anteriores al cambiar el contrato. Las pestañas antiguas siguen enviando la versión con la que se abrieron. La prueba guarda dos partidas que envió la edición 1 (`packages/history/test/fixtures/edition-1.json`) y comprueba que se aceptan, se verifican y se pueden seguir.
 
 Si un cambio hace que una pestaña antigua no pueda leer los envíos nuevos, cambia también la clave de la cola en `outbox.ts`: si no, la pestaña antigua los borraría al escribir los suyos. La edición 2 usa `girazo:outbox:2` y recoge al abrirse lo que quedara en `girazo:outbox`.
 
