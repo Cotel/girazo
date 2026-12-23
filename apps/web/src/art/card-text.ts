@@ -90,11 +90,7 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
     ],
   }),
   Eye: () => plainFace("Eye", "+2"),
-  Flower: () => ({
-    caption: cards.captions.Flower,
-    hasCorner: true,
-    lines: [clear(text(cards.flowerGain))],
-  }),
+  Flower: () => plainFace("Flower", cards.flowerGain),
   Lightning: () => ({
     caption: cards.captions.Lightning,
     hasCorner: false,

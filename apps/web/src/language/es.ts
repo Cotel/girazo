@@ -282,7 +282,7 @@ const throughTurn = (turn: number) => `hasta el final del turno ${turn}`;
 
 export const es: Catalog = {
   cards: {
-    flowerGain: "+1 por girada",
+    flowerGain: "+1/girada",
     captions,
     choices,
     clone: "Este clon se va al final del turno.",

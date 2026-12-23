@@ -311,7 +311,7 @@ const throughTurn = (turn: number) => `until the end of turn ${turn}`;
 
 export const en = {
   cards: {
-    flowerGain: "+1 per tapped",
+    flowerGain: "+1/tapped",
     captions,
     choices,
     clone: "This clone leaves at the end of the turn.",
