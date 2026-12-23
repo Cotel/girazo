@@ -1,0 +1,172 @@
+import { assert } from "@effect/vitest";
+import { Array, Option } from "effect";
+
+import * as Card from "../src/card.ts";
+import type * as Move from "../src/move.ts";
+import * as Round from "../src/round.ts";
+import {
+  brokenRules,
+  describePlayed,
+  gainOf,
+  lay,
+  movesOf,
+  POINTS_ONLY,
+} from "./turn-steps.ts";
+import type { Look, Played } from "./turn-steps.ts";
+
+export const { literals: kinds } = Card.KindSchema;
+
+const booleans = [true, false];
+
+const ice = [Option.none(), Option.some({ through: 1 })];
+
+const upright: Look = {
+  isEphemeral: false,
+  isLocked: false,
+  kind: "Star",
+  maybeFreeze: Option.none(),
+  upright: true,
+};
+
+const tilted: Look = { ...upright, upright: false };
+
+/** A kind of card in every pose it can take. */
+export const looksOf = (kind: Card.Kind): readonly Look[] =>
+  Array.flatMap(booleans, (isUpright) =>
+    Array.flatMap(booleans, (isLocked) =>
+      Array.flatMap(booleans, (isEphemeral) =>
+        Array.map(ice, (maybeFreeze) => ({
+          isEphemeral,
+          isLocked,
+          kind,
+          maybeFreeze,
+          upright: isUpright,
+        }))
+      )
+    )
+  );
+
+const stars = (amount: number, look: Look) =>
+  amount === 0 ? [] : Array.replicate(look, amount);
+
+/** Up to eight more cards: how many are upright, and whether they are held. */
+export const companies = Array.flatMap(
+  Array.range(0, Round.CAPACITY - 1),
+  (size) =>
+    Array.flatMap(Array.range(0, size), (standing) => {
+      const company = [
+        ...stars(standing, upright),
+        ...stars(size - standing, tilted),
+      ];
+
+      return [
+        company,
+        Array.map(company, (look) => ({ ...look, isLocked: true })),
+      ];
+    })
+);
+
+/** From no more cards to a full table, once the card and its target are in. */
+export const fewCompanies = [
+  [],
+  stars(1, upright),
+  stars(3, tilted),
+  stars(Round.CAPACITY - 2, upright),
+  stars(Round.CAPACITY - 2, tilted),
+];
+
+const SOURCE = Card.IdSchema.make(0);
+
+const isBySource = (move: Move.Move) => "card" in move && move.card === SOURCE;
+
+/** Doubling once per lap, far above any limit that makes sense. */
+const LAPS = 8;
+
+const multipliersAfter = (known: readonly number[]) =>
+  Array.dedupe([
+    ...known,
+    ...Array.flatMap(known, (multiplier) =>
+      Array.flatMap(kinds, (kind) =>
+        Array.map(
+          [...movesOf(lay([{ ...upright, kind }, tilted], { multiplier }))],
+          ({ step }) => step.round.multiplier
+        )
+      )
+    ),
+  ]);
+
+const allMultipliers = (
+  known: readonly number[],
+  laps: number
+): readonly number[] => {
+  const next = multipliersAfter(known);
+
+  if (next.length === known.length) {
+    return known;
+  }
+
+  if (laps === 0) {
+    throw new Error(
+      `The multiplier has no limit (${Array.join(Array.map(next, String), ", ")}): some turns would never end`
+    );
+  }
+
+  return allMultipliers(next, laps - 1);
+};
+
+/** Every value the multiplier takes in a turn, which starts at 1. */
+export const multipliers = () => allMultipliers([1], LAPS);
+
+const RICH = 1_000_000;
+
+const near = {
+  points: RICH,
+  prices: [1, 2, 3, POINTS_ONLY - 2, POINTS_ONLY - 1, POINTS_ONLY],
+};
+
+const far = { points: 2 * RICH, prices: [1000] };
+
+export const assertKeepsRules = (played: Played) => {
+  const broken = brokenRules(played);
+
+  if (Array.isReadonlyArrayNonEmpty(broken)) {
+    assert.fail(
+      `Broken: ${Array.join(broken, ", ")}\n  ${describePlayed(played)}`
+    );
+  }
+};
+
+/**
+ * Plays the first card of each table in every way. A score that grew with the
+ * price or with the points would be higher far than near.
+ */
+export const checkTables = (
+  tables: readonly (readonly Look[])[],
+  pileSizes: readonly number[]
+) => {
+  const multiplier = Math.max(...multipliers());
+  const seen = new Set<Move.Move["_tag"]>();
+
+  const highestGain = ({ points, prices }: typeof near) => {
+    let highest = 0;
+
+    for (const table of tables) {
+      for (const price of prices) {
+        for (const size of pileSizes) {
+          const drawPile = Array.map(stars(size, upright), ({ kind }) => kind);
+          const round = lay(table, { drawPile, multiplier, points, price });
+
+          for (const played of movesOf(round, isBySource)) {
+            assertKeepsRules(played);
+            highest = Math.max(highest, gainOf(played));
+            seen.add(played.move._tag);
+          }
+        }
+      }
+    }
+
+    return highest;
+  };
+
+  return { far: highestGain(far), near: highestGain(near), seen };
+};
