@@ -138,9 +138,9 @@ Prueba sin mazo mínimo y con el momento de quitar al azar. Lo mejor es mezclar,
 
 **Punto débil:** con el mínimo de 6, la receta «quita siempre que puedas y, si no, añade» gana lo mismo (91,5 %) que decidir cada vez. Acaba en cuatro quitadas y tres añadidas. Quitar o añadir puede volverse automático; lo que sigue contando es cuál. Subir el mínimo a 7, 8 o 9 no lo arregla: la receta empata igual.
 
-El motivo para quitar es real: Arco, Llama, Brote y Estrella bajan la media de un mazo ya mejorado, y Sol paga por tener pocas cartas.
+En esa simulación, Arco, Llama, Brote y Estrella bajaban la media de un mazo ya mejorado y Sol premiaba un mazo corto. Ahora Sol cuenta las cartas de la mesa.
 
-### Qué se coge
+### Qué se cogía antes de los cambios
 
 Ninguna se coge siempre ni nunca. «Aporta» son los puntos que suma de media por ronda al añadirla a mazos variados.
 
@@ -197,7 +197,7 @@ Son 15 puntos más, a cambio de quedarse sin Estrella y con todas las cartas gir
 2. Pagar con cartas exige tantas cartas como el precio. Con 9 sitios en la mesa, a partir del precio 10 solo se puede pagar con puntos.
 3. Una activación da como mucho 36 puntos: Luna con otras ocho cartas congeladas y un x2.
 4. Girar gasta una carta de pie. Solo vuelve a haber otra pagando el precio, con un clon o con un Arco. El Arco gasta un Arco de pie y nunca levanta otro. Cada clon gasta una Mariposa, que no se puede clonar, y ocupa un hueco hasta que acaba el turno: entre dos pagos, no caben más clones que huecos.
-5. Por eso los puntos ganados crecen al ritmo de las veces que pagas, y lo pagado crece al ritmo de su cuadrado. Siempre llega un momento en que no alcanza. Con 100 puntos al empezar el turno, el tope teórico es de unos 150 pagos.
+5. Por eso los puntos ganados crecen al ritmo de las veces que pagas, y lo pagado crece al ritmo de su cuadrado. Siempre llega un momento en que no alcanza.
 
 **Lo que probé (medido).**
 
@@ -218,7 +218,7 @@ Son 15 puntos más, a cambio de quedarse sin Estrella y con todas las cartas gir
 
 ## 7. Cómo se ha comprobado
 
-- El simulador nuevo da el mismo máximo que el de Python en 300 de 300 repartos de la ronda actual.
+- La comprobación original comparó 300 repartos con Python. Ahora se contrastan 400, incluidos 40 con Flor, Luna, Montaña, Sol y Semilla.
 - Escribí las reglas de un turno por segunda vez, aparte y en otro lenguaje. El máximo coincide en 400 de 400 turnos al azar con las 18 cartas.
 - El jugador bueno elige cartas con una estimación aprendida del valor de cada mazo. Comparado con probar cada opción jugándola 80 veces (50 partidas, en una versión anterior de las cifras), los puntos salen parecidos.
 - Las cifras de las cartas se ajustaron en varias vueltas. Tres de ellas las descarté porque los parámetros no se leían bien. Los resultados de victorias, elecciones y mazos de este documento son de la versión final.

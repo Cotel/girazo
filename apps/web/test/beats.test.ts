@@ -260,6 +260,66 @@ const hearing = (after: View.View, before: View.View) =>
   );
 
 describe("what sounds", () => {
+  it.effect(
+    "Flower counts each card and then sounds its bonus as one step",
+    () =>
+      Effect.gen(function* flowerBonus() {
+        const session = yield* open;
+
+        const round = withTable(session, Array.take(table, 3));
+        const before = quiet({ ...session, run: { ...session.run, round } });
+
+        const played = Option.getOrThrow(
+          Session.play(before.session, cases.Turn.make({ card: id(0) }))
+        );
+
+        const after = {
+          ...quiet(played.session),
+          happenings: played.happenings,
+        };
+
+        const count = Tally.of(round, id(0));
+
+        assert.deepStrictEqual(
+          Array.map(count.origins, ({ points }) => points),
+          [1, 1, 1, 2]
+        );
+        assert.deepStrictEqual(
+          Array.filter(
+            hearing(after, before),
+            (cue) => cue === "Counts" || cue === "Scores"
+          ),
+          ["Counts", "Counts", "Counts", "Scores"]
+        );
+      })
+  );
+
+  it.effect(
+    "Moon counts the ice where it was, including a held upright card",
+    () =>
+      Effect.gen(function* moonCount() {
+        const session = yield* open;
+
+        const round = withTable(session, [
+          cardOf(0, "Moon", true),
+          Card.freeze(cardOf(1, "Eye", true), { through: 1 }),
+          Card.freeze(cardOf(2, "Spring", false), { through: Round.ROUND_END }),
+        ]);
+
+        const count = Tally.of(round, id(0));
+
+        assert.deepStrictEqual(count.origins, [
+          { card: id(0), points: 2 },
+          { card: id(1), points: 2 },
+          { card: id(2), points: 2 },
+        ]);
+        assert.deepStrictEqual(
+          count.maybeReason,
+          Option.some(Tally.Reasons.Thawed.make({ amount: 2 }))
+        );
+      })
+  );
+
   it.effect("on dealing, each card sounds when it lands or appears", () =>
     Effect.gen(function* dealsOneByOne() {
       const session = yield* open;
