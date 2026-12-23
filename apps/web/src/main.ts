@@ -65,6 +65,23 @@ const tapCard = (view: View.View, tap: Selection.Tap): View.View =>
     Refuses: ({ card }) => refuse(view, card),
   });
 
+const playCard = (
+  view: View.View,
+  card: Card.Id,
+  movesOf: typeof Selection.directMoves
+) => {
+  const { round } = view.session.run;
+
+  return pipe(
+    Round.findCard(round, card),
+    Option.flatMap((found) => movesOf(round, found)),
+    Option.match({
+      onNone: () => refuse(view, card),
+      onSome: (moves) => playMoves(view, moves),
+    })
+  );
+};
+
 const undo = (view: View.View) =>
   carryOn(
     view,
@@ -101,16 +118,7 @@ const respond = (
 
   return View.IntentSchema.match(intent, {
     Activates: ({ card }) =>
-      Effect.succeed(
-        pipe(
-          Round.findCard(round, card),
-          Option.flatMap((found) => Selection.directMoves(round, found)),
-          Option.match({
-            onNone: () => refuse(view, card),
-            onSome: (moves) => playMoves(view, moves),
-          })
-        )
-      ),
+      Effect.succeed(playCard(view, card, Selection.directMoves)),
     AddsCard: ({ kind }) =>
       Effect.succeed(
         playMoves(view, [Move.MoveSchema.cases.AddCard.make({ kind })])
@@ -150,6 +158,8 @@ const respond = (
     StepsBack: () => Effect.succeed(attend(view, Selection.idle)),
     TapsCard: (tapped) =>
       Effect.succeed(tapCard(view, Selection.tap(round, attention, tapped))),
+    TiltsCard: ({ card }) =>
+      Effect.succeed(playCard(view, card, Selection.tiltMoves)),
     Undoes: () =>
       Effect.succeed(
         Selection.isAttending.Idle(attention)

@@ -41,12 +41,6 @@ const because = (reason: Reason): Tally => ({
   maybeReason: Option.some(reason),
 });
 
-export const tappedWind = because(Reasons.StillTapped.make({}));
-
-export const untappedSpring = because(Reasons.Untapped.make({}));
-
-export const uprightEye: Tally = because(Reasons.StillUpright.make({}));
-
 export const subtotal = ({ origins }: Tally, count: number) =>
   Array.reduce(
     Array.take(origins, count),
@@ -60,9 +54,20 @@ const others = (round: Round.Round, source: Card.Id, isUpright: boolean) =>
     ({ id, upright }) => id !== source && upright === isUpright
   );
 
+const atPrice = ({ price }: Round.Round) =>
+  because(Reasons.Price.make({ price }));
+
 const one = ({ id }: Card.Card) => ({ card: id, points: 1 });
 
 const two = ({ id }: Card.Card) => ({ card: id, points: 2 });
+
+const sumOfUpright = (
+  cards: readonly Card.Card[],
+  points: number
+): Pick<Tally, "maybeReason" | "origins"> => ({
+  maybeReason: Option.some(Reasons.Upright.make({ amount: cards.length })),
+  origins: Array.map(cards, ({ id }) => ({ card: id, points })),
+});
 
 const tallies: Partial<
   Record<Card.Kind, (round: Round.Round, card: Card.Id) => Tally>
@@ -103,17 +108,48 @@ const tallies: Partial<
       ),
     };
   },
-  Spiral: ({ price }) => because(Reasons.Price.make({ price })),
+  Key: atPrice,
+  Scales: atPrice,
+  Spiral: atPrice,
   Sun: ({ table }) => ({
     origins: Array.map(table, one),
     maybeReason: Option.some(Reasons.OnTable.make({ amount: table.length })),
   }),
 };
 
-/** The count of a card on tilting it, with the table as it was. */
-export const of = (round: Round.Round, card: Card.Id): Tally =>
+const endTallies: Partial<
+  Record<Card.Kind, (round: Round.Round, card: Card.Id) => Tally>
+> = {
+  Eye: () => because(Reasons.StillUpright.make({})),
+  Heron: (round, card) => sumOfUpright(others(round, card, true), 1),
+  Trident: atPrice,
+  Wind: () => because(Reasons.StillTapped.make({})),
+};
+
+const countWith = (
+  counts: typeof tallies,
+  round: Round.Round,
+  card: Card.Id
+): Tally =>
   pipe(
     Round.findCard(round, card),
-    Option.flatMap(({ kind }) => Option.fromNullishOr(tallies[kind])),
+    Option.flatMap(({ kind }) => Option.fromNullishOr(counts[kind])),
     Option.match({ onNone: () => fixed, onSome: (count) => count(round, card) })
   );
+
+/** The count of a card on tilting it, with the table as it was. */
+export const of = (round: Round.Round, card: Card.Id) =>
+  countWith(tallies, round, card);
+
+/** Why a card scores when the turn ends. */
+export const atTurnEnd = (round: Round.Round, card: Card.Id) =>
+  countWith(endTallies, round, card);
+
+/** Why a card scores on being straightened. */
+export const onReturn = (round: Round.Round, card: Card.Id): Tally =>
+  Option.exists(Round.findCard(round, card), ({ kind }) => kind === "Top")
+    ? sumOfUpright(
+        Array.take(others(round, card, true), Round.TOP_COUNT),
+        Round.TOP_POINTS
+      )
+    : because(Reasons.Untapped.make({}));

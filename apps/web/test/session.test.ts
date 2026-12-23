@@ -230,6 +230,7 @@ describe("the game in progress", () => {
         assert.deepStrictEqual(session.game, {
           ...game,
           historicalMoves: length,
+          movesBeforeBubble: length,
           movesBeforeLocks: length,
         });
         assert.strictEqual(session.run.round.points, points);

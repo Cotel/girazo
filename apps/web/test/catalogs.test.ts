@@ -68,19 +68,23 @@ describe("the languages of the game", () => {
   });
 
   it("read a whole choice as a sentence", () => {
-    const bill = { amount: 2, total: 3 };
+    const bill = { amount: 2, prize: 0, total: 3 };
 
     assert.strictEqual(
       en.cards.choices.Freezing(bill).spoken,
       "Tap this card and freeze 3 cards. Untap 2 other cards."
     );
     assert.strictEqual(
-      es.cards.choices.Freezing({ amount: 1, total: 1 }).spoken,
+      es.cards.choices.Freezing({ amount: 1, prize: 0, total: 1 }).spoken,
       "Gira esta carta y congela 1 carta. Endereza otra carta."
     );
     assert.strictEqual(
-      en.cards.choices.Points({ amount: 1, total: 1 }).spoken,
+      en.cards.choices.Points({ amount: 1, prize: 0, total: 1 }).spoken,
       "Tap this card and pay 1 point. Untap another card."
+    );
+    assert.strictEqual(
+      es.cards.choices.Points({ amount: 1, prize: 5, total: 3 }).spoken,
+      "Gira esta carta y paga 3 puntos. Endereza otra carta y suma 5 puntos."
     );
   });
 

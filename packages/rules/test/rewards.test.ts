@@ -97,16 +97,75 @@ describe("Wave and Cloud pay the shared price with points", () => {
     assert.isTrue(Array.every(round.table, ({ upright }) => upright));
     assert.strictEqual(round.points, 9 - 1 - 2);
     assert.strictEqual(refusal(round, draw(0)), "CannotDraw");
+  });
+
+  it("Cloud tilts for 1 point, and still pays to draw before or after", () => {
+    const start = tableOf(["Cloud"], { drawPile: ["Star", "Eye"], points: 5 });
+    const tilted = playAll(start, [turn(0)]);
+
+    assert.strictEqual(tilted.points, 6);
+    assert.strictEqual(tilted.price, 1);
+    assert.strictEqual(tilted.table.length, 1);
+
+    for (const moves of [
+      [turn(0), draw(0), draw(0)],
+      [draw(0), turn(0), draw(0)],
+      [draw(0), draw(0), turn(0)],
+    ]) {
+      const round = playAll(start, moves);
+
+      assert.strictEqual(round.points, 5 + 1 - 1 - 2);
+      assert.deepStrictEqual(
+        Array.map(round.table, ({ upright }) => upright),
+        [false, true, true]
+      );
+    }
+
+    assert.strictEqual(refusal(tilted, turn(0)), "CannotTurn");
+  });
+
+  it("Cloud can pay for its first card with the point it scores", () => {
+    const start = tableOf(["Cloud"], { drawPile: ["Star"] });
+
+    assert.strictEqual(refusal(start, draw(0)), "CannotDraw");
+    assert.strictEqual(playAll(start, [turn(0), draw(0)]).points, 0);
+  });
+
+  it("the point of Cloud takes the double of Cherry; paying to draw does not", () => {
+    const start = tableOf(["Cherry", "Cloud"], { drawPile: ["Star"] });
+    const drawn = playAll(start, [turn(0), draw(1)]);
+
+    assert.isTrue(drawn.isDoubling);
+    assert.strictEqual(playAll(drawn, [turn(1)]).points, 2 - 1 + 2);
+  });
+
+  it("a frozen Cloud does not tilt but still pays to draw", () => {
+    const start = tableOf(["Cloud"], { drawPile: ["Star"], points: 1 });
+
+    const frozen = {
+      ...start,
+      table: Array.map(start.table, (card) =>
+        Card.freeze(card, { through: 2 })
+      ),
+    };
+
+    assert.strictEqual(refusal(frozen, turn(0)), "CannotTurn");
+    assert.strictEqual(playAll(frozen, [draw(0)]).table.length, 2);
+  });
+
+  it("Cloud did not tilt in games from before", () => {
+    const start = tableOf(["Cloud"], { edition: "BeforeBubble" });
+
     assert.strictEqual(refusal(start, turn(0)), "CannotTurn");
   });
 
   it("Cloud also works tilted, but not with a full table", () => {
     const paid = playAll(
-      tableOf(["Rain", "Star"], { drawPile: ["Cloud", "Eye"] }),
-      [turn(1), turn(0), straighten(1), draw(2)]
+      tableOf(["Rain", "Star"], { drawPile: ["Cloud", "Star", "Eye"] }),
+      [turn(1), turn(0), draw(2)]
     );
 
-    assert.strictEqual(paid.table.length, 4);
+    assert.strictEqual(paid.table.length, 5);
 
     const full = tableOf(["Cloud", ...Array.replicate("Star" as const, 8)], {
       drawPile: ["Eye"],
@@ -302,7 +361,7 @@ describe("Lightning freezes and Spider locks", () => {
 
     const { 3: clone } = playAll(round, [aim(3)]).table;
 
-    assert.deepStrictEqual([clone?.isClone, clone?.isLocked], [true, true]);
+    assert.deepStrictEqual([clone?.isEphemeral, clone?.isLocked], [true, true]);
   });
 
   it("Spider scores with no other card on the table, and Cherry doubles it", () => {
@@ -388,42 +447,67 @@ describe("Butterfly", () => {
   });
 });
 
+const pouredOn = (stars: number, drawPile: readonly Card.Kind[]) =>
+  playAll(
+    tableOf(["Rain", ...Array.replicate("Star" as const, stars)], {
+      drawPile,
+    }),
+    [turn(0)]
+  );
+
+const eatenAt = (price: number, payWith: readonly number[]) =>
+  refusal(
+    playAll(tableOf(["Star", "Eye", "Eye", "Eye", "Mouth"], { price }), [
+      turn(0),
+      turn(4),
+    ]),
+    straighten(0, payWith)
+  );
+
 describe("Rain and Mouth", () => {
-  it("Rain puts down tilted as many cards from the deck as the price", () => {
+  it("Rain puts down two tilted cards, and neither pays nor straightens", () => {
     const round = playAll(
       tableOf(["Star", "Rain"], {
         drawPile: ["Eye", "Moon", "Sun"],
         price: 2,
       }),
-      [turn(0), turn(1), straighten(0)]
+      [turn(0), turn(1)]
     );
 
     assert.strictEqual(round.points, 3 + 1);
-    assert.strictEqual(round.price, 3);
+    assert.strictEqual(round.price, 2);
+    assert.isTrue(Round.PhaseSchema.guards.Playing(round.phase));
     assert.deepStrictEqual(
-      Array.map(round.table, ({ kind, upright }) => [kind, upright]),
+      Array.map(round.table, ({ isEphemeral, kind, upright }) => [
+        kind,
+        upright,
+        isEphemeral,
+      ]),
       [
-        ["Star", true],
-        ["Rain", false],
-        ["Eye", false],
-        ["Moon", false],
+        ["Star", false, false],
+        ["Rain", false, false],
+        ["Eye", false, false],
+        ["Moon", false, false],
       ]
     );
   });
 
-  it("Rain offers no choice without cards or room left", () => {
-    const dry = playAll(tableOf(["Star", "Rain"]), [turn(0), turn(1)]);
+  it("Rain puts down what fits and what is left, and always scores", () => {
+    const nearlyFull = pouredOn(7, ["Eye", "Eye"]);
+    const lastOne = pouredOn(1, ["Eye"]);
+    const dry = pouredOn(1, []);
 
-    assert.isTrue(Round.PhaseSchema.guards.Playing(dry.phase));
-
-    const full = playAll(
-      tableOf(["Rain", ...Array.replicate("Star" as const, 8)], {
-        drawPile: ["Eye"],
-      }),
-      [turn(1), turn(0)]
+    assert.deepStrictEqual(
+      Array.map([nearlyFull, lastOne, dry], ({ points, table }) => [
+        table.length,
+        points,
+      ]),
+      [
+        [9, 1],
+        [3, 1],
+        [2, 1],
+      ]
     );
-
-    assert.isTrue(Round.PhaseSchema.guards.Playing(full.phase));
   });
 
   it("Mouth removes others, even frozen ones, but not the one it straightens", () => {
@@ -443,14 +527,46 @@ describe("Rain and Mouth", () => {
   });
 
   it("Mouth can be one of the cards it removes", () => {
-    const table = tableOf(["Star", "Eye", "Mouth"], { price: 2 });
+    const table = tableOf(["Star", "Eye", "Mouth"], { price: 3 });
 
     const round = playAll(table, [turn(0), turn(2), straighten(0, [1, 2])]);
 
     assert.strictEqual(round.points, 3 + 4);
-    assert.strictEqual(round.price, 3);
+    assert.strictEqual(round.price, 4);
     assert.deepStrictEqual(kindsOf(round), ["Star"]);
     assert.isTrue(Round.PhaseSchema.guards.Playing(round.phase));
+  });
+
+  it("Mouth removes one card at prices 1 and 2, and one less than the price from there", () => {
+    assert.isNull(eatenAt(1, [1]));
+    assert.isNull(eatenAt(2, [1]));
+    assert.strictEqual(eatenAt(2, [1, 2]), "WrongPayment");
+    assert.isNull(eatenAt(4, [1, 2, 3]));
+  });
+
+  it("keep their old rules in the moves saved with them", () => {
+    const before = {
+      drawPile: ["Eye", "Moon", "Sun"],
+      edition: "BeforeBubble",
+      price: 2,
+    } as const;
+
+    const rained = playAll(tableOf(["Star", "Rain"], before), [
+      turn(0),
+      turn(1),
+      straighten(0),
+    ]);
+
+    assert.strictEqual(rained.points, 3 + 1);
+    assert.strictEqual(rained.price, 3);
+    assert.deepStrictEqual(kindsOf(rained), ["Star", "Rain", "Eye", "Moon"]);
+    assert.strictEqual(
+      refusal(
+        playAll(tableOf(["Star", "Eye", "Mouth"], before), [turn(0), turn(2)]),
+        straighten(0, [1])
+      ),
+      "WrongPayment"
+    );
   });
 });
 
@@ -511,7 +627,10 @@ describe("cards that count the table or the deck", () => {
 
     const { 4: clone } = round.table;
 
-    assert.deepStrictEqual([clone?.isClone, clone?.isLocked], [true, false]);
+    assert.deepStrictEqual(
+      [clone?.isEphemeral, clone?.isLocked],
+      [true, false]
+    );
     assert.strictEqual(playAll(round, [end]).table.length, 4);
   });
 
@@ -591,12 +710,9 @@ describe("a card Sprout straightens and freezes at once", () => {
   });
 
   it("can be removed by Mouth", () => {
-    const round = playAll(held("Mouth", "Eye"), [
-      turn(2),
-      straighten(1, [0, 3]),
-    ]);
+    const round = playAll(held("Mouth", "Eye"), [turn(2), straighten(1, [0])]);
 
-    assert.deepStrictEqual(kindsOf(round), ["GreenArrows", "Mouth"]);
+    assert.deepStrictEqual(kindsOf(round), ["GreenArrows", "Mouth", "Eye"]);
   });
 });
 
@@ -798,12 +914,14 @@ describe("Spring", () => {
     assert.strictEqual(refusal(round, turn(0)), "CannotTurn");
   });
 
-  it("leaves Cherry to double Rain even when straightened by it", () => {
-    const round = playAll(
-      tableOf(["Spring", "Cherry", "Rain"], { drawPile: ["Spring"] }),
-      [turn(0), turn(1), turn(2), straighten(0)]
-    );
+  it("leaves Cherry to double Mouth even when straightened by it", () => {
+    const round = playAll(tableOf(["Spring", "Cherry", "Mouth"]), [
+      turn(0),
+      turn(1),
+      turn(2),
+      straighten(0, [1]),
+    ]);
 
-    assert.strictEqual(round.points, 2 + 2 + 4 + 2);
+    assert.strictEqual(round.points, 2 + 2 + 4 + 2 * 4);
   });
 });

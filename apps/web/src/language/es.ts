@@ -6,7 +6,14 @@ import * as Run from "@girazo/rules/run";
 import type { Glyph } from "../art/drawings.ts";
 import { line, sign, text } from "../art/piece.ts";
 import type { Piece } from "../art/piece.ts";
-import type { Catalog, Deal, NeedyAim, Purchase, Wording } from "./en.ts";
+import type {
+  Catalog,
+  Deal,
+  NeedyAim,
+  Offer,
+  Purchase,
+  Wording,
+} from "./en.ts";
 import * as Plural from "./plural.ts";
 
 const plural = Plural.make("es");
@@ -25,12 +32,6 @@ const points = (amount: number) =>
 
 const spaces = (amount: number) =>
   plural(amount, { one: `${amount} hueco`, other: `${amount} huecos` });
-
-const tiltedCards = (amount: number) =>
-  plural(amount, {
-    one: `${amount} carta girada`,
-    other: `${amount} cartas giradas`,
-  });
 
 const tilted = (amount: number) =>
   plural(amount, { one: `${amount} girada`, other: `${amount} giradas` });
@@ -56,6 +57,14 @@ const names: Record<Card.Kind, string> = {
   Star: "Estrella",
   Sun: "Sol",
   Wave: "Ola",
+  Broom: "Escoba",
+  Bubble: "Pompa",
+  Heron: "Garza",
+  Key: "Llave",
+  Scales: "Balanza",
+  Spark: "Chispa",
+  Top: "Peonza",
+  Trident: "Tridente",
 };
 
 /** What is written under the drawing. */
@@ -63,7 +72,7 @@ const captions: Record<Card.Kind, readonly Piece[]> = {
   Arch: line`salvo Arco`,
   Butterfly: line`${sign("Ephemeral")} este turno`,
   Cherry: line`próxima suma ×2`,
-  Cloud: line`del mazo`,
+  Cloud: [],
   Eye: line`Acaba de pie +3`,
   Flower: line`+2 si todas`,
   GreenArrows: [],
@@ -71,7 +80,7 @@ const captions: Record<Card.Kind, readonly Piece[]> = {
   Moon: line`Las libera`,
   Mountain: line`por otra de pie`,
   Mouth: line`+4 puntos`,
-  Rain: line`+1 punto`,
+  Rain: line`del mazo`,
   RedArrows: [],
   Wind: line`Acaba girada +1`,
   Spring: line`Al enderezarse +4`,
@@ -80,6 +89,14 @@ const captions: Record<Card.Kind, readonly Piece[]> = {
   Star: line`puntos`,
   Sun: line`por carta en mesa`,
   Wave: [],
+  Broom: line`otra girada`,
+  Bubble: line`quita esta`,
+  Heron: line`Acaba de pie +1/otra`,
+  Key: line`+2, desde 3: +5`,
+  Scales: line`+7 a precio 2`,
+  Spark: line`+2 si no había ${sign("Ephemeral")}`,
+  Top: line`${sign("Straighten")}: +2/de pie`,
+  Trident: line`Acaba girado a 3: +5`,
 };
 
 /** What a card that only scores does when tilted, split where it reads best. */
@@ -103,6 +120,10 @@ const gains: Partial<Record<Card.Kind, readonly string[]>> = {
   Spiral: ["Suma el doble", "del precio actual."],
   Star: ["Suma 3 puntos."],
   Sun: ["Suma 1 por cada carta", "en la mesa."],
+  Heron: ["Suma 4 puntos."],
+  Scales: ["Suma 3 puntos, o 7", "si el precio es 2."],
+  Top: ["Suma 2 puntos."],
+  Trident: ["Suma 3 puntos."],
 };
 
 /** The small print under the rules of a card. */
@@ -110,16 +131,18 @@ const notes: Record<Card.Kind, string> = {
   Arch: "No paga el precio ni lo sube.",
   Butterfly: "El clon entra de pie y se va al final del turno.",
   Cherry: "",
-  Cloud: "Puedes repetir aunque esté girada o congelada.",
+  Cloud:
+    "Puedes pagar para robar las veces que quieras, aunque esté girada o congelada.",
   Eye: "Al final de cada turno, si está de pie, suma 3 puntos.",
   Flower: "Si todas quedan giradas, suma 2 puntos más en total.",
   GreenArrows:
     "Vale cualquiera: de pie, ya congelada, con candado, la propia Semilla o las que enderezas. Congelada no se gira ni se endereza hasta que acabe el turno siguiente.",
   Lightning: "Congela hasta el fin del próximo turno.",
-  Moon: "Las cartas no cambian de posición. Un clon sigue siendo un clon.",
+  Moon: "Las cartas no cambian de posición. Las efímeras se van igual.",
   Mountain: "",
-  Mouth: "Puedes quitar la propia Boca. Quitas cartas solo esta ronda.",
-  Rain: "Elige qué enderezar antes de robar.",
+  Mouth:
+    "Quitas una carta menos que el precio, pero al menos una. Puede ser la propia Boca. Quitas cartas solo esta ronda.",
+  Rain: "Si solo cabe o queda una carta, robas una. Si no hay ninguna, sumas igual.",
   RedArrows: "Ya ves el coste total.",
   Wind: "Si no puedes girar otra, sumas igual. Al final de cada turno, si Viento está girada, suma 1 punto.",
   Spring:
@@ -130,6 +153,19 @@ const notes: Record<Card.Kind, string> = {
   Star: "",
   Sun: "",
   Wave: "",
+  Broom:
+    "Puede estar congelada, tener candado o ser efímera. La quitas solo esta ronda. Si no hay ninguna, puedes girar Escoba, pero no suma.",
+  Bubble:
+    "Pompa se va primero y deja libre su hueco. No vuelve en esta ronda. Si solo cabe o queda una carta, robas una. Las que robas se van al final del turno.",
+  Heron:
+    "Al final de cada turno, si está de pie, suma 1 punto por cada otra carta de pie.",
+  Key: "Suma 2 puntos si pagas 1 o 2, y 5 si pagas 3 o más.",
+  Scales: "",
+  Spark:
+    "La Estrella no sale del mazo. Entra de pie y se va al final del turno.",
+  Top: "Cada vez que se endereza, también gratis, suma 2 puntos por cada otra carta de pie, hasta 6.",
+  Trident:
+    "Al final de cada turno, si está girado y el precio es justo 3, suma 5 puntos.",
 };
 
 const signs: Record<Glyph, string> = {
@@ -148,7 +184,13 @@ const signs: Record<Glyph, string> = {
 
 const straighten = (amount: number) => `Endereza ${otherCards(amount)}.`;
 
-const choices: Record<Activation.Means, (bill: Activation.Bill) => Wording> = {
+/** Key scores for it; Flame does not. */
+const straightenFor = ({ amount, prize }: Offer) =>
+  prize > 0
+    ? `Endereza ${otherCards(amount)} y suma ${points(prize)}.`
+    : straighten(amount);
+
+const choices: Record<Activation.Means, (offer: Offer) => Wording> = {
   Freezing: ({ amount, total }) => ({
     cost: line`${sign("Turn")}, ${sign("Freeze")} ${text(`${cards(total)}:`)}`,
     effect: straighten(amount),
@@ -158,11 +200,6 @@ const choices: Record<Activation.Means, (bill: Activation.Bill) => Wording> = {
     cost: line`${sign("Turn")}:`,
     effect: "Clona otra carta.",
     spoken: "Gira esta carta. Clona otra carta.",
-  }),
-  Drawing: ({ total }) => ({
-    cost: line`${sign("Turn")}, ${sign("PlaceTurned")} ${text(`${tiltedCards(total)}:`)}`,
-    effect: "Endereza otra carta y suma 1 punto.",
-    spoken: `Gira esta carta y roba ${tiltedCards(total)}. Endereza otra carta y suma 1 punto.`,
   }),
   Turning: () => ({
     cost: line`${sign("Turn")}:`,
@@ -176,10 +213,10 @@ const choices: Record<Activation.Means, (bill: Activation.Bill) => Wording> = {
     spoken:
       "Gira esta carta. Pon candado a otra carta hasta fin de ronda y suma 6 puntos.",
   }),
-  Points: ({ amount, total }) => ({
-    cost: line`${sign("Turn")}, ${text(`${total}`)} ${sign("Purse")}:`,
-    effect: straighten(amount),
-    spoken: `Gira esta carta y paga ${points(total)}. ${straighten(amount)}`,
+  Points: (offer) => ({
+    cost: line`${sign("Turn")}, ${text(`${offer.total}`)} ${sign("Purse")}:`,
+    effect: straightenFor(offer),
+    spoken: `Gira esta carta y paga ${points(offer.total)}. ${straightenFor(offer)}`,
   }),
   Removing: ({ total }) => ({
     cost: line`${sign("Turn")}, ${sign("Remove")} ${text(`${cards(total)}:`)}`,
@@ -191,6 +228,36 @@ const choices: Record<Activation.Means, (bill: Activation.Bill) => Wording> = {
     effect: "Endereza otra carta que no sea Arco.",
     spoken: "Gira esta carta. Endereza otra carta que no sea Arco.",
   }),
+  Sweeping: () => ({
+    cost: line`${sign("Turn")}, ${sign("Remove")} 1:`,
+    effect: "Quita otra carta girada y suma 7 puntos.",
+    spoken: "Gira esta carta. Quita otra carta girada y suma 7 puntos.",
+  }),
+};
+
+const pour: Wording = {
+  cost: line`${sign("Turn")}:`,
+  effect: "Roba 2 cartas giradas y suma 1 punto.",
+  spoken: "Gira esta carta. Roba 2 cartas giradas y suma 1 punto.",
+};
+
+const burst: Wording = {
+  cost: line`${sign("Turn")}, ${sign("Remove")} esta:`,
+  effect: "Roba 2 cartas de pie. Son efímeras.",
+  spoken: "Gira y quita esta carta. Roba 2 cartas de pie. Son efímeras.",
+};
+
+const createStar: Wording = {
+  cost: line`${sign("Turn")}:`,
+  effect: "Pon una Estrella efímera. Si no había efímeras, suma 2 puntos.",
+  spoken:
+    "Gira esta carta. Pon una Estrella efímera. Si no había efímeras, suma 2 puntos.",
+};
+
+const tiltCloud: Wording = {
+  cost: line`${sign("Turn")}:`,
+  effect: "Suma 1 punto.",
+  spoken: "Gira esta carta. Suma 1 punto.",
 };
 
 const drawOne = (price: number): Wording => ({
@@ -242,6 +309,7 @@ const explainObstacle = Activation.Obstructed.$match({
 const nothingToAim: Record<NeedyAim, string> = {
   Cloning: "No hay cartas que puedas clonar",
   Straightening: "No hay cartas que Arco pueda enderezar",
+  Sweeping: "No hay otra carta girada",
 };
 
 const deals: Record<Activation.Means, (purchase: Purchase) => Deal> = {
@@ -252,10 +320,6 @@ const deals: Record<Activation.Means, (purchase: Purchase) => Deal> = {
   Cloning: () => ({
     confirm: "Clonar",
     cost: "El clon entra de pie y dura este turno.",
-  }),
-  Drawing: ({ amount, total }) => ({
-    confirm: `Poner ${total} y enderezar ${amount}`,
-    cost: `Pones ${cards(total)} del mazo, ${plural(total, { one: "girada", other: "giradas" })}.`,
   }),
   Turning: () => ({
     confirm: "Girar y sumar",
@@ -277,6 +341,10 @@ const deals: Record<Activation.Means, (purchase: Purchase) => Deal> = {
     confirm: "Enderezar",
     cost: "Gratis: el precio no sube.",
   }),
+  Sweeping: () => ({
+    confirm: "Quitar y sumar",
+    cost: "La quitas hasta la próxima ronda.",
+  }),
 };
 
 const throughTurn = (turn: number) => `hasta el final del turno ${turn}`;
@@ -284,16 +352,20 @@ const throughTurn = (turn: number) => `hasta el final del turno ${turn}`;
 export const es: Catalog = {
   cards: {
     flowerGain: "+1/girada",
+    bubble: burst,
     captions,
     choices,
-    clone: "Este clon se va al final del turno.",
     cloudDraw: drawOne,
+    cloudTilt: tiltCloud,
+    ephemeral: "Esta carta es efímera: se va al final del turno.",
     gains,
     lightning: strike,
     names,
     notes,
     or: "o",
+    rain: pour,
     signs,
+    spark: createStar,
     spiralGain: "2 × precio",
     waveStraighten: liftWave,
     waveTilt: breakWave,
@@ -320,11 +392,15 @@ export const es: Catalog = {
   obstacles: { explain: explainObstacle, nothingToAim },
   acts: {
     clickToChoose: "Clic para elegir",
+    createStar: (gain) =>
+      gain > 0 ? `Poner Estrella (+${gain})` : "Poner Estrella",
     justTilt: "Solo girar",
     payAndDraw: (price) => `Pagar ${price} y robar`,
     payAndStraightenWave: (price, gain) =>
       `Pagar ${price} y enderezar Ola (+${gain})`,
+    removeAndDraw: (amount) => `Quitar y robar ${amount}`,
     straightenFree: "Enderezar gratis",
+    tiltAndDraw: (amount, gain) => `Girar y robar ${amount} (+${gain})`,
     tiltAndScore: (gain) => `Girar y sumar ${gain}`,
   },
   choosing: {
@@ -333,8 +409,9 @@ export const es: Catalog = {
       Turning: "Elige otra de pie sin congelar.",
       Locking: "Elige a qué carta pones el candado.",
       Straightening: "Elige cuál enderezas.",
+      Sweeping: "Elige qué otra girada quitas.",
     },
-    springPayment: "Endereza Muelle primero para pagar la segunda.",
+    funderPayment: "Endereza primero Muelle o Peonza para pagar la segunda.",
     confirmOrChange: "Confirma o cambia.",
     deals,
     freeze: (done, needed) =>
@@ -395,9 +472,11 @@ export const es: Catalog = {
       `Supera ${Run.ROUNDS} rondas de ${Round.TURNS} turnos. Necesitas ${Run.goals[0]} puntos en la primera y 4 más en cada nueva ronda. Si al final de una ronda no llegas, pierdes.`,
       "Empiezas cada ronda con 3 cartas y 0 puntos. Activa las cartas que quieras en cualquier orden. Solo puedes girar cartas de pie. Termina el turno cuando quieras.",
       "Robar es poner la primera carta del mazo en la mesa. Desde el turno 2, roba una de pie si queda alguna y hay sitio. Después, si puedes, endereza una gratis.",
-      "Viento gira otra carta de pie sin activarla si puede. No puede girar una congelada. Suma 6 igualmente y 1 más por cada turno que acaba girada. Muelle suma 4 cada vez que se endereza, también gratis. Cereza no duplica estos bonos.",
+      "Viento gira otra carta de pie sin activarla si puede. No puede girar una congelada. Suma 6 igualmente.",
+      "Algunas cartas suman aparte: Ojo, Garza, Viento y Tridente al final del turno, y Muelle y Peonza cada vez que se enderezan, también gratis. Cereza no duplica estos puntos.",
+      "Las cartas efímeras se van al final del turno, después de sumar: los clones de Mariposa, la Estrella de Chispa y las que roba Pompa. Mientras están, ocupan sitio.",
       "Antes de los dos puntos ves el coste. Después, el efecto.",
-      "El precio empieza en 1 cada turno. Sube 1 por cada carta que enderezas pagando y por cada uso de Nube. Arco no paga ni lo sube. Enderezar dos al principio cuesta 1 + 2 = 3. Ya ves el total en la carta.",
+      "El precio empieza en 1 cada turno. Sube 1 por cada carta que enderezas pagando y cada vez que pagas con Nube. Arco no paga ni lo sube. Enderezar dos al principio cuesta 1 + 2 = 3. Ya ves el total en la carta.",
       "Una carta congelada no se gira ni se endereza hasta que acabe el turno siguiente. Una con candado no se endereza en toda la ronda, pero de pie aún se puede girar. Puede llevar las dos cosas: mientras dure el hielo, tampoco se gira. Luna quita hielos y candados.",
       "Entre rondas, añade una carta al mazo o quita una. Con 6, debes añadir.",
       "No puedes deshacer un robo, el fin de turno ni la elección entre rondas.",

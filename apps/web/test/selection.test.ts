@@ -352,3 +352,112 @@ describe("forced effects", () => {
     ]);
   });
 });
+
+describe("cards from the Bubble update", () => {
+  const usesOf = (round: Round.Round) => {
+    const card = Option.getOrThrow(Round.findCard(round, first));
+
+    return {
+      direct: Selection.directMoves(round, card),
+      hasBoth: Selection.hasTwoUses(round, card),
+      tilt: Selection.tiltMoves(round, card),
+    };
+  };
+
+  const draw = Option.some([cases.DrawCard.make({ card: first })]);
+  const tilt = Option.some([cases.Turn.make({ card: first })]);
+
+  it("Cloud offers tilting and paying apart, and pays even once tilted", () => {
+    const changes = { drawPile: ["Star"], points: 1 } as const;
+    const upright = tableOf([["Cloud", "Upright"]], changes);
+    const turned = tableOf([["Cloud", "Turned"]], changes);
+    const poor = tableOf([["Cloud", "Upright"]], { ...changes, points: 0 });
+
+    assert.deepStrictEqual(usesOf(upright), {
+      direct: draw,
+      hasBoth: true,
+      tilt,
+    });
+    assert.deepStrictEqual(usesOf(turned), {
+      direct: draw,
+      hasBoth: false,
+      tilt: Option.none(),
+    });
+    assert.deepStrictEqual(usesOf(poor), {
+      direct: tilt,
+      hasBoth: false,
+      tilt,
+    });
+  });
+
+  it("a card that reveals the deck opens before it is played", () => {
+    for (const kind of ["Bubble", "Cloud", "Rain"] as const) {
+      const round = tableOf([[kind, "Upright"]], { drawPile: ["Star"] });
+
+      assert.deepStrictEqual(
+        Selection.tap(round, Selection.idle, direct(first)),
+        Tapped.Attends({
+          attention: Attending.Consulting.make({ card: first }),
+        })
+      );
+    }
+  });
+
+  it("Bubble is refused with no deck left, and Rain is not", () => {
+    const bubble = tableOf([["Bubble", "Upright"]], { drawPile: [] });
+    const rain = tableOf([["Rain", "Upright"]], { drawPile: [] });
+
+    assert.deepStrictEqual(
+      Selection.tap(bubble, Selection.idle, direct(first)),
+      Tapped.Refuses({ card: first })
+    );
+    assert.deepStrictEqual(usesOf(rain).direct, tilt);
+  });
+
+  it("Broom only takes another tilted card", () => {
+    const round = tableOf([
+      ["Broom", "Upright"],
+      ["Star", "Upright"],
+      ["Eye", "Turned"],
+      ["Star", "Turned"],
+    ]);
+
+    const attention = tapAll(round, choose(round, 1), [second, third]);
+
+    assert.deepStrictEqual(
+      Selection.readyMoves(round, attention),
+      Option.some([
+        cases.Turn.make({ card: first }),
+        cases.Aim.make({ target: third }),
+      ])
+    );
+  });
+
+  it("Key pays the price for a card and can be tilted alone", () => {
+    const round = tableOf(
+      [
+        ["Key", "Upright"],
+        ["Star", "Turned"],
+        ["Eye", "Turned"],
+      ],
+      { points: 3, price: 3 }
+    );
+
+    const attention = tapAll(round, choose(round, 1), [second]);
+
+    assert.deepStrictEqual(
+      Selection.readyMoves(round, attention),
+      Option.some([
+        cases.Turn.make({ card: first }),
+        cases.Straighten.make({ payWith: [], target: second }),
+      ])
+    );
+    assert.deepStrictEqual(
+      usesOf(round).tilt,
+      Option.some([
+        cases.Turn.make({ card: first }),
+        cases.StopStraightening.make({}),
+      ])
+    );
+  });
+});

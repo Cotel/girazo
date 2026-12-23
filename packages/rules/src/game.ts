@@ -12,13 +12,20 @@ export const GameSchema = Schema.Struct({
     Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
   ),
   moves: Schema.Array(Move.MoveSchema),
+  /** The moves already played before Bubble came in keep the old Rain and Mouth. */
+  movesBeforeBubble: Schema.optionalKey(
+    Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
+  ),
   /** The moves already played before locks existed keep freezing as they did. */
   movesBeforeLocks: Schema.optionalKey(
     Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
   ),
   /** Saves without this field shuffled the original twelve rewards. */
   rewardCount: Schema.optionalKey(
-    Schema.Literal(Card.RewardSchema.literals.length)
+    Schema.Literals([
+      Card.rewardsBeforeBubble.length,
+      Card.RewardSchema.literals.length,
+    ])
   ),
   seed: Schema.Int,
 });
@@ -27,18 +34,25 @@ export type Game = typeof GameSchema.Type;
 
 export const start = (seed: number): Game => ({
   moves: [],
+  movesBeforeBubble: 0,
   movesBeforeLocks: 0,
   rewardCount: Card.RewardSchema.literals.length,
   seed,
 });
 
-export const castFate = ({ rewardCount, seed }: Game) =>
-  Run.castFate(
-    seed,
-    rewardCount === undefined
-      ? Card.originalRewards
-      : Card.RewardSchema.literals
-  );
+/** A game keeps the rewards it was dealt with. */
+const rewardsOf = ({ rewardCount }: Game): readonly Card.Reward[] => {
+  if (rewardCount === undefined) {
+    return Card.originalRewards;
+  }
+
+  return rewardCount === Card.rewardsBeforeBubble.length
+    ? Card.rewardsBeforeBubble
+    : Card.RewardSchema.literals;
+};
+
+export const castFate = (game: Game) =>
+  Run.castFate(game.seed, rewardsOf(game));
 
 /** These only ever follow a turned card, so they are undone with it. */
 const isFollowUp = Move.MoveSchema.isAnyOf([
@@ -96,17 +110,28 @@ const replayOldBow = (
 };
 
 /** How many of its first moves a saved game made under each older edition. */
-export type OlderMoves = Pick<Game, "historicalMoves" | "movesBeforeLocks">;
+export type OlderMoves = Pick<
+  Game,
+  "historicalMoves" | "movesBeforeBubble" | "movesBeforeLocks"
+>;
 
 const editionAt = (
-  { historicalMoves = 0, movesBeforeLocks = 0 }: OlderMoves,
+  {
+    historicalMoves = 0,
+    movesBeforeBubble = 0,
+    movesBeforeLocks = 0,
+  }: OlderMoves,
   index: number
 ): Round.Edition => {
   if (index < historicalMoves) {
     return "BeforeScoring";
   }
 
-  return index < movesBeforeLocks ? "BeforeLocks" : "Current";
+  if (index < movesBeforeLocks) {
+    return "BeforeLocks";
+  }
+
+  return index < movesBeforeBubble ? "BeforeBubble" : "Current";
 };
 
 const playedUnder = (run: Run.Run, edition: Round.Edition): Run.Run => ({
@@ -152,7 +177,7 @@ const isFinal = Move.MoveSchema.isAnyOf(["AddCard", "EndTurn", "RemoveCard"]);
 
 /**
  * Takes back the whole last activation. Whatever revealed a card stays: ending
- * the turn, Cloud, or paying for Rain.
+ * the turn, Cloud, Rain or Bubble.
  */
 export const undo = (
   fate: Fate.Fate,
@@ -178,6 +203,7 @@ export const undo = (
     // The moves to come are new, even in the place of an older one.
     const dated = {
       ...game,
+      movesBeforeBubble: Math.min(game.movesBeforeBubble ?? 0, index),
       movesBeforeLocks: Math.min(game.movesBeforeLocks ?? 0, index),
     };
 

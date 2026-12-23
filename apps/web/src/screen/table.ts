@@ -40,7 +40,6 @@ const paymentBy = (round: Round.Round, source: Card.Id) =>
 
 const payerRole: Record<Card.Payment, CardView.Role> = {
   Freezing: "Freezer",
-  Drawing: "Turner",
   Points: "Turner",
   Removing: "Removed",
 };
@@ -50,6 +49,7 @@ const aimRole: Record<Card.Aim, CardView.Role> = {
   Locking: "Locker",
   Turning: "Turner",
   Straightening: "Target",
+  Sweeping: "Removed",
 };
 
 const targetRole = (round: Round.Round, source: Card.Id): CardView.Role =>
@@ -182,7 +182,7 @@ export interface Told {
 
 /** A card already in place stays the same one until the round changes. */
 const isSameCard = (view: CardView.CardView, card: Card.Card) =>
-  view.kind === card.kind && view.isClone === card.isClone;
+  view.kind === card.kind && view.isEphemeral === card.isEphemeral;
 
 export const make = async ({
   area,
@@ -370,7 +370,7 @@ export const make = async ({
         if (isNewRound) {
           view.arrive(index * Beats.DEAL_APART, {
             from: pileSpot(),
-            isClone: false,
+            isEphemeral: false,
           });
         }
       }
@@ -416,12 +416,12 @@ export const make = async ({
   ): readonly Agenda.Entry[] =>
     Beats.Beating.$match(beat, {
       Arrives: ({ at, card }) => {
-        views.get(card)?.arrive(at, { from: pileSpot(), isClone: false });
+        views.get(card)?.arrive(at, { from: pileSpot(), isEphemeral: false });
 
         return [];
       },
       Clones: ({ at, card, model }) => {
-        views.get(card)?.arrive(at, { from: slotOf(model), isClone: true });
+        views.get(card)?.arrive(at, { from: slotOf(model), isEphemeral: true });
 
         return [];
       },

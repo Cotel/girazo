@@ -30,6 +30,8 @@ export const IntentSchema = Schema.TaggedUnion({
     card: Card.IdSchema,
     reach: Schema.Literals(["Direct", "LookFirst"]),
   },
+  /** Tilts a card that can also be used without tilting. */
+  TiltsCard: { card: Card.IdSchema },
   Undoes: {},
 });
 

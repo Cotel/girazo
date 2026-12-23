@@ -1,17 +1,20 @@
 import { Array, Equal, pipe } from "effect";
 
 import { bestTurn } from "./best-turn.ts";
-import { simulated } from "./simulator-turns.ts";
+import { simulated, simulatedToday } from "./simulator-turns.ts";
 
 const heavy = [527, 945];
 const runsHeavy = process.argv[2] === "heavy";
 
-// The normal check runs even and odd turns in parallel.
+const isToday = process.argv[4] === "today";
+
+// The normal check runs even and odd turns in parallel. "today" as the third
+// argument checks the turns with all 28 cards instead of the older ones.
 const [part = 0, parts = 1] = runsHeavy
   ? []
   : Array.map(process.argv.slice(2), Number);
 
-if (!runsHeavy && part === 0) {
+if (!runsHeavy && !isToday && part === 0) {
   const skipped = pipe(heavy, Array.map(String), Array.join(" and #"));
 
   process.stdout.write(
@@ -19,11 +22,13 @@ if (!runsHeavy && part === 0) {
   );
 }
 
-const own = Array.filter(
-  simulated,
-  ({ index }) =>
-    index % parts === part && Array.contains(heavy, index) === runsHeavy
-);
+const own = isToday
+  ? Array.filter(simulatedToday, ({ index }) => index % parts === part)
+  : Array.filter(
+      simulated,
+      ({ index }) =>
+        index % parts === part && Array.contains(heavy, index) === runsHeavy
+    );
 
 const different = Array.filter(
   runsHeavy ? Array.reverse(own) : own,

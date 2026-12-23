@@ -114,6 +114,24 @@ const isArrival = Round.Happened.$is("Arrived");
 const isEffect = (happening: Round.Happening) =>
   isScored(happening) || Round.Happened.$is("Straightened")(happening);
 
+/** The table just before one of the happenings, as far as poses go. */
+const posesBefore = (
+  round: Round.Round,
+  happenings: readonly Round.Happening[]
+): Round.Round =>
+  Array.reduce(happenings, round, (current, happening) => {
+    const isTilting = isTurned(happening);
+
+    return isTilting || Round.Happened.$is("Straightened")(happening)
+      ? {
+          ...current,
+          table: Array.map(current.table, (card) =>
+            card.id === happening.card ? { ...card, upright: !isTilting } : card
+          ),
+        }
+      : current;
+  });
+
 const modelOf = (moves: readonly Move.Move[], otherwise: Card.Id) =>
   pipe(
     Array.findLast(moves, isAim),
@@ -182,9 +200,8 @@ const activation = ({
 
   const isReturn = (card: Card.Id) =>
     !isSource(card) &&
-    Option.exists(
-      Round.findCard(before, card),
-      ({ kind }) => kind === "Spring"
+    Option.exists(Round.findCard(before, card), ({ kind }) =>
+      Round.scoresOnReturn(kind)
     );
 
   const scoreAt = (index: number) => {
@@ -204,11 +221,23 @@ const activation = ({
     return Math.max(land, countBefore(index, isPayment) > 0 ? EFFECT : 0);
   };
 
+  // Only what is removed to pay is eaten: the rest leaves on its own.
+  const isEating = Option.exists(
+    Option.flatMap(maybeSource, (id) => Round.findCard(before, id)),
+    ({ kind }) => kind === "Mouth"
+  );
+
   return Array.map(happenings, (happening, index) =>
     Round.Happened.$match(happening, {
       Arrived: ({ card }): Beat => Beating.Arrives({ at: payAt(index), card }),
       Cloned: ({ card, from }): Beat =>
-        Beating.Clones({ at: land, card, model: modelOf(moves, from) }),
+        Beating.Clones({
+          at: land,
+          card,
+          model: Option.contains(maybeAim, "Cloning")
+            ? modelOf(moves, from)
+            : from,
+        }),
       Frozen: ({ card }): Beat =>
         Beating.Freezes({
           at: isSource(card) ? land : Math.max(land, payAt(index)),
@@ -218,12 +247,13 @@ const activation = ({
         Beating.Locks({ at: Math.max(land, payAt(index)), card }),
       Removed: ({ card }): Beat =>
         Beating.Leaves({
-          // Mouth goes last: the others are seen going into it.
+          // Mouth goes last: the others are seen going into it. Bubble bursts
+          // before its cards arrive.
           at: isSource(card)
-            ? Math.max(land, payAt(happenings.length))
+            ? Math.max(land, payAt(isEating ? happenings.length : index))
             : payAt(index),
           card,
-          eater: Option.getOrElse(maybeSource, () => card),
+          eater: isEating ? Option.getOrElse(maybeSource, () => card) : card,
         }),
       Scored: ({ card, points }): Beat =>
         Beating.Scores({
@@ -231,7 +261,12 @@ const activation = ({
           card,
           isDoubled: before.isDoubling && !isReturn(card),
           points,
-          tally: isReturn(card) ? Tally.untappedSpring : Tally.of(before, card),
+          tally: isReturn(card)
+            ? Tally.onReturn(
+                posesBefore(before, Array.take(happenings, index)),
+                card
+              )
+            : Tally.of(before, card),
         }),
       Spent: ({ card, points }): Beat =>
         Beating.Loses({
@@ -268,12 +303,7 @@ const turnEnd = ({ before, happenings }: Played): readonly Beat[] => {
         card,
         isDoubled: false,
         points,
-        tally: Option.exists(
-          Round.findCard(before, card),
-          ({ kind }) => kind === "Wind"
-        )
-          ? Tally.tappedWind
-          : Tally.uprightEye,
+        tally: Tally.atTurnEnd(before, card),
       })
     ),
     ...Array.map(arrived, ({ card }) => Beating.Arrives({ at: start, card })),

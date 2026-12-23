@@ -76,6 +76,7 @@ describe("giving up", () => {
       assert.deepStrictEqual(session.game, {
         historicalMoves: 1,
         moves: [turn(0)],
+        movesBeforeBubble: 1,
         movesBeforeLocks: 1,
         seed: 7,
       });

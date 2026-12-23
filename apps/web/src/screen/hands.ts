@@ -52,7 +52,7 @@ const effectsOf = (round: Round.Round, card: Card.Card) => {
     !Card.isHeldUpright(card, round.turn)
       ? [state.mayJustTilt]
       : []),
-    ...(card.isClone ? [cards.clone] : []),
+    ...(card.isEphemeral ? [cards.ephemeral] : []),
   ];
 };
 

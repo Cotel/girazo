@@ -1,4 +1,4 @@
-import { Array, Data, Option, pipe, Result, Schema } from "effect";
+import { Array, Data, Option, Order, pipe, Result, Schema } from "effect";
 
 import * as Card from "./card.ts";
 import * as Move from "./move.ts";
@@ -46,14 +46,27 @@ export interface Choice {
   readonly amount: number;
   readonly maybeObstacle: Option.Option<Obstacle>;
   readonly means: Means;
+  /** What the card scores for it, besides what the straightened one scores. */
+  readonly prize: number;
   readonly total: number;
 }
 
 const { cases } = Move.MoveSchema;
 
-/** Straightening several in a row: each costs one more than the last. */
-export const totalFor = (price: number, amount: number) =>
-  amount * price + (amount * (amount - 1)) / 2;
+/** Straightening several in a row: the price goes up with each one. */
+export const totalFor = (
+  payment: Card.Payment,
+  { amount, price }: { readonly amount: number; readonly price: number }
+) =>
+  Array.reduce(
+    // `makeBy` never makes fewer than one.
+    Array.take(
+      Array.makeBy(amount, (index) => Round.costAt(payment, price + index)),
+      amount
+    ),
+    0,
+    (total, cost) => total + cost
+  );
 
 export const start = (source: Card.Id, amount: number): Plan => ({
   amount,
@@ -62,7 +75,7 @@ export const start = (source: Card.Id, amount: number): Plan => ({
   targets: [],
 });
 
-const paymentOf = (round: Round.Round, source: Card.Id) =>
+export const paymentOf = (round: Round.Round, source: Card.Id) =>
   pipe(
     Round.findCard(round, source),
     Option.flatMap(({ kind }) => Card.straightener(kind)),
@@ -99,24 +112,58 @@ export const targets = (
         )
       );
 
-const isSpring = (round: Round.Round, id: Card.Id) =>
-  Option.exists(Round.findCard(round, id), ({ kind }) => kind === "Spring");
+/** What the points in hand leave to pay for, if points are what pays. */
+const missingPoints = (
+  round: Round.Round,
+  { amount, source }: Pick<Plan, "amount" | "source">
+) => {
+  const { points, price } = round;
 
-/** Flame can pay for its second target with the first Spring's points. */
-export const requiresSpring = (round: Round.Round, { amount, source }: Plan) =>
-  amount === 2 &&
-  round.points < totalFor(round.price, amount) &&
-  Option.contains(paymentOf(round, source), "Points");
+  return Option.contains(paymentOf(round, source), "Points")
+    ? Math.max(0, totalFor("Points", { amount, price }) - points)
+    : 0;
+};
+
+/** Spring and Top score when straightened, and that can pay for the next one. */
+const funders = (
+  round: Round.Round,
+  plan: Pick<Plan, "amount" | "source">
+): readonly Card.Id[] => {
+  const turned = { ...round, table: tableAfterTurning(round, plan.source) };
+  const missing = missingPoints(round, plan);
+
+  return plan.amount === 2 && round.points >= round.price
+    ? Array.filter(targets(round, plan.source), (id) =>
+        Option.exists(
+          Round.findCard(turned, id),
+          (card) => Round.returnPoints(turned, card) >= missing
+        )
+      )
+    : [];
+};
+
+/** Flame can pay for its second target with what the first one scores. */
+export const requiresFunder = (round: Round.Round, plan: Plan) =>
+  plan.amount === 2 && missingPoints(round, plan) > 0;
+
+const hasFunder = (
+  round: Round.Round,
+  plan: Plan,
+  chosen: readonly Card.Id[]
+) =>
+  Array.isReadonlyArrayNonEmpty(
+    Array.intersection(chosen, funders(round, plan))
+  );
 
 /** With both chosen the next pick replaces the first, so only the last stays. */
 export const targetOptions = (round: Round.Round, plan: Plan) => {
-  const available = targets(round, plan.source);
-  const last = Array.last(plan.targets);
+  const last = Array.takeRight(plan.targets, 1);
 
-  return requiresSpring(round, plan) &&
-    Option.exists(last, (id) => !isSpring(round, id))
-    ? Array.filter(available, (id) => isSpring(round, id))
-    : available;
+  return requiresFunder(round, plan) &&
+    Array.isReadonlyArrayNonEmpty(last) &&
+    !hasFunder(round, plan, last)
+    ? funders(round, plan)
+    : targets(round, plan.source);
 };
 
 /** Cards that can pay once these targets are chosen. */
@@ -139,13 +186,15 @@ export const payers = (
   });
 
 /** How many cards have to be chosen to pay. */
-export const cardsToPay = (round: Round.Round, { amount, source }: Plan) => {
-  const isPaidWithCards = Option.exists(paymentOf(round, source), (payment) =>
-    Array.contains(["Freezing", "Removing"], payment)
+export const cardsToPay = (round: Round.Round, { amount, source }: Plan) =>
+  pipe(
+    paymentOf(round, source),
+    Option.filter((payment) => payment !== "Points"),
+    Option.match({
+      onNone: () => 0,
+      onSome: (payment) => totalFor(payment, { amount, price: round.price }),
+    })
   );
-
-  return isPaidWithCards ? totalFor(round.price, amount) : 0;
-};
 
 export const isComplete = (round: Round.Round, plan: Plan) =>
   plan.targets.length === plan.amount &&
@@ -153,8 +202,7 @@ export const isComplete = (round: Round.Round, plan: Plan) =>
   (plan.amount !== 0 ||
     !Option.contains(aimOf(round, plan.source), "Turning") ||
     Array.isReadonlyArrayEmpty(targets(round, plan.source))) &&
-  (!requiresSpring(round, plan) ||
-    Array.some(plan.targets, (id) => isSpring(round, id)));
+  (!requiresFunder(round, plan) || hasFunder(round, plan, plan.targets));
 
 type FindObstacle = (
   round: Round.Round,
@@ -170,21 +218,15 @@ const fewPoints = (
     ? Option.some(Obstructed.FewPoints({ points, total }))
     : Option.none();
 
-const fewToDraw = (
-  round: Round.Round,
-  needed: number
-): Option.Option<Obstacle> => {
-  const spaces = Round.freeSpaces(round);
-  const inPile = round.drawPile.length;
-
-  if (inPile < needed) {
-    return Option.some(Obstructed.FewInPile({ found: inPile, needed }));
-  }
-
-  return spaces < needed
-    ? Option.some(Obstructed.FewSpaces({ found: spaces, needed }))
+const emptyPile = ({ drawPile }: Round.Round): Option.Option<Obstacle> =>
+  Array.isReadonlyArrayEmpty(drawPile)
+    ? Option.some(Obstructed.FewInPile({ found: 0, needed: 1 }))
     : Option.none();
-};
+
+const fullTable = (round: Round.Round): Option.Option<Obstacle> =>
+  Round.freeSpaces(round) === 0
+    ? Option.some(Obstructed.FewSpaces({ found: 0, needed: 1 }))
+    : Option.none();
 
 const missingCards = (
   round: Round.Round,
@@ -202,36 +244,33 @@ const paymentObstacle: Record<Means, FindObstacle> = {
       Obstructed.FewToFreeze({ missing, total })
     ),
   Cloning: () => Option.none(),
-  Drawing: (round, _source, { total }) => fewToDraw(round, total),
   Locking: () => Option.none(),
-  Points: (round, source, { amount, total }) => {
-    const canFundSecond =
-      amount === 2 &&
-      round.points >= round.price &&
-      round.points + Round.SPRING_RETURN_POINTS >= total &&
-      Array.some(targets(round, source), (id) => isSpring(round, id));
-
-    return canFundSecond ? Option.none() : fewPoints(round, total);
-  },
+  Points: (round, source, { amount, total }) =>
+    Array.isReadonlyArrayEmpty(funders(round, { amount, source }))
+      ? fewPoints(round, total)
+      : Option.none(),
   Removing: (round, source, { amount, total }) =>
     Option.map(missingCards(round, source, total + amount), (missing) =>
       Obstructed.FewRemovable({ amount, missing, total })
     ),
   Straightening: () => Option.none(),
+  Sweeping: () => Option.none(),
   Turning: () => Option.none(),
 };
+
+type Unchecked = Omit<Choice, "maybeObstacle">;
 
 const obstacle = (
   round: Round.Round,
   source: Card.Id,
-  { amount, means, total }: Omit<Choice, "maybeObstacle">
+  { amount, means, total }: Unchecked
 ): Option.Option<Obstacle> => {
   if (means === "Freezing" && total > Round.CAPACITY) {
     return Option.some(Obstructed.NeverFits({ total }));
   }
 
   if (means === "Cloning" && Round.freeSpaces(round) === 0) {
-    return Option.some(Obstructed.FewSpaces({ found: 0, needed: 1 }));
+    return fullTable(round);
   }
 
   const found = targets(round, source).length;
@@ -258,9 +297,7 @@ const abilityOf = (kind: Card.Kind): Option.Option<Ability> =>
 const choicesAt = (
   kind: Card.Kind,
   price: number,
-  findObstacle: (
-    choice: Omit<Choice, "maybeObstacle">
-  ) => Option.Option<Obstacle>
+  findObstacle: (choice: Unchecked) => Option.Option<Obstacle>
 ): readonly Choice[] =>
   Option.match(abilityOf(kind), {
     onNone: () => [],
@@ -268,11 +305,13 @@ const choicesAt = (
       Array.makeBy(reach, (index) => {
         const amount = index + 1;
 
-        const total = Option.isSome(Card.aim(kind))
-          ? 0
-          : totalFor(price, amount);
+        const total = Option.match(Card.straightener(kind), {
+          onNone: () => 0,
+          onSome: ({ payment }) => totalFor(payment, { amount, price }),
+        });
 
-        const choice = { amount, means, total };
+        const prize = Round.prizeAt(kind, price);
+        const choice = { amount, means, prize, total };
 
         return { ...choice, maybeObstacle: findObstacle(choice) };
       }),
@@ -291,24 +330,27 @@ export const choices = (
     ? []
     : choicesAt(kind, round.price, (choice) => obstacle(round, id, choice));
 
-/** What stops Wave or Cloud from paying for their effect with points. */
-const soloObstacle = (
-  round: Round.Round,
-  kind: Card.Kind
-): Option.Option<Obstacle> => {
-  if (kind === "Wave") {
-    return fewPoints(round, round.price);
-  }
-
-  return kind === "Cloud"
-    ? Option.orElse(fewPoints(round, round.price), () => fewToDraw(round, 1))
-    : Option.none();
+const soloObstacles: Partial<
+  Record<Card.Kind, (round: Round.Round) => Option.Option<Obstacle>>
+> = {
+  Bubble: emptyPile,
+  Cloud: (round) =>
+    pipe(
+      fewPoints(round, round.price),
+      Option.orElse(() => emptyPile(round)),
+      Option.orElse(() => fullTable(round))
+    ),
+  Spark: fullTable,
+  Wave: (round) => fewPoints(round, round.price),
 };
+
+const soloObstacle = (round: Round.Round, kind: Card.Kind) =>
+  soloObstacles[kind]?.(round) ?? Option.none<Obstacle>();
 
 /** The figures written on a card. */
 export interface Terms {
   readonly choices: readonly Choice[];
-  /** What stops the effect of Wave or Cloud from being paid with points. */
+  /** What stops the effect of a card that does not choose others. */
   readonly maybeObstacle: Option.Option<Obstacle>;
   readonly price: number;
 }
@@ -332,14 +374,11 @@ export const fill = (round: Round.Round, plan: Plan): Plan => {
 
   const chosen = possible.length === plan.amount ? possible : plan.targets;
 
-  if (
-    requiresSpring(round, plan) &&
-    !Array.some(chosen, (id) => isSpring(round, id))
-  ) {
-    const springs = Array.filter(possible, (id) => isSpring(round, id));
+  if (requiresFunder(round, plan) && !hasFunder(round, plan, chosen)) {
+    const able = funders(round, plan);
 
-    if (springs.length === 1) {
-      return { ...plan, targets: [...springs, ...chosen] };
+    if (able.length === 1) {
+      return { ...plan, targets: [...able, ...chosen] };
     }
   }
 
@@ -356,19 +395,26 @@ export const fill = (round: Round.Round, plan: Plan): Plan => {
     : withTargets;
 };
 
+/** What the target in that place costs. */
+const costOf = (round: Round.Round, source: Card.Id, index: number) =>
+  Option.match(paymentOf(round, source), {
+    onNone: () => 0,
+    onSome: (payment) => Round.costAt(payment, round.price + index),
+  });
+
 /**
  * What pays for each target. One that pays has to do it for itself: frozen by
  * an earlier payment, it could no longer be straightened.
  */
 const payments = (
-  { price }: Round.Round,
-  { payWith, targets: chosen }: Plan
+  round: Round.Round,
+  { payWith, source, targets: chosen }: Plan
 ): readonly (readonly Card.Id[])[] => {
   const others = Array.difference(payWith, chosen);
 
   const [, shares] = Array.mapAccum(chosen, 0, (used, target, index) => {
     const own = Array.contains(payWith, target) ? [target] : [];
-    const next = used + price + index - own.length;
+    const next = used + costOf(round, source, index) - own.length;
 
     return [next, [...own, ...others.slice(used, next)]];
   });
@@ -376,30 +422,15 @@ const payments = (
   return shares;
 };
 
-/** The moves of a plan. Without targets, it only tilts the card. */
-export const moves = (
+interface Played {
+  readonly after: Round.Round;
+  readonly planned: readonly Move.Move[];
+}
+
+const playMoves = (
   round: Round.Round,
-  plan: Plan
-): Option.Option<readonly Move.Move[]> => {
-  const isAiming = Option.isSome(aimOf(round, plan.source));
-
-  const ordered =
-    requiresSpring(round, plan) &&
-    Option.exists(Array.head(plan.targets), (id) => !isSpring(round, id))
-      ? Array.reverse(plan.targets)
-      : plan.targets;
-
-  const followUps = isAiming
-    ? Array.map(plan.targets, (target) => cases.Aim.make({ target }))
-    : Array.zipWith(ordered, payments(round, plan), (target, payWith) =>
-        cases.Straighten.make({ payWith, target })
-      );
-
-  const planned: readonly Move.Move[] = [
-    cases.Turn.make({ card: plan.source }),
-    ...followUps,
-  ];
-
+  planned: readonly Move.Move[]
+): Option.Option<Played> => {
   const played: Result.Result<Round.Round, Round.Refusal> = Array.reduce(
     planned,
     Result.succeed(round),
@@ -410,11 +441,45 @@ export const moves = (
       )
   );
 
+  return Option.map(Result.getSuccess(played), (after) => ({ after, planned }));
+};
+
+const byMostPoints = Order.mapInput(
+  Order.flip(Order.Number),
+  ({ after }: Played) => after.points
+);
+
+/**
+ * The moves of a plan. Without targets, it only tilts the card. Two targets go
+ * in the order that scores more, since Top counts the cards already upright.
+ */
+export const moves = (
+  round: Round.Round,
+  plan: Plan
+): Option.Option<readonly Move.Move[]> => {
+  const followUps = (chosen: readonly Card.Id[]): readonly Move.Move[] =>
+    Option.isSome(aimOf(round, plan.source))
+      ? Array.map(chosen, (target) => cases.Aim.make({ target }))
+      : Array.zipWith(
+          chosen,
+          payments(round, { ...plan, targets: chosen }),
+          (target, payWith) => cases.Straighten.make({ payWith, target })
+        );
+
   return pipe(
-    Result.getSuccess(played),
-    Option.filter((after) => !Round.requiresAim(after)),
-    Option.map(({ phase }) =>
-      Round.PhaseSchema.isAnyOf(["Aiming", "Straightening"])(phase)
+    [plan.targets, Array.reverse(plan.targets)],
+    Array.map((chosen) =>
+      playMoves(round, [
+        cases.Turn.make({ card: plan.source }),
+        ...followUps(chosen),
+      ])
+    ),
+    Array.getSomes,
+    Array.sortBy(byMostPoints),
+    Array.head,
+    Option.filter(({ after }) => !Round.requiresAim(after)),
+    Option.map(({ after, planned }) =>
+      Round.PhaseSchema.isAnyOf(["Aiming", "Straightening"])(after.phase)
         ? [...planned, cases.StopStraightening.make({})]
         : planned
     )

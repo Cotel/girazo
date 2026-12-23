@@ -50,6 +50,7 @@ const datedMoves = (saved: Game.Game): Game.Game => {
 
   const dated = {
     ...saved,
+    movesBeforeBubble: saved.movesBeforeBubble ?? length,
     movesBeforeLocks: saved.movesBeforeLocks ?? length,
   };
 

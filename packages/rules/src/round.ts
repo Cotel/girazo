@@ -37,7 +37,44 @@ const SPRING_POINTS = 2;
 
 export const SPRING_RETURN_POINTS = 4;
 
+export const TOP_POINTS = 2;
+
+/** Upright cards that count for Top, at most. */
+export const TOP_COUNT = 3;
+
+const SCALES_POINTS = 3;
+
+const BALANCED_SCALES_POINTS = 7;
+
+/** Scales weigh even at this price. */
+const EVEN_PRICE = 2;
+
+const TRIDENT_POINTS = 3;
+
+const TURNED_TRIDENT_POINTS = 5;
+
+/** Trident has three prongs: it scores if the turn ends at this price. */
+export const TRIDENT_PRICE = 3;
+
+/** Paying this much, Key opens the larger prize. */
+const KEY_PRICE = 3;
+
+const KEY_POINTS = 2;
+
+const LARGE_KEY_POINTS = 5;
+
+const SPARK_POINTS = 2;
+
+const HERON_POINTS = 4;
+
+const BROOM_POINTS = 7;
+
 const RAIN_POINTS = 1;
+
+const CLOUD_POINTS = 1;
+
+/** Cards that Rain and Bubble put on the table, if there are any and they fit. */
+const POURED = 2;
 
 const MOUTH_POINTS = 4;
 
@@ -69,13 +106,17 @@ export type Phase = typeof PhaseSchema.Type;
  * The rules a move is played with. Saved games repeat each move with the ones
  * it was made under; every new move uses the current ones.
  */
-export const EditionSchema = Schema.Literals([
+const editions = [
   /** Flower, Moon, Mountain and Sun still scored the way they first did. */
   "BeforeScoring",
   /** Only tilted cards could be frozen, and Spider froze for the round. */
   "BeforeLocks",
+  /** Rain straightened a card, Mouth removed one more and Cloud never tilted. */
+  "BeforeBubble",
   "Current",
-]);
+] as const;
+
+export const EditionSchema = Schema.Literals(editions);
 
 export type Edition = typeof EditionSchema.Type;
 
@@ -94,6 +135,10 @@ export const RoundSchema = Schema.Struct({
 });
 
 export type Round = typeof RoundSchema.Type;
+
+/** Whether a move is played with the rules of that edition or older ones. */
+const isFrom = ({ edition }: Pick<Round, "edition">, reference: Edition) =>
+  editions.indexOf(edition) <= editions.indexOf(reference);
 
 /** What happened in a move, for the screen to tell. */
 export type Happening = Data.TaggedEnum<{
@@ -160,12 +205,29 @@ const updateCards = (
     Array.contains(ids, card.id) ? update(card) : card
   );
 
-/** Spring scores for the change of pose, independently of Cherry. */
+const uprightBesides = ({ table }: Round, id: Card.Id) =>
+  Array.filter(table, (card) => card.upright && card.id !== id);
+
+export const scoresOnReturn = (kind: Card.Kind) =>
+  kind === "Spring" || kind === "Top";
+
+/** What a card scores when it is straightened, whatever does it. */
+export const returnPoints = (round: Round, { id, kind }: Card.Card) => {
+  if (kind === "Spring") {
+    return SPRING_RETURN_POINTS;
+  }
+
+  return kind === "Top"
+    ? Math.min(TOP_COUNT, uprightBesides(round, id).length) * TOP_POINTS
+    : 0;
+};
+
+/** These points are for the change of pose, independently of Cherry. */
 const stand = (round: Round, id: Card.Id): Step => {
-  const springs = Option.exists(
-    findCard(round, id),
-    ({ kind }) => kind === "Spring"
-  );
+  const points = Option.match(findCard(round, id), {
+    onNone: () => 0,
+    onSome: (card) => returnPoints(round, card),
+  });
 
   const table = updateCards(round, [id], (card) => ({
     ...card,
@@ -175,13 +237,11 @@ const stand = (round: Round, id: Card.Id): Step => {
   return {
     happenings: [
       Happened.Straightened({ card: id }),
-      ...(springs
-        ? [Happened.Scored({ card: id, points: SPRING_RETURN_POINTS })]
-        : []),
+      ...(points > 0 ? [Happened.Scored({ card: id, points })] : []),
     ],
     round: {
       ...round,
-      points: round.points + (springs ? SPRING_RETURN_POINTS : 0),
+      points: round.points + points,
       table,
     },
   };
@@ -209,7 +269,7 @@ interface Arrival {
 const arriveFromPile = (
   round: Round,
   amount: number,
-  pose: { readonly upright: boolean }
+  pose: Pick<Card.Card, "upright"> & Partial<Pick<Card.Card, "isEphemeral">>
 ): Arrival => {
   const arrived = Array.map(
     Array.take(round.drawPile, amount),
@@ -235,14 +295,34 @@ export const freeSpaces = (round: Round) => CAPACITY - round.table.length;
 export const canBeStraightened = (round: Round, card: Card.Card) =>
   !card.upright && !Card.isHeld(card, round.turn);
 
+/** Rain used to pay for straightening with cards from the deck. */
+type Payment = Card.Payment | "Drawing";
+
+const oldRain = { payment: "Drawing", reach: 1 } as const;
+
+const straightenerOf = (
+  round: Round,
+  kind: Card.Kind
+): Option.Option<{ readonly payment: Payment; readonly reach: number }> =>
+  kind === "Rain" && isFrom(round, "BeforeBubble")
+    ? Option.some(oldRain)
+    : Card.straightener(kind);
+
 /** How payment works right now, if a card is straightening others. */
 export const payment = (round: Round) =>
   pipe(
     Option.liftPredicate(round.phase, PhaseSchema.guards.Straightening),
     Option.flatMap(({ source }) => findCard(round, source)),
-    Option.flatMap((card) => Card.straightener(card.kind)),
+    Option.flatMap(({ kind }) => straightenerOf(round, kind)),
     Option.map((straightener) => straightener.payment)
   );
+
+/** What straightening one card costs at a price: Mouth asks for one less. */
+export const costAt = (kind: Payment, price: number) =>
+  kind === "Removing" ? Math.max(1, price - 1) : price;
+
+export const costNow = (round: Round, kind: Payment) =>
+  isFrom(round, "BeforeBubble") ? round.price : costAt(kind, round.price);
 
 const hasPaid = ({ phase }: Round, { id }: Card.Card) =>
   PhaseSchema.guards.Straightening(phase) && Array.contains(phase.paidWith, id);
@@ -253,16 +333,16 @@ const couldBeFrozen = ({ turn }: Round, card: Card.Card) =>
 
 export const canPay = {
   Freezing: (round: Round, card: Card.Card) =>
-    round.edition === "Current"
-      ? !hasPaid(round, card)
-      : couldBeFrozen(round, card),
+    isFrom(round, "BeforeLocks")
+      ? couldBeFrozen(round, card)
+      : !hasPaid(round, card),
   Drawing: () => false,
   Points: () => false,
   Removing: () => true,
 };
 
 /** Whether the card being straightened can be one of those that pay for it. */
-export const paysForItself = (kind: Card.Payment) => kind === "Freezing";
+export const paysForItself = (kind: Payment) => kind === "Freezing";
 
 /** Cards that can pay for straightening `target`. */
 export const payers = (round: Round, target: Card.Id): readonly Card.Id[] =>
@@ -284,11 +364,11 @@ export const canDraw = (round: Round, amount: number) =>
   round.drawPile.length >= amount && freeSpaces(round) >= amount;
 
 const isAffordable = (round: Round, target: Card.Id) => {
-  const affords: Record<Card.Payment, () => boolean> = {
+  const affords: Record<Payment, () => boolean> = {
     Freezing: () => payers(round, target).length >= round.price,
     Drawing: () => canDraw(round, round.price),
     Points: () => round.points >= round.price,
-    Removing: () => payers(round, target).length >= round.price,
+    Removing: () => payers(round, target).length >= costNow(round, "Removing"),
   };
 
   return Option.exists(payment(round), (kind) => affords[kind]());
@@ -296,9 +376,10 @@ const isAffordable = (round: Round, target: Card.Id) => {
 
 const canAim: Record<Card.Aim, (round: Round, card: Card.Card) => boolean> = {
   Cloning: (round, { kind }) => kind !== "Butterfly" && freeSpaces(round) > 0,
-  Locking: ({ edition }, { upright }) => edition === "Current" || !upright,
+  Locking: (round, { upright }) => !isFrom(round, "BeforeLocks") || !upright,
   Straightening: (round, card) =>
     card.kind !== "Arch" && canBeStraightened(round, card),
+  Sweeping: (_round, { upright }) => !upright,
   Turning: ({ turn }, card) => card.upright && !Card.isFrozen(card, turn),
 };
 
@@ -341,30 +422,47 @@ export const targets = (round: Round): readonly Card.Id[] => {
   });
 };
 
-/** Clones earn these points before they disappear. */
-export const endBonuses = (round: Round) =>
-  Array.flatMap(round.table, ({ id, kind, upright }) => {
-    if (kind === "Eye" && upright) {
-      return [Happened.Scored({ card: id, points: UPRIGHT_EYE_POINTS })];
-    }
+type EndBonus = (round: Round, card: Card.Card) => number;
 
-    return kind === "Wind" && !upright
-      ? [Happened.Scored({ card: id, points: TURNED_WIND_POINTS })]
-      : [];
-  });
+const endPoints: Partial<Record<Card.Kind, EndBonus>> = {
+  Eye: (_round, { upright }) => (upright ? UPRIGHT_EYE_POINTS : 0),
+  Heron: (round, { id, upright }) =>
+    upright ? uprightBesides(round, id).length : 0,
+  Trident: ({ price }, { upright }) =>
+    !upright && price === TRIDENT_PRICE ? TURNED_TRIDENT_POINTS : 0,
+  Wind: (_round, { upright }) => (upright ? 0 : TURNED_WIND_POINTS),
+};
+
+/** Ephemeral cards earn these points, and count for them, before they go. */
+export const endBonuses = (round: Round) =>
+  pipe(
+    round.table,
+    Array.map((card) =>
+      Happened.Scored({
+        card: card.id,
+        points: endPoints[card.kind]?.(round, card) ?? 0,
+      })
+    ),
+    Array.filter(({ points }) => points > 0)
+  );
 
 /** Frozen or locked: what Moon releases. */
 export const heldCards = ({ table, turn }: Round) =>
   Array.filter(table, (card) => Card.isHeld(card, turn));
+
+const hasEphemerals = ({ table }: Round) =>
+  Array.some(table, ({ isEphemeral }) => isEphemeral);
 
 type TurningScore = (round: Round, source: Card.Id) => number;
 
 /** Points a card gives when tilted, not counting a pending double. */
 const basePoints: Record<Card.Kind, TurningScore> = {
   Arch: () => 0,
+  Broom: () => 0,
+  Bubble: () => 0,
   Butterfly: () => 0,
   Cherry: () => CHERRY_POINTS,
-  Cloud: () => 0,
+  Cloud: () => CLOUD_POINTS,
   Eye: () => EYE_POINTS,
   Flower: ({ table }) => {
     const turned = Card.countTurned(table) + 1;
@@ -372,14 +470,20 @@ const basePoints: Record<Card.Kind, TurningScore> = {
     return turned + (turned === table.length ? FLOWER_BONUS : 0);
   },
   GreenArrows: () => 0,
+  Heron: () => HERON_POINTS,
+  Key: () => 0,
   Lightning: () => LIGHTNING_POINTS,
   Moon: (round) => 2 + 2 * heldCards(round).length,
   // The one being tilted is upright until now: it does not count.
   Mountain: ({ table }) =>
     1 + (table.length - Card.countTurned(table) - 1) * MOUNTAIN_POINTS,
   Mouth: () => 0,
-  Rain: () => 0,
+  Rain: () => RAIN_POINTS,
   RedArrows: () => 0,
+  Scales: ({ price }) =>
+    price === EVEN_PRICE ? BALANCED_SCALES_POINTS : SCALES_POINTS,
+  // The Star it is about to put down does not count against it.
+  Spark: (round) => (hasEphemerals(round) ? 0 : SPARK_POINTS),
   // With a card to lock, it scores once that card is locked.
   Spider: (round, source) =>
     Array.isReadonlyArrayEmpty(aimTargets(round, source)) ? SPIDER_POINTS : 0,
@@ -387,6 +491,8 @@ const basePoints: Record<Card.Kind, TurningScore> = {
   Spring: () => SPRING_POINTS,
   Star: () => STAR_POINTS,
   Sun: ({ table }) => table.length,
+  Top: () => TOP_POINTS,
+  Trident: () => TRIDENT_POINTS,
   Wave: () => WAVE_POINTS,
   Wind: (round, source) =>
     Array.isReadonlyArrayEmpty(aimTargets(round, source)) ? WIND_POINTS : 0,
@@ -422,11 +528,11 @@ const settle = (round: Round): Round => {
     : round;
 };
 
-const phaseAfterTurning = ({ id, kind }: Card.Card): Phase => {
+const phaseAfterTurning = (round: Round, { id, kind }: Card.Card): Phase => {
   const { Aiming, Playing, Straightening } = PhaseSchema.cases;
 
   return pipe(
-    Card.straightener(kind),
+    straightenerOf(round, kind),
     Option.map(({ reach }): Phase =>
       Straightening.make({ left: reach, paidWith: [], source: id })
     ),
@@ -437,18 +543,113 @@ const phaseAfterTurning = ({ id, kind }: Card.Card): Phase => {
   );
 };
 
-/** Cloud does not tilt for its effect: it only pays and puts a card down. */
-export const canBeTurned = ({ turn }: Round, card: Card.Card) =>
-  card.upright && card.kind !== "Cloud" && !Card.isHeldUpright(card, turn);
+const canTakeEffect: Partial<Record<Card.Kind, (round: Round) => boolean>> = {
+  // It would be lost for nothing. Its own place is always free for another.
+  Bubble: ({ drawPile }) => Array.isReadonlyArrayNonEmpty(drawPile),
+  // It used to only pay and put a card down.
+  Cloud: (round) => !isFrom(round, "BeforeBubble"),
+  Spark: (round) => freeSpaces(round) > 0,
+};
+
+export const canBeTurned = (round: Round, card: Card.Card) =>
+  card.upright &&
+  !Card.isHeldUpright(card, round.turn) &&
+  (canTakeEffect[card.kind]?.(round) ?? true);
+
+const pointsBeforeBubble: Record<Card.Kind, TurningScore> = {
+  ...basePoints,
+  Rain: () => 0,
+};
 
 const publishedPoints: Record<Card.Kind, TurningScore> = {
-  ...basePoints,
+  ...pointsBeforeBubble,
   Flower: ({ table }) => Card.countTurned(table) + 1,
   Moon: freeSpaces,
   Mountain: ({ table }) =>
     (table.length - Card.countTurned(table) - 1) * MOUNTAIN_POINTS,
   Sun: ({ drawPile }) => Math.max(0, 8 - drawPile.length),
 };
+
+const pointsIn: Record<Edition, Record<Card.Kind, TurningScore>> = {
+  BeforeBubble: pointsBeforeBubble,
+  BeforeLocks: pointsBeforeBubble,
+  BeforeScoring: publishedPoints,
+  Current: basePoints,
+};
+
+/** What a card does to the table as soon as it is tilted. */
+type Consequence = (round: Round, source: Card.Id) => Step;
+
+const createStar: Consequence = (round, source) => {
+  const star: Card.Card = {
+    ...Card.arrive("Star", round.arrivals),
+    isEphemeral: true,
+  };
+
+  return {
+    happenings: [Happened.Cloned({ card: star.id, from: source })],
+    round: {
+      ...round,
+      arrivals: round.arrivals + 1,
+      table: [...round.table, star],
+    },
+  };
+};
+
+const roomToPour = (round: Round) =>
+  Math.min(POURED, freeSpaces(round), round.drawPile.length);
+
+/** Cards that tilting this one would bring from the deck right now. */
+export const pouredBy = (round: Round, { id, kind }: Card.Card) => {
+  if (kind === "Rain") {
+    return roomToPour(round);
+  }
+
+  return kind === "Bubble"
+    ? roomToPour({
+        ...round,
+        table: Array.filter(round.table, (card) => card.id !== id),
+      })
+    : 0;
+};
+
+const pour: Consequence = (round) => {
+  const poured = arriveFromPile(round, roomToPour(round), { upright: false });
+
+  return { happenings: saidArrived(poured.arrived), round: poured.round };
+};
+
+/** It leaves before the others arrive, so its place is one of theirs. */
+const burst: Consequence = (round, source) => {
+  const without = {
+    ...round,
+    table: Array.filter(round.table, ({ id }) => id !== source),
+  };
+
+  const { arrived, round: after } = arriveFromPile(
+    without,
+    roomToPour(without),
+    { isEphemeral: true, upright: true }
+  );
+
+  return {
+    happenings: [Happened.Removed({ card: source }), ...saidArrived(arrived)],
+    round: after,
+  };
+};
+
+const consequences: Partial<Record<Card.Kind, Consequence>> = {
+  Bubble: burst,
+  Rain: pour,
+  Spark: createStar,
+};
+
+const noConsequence: Consequence = (round) => ({ happenings: [], round });
+
+const consequenceOf = (round: Round, kind: Card.Kind) =>
+  kind === "Rain" && isFrom(round, "BeforeBubble")
+    ? noConsequence
+    : (consequences[kind] ?? noConsequence);
 
 const turnCard = (round: Round, id: Card.Id): Result.Result<Step, Refusal> => {
   if (!PhaseSchema.guards.Playing(round.phase)) {
@@ -462,10 +663,9 @@ const turnCard = (round: Round, id: Card.Id): Result.Result<Step, Refusal> => {
     Result.map((card) => {
       const freezesItself = card.kind === "Lightning";
 
-      const isFirst = round.edition === "BeforeScoring";
-      const values = isFirst ? publishedPoints : basePoints;
-      const scored = score(round, id, values[card.kind](round, id));
-      const releases = card.kind === "Moon" && !isFirst;
+      const points = pointsIn[round.edition][card.kind](round, id);
+      const scored = score(round, id, points);
+      const releases = card.kind === "Moon" && !isFrom(round, "BeforeScoring");
 
       const table = releases
         ? Array.map(round.table, Card.release)
@@ -474,7 +674,7 @@ const turnCard = (round: Round, id: Card.Id): Result.Result<Step, Refusal> => {
       const turned: Round = {
         ...scored.round,
         isDoubling: card.kind === "Cherry" || scored.round.isDoubling,
-        phase: phaseAfterTurning(card),
+        phase: phaseAfterTurning(round, card),
         table: updateCards({ ...round, table }, [id], (current) => {
           const flat = { ...current, upright: false };
 
@@ -482,13 +682,16 @@ const turnCard = (round: Round, id: Card.Id): Result.Result<Step, Refusal> => {
         }),
       };
 
+      const followed = consequenceOf(round, card.kind)(turned, id);
+
       return {
         happenings: [
           Happened.Turned({ card: id }),
           ...(freezesItself ? [Happened.Frozen({ card: id })] : []),
           ...scored.happenings,
+          ...followed.happenings,
         ],
-        round: settle(turned),
+        round: settle(followed.round),
       };
     })
   );
@@ -575,7 +778,7 @@ const aimEffect: Record<
   Cloning: (round, { source, target }) => {
     const clone: Card.Card = {
       ...Card.arrive(target.kind, round.arrivals),
-      isClone: true,
+      isEphemeral: true,
     };
 
     return {
@@ -589,7 +792,7 @@ const aimEffect: Record<
   },
   Locking: (round, { source, target: { id } }) => {
     const scored = score(round, source, SPIDER_POINTS);
-    const locks = round.edition === "Current";
+    const locks = !isFrom(round, "BeforeLocks");
 
     const held = locks
       ? Happened.Locked({ card: id })
@@ -606,6 +809,17 @@ const aimEffect: Record<
     };
   },
   Straightening: (round, { target: { id } }) => stand(round, id),
+  Sweeping: (round, { source, target }) => {
+    const scored = score(round, source, BROOM_POINTS);
+
+    return {
+      happenings: [Happened.Removed({ card: target.id }), ...scored.happenings],
+      round: {
+        ...scored.round,
+        table: Array.filter(round.table, ({ id }) => id !== target.id),
+      },
+    };
+  },
   Turning: (round, { source, target: { id } }) => {
     const scored = score(round, source, WIND_POINTS);
 
@@ -667,7 +881,7 @@ const straightenFree = (
 };
 
 const charge: Record<
-  Card.Payment,
+  Payment,
   (round: Round, source: Card.Id, payWith: readonly Card.Id[]) => Step
 > = {
   Freezing: (round, _source, payWith) => ({
@@ -700,7 +914,7 @@ const charge: Record<
 
 const isExactPayment = (
   round: Round,
-  kind: Card.Payment,
+  kind: Payment,
   { payWith, target }: { payWith: readonly Card.Id[]; target: Card.Id }
 ) => {
   if (kind === "Points" || kind === "Drawing") {
@@ -708,20 +922,30 @@ const isExactPayment = (
   }
 
   const available = payers(round, target);
+  const cost = costNow(round, kind);
 
   return (
-    Array.dedupe(payWith).length === round.price &&
-    payWith.length === round.price &&
+    Array.dedupe(payWith).length === cost &&
+    payWith.length === cost &&
     Array.every(payWith, (id) => Array.contains(available, id))
   );
 };
 
-const bonus: Record<Card.Payment, number> = {
-  Freezing: 0,
-  Drawing: RAIN_POINTS,
-  Points: 0,
-  Removing: MOUTH_POINTS,
+/** What a card scores for each one it straightens, at the price just paid. */
+const prizes: Partial<Record<Card.Kind, (price: number) => number>> = {
+  Key: (price) => (price >= KEY_PRICE ? LARGE_KEY_POINTS : KEY_POINTS),
+  Mouth: () => MOUTH_POINTS,
+  Rain: () => RAIN_POINTS,
 };
+
+export const prizeAt = (kind: Card.Kind, price: number) =>
+  prizes[kind]?.(price) ?? 0;
+
+const prizeOf = (round: Round, source: Card.Id) =>
+  Option.match(findCard(round, source), {
+    onNone: () => 0,
+    onSome: ({ kind }) => prizeAt(kind, round.price),
+  });
 
 const straighten = (
   round: Round,
@@ -748,7 +972,7 @@ const straighten = (
 
   // It used to stay frozen for one turn less when it paid for itself.
   const thawsSooner =
-    round.edition !== "Current" && Array.contains(move.payWith, move.target);
+    isFrom(round, "BeforeLocks") && Array.contains(move.payWith, move.target);
 
   const table = thawsSooner
     ? updateCards(standing.round, [move.target], (card) =>
@@ -759,7 +983,7 @@ const straighten = (
   const scored = score(
     { ...standing.round, table },
     phase.source,
-    bonus[maybeKind.value]
+    prizeOf(round, phase.source)
   );
 
   return Result.succeed({
@@ -829,7 +1053,7 @@ const endTurn = (round: Round): Result.Result<Step, Refusal> => {
       round.points,
       (sum, { points }) => sum + points
     ),
-    table: Array.filter(round.table, ({ isClone }) => !isClone),
+    table: Array.filter(round.table, ({ isEphemeral }) => !isEphemeral),
   };
 
   const { happenings, round: next } =

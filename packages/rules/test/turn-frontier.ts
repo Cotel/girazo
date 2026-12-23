@@ -28,10 +28,10 @@ export const turnFrontier = (start: Round.Round) => {
   const codeOf = (card: Card.Card) => {
     const through = Option.match(card.maybeFreeze, {
       onNone: () => 0,
-      onSome: (ice) => (card.isClone ? 1 : ice.through),
+      onSome: (ice) => (card.isEphemeral ? 1 : ice.through),
     });
 
-    const key = `${card.kind}${card.upright}${card.isClone}${card.isLocked}${through}`;
+    const key = `${card.kind}${card.upright}${card.isEphemeral}${card.isLocked}${through}`;
     const known = poses.get(key);
 
     if (known !== undefined) {

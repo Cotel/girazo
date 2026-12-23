@@ -66,6 +66,24 @@ const gainNodes = (kind: Card.Kind): readonly Node[] => {
   );
 };
 
+const tiltWords = (round: Round.Round, card: Card.Card) => {
+  const { acts } = words;
+  const gain = Round.pointsForTurning(round, card);
+  const drawn = Round.pouredBy(round, card);
+
+  if (card.kind === "Spark") {
+    return acts.createStar(gain);
+  }
+
+  if (drawn === 0) {
+    return acts.tiltAndScore(gain);
+  }
+
+  return card.kind === "Bubble"
+    ? acts.removeAndDraw(drawn)
+    : acts.tiltAndDraw(drawn, gain);
+};
+
 /** What happens on pressing a card with nothing to choose. */
 const actWords = (round: Round.Round, card: Card.Card) => {
   const { acts } = words;
@@ -74,12 +92,12 @@ const actWords = (round: Round.Round, card: Card.Card) => {
     return acts.straightenFree;
   }
 
-  if (card.kind === "Cloud") {
+  if (Round.canDrawWith(round, card)) {
     return acts.payAndDraw(round.price);
   }
 
   return card.upright
-    ? acts.tiltAndScore(Round.pointsForTurning(round, card))
+    ? tiltWords(round, card)
     : acts.payAndStraightenWave(round.price, round.isDoubling ? 2 : 1);
 };
 
@@ -202,7 +220,9 @@ export const make = ({
         element(
           "p",
           "hint",
-          hasOptions ? words.acts.clickToChoose : actWords(round, card)
+          hasOptions || Selection.hasTwoUses(round, card)
+            ? words.acts.clickToChoose
+            : actWords(round, card)
         ),
       ];
     }
@@ -213,8 +233,18 @@ export const make = ({
 
     const activates = cases.Activates.make({ card: card.id });
 
+    // In the order the card has them: the tilt on top.
     return [
       ...holding,
+      ...(Selection.hasTwoUses(round, card)
+        ? [
+            button(
+              "primary",
+              cases.TiltsCard.make({ card: card.id }),
+              tiltWords(round, card)
+            ),
+          ]
+        : []),
       hasOptions
         ? button("plain", activates, words.acts.justTilt)
         : button("primary", activates, actWords(round, card)),
@@ -298,7 +328,7 @@ export const make = ({
     const note = Array.join(
       [
         words.cards.notes[card.kind],
-        card.isClone ? words.cards.clone : "",
+        card.isEphemeral ? words.cards.ephemeral : "",
         choosingClone ? words.state.cannotCloneButterfly : "",
       ],
       " "

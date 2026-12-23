@@ -27,13 +27,31 @@ export const originalRewards = [
 
 const additions = [...originalRewards, "Wind", "Spring"] as const;
 
-export const RewardSchema = Schema.Literals([...additions, "Flower"]);
+/** What was offered before the cards around ephemeral ones came in. */
+export const rewardsBeforeBubble = [...additions, "Flower"] as const;
+
+const latest = [
+  "Top",
+  "Scales",
+  "Trident",
+  "Key",
+  "Spark",
+  "Heron",
+  "Broom",
+  "Bubble",
+] as const;
+
+export const RewardSchema = Schema.Literals([
+  ...rewardsBeforeBubble,
+  ...latest,
+]);
 
 export type Reward = typeof RewardSchema.Type;
 
 export const KindSchema = Schema.Literals([
   ...StarterSchema.literals,
   ...additions,
+  ...latest,
 ]);
 
 export type Kind = typeof KindSchema.Type;
@@ -62,8 +80,8 @@ export type Freeze = typeof FreezeSchema.Type;
 
 export const CardSchema = Schema.Struct({
   id: IdSchema,
-  /** Butterfly put it there: it leaves when the turn ends. */
-  isClone: Schema.Boolean,
+  /** It leaves when the turn ends: a clone, or what Bubble brought. */
+  isEphemeral: Schema.Boolean,
   /**
    * It cannot be straightened for the rest of the round. While upright it can
    * still be tilted.
@@ -77,10 +95,15 @@ export const CardSchema = Schema.Struct({
 export type Card = typeof CardSchema.Type;
 
 /** What pays the shared price when straightening others. */
-export type Payment = "Freezing" | "Drawing" | "Points" | "Removing";
+export type Payment = "Freezing" | "Points" | "Removing";
 
 /** What is done to another card without paying the shared price. */
-export type Aim = "Cloning" | "Locking" | "Straightening" | "Turning";
+export type Aim =
+  | "Cloning"
+  | "Locking"
+  | "Straightening"
+  | "Sweeping"
+  | "Turning";
 
 export interface Straightener {
   readonly payment: Payment;
@@ -89,13 +112,14 @@ export interface Straightener {
 
 const straighteners: Partial<Record<Kind, Straightener>> = {
   GreenArrows: { payment: "Freezing", reach: 2 },
+  Key: { payment: "Points", reach: 1 },
   Mouth: { payment: "Removing", reach: 1 },
-  Rain: { payment: "Drawing", reach: 1 },
   RedArrows: { payment: "Points", reach: 2 },
 };
 
 const aims: Partial<Record<Kind, Aim>> = {
   Arch: "Straightening",
+  Broom: "Sweeping",
   Butterfly: "Cloning",
   Spider: "Locking",
   Wind: "Turning",
@@ -112,7 +136,7 @@ export const hasTargets = (kind: Kind) =>
 
 export const arrive = (kind: Kind, position: number): Card => ({
   id: IdSchema.make(position),
-  isClone: false,
+  isEphemeral: false,
   isLocked: false,
   kind,
   maybeFreeze: Option.none(),
@@ -137,7 +161,7 @@ export const freeze = (card: Card, { through }: Freeze): Card => ({
   maybeFreeze: Option.some({ through }),
 });
 
-/** Being a clone is not something Moon can take away. */
+/** Being ephemeral is not something Moon can take away. */
 export const release = (card: Card): Card => ({
   ...card,
   isLocked: false,

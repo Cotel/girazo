@@ -129,13 +129,13 @@ export const make = ({
   frame.addChild(body, veil, drawing, chillness);
   root.addChild(edge, glow, frame, hourglass, ice, lock, secondBadge, badge);
 
-  if (card.isClone) {
+  if (card.isEphemeral) {
     body.tint = CLONE_TINT;
   }
 
-  const seals = card.isClone ? CLONE_SEALS : SEALS;
+  const seals = card.isEphemeral ? CLONE_SEALS : SEALS;
 
-  hourglass.visible = card.isClone;
+  hourglass.visible = card.isEphemeral;
   hourglass.scale.set(seals.size);
 
   const tilt = CardArt.tiltOf(card.id);
@@ -200,12 +200,12 @@ export const make = ({
     // The hourglass holds the corner and the other seal hangs below it. With
     // all three the lock moves beside it: there the ice would cover the turn
     // sign.
-    if (card.isClone) {
+    if (card.isEphemeral) {
       lock.x -= seals.step * pose.frozen;
       lock.y += seals.step * (1 - pose.frozen);
     }
 
-    ice.y += seals.step * (card.isClone ? 1 : pose.locked);
+    ice.y += seals.step * (card.isEphemeral ? 1 : pose.locked);
 
     stick(ice, pose.frozen, seals.size);
     stick(lock, pose.locked, seals.size);
@@ -423,7 +423,7 @@ export const make = ({
     /** It arrives from the deck, or peels off the card it copies. */
     arrive: (
       delay: number,
-      { from, isClone }: { from: Layout.Slot; isClone: boolean }
+      { from, isEphemeral }: { from: Layout.Slot; isEphemeral: boolean }
     ) => {
       root.visible = false;
 
@@ -437,11 +437,11 @@ export const make = ({
       }
 
       const start = {
-        lift: isClone ? 0.5 : 1.2,
+        lift: isEphemeral ? 0.5 : 1.2,
         nudgeX: (from.x - slot.x) / slot.size,
         nudgeY: (from.y - slot.y) / slot.size,
         shrink: 1 - from.size / slot.size,
-        spin: isClone ? 0.12 : 1.1,
+        spin: isEphemeral ? 0.12 : 1.1,
       };
 
       root.zIndex = 20;
@@ -499,7 +499,7 @@ export const make = ({
     hover: (isOver: boolean) => {
       animate({ duration: 0.16, ease: "power2.out", hover: isOver ? 1 : 0 });
     },
-    isClone: card.isClone,
+    isEphemeral: card.isEphemeral,
     isTurned: () => !shown.upright,
     kind: card.kind,
     /**

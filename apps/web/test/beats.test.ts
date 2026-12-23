@@ -25,7 +25,7 @@ const cardOf = (
   upright: boolean
 ): Card.Card => ({
   id: id(index),
-  isClone: false,
+  isEphemeral: false,
   isLocked: false,
   kind,
   maybeFreeze: Option.none(),
@@ -433,20 +433,20 @@ describe("Wind and Spring payouts", () => {
         assert.deepStrictEqual(
           Array.map(bonuses, ({ points, tally }) => [points, tally]),
           [
-            [1, Tally.tappedWind],
-            [3, Tally.uprightEye],
+            [1, Tally.atTurnEnd(closing, id(0))],
+            [3, Tally.atTurnEnd(closing, id(1))],
           ]
         );
       })
   );
 
-  it.effect("Spring leaves Cherry for Rain and never arms a new double", () =>
+  it.effect("Spring leaves Cherry for Mouth and never arms a new double", () =>
     Effect.gen(function* springPayout() {
       const session = yield* open;
 
       const before = withTable(
         session,
-        [cardOf(0, "Rain", true), cardOf(1, "Spring", false)],
+        [cardOf(0, "Mouth", true), cardOf(1, "Spring", false)],
         true
       );
 
@@ -454,14 +454,14 @@ describe("Wind and Spring payouts", () => {
         Happened.Turned({ card: id(0) }),
         Happened.Straightened({ card: id(1) }),
         Happened.Scored({ card: id(1), points: 4 }),
-        Happened.Scored({ card: id(0), points: 2 }),
+        Happened.Scored({ card: id(0), points: 8 }),
       ]);
 
       const scores = scoresIn(beats);
       assert.deepStrictEqual(
         Array.map(scores, ({ isDoubled, tally }) => [isDoubled, tally]),
         [
-          [false, Tally.untappedSpring],
+          [false, Tally.onReturn(before, id(1))],
           [true, Tally.fixed],
         ]
       );
@@ -469,6 +469,194 @@ describe("Wind and Spring payouts", () => {
       assert.isAbove(
         Option.getOrThrow(Array.last(scores)).at,
         Option.getOrThrow(Array.head(scores)).at
+      );
+    })
+  );
+});
+
+/** Plays the moves for real on a table laid out by hand. */
+const played = (
+  session: Session.Session,
+  before: Round.Round,
+  moves: readonly Move.Move[]
+) => {
+  const { happenings } = Option.getOrThrow(
+    Session.playAll(
+      { ...session, run: { ...session.run, round: before } },
+      moves
+    )
+  );
+
+  return arrange(before, happenings, moves);
+};
+
+const eatersIn = (beats: readonly Beats.Beat[]) =>
+  Array.map(Array.filter(beats, Beating.$is("Leaves")), ({ card, eater }) => [
+    card,
+    eater,
+  ]);
+
+const upright = (amount: number) =>
+  Option.some(Tally.Reasons.Upright.make({ amount }));
+
+describe("cards that come, go and count", () => {
+  const { Aim, EndTurn, Straighten, Turn } = cases;
+
+  it.effect("Bubble is gone before its cards arrive", () =>
+    Effect.gen(function* burstsFirst() {
+      const session = yield* open;
+
+      const before: Round.Round = {
+        ...withTable(session, [cardOf(0, "Bubble", true)]),
+        arrivals: 1,
+        drawPile: ["Star", "Eye"],
+      };
+
+      const beats = played(session, before, [Turn.make({ card: id(0) })]);
+
+      const left = Option.getOrThrow(
+        Array.findFirst(beats, Beating.$is("Leaves"))
+      );
+
+      const arrivals = Array.filter(beats, Beating.$is("Arrives"));
+
+      assert.strictEqual(left.eater, id(0));
+      assert.deepStrictEqual(
+        Array.map(arrivals, ({ card }) => card),
+        [id(1), id(2)]
+      );
+      assert.isTrue(Array.every(arrivals, ({ at }) => at > left.at));
+    })
+  );
+
+  it.effect("Spark puts down its Star, whatever Butterfly cloned before", () =>
+    Effect.gen(function* ownStar() {
+      const session = yield* open;
+
+      const before: Round.Round = {
+        ...withTable(session, [
+          cardOf(0, "Spark", true),
+          cardOf(1, "Eye", true),
+        ]),
+        arrivals: 2,
+      };
+
+      const { happenings } = Option.getOrThrow(
+        Session.play(
+          { ...session, run: { ...session.run, round: before } },
+          Turn.make({ card: id(0) })
+        )
+      );
+
+      const beats = arrange(before, happenings, [
+        Aim.make({ target: id(1) }),
+        Turn.make({ card: id(0) }),
+      ]);
+
+      const star = Option.getOrThrow(
+        Array.findFirst(beats, Beating.$is("Clones"))
+      );
+
+      assert.deepStrictEqual([star.card, star.model], [id(2), id(0)]);
+      assert.deepStrictEqual(
+        Array.map(scoresIn(beats), ({ points }) => points),
+        [2]
+      );
+    })
+  );
+
+  it.effect(
+    "what Broom removes leaves by itself, and what Mouth does not",
+    () =>
+      Effect.gen(function* whoEats() {
+        const session = yield* open;
+
+        const swept = played(
+          session,
+          withTable(session, [
+            cardOf(0, "Broom", true),
+            cardOf(1, "Star", false),
+          ]),
+          [Turn.make({ card: id(0) }), Aim.make({ target: id(1) })]
+        );
+
+        const eaten = played(
+          session,
+          withTable(session, [
+            cardOf(0, "Mouth", true),
+            cardOf(1, "Star", false),
+            cardOf(2, "Eye", false),
+          ]),
+          [
+            Turn.make({ card: id(0) }),
+            Straighten.make({ payWith: [id(1)], target: id(2) }),
+          ]
+        );
+
+        assert.deepStrictEqual(eatersIn(swept), [[id(1), id(1)]]);
+        assert.deepStrictEqual(eatersIn(eaten), [[id(1), id(0)]]);
+        assert.deepStrictEqual(
+          Array.map(scoresIn(swept), ({ points }) => points),
+          [7]
+        );
+      })
+  );
+
+  it.effect("Heron, Trident and Top say what they counted", () =>
+    Effect.gen(function* laterPoints() {
+      const session = yield* open;
+
+      const closing: Round.Round = {
+        ...withTable(session, [
+          cardOf(0, "Heron", true),
+          cardOf(1, "Star", true),
+          cardOf(2, "Eye", false),
+          cardOf(3, "Trident", false),
+          cardOf(4, "Top", true),
+        ]),
+        price: 3,
+      };
+
+      const bonuses = scoresIn(
+        arrange(closing, Round.endBonuses(closing), [EndTurn.make({})])
+      );
+
+      assert.deepStrictEqual(
+        Array.map(bonuses, ({ card, points, tally }) => [
+          card,
+          points,
+          tally.maybeReason,
+        ]),
+        [
+          [id(0), 2, upright(2)],
+          [id(3), 5, Option.some(Tally.Reasons.Price.make({ price: 3 }))],
+        ]
+      );
+
+      const spinning = {
+        ...withTable(session, [
+          cardOf(0, "RedArrows", true),
+          cardOf(1, "Top", false),
+          cardOf(2, "Star", true),
+          cardOf(3, "Star", true),
+          cardOf(4, "Star", true),
+          cardOf(5, "Star", true),
+        ]),
+        points: 1,
+      };
+
+      const [returned] = scoresIn(
+        played(session, spinning, [
+          Turn.make({ card: id(0) }),
+          Straighten.make({ payWith: [], target: id(1) }),
+        ])
+      );
+
+      assert.strictEqual(returned?.points, 6);
+      assert.deepStrictEqual(returned?.tally.maybeReason, upright(3));
+      assert.strictEqual(
+        Tally.subtotal(returned?.tally ?? Tally.fixed, 9),
+        returned?.points
       );
     })
   );

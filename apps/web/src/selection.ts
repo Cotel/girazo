@@ -110,6 +110,16 @@ export const candidates = (
     : Activation.payers(round, plan);
 };
 
+/** Just tilting it, for a card that can also be used without tilting. */
+export const tiltMoves = (
+  round: Round.Round,
+  card: Card.Card
+): Option.Option<readonly Move.Move[]> =>
+  Round.PhaseSchema.guards.Playing(round.phase) &&
+  Round.canBeTurned(round, card)
+    ? Activation.moves(round, Activation.start(card.id, 0))
+    : Option.none();
+
 const movesWhilePlaying = (
   round: Round.Round,
   card: Card.Card
@@ -122,9 +132,7 @@ const movesWhilePlaying = (
     return Option.some([cases.StraightenItself.make({ card: card.id })]);
   }
 
-  return Round.canBeTurned(round, card)
-    ? Activation.moves(round, Activation.start(card.id, 0))
-    : Option.none();
+  return tiltMoves(round, card);
 };
 
 /** What the card does without choosing anything else, if it can do it now. */
@@ -143,18 +151,24 @@ export const directMoves = (
     : Option.none();
 };
 
+/** Cloud: tilting for a point and paying to draw are two separate things. */
+export const hasTwoUses = (round: Round.Round, card: Card.Card) =>
+  Round.canDrawWith(round, card) && Option.isSome(tiltMoves(round, card));
+
 /** Whether playing it takes choosing on its large copy first. */
 export const hasOptions = (round: Round.Round, card: Card.Card) =>
   card.upright &&
   Array.isReadonlyArrayNonEmpty(Activation.choices(round, card));
 
 /**
- * What Cloud reveals cannot be undone: on a single click it would be a slip.
- * Spider asks even with nothing to choose, so that it always works the same.
+ * What they reveal cannot be undone: on a single click it would be a slip.
  */
+const revealing: ReadonlySet<Card.Kind> = new Set(["Bubble", "Cloud", "Rain"]);
+
+/** Spider asks even with nothing to choose, so that it always works the same. */
 const asksFirst = (round: Round.Round, card: Card.Card) =>
   (card.upright && Card.hasTargets(card.kind)) ||
-  (card.kind === "Cloud" && Round.PhaseSchema.guards.Playing(round.phase));
+  (revealing.has(card.kind) && Round.PhaseSchema.guards.Playing(round.phase));
 
 const mustChoose = (round: Round.Round, card: Card.Card) =>
   card.kind === "Wind" &&

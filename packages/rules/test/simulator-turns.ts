@@ -5,8 +5,8 @@ import { Array, Option, Schema } from "effect";
 import * as Card from "../src/card.ts";
 import * as Round from "../src/round.ts";
 
-// Random turns with all 20 cards, solved in full by the C++ simulator that the
-// figures in reglas-partida-completa.md come from.
+// Random turns solved in full by the C++ simulator that the figures in
+// reglas-partida-completa.md come from.
 const PoseSchema = Schema.Literals([
   "Frozen",
   "FrozenLocked",
@@ -55,19 +55,22 @@ const TurnSchema = Schema.Struct({
 
 type Turn = typeof TurnSchema.Type;
 
-const file = new URL("fixtures/simulator-turns.json", import.meta.url);
+const read = (name: string) =>
+  Schema.decodeSync(Schema.fromJsonString(Schema.Array(TurnSchema)))(
+    readFileSync(new URL(`fixtures/${name}.json`, import.meta.url), "utf-8")
+  );
 
-const turns = Schema.decodeSync(
-  Schema.fromJsonString(Schema.Array(TurnSchema))
-)(readFileSync(file, "utf-8"));
-
-const roundOf = ({ isLast, pile, points, table }: Turn): Round.Round => {
+const roundOf = (
+  { isLast, pile, points, table }: Turn,
+  edition: Round.Edition
+): Round.Round => {
   const turn = isLast ? Round.TURNS : 2;
 
   return {
     ...Round.deal([]),
     arrivals: table.length,
     drawPile: pile,
+    edition,
     points,
     table: Array.map(table, ([kind, pose], index) => ({
       ...Card.arrive(kind, index),
@@ -82,8 +85,15 @@ const roundOf = ({ isLast, pile, points, table }: Turn): Round.Round => {
   };
 };
 
-export const simulated = Array.map(turns, (turn, index) => ({
-  expected: { best: turn.best, situations: turn.situations },
-  index,
-  round: roundOf(turn),
-}));
+const solved = (name: string, edition: Round.Edition) =>
+  Array.map(read(name), (turn, index) => ({
+    expected: { best: turn.best, situations: turn.situations },
+    index,
+    round: roundOf(turn, edition),
+  }));
+
+/** With the 20 cards there were before Bubble, which saved games still repeat. */
+export const simulated = solved("simulator-turns", "BeforeBubble");
+
+/** With all 28 cards. */
+export const simulatedToday = solved("bubble-turns", "Current");

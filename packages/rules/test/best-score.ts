@@ -22,15 +22,16 @@ export const choose = (
   );
 };
 
-const paysWithoutCards = (round: Round.Round) =>
-  Option.exists(Round.payment(round), (payment) =>
-    Array.contains(["Drawing", "Points"], payment)
-  );
-
 const paymentsFor = (round: Round.Round, target: Card.Id) =>
-  paysWithoutCards(round)
-    ? [[]]
-    : choose(Round.payers(round, target), round.price);
+  pipe(
+    Round.payment(round),
+    Option.filter((payment) => !Array.contains(["Drawing", "Points"], payment)),
+    Option.match({
+      onNone: () => [[]],
+      onSome: (payment) =>
+        choose(Round.payers(round, target), Round.costNow(round, payment)),
+    })
+  );
 
 export const movesFrom = (round: Round.Round): readonly Move.Move[] =>
   Round.PhaseSchema.match(round.phase, {
@@ -80,8 +81,8 @@ const iceOf = (round: Round.Round, card: Card.Card) =>
     Option.filter(() => Card.isFrozen(card, round.turn)),
     Option.match({
       onNone: () => "",
-      // A clone leaves with the turn: how long its ice lasts is all the same.
-      onSome: ({ through }) => (card.isClone ? "i" : `i${through}`),
+      // An ephemeral card leaves with the turn: how long its ice lasts is all the same.
+      onSome: ({ through }) => (card.isEphemeral ? "i" : `i${through}`),
     })
   );
 
@@ -99,7 +100,7 @@ const lookOf = (round: Round.Round, card: Card.Card) => {
     Round.PhaseSchema.guards.Straightening(round.phase) &&
     Array.contains(round.phase.paidWith, card.id);
 
-  return `${card.kind}${poseOf(round, card)}${card.isClone ? "*" : ""}${isSource ? "!" : ""}${hasPaid ? "$" : ""}`;
+  return `${card.kind}${poseOf(round, card)}${card.isEphemeral ? "*" : ""}${isSource ? "!" : ""}${hasPaid ? "$" : ""}`;
 };
 
 /** Of the ways to pay that lead to equal tables, only one. */
@@ -143,40 +144,54 @@ const keyOf = (round: Round.Round) => {
   return `${round.price}${round.isDoubling}${round.drawPile.length}${left}${Array.join(cards, " ")}`;
 };
 
-const SIZE_STEP = 4 * (Round.CAPACITY + 1);
+const upTo = (limit: number) => limit + 1;
 
-const PRICE_STEP = SIZE_STEP * (Round.CAPACITY + 1);
+const UPRIGHT_STEP = 2;
 
-/** The upright cards a card can still give way to: Bow straightens another. */
-const weightOf = (round: Round.Round, card: Card.Card) => {
-  const isStraightening =
-    card.kind === "Arch" &&
-    Round.PhaseSchema.guards.Aiming(round.phase) &&
-    round.phase.source === card.id;
+const SIZE_STEP = UPRIGHT_STEP * upTo(Round.CAPACITY);
 
-  if (!card.upright) {
-    return isStraightening ? 1 : 0;
+const WEIGHT_STEP = SIZE_STEP * upTo(Round.CAPACITY);
+
+const HEAVIEST = 3;
+
+const LEVEL_STEP = WEIGHT_STEP * upTo(HEAVIEST * Round.CAPACITY);
+
+/** More cards than any deck has left. */
+const LARGEST_PILE = 20;
+
+/** An upright card weighs more than the upright cards it can give way to. */
+const weightOf = ({ kind }: Card.Card) => {
+  if (kind === "Arch" || kind === "Butterfly") {
+    return HEAVIEST;
   }
 
-  return card.kind === "Arch" ? 2 : 1;
+  return kind === "Spark" ? 2 : 1;
 };
 
-// Within a turn the price only rises. At the same price the table only grows,
-// with clones, and at the same size upright cards only run out. In this order every table is visited once its best score is known.
+/**
+ * Every move of a turn increases it, so each table is visited once its best
+ * score is known. The price only rises and the deck only shrinks. Otherwise the
+ * upright cards weigh less and less, except when Bow straightens Butterfly or
+ * Butterfly clones Bow, which adds a card. Choosing, the source counts as
+ * upright until its effect is over.
+ */
 export const rankOf = (round: Round.Round) => {
-  const weight = Array.reduce(
-    round.table,
-    0,
-    (sum, card) => sum + weightOf(round, card)
+  const { drawPile, phase, price, table } = round;
+
+  const pending = Array.filter(
+    table,
+    ({ id, upright }) => upright || (isMidway(phase) && phase.source === id)
   );
 
-  const spent = 2 * Round.CAPACITY - weight;
+  const weight = Array.reduce(pending, 0, (sum, card) => sum + weightOf(card));
+  const bows = Array.filter(pending, ({ kind }) => kind === "Arch").length;
 
   return (
-    round.price * PRICE_STEP +
-    round.table.length * SIZE_STEP +
-    spent * 2 +
-    (isMidway(round.phase) ? 0 : 1)
+    (price + LARGEST_PILE - drawPile.length) * LEVEL_STEP +
+    (HEAVIEST * Round.CAPACITY - weight) * WEIGHT_STEP +
+    table.length * SIZE_STEP +
+    (Round.CAPACITY - bows) * UPRIGHT_STEP +
+    (isMidway(phase) ? 1 : 0)
   );
 };
 
@@ -210,7 +225,7 @@ export const emptyFrontier = () => {
 };
 
 /** Above any rank within a turn. */
-const TURN_STEP = 10_000;
+const TURN_STEP = 60 * LEVEL_STEP;
 
 const isChoosingFree = Round.PhaseSchema.guards.ChoosingFree;
 

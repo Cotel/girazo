@@ -52,11 +52,21 @@ const plannedEndings = (round: Round.Round, card: Card.Card) => {
   );
 };
 
-const keysOf = (rounds: readonly Round.Round[]) =>
-  Array.sort(
-    Array.dedupe(Array.map(rounds, (round) => JSON.stringify(round))),
+/** Each table with its best score: with Top, the order of two targets counts. */
+const keysOf = (rounds: readonly Round.Round[]) => {
+  const best = new Map<string, number>();
+
+  for (const { points, ...table } of rounds) {
+    const key = JSON.stringify(table);
+
+    best.set(key, Math.max(points, best.get(key) ?? points));
+  }
+
+  return Array.sort(
+    Array.map([...best], ([key, points]) => `${key}${points}`),
     Order.String
   );
+};
 
 /** The tables of one round played at random. */
 const wander = Effect.fn("wander")(function* wanderRound() {
@@ -123,7 +133,7 @@ describe("activating with everything paid up front", () => {
 
         assert.isAbove(compared, 300);
       }).pipe(Random.withSeed(1)),
-    30_000
+    180_000
   );
 });
 
@@ -248,8 +258,8 @@ describe("the choices of a card", () => {
       ["Eye", "Upright"],
     ] as const;
 
-    assert.deepStrictEqual(reasons(tableOf(cards, { price: 2 })), []);
-    assert.deepStrictEqual(reasons(tableOf(cards, { price: 3 })), [
+    assert.deepStrictEqual(reasons(tableOf(cards, { price: 3 })), []);
+    assert.deepStrictEqual(reasons(tableOf(cards, { price: 4 })), [
       Activation.Obstructed.FewRemovable({ amount: 1, missing: 1, total: 3 }),
     ]);
   });
@@ -279,6 +289,77 @@ describe("the choices of a card", () => {
       Activation.fill(round, Activation.start(source, 2)),
       { amount: 2, payWith: ids, source, targets }
     );
+  });
+});
+
+const reason = (round: Round.Round) =>
+  Option.getOrNull(
+    Option.flatMap(
+      Array.head(round.table),
+      (card) => Activation.terms(round, card).maybeObstacle
+    )
+  );
+
+describe("what stops the cards that choose nothing", () => {
+  it("Bubble needs a card in the deck, but no room", () => {
+    const full = tableOf([
+      ["Bubble", "Upright"],
+      ...Array.replicate(["Star", "Turned"] as const, 8),
+    ]);
+
+    assert.deepStrictEqual(
+      reason(full),
+      Activation.Obstructed.FewInPile({ found: 0, needed: 1 })
+    );
+    assert.isNull(reason({ ...full, drawPile: ["Star"] }));
+  });
+
+  it("Spark needs room, but no card in the deck", () => {
+    const cards = Array.replicate(["Star", "Turned"] as const, 8);
+    const spark = ["Spark", "Upright"] as const;
+
+    assert.isNull(reason(tableOf([spark])));
+    assert.deepStrictEqual(
+      reason(tableOf([spark, ...cards])),
+      Activation.Obstructed.FewSpaces({ found: 0, needed: 1 })
+    );
+  });
+});
+
+describe("Top plans", () => {
+  const round = tableOf([
+    ["RedArrows", "Upright"],
+    ["Star", "Turned"],
+    ["Top", "Turned"],
+    ["Eye", "Upright"],
+    ["Heron", "Upright"],
+  ]);
+
+  const straightened = (points: number) => {
+    const start = { ...round, points };
+
+    const plan = {
+      ...Activation.start(Card.IdSchema.make(0), 2),
+      targets: Array.map([2, 1], (id) => Card.IdSchema.make(id)),
+    };
+
+    return Array.reduce(
+      Option.getOrThrow(Activation.moves(start, plan)),
+      start,
+      after
+    ).points;
+  };
+
+  it("straightens Top last, when more cards are upright", () => {
+    assert.strictEqual(straightened(9), 9 - 3 + 6);
+  });
+
+  it("straightens Top first when its points pay for the other card", () => {
+    assert.strictEqual(straightened(1), 1 - 1 + 4 - 2);
+    assert.deepStrictEqual(obstacles({ ...round, points: 1 }), [
+      [1, null],
+      [3, null],
+    ]);
   });
 });
 

@@ -50,7 +50,7 @@ const plainFace = (kind: Card.Kind, gain: string): Face => ({
 
 type SoloKind = Exclude<
   Card.Kind,
-  "GreenArrows" | "Mouth" | "Rain" | "RedArrows"
+  "GreenArrows" | "Key" | "Mouth" | "RedArrows"
 >;
 
 const isBlocked = ({ choices }: Activation.Terms) =>
@@ -67,6 +67,40 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
       },
     ],
   }),
+  Broom: (terms) => ({
+    caption: cards.captions.Broom,
+    hasCorner: false,
+    lines: [
+      {
+        isStruck: isBlocked(terms),
+        pieces: [
+          sign("Turn"),
+          text(","),
+          sign("Remove"),
+          text("1:"),
+          text("+7"),
+        ],
+      },
+    ],
+  }),
+  Bubble: ({ maybeObstacle }) => ({
+    caption: cards.captions.Bubble,
+    hasCorner: false,
+    lines: [
+      {
+        isStruck: Option.isSome(maybeObstacle),
+        pieces: [
+          sign("Turn"),
+          text(","),
+          sign("Remove"),
+          text(":"),
+          sign("Place"),
+          text("2"),
+          sign("Ephemeral"),
+        ],
+      },
+    ],
+  }),
   Butterfly: () => ({
     caption: cards.captions.Butterfly,
     hasCorner: false,
@@ -74,9 +108,10 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
   }),
   Cherry: () => plainFace("Cherry", "+2"),
   Cloud: ({ maybeObstacle, price }) => ({
-    caption: cards.captions.Cloud,
+    caption: [],
     hasCorner: false,
     lines: [
+      turnFor("+1"),
       {
         isStruck: Option.isSome(maybeObstacle),
         pieces: [
@@ -91,6 +126,7 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
   }),
   Eye: () => plainFace("Eye", "+2"),
   Flower: () => plainFace("Flower", cards.flowerGain),
+  Heron: () => plainFace("Heron", "+4"),
   Lightning: () => ({
     caption: cards.captions.Lightning,
     hasCorner: false,
@@ -112,6 +148,35 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
     ],
   }),
   Mountain: () => plainFace("Mountain", "+1, +2"),
+  Rain: () => ({
+    caption: cards.captions.Rain,
+    hasCorner: false,
+    lines: [
+      clear(
+        sign("Turn"),
+        text(":"),
+        sign("PlaceTurned"),
+        text("2,"),
+        text("+1")
+      ),
+    ],
+  }),
+  Scales: () => plainFace("Scales", "+3"),
+  Spark: ({ maybeObstacle }) => ({
+    caption: cards.captions.Spark,
+    hasCorner: false,
+    lines: [
+      {
+        isStruck: Option.isSome(maybeObstacle),
+        pieces: [
+          sign("Turn"),
+          text(":"),
+          text(cards.names.Star),
+          sign("Ephemeral"),
+        ],
+      },
+    ],
+  }),
   Spring: () => plainFace("Spring", "+2"),
   Wind: () => ({
     caption: cards.captions.Wind,
@@ -137,6 +202,8 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
   Spiral: () => plainFace("Spiral", cards.spiralGain),
   Star: () => plainFace("Star", "+3"),
   Sun: () => plainFace("Sun", "+1"),
+  Top: () => plainFace("Top", "+2"),
+  Trident: () => plainFace("Trident", "+3"),
   Wave: ({ maybeObstacle, price }) => ({
     caption: [],
     hasCorner: false,
@@ -159,7 +226,6 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
 
 const paidWith: Record<Card.Payment, Glyph> = {
   Freezing: "Freeze",
-  Drawing: "PlaceTurned",
   Points: "Purse",
   Removing: "Remove",
 };
@@ -167,7 +233,10 @@ const paidWith: Record<Card.Payment, Glyph> = {
 const isSolo = (kind: Card.Kind): kind is SoloKind => kind in soloFaces;
 
 const isAim = (means: Activation.Means): means is Card.Aim =>
-  Array.contains(["Cloning", "Locking", "Straightening", "Turning"], means);
+  Array.contains(
+    ["Cloning", "Locking", "Straightening", "Sweeping", "Turning"],
+    means
+  );
 
 const straightenerLine = (
   { amount, maybeObstacle, means, total }: Activation.Choice,
@@ -203,9 +272,10 @@ const choiceClause = ({
   amount,
   maybeObstacle,
   means,
+  prize,
   total,
 }: Activation.Choice): Clause => ({
-  ...cards.choices[means]({ amount, total }),
+  ...cards.choices[means]({ amount, prize, total }),
   maybeAmount: Option.some(amount),
   maybeObstacle,
 });
@@ -218,10 +288,14 @@ const soloClause = (
 const soloClauses: Partial<
   Record<Card.Kind, (terms: Activation.Terms) => readonly Clause[]>
 > = {
+  Bubble: ({ maybeObstacle }) => [soloClause(cards.bubble, maybeObstacle)],
   Cloud: ({ maybeObstacle, price }) => [
+    soloClause(cards.cloudTilt),
     soloClause(cards.cloudDraw(price), maybeObstacle),
   ],
   Lightning: () => [soloClause(cards.lightning)],
+  Rain: () => [soloClause(cards.rain)],
+  Spark: ({ maybeObstacle }) => [soloClause(cards.spark, maybeObstacle)],
   Wave: ({ maybeObstacle, price }) => [
     soloClause(cards.waveTilt),
     soloClause(cards.waveStraighten(price), maybeObstacle),

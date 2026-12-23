@@ -180,16 +180,54 @@ describe("between rounds", () => {
 });
 
 describe("luck", () => {
-  it("offers Flower without duplicating it among the twenty kinds", () => {
+  it("offers Flower without duplicating it among the kinds", () => {
     assert.deepStrictEqual(Card.RewardSchema.literals, [
       ...Card.originalRewards,
       "Wind",
       "Spring",
       "Flower",
+      "Top",
+      "Scales",
+      "Trident",
+      "Key",
+      "Spark",
+      "Heron",
+      "Broom",
+      "Bubble",
     ]);
-    assert.strictEqual(Card.KindSchema.literals.length, 20);
-    assert.strictEqual(Array.dedupe(Card.KindSchema.literals).length, 20);
+    assert.strictEqual(Card.KindSchema.literals.length, 28);
+    assert.strictEqual(Array.dedupe(Card.KindSchema.literals).length, 28);
   });
+
+  it.effect("keeps the rewards a game was dealt with", () =>
+    Effect.gen(function* sameRewards() {
+      const kindsWith = Effect.fnUntraced(function* offered(
+        rewardCount?: 15 | 23
+      ) {
+        const fates = yield* Effect.forEach(Array.range(1, 60), (seed) =>
+          Game.castFate(
+            rewardCount === undefined
+              ? { moves: [], seed }
+              : { moves: [], rewardCount, seed }
+          )
+        );
+
+        return Array.dedupe(
+          Array.flatten(Array.flatMap(fates, (f) => f.offers))
+        );
+      });
+
+      assert.sameMembers([...(yield* kindsWith())], [...Card.originalRewards]);
+      assert.sameMembers(
+        [...(yield* kindsWith(15))],
+        [...Card.rewardsBeforeBubble]
+      );
+      assert.sameMembers(
+        [...(yield* kindsWith(23))],
+        [...Card.RewardSchema.literals]
+      );
+    })
+  );
 
   it.effect("gives the same game for the same seed", () =>
     Effect.gen(function* sameSeed() {
@@ -308,23 +346,19 @@ describe("undo", () => {
       assert.deepStrictEqual(undoMoves(fate, drawn), Option.none());
     });
 
-    it("after Rain", () => {
-      const { fate, moves } = secondRound("Rain");
+    it.each(["Rain", "Bubble"] as const)("after %s", (kind) => {
+      const { fate, moves } = secondRound(kind);
 
-      const turned = [
+      const before = [
         ...moves,
         cases.Turn.make({ card: Card.IdSchema.make(1) }),
-        cases.Turn.make({ card: first }),
       ];
 
-      const paid = [
-        ...turned,
-        cases.Straighten.make({ payWith: [], target: Card.IdSchema.make(1) }),
-      ];
+      const drawn = [...before, cases.Turn.make({ card: first })];
 
-      assert.isTrue(Result.isSuccess(Game.replay(fate, paid)));
-      assert.deepStrictEqual(undoMoves(fate, paid), Option.none());
-      assert.isTrue(Option.isSome(undoMoves(fate, turned)));
+      assert.isTrue(Result.isSuccess(Game.replay(fate, drawn)));
+      assert.deepStrictEqual(undoMoves(fate, drawn), Option.none());
+      assert.isTrue(Option.isSome(undoMoves(fate, before)));
     });
   });
 });
@@ -396,14 +430,43 @@ describe("a saved game", () => {
     );
   });
 
+  // Rain is dealt first in the second round, before both Stars.
+  it("keeps what Rain straightened, and pours from then on", () => {
+    const { fate, moves } = secondRound("Rain");
+    const star = Card.IdSchema.make(1);
+
+    const rained = [
+      ...moves,
+      cases.Turn.make({ card: star }),
+      cases.Turn.make({ card: first }),
+      cases.Straighten.make({ payWith: [], target: star }),
+    ];
+
+    const { round } = Result.getOrThrow(
+      Game.replay(fate, rained, { movesBeforeBubble: rained.length })
+    );
+
+    assert.strictEqual(round.price, 2);
+    assert.strictEqual(round.table.length, 4);
+    assert.strictEqual(round.edition, "Current");
+    assert.isTrue(Result.isFailure(Game.replay(fate, rained)));
+  });
+
   it("plays with today's rules what replaces an undone move", () => {
     const moves = Array.map([0, 1, 2], (card) =>
       cases.Turn.make({ card: Card.IdSchema.make(card) })
     );
 
     const undone = Option.getOrThrow(
-      Game.undo(inOrder, { moves, movesBeforeLocks: 3, seed: 1 })
+      Game.undo(inOrder, {
+        moves,
+        movesBeforeBubble: 3,
+        movesBeforeLocks: 3,
+        seed: 1,
+      })
     );
+
+    assert.strictEqual(undone.game.movesBeforeBubble, 2);
 
     assert.strictEqual(undone.game.movesBeforeLocks, 2);
     assert.strictEqual(undone.run.round.edition, "Current");

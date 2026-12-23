@@ -33,7 +33,12 @@ const dealOf = (
   means: Activation.Means
 ) => {
   const { amount } = plan;
-  const total = Activation.totalFor(round.price, amount);
+
+  const total = Option.match(Activation.paymentOf(round, plan.source), {
+    onNone: () => 0,
+    onSome: (payment) =>
+      Activation.totalFor(payment, { amount, price: round.price }),
+  });
 
   const deal = words.choosing.deals[means]({
     amount,
@@ -41,8 +46,8 @@ const dealOf = (
     total,
   });
 
-  return Activation.requiresSpring(round, plan)
-    ? { ...deal, cost: words.choosing.springPayment }
+  return Activation.requiresFunder(round, plan)
+    ? { ...deal, cost: words.choosing.funderPayment }
     : deal;
 };
 
