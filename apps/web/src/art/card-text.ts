@@ -18,7 +18,8 @@ export interface Line {
 
 /** What is written on the card on the table. */
 export interface Face {
-  readonly caption: readonly Piece.Piece[];
+  /** At most two lines. */
+  readonly caption: readonly (readonly Piece.Piece[])[];
   /** With the tilt sign in the corner, the rows fit at a larger size. */
   readonly hasCorner: boolean;
   readonly lines: readonly Line[];

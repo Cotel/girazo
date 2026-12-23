@@ -645,6 +645,10 @@ button.choice {
   width: 100%;
 }
 
+.foot button:not(:last-child) {
+  margin-bottom: 8px;
+}
+
 .foot .strip:not(:last-child) {
   margin-bottom: 10px;
 }

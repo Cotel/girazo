@@ -59,36 +59,36 @@ const names: Record<Card.Kind, string> = {
   Trident: "Trident",
 };
 
-/** What is written under the drawing. */
-const captions: Record<Card.Kind, readonly Piece[]> = {
-  Arch: line`except Bow`,
-  Butterfly: line`${sign("Ephemeral")} this turn`,
-  Cherry: line`next score ×2`,
+/** What is written under the drawing, in one line or two. */
+const captions: Record<Card.Kind, readonly (readonly Piece[])[]> = {
+  Arch: [line`except Bow`],
+  Butterfly: [line`${sign("Ephemeral")} this turn`],
+  Cherry: [line`next score ×2`],
   Cloud: [],
-  Eye: line`ends untapped +3`,
-  Flower: line`+2 if all`,
+  Eye: [line`ends untapped +3`],
+  Flower: [line`+2 if all`],
   GreenArrows: [],
-  Lightning: line`freeze this`,
-  Moon: line`frees them`,
-  Mountain: line`per untapped`,
-  Mouth: line`+4 points`,
-  Rain: line`from the deck`,
+  Lightning: [line`freeze this`],
+  Moon: [line`frees them`],
+  Mountain: [line`per untapped`],
+  Mouth: [line`+4 points`],
+  Rain: [line`from the deck`],
   RedArrows: [],
-  Wind: line`ends tapped +1`,
-  Spring: line`when untapped +4`,
-  Spider: line`this round`,
-  Spiral: line`max. 8`,
-  Star: line`points`,
-  Sun: line`per card in play`,
+  Wind: [line`ends tapped +1`],
+  Spring: [line`when untapped +4`],
+  Spider: [line`this round`],
+  Spiral: [line`max. 8`],
+  Star: [line`points`],
+  Sun: [line`per card in play`],
   Wave: [],
-  Broom: line`another tapped`,
-  Bubble: line`remove this`,
-  Heron: line`ends untapped +1/other`,
-  Key: line`+2, from 3: +5`,
-  Scales: line`+7 at price 2`,
-  Spark: line`+2 if no ${sign("Ephemeral")}`,
-  Top: line`${sign("Straighten")}: +2/untapped`,
-  Trident: line`ends tapped at 3: +5`,
+  Broom: [line`another tapped`],
+  Bubble: [line`remove this`],
+  Heron: [line`ends untapped:`, line`+1/other untapped`],
+  Key: [line`+2, from 3: +5`],
+  Scales: [line`+7 at price 2`],
+  Spark: [line`+2 if no ${sign("Ephemeral")}`],
+  Top: [line`${sign("Straighten")}: +2 per other`, line`untapped, max. 6`],
+  Trident: [line`ends tapped`, line`at price 3: +5`],
 };
 
 /** What a card that only scores does when tapped, split where it reads best. */
@@ -148,7 +148,7 @@ const notes: Record<Card.Kind, string> = {
   Broom:
     "It can be frozen, locked or fleeting. Removed cards are gone for this round only. If there is none, you can just tap Broom, but it doesn’t score.",
   Bubble:
-    "Bubble leaves first, so its space is free. Then it is gone for this round. If only one card fits or is left, you draw one. The cards you draw leave at the end of the turn.",
+    "Bubble leaves first, so its space is free. It comes back next round. If only one card fits or is left, you draw one. The cards you draw leave at the end of the turn.",
   Heron:
     "At the end of each turn, if it is untapped, score 1 point for each other untapped card.",
   Key: "Score 2 points if you pay 1 or 2, or 5 if you pay 3 or more.",

@@ -2,7 +2,7 @@
 
 Juego de cartas para navegador. Una partida son 8 rondas de 4 turnos.
 
-- **Reglas:** mandan `reglas-primera-version.md` (la ronda y las 6 cartas iniciales) y `reglas-partida-completa.md` (las 8 rondas, los puntos que pide cada una y las 14 cartas nuevas). Donde se contradigan, vale la segunda. No se cambian sin permiso de Miguel; ante una duda, la opción más simple, y se cuenta al entregar.
+- **Reglas:** mandan `reglas-primera-version.md` (la ronda y las 6 cartas iniciales) y `reglas-partida-completa.md` (las 8 rondas, los puntos que pide cada una y las 22 cartas nuevas). Donde se contradigan, vale la segunda. No se cambian sin permiso de Miguel; ante una duda, la opción más simple, y se cuenta al entregar.
 - **Aspecto:** mesa como `moodboards/tinta/Fuga.png`; cartas como la lámina A3 (`cartas/sistema.md`), con un solo borde y sin rayado. `moodboards/`, `icono/` y `cartas/` son de solo lectura y no están en git: añade ficheros por su nombre, nunca `git add -A`.
 - **Letra:** Permanent Marker (`--marker`) en cartas, rótulos, cifras y botones. Rubik (`--neutral`) solo para explicar: ayuda, tutorial y aclaraciones de una carta.
 - **Git:** el repositorio es para publicarlo en GitHub, en la cuenta Cotel, con licencia MIT: nada privado en ficheros, mensajes ni firmas (claves, correos, rutas del equipo). Los commits se firman como «Cotel» con su correo `noreply` de GitHub. Solo se sube `main` y solo cuando Miguel lo pide. El GIF y el vídeo del README se regraban únicamente cuando Miguel lo pide. Lo copiado de otras personas se apunta en `PROVENANCE.md`.
@@ -23,7 +23,7 @@ Juego de cartas para navegador. Una partida son 8 rondas de 4 turnos.
 - `apps/infra`: Alchemy para una web estática en Cloudflare. Cada subida a `main` se publica también en la web con la sesión de Miguel, sin buscar credenciales. Cómo: `apps/infra/PUBLICAR.md`.
 - `apps/web/public`: iconos, imagen al compartir y cabeceras (`_headers`) de la web publicada. El HTML único no los lleva.
 
-Una partida guarda `{ seed, moves, rewardCount }`. Sin `rewardCount`, `historicalMoves` cuenta las jugadas guardadas antes del cambio de Flor, Luna, Montaña y Sol. Esa partida conserva las 12 recompensas originales. Con 15 incluye Viento, Muelle y Flor. La mesa sale de repetir las jugadas. Guardar, recargar, deshacer y repetir reparto son eso mismo. Rendirse no es una jugada: se guarda al lado (`hasGivenUp`) y cierra la partida desde fuera de las reglas (`apps/web/src/ending.ts`).
+Una partida guarda `{ seed, moves, rewardCount }`. Sin `rewardCount`, `historicalMoves` cuenta las jugadas guardadas antes del cambio de Flor, Luna, Montaña y Sol. Esa partida conserva las 12 recompensas originales. Con 15 incluye Viento, Muelle y Flor; con 23, también Balanza, Chispa, Escoba, Garza, Llave, Peonza, Pompa y Tridente. `movesBeforeLocks` y `movesBeforeBubble` cuentan las jugadas hechas antes del candado y antes de esas ocho cartas: se repiten con las reglas de entonces (`Edition`, en `round.ts`). La mesa sale de repetir las jugadas. Guardar, recargar, deshacer y repetir reparto son eso mismo. Rendirse no es una jugada: se guarda al lado (`hasGivenUp`) y cierra la partida desde fuera de las reglas (`apps/web/src/ending.ts`).
 
 Effect lleva el estado, las jugadas y el guardado. Dentro del bucle por fotograma, solo PixiJS y GSAP.
 
@@ -35,7 +35,7 @@ PixiJS solo dibuja. Encima de cada carta hay un botón transparente (`hands.ts`)
 - `bun run check`: tipos, lint, formato, tests y prueba de que la valla muerde. Lo pasa Husky en cada commit; no te lo saltes.
 - `bun run fix`: arregla lint y formato.
 - `bun run test:python`: compara el máximo de 426 repartos con los del simulador en Python (guardados en `packages/rules/test/fixtures`). Pásalo si tocas las reglas.
-- `bun run test:simulator`: compara 1.249 turnos al azar con las 20 cartas con los del simulador en C++ (guardados en los mismos fixtures). Pásalo también si tocas las reglas. Indica los dos índices que quedan fuera.
+- `bun run test:simulator`: compara 1.249 turnos al azar con las 20 cartas de antes, y 882 con las 28 de hoy, con los del simulador en C++ (guardados en los mismos fixtures). Pásalo también si tocas las reglas. Indica los dos índices que quedan fuera.
 - `bun run test:simulator:heavy`: compara por separado los turnos 945 y 527 (índices desde cero). Pueden necesitar horas y varios GB de memoria.
 - `bun run build:single`: deja `apps/web/dist-single/index.html`, que se abre sin red ni servidor.
 

@@ -223,6 +223,17 @@ const writeLine = (
 
 const FIRST_LINE = 392;
 
+/**
+ * Two lines of caption are smaller than one, but larger than a long one that
+ * has to shrink. The row above moves up to make room for them.
+ */
+const CAPTION = {
+  One: { first: 484, lift: 0, size: 58 },
+  Two: { first: 449, lift: 14, size: 50 },
+} as const;
+
+const CAPTION_APART = 60;
+
 const CORNER = { size: 92, x: 74, y: 76 };
 
 const paintFace = (
@@ -256,6 +267,7 @@ const paintFace = (
   }
 
   const size = hasTwo && !face.hasCorner ? 56 : 70;
+  const caption = face.caption.length > 1 ? CAPTION.Two : CAPTION.One;
   const struckFade = isHeld ? HELD_STRUCK_FADE : STRUCK_FADE;
 
   for (const [index, line] of face.lines.entries()) {
@@ -263,19 +275,16 @@ const paintFace = (
       line,
       size,
       struckFade,
-      y: FIRST_LINE + index * 94,
+      y: FIRST_LINE - caption.lift + index * 94,
     });
   }
 
-  if (Array.isReadonlyArrayNonEmpty(face.caption)) {
+  for (const [index, pieces] of face.caption.entries()) {
     writeLine(context, glyphs, {
-      line: {
-        isStruck: false,
-        pieces: face.caption,
-      },
-      size: 58,
+      line: { isStruck: false, pieces },
+      size: caption.size,
       struckFade,
-      y: FIRST_LINE + 92,
+      y: caption.first + index * CAPTION_APART,
     });
   }
 };

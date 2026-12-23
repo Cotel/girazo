@@ -20,9 +20,11 @@ Estado: aprobada por Miguel el 22 de diciembre de 2026. Falta construirla.
 
 **Viento, Muelle y Flor se ofrecen desde la siguiente partida.** Las mediciones de este documento son anteriores a estas dos cartas.
 
+**Hay ocho cartas más, y cambian Boca, Lluvia y Nube.** Lo decidió Miguel el 23 de diciembre de 2026. Llegan Balanza, Chispa, Escoba, Garza, Llave, Peonza, Pompa y Tridente, que se ofrecen desde la siguiente partida. Boca quita una carta menos que el precio. Lluvia ya no endereza: pone cartas giradas y suma. Nube también se puede girar por 1 punto, aparte de pagar. Las jugadas ya guardadas conservan las reglas que tenían. La curva no cambia. Las cifras medidas de este documento son de antes de este cambio.
+
 **Cómo leerlo.** «Medido» sale del simulador. «Supongo» es opinión mía. Un jugador simulado no dice si el juego divierte.
 
-## 1. Las catorce cartas nuevas
+## 1. Las cartas nuevas
 
 Símbolos del formato A3: ↷ girar esta carta, ↶ enderezar, 💰 puntos, ❄️ congelar hasta que acabe el turno siguiente, 🔒 candado hasta que acabe la ronda. **N es el precio común de ese momento** (1, 2, 3...). En la carta se ve ya el número. Pagar N siempre sube el precio en 1.
 
@@ -33,9 +35,9 @@ Símbolos del formato A3: ↷ girar esta carta, ↶ enderezar, 💰 puntos, ❄�
 | **Cereza** (idea de Miguel: x2) | ↷: +2. Tu próxima puntuación de este turno vale el doble | Qué carta doblas y qué dejas para antes | Montaña, Araña, Sol, Rayo |
 | **Mariposa** (idea de Miguel: clonar un turno) | ↷: pon de pie un clon de otra carta. Desaparece al acabar el turno | Qué carta merece repetirse hoy | Rayo, Araña, Llama |
 | **Araña** (idea de Miguel: inutilizar una carta el resto de la ronda) | ↷: 🔒 otra carta, si hay alguna, y +6 | Qué carta entregas para siempre | Cartas flojas, clones, Boca |
-| **Nube** (pagar puntos, sin girar) | N💰: pon en la mesa la carta de arriba del mazo, de pie | Pagar seguro por algo que no ves | Montaña, Flor, Sol |
-| **Lluvia** (pagar añadiendo) | ↷, pon N cartas del mazo, giradas: endereza otra y +1 | Gastas hoy las cartas de los turnos siguientes | Flor, Araña, Sol |
-| **Boca** (pagar quitando) | ↷, quita N cartas de la mesa, también ella misma: endereza otra y +4 | A qué carta renuncias hasta la próxima ronda | Luna, Rayo, Araña |
+| **Nube** (girar, y pagar puntos aparte) | ↷: +1 / N💰: pon en la mesa la carta de arriba del mazo, de pie | Pagar seguro por algo que no ves | Montaña, Flor, Sol |
+| **Lluvia** (llenar la mesa) | ↷: pon hasta 2 cartas del mazo, giradas, y +1 | Gastas hoy las cartas de los turnos siguientes | Flor, Araña, Sol |
+| **Boca** (pagar quitando) | ↷, quita N−1 cartas de la mesa, y al menos una, también ella misma: endereza otra y +4 | A qué carta renuncias hasta la próxima ronda | Luna, Rayo, Araña |
 | **Luna** | ↷: +2. Quita el hielo y los candados de todas las cartas y suma 2 más por cada carta que limpia | Cuándo liberar las cartas | Rayo, Semilla, Araña |
 | **Sol** | ↷: +1 por cada carta en la mesa, incluido Sol | Hacer crecer la mesa antes de girarlo | Nube, Lluvia, Mariposa |
 | **Montaña** (cartas de pie) | ↷: +1 y +2 por cada otra carta de pie | Girarla la primera, o no girar las demás | Ojo, Nube, Cereza |
@@ -48,6 +50,21 @@ Las cinco ideas de Miguel están y las cinco funcionan. Un cambio y un aviso:
 - **x2** a secas se quedaba corta: añadirla no mejoraba el mazo (−0,1 puntos de media por ronda). Con +2 propio pasa a +2,8.
 - **Mariposa** funciona, pero el simulador la coge poco (6 % de las veces que se ofrece).
 
+### Las ocho del 23 de diciembre
+
+⧗ es una carta efímera: se va al acabar el turno, después de sumar.
+
+| Carta | Texto |
+| --- | --- |
+| **Balanza** | ↷: +3, o +7 si el precio es 2 |
+| **Chispa** | ↷: pon una Estrella ⧗ de pie, y +2 si no había ninguna carta ⧗ |
+| **Escoba** | ↷, quita otra carta girada: +7 |
+| **Garza** | ↷: +4. Si acaba el turno de pie, +1 por cada otra carta de pie |
+| **Llave** | ↷, N💰: endereza otra y +2, o +5 si has pagado 3 o más |
+| **Peonza** | ↷: +2. Cada vez que se endereza, +2 por cada otra carta de pie, máximo +6 |
+| **Pompa** | ↷, quita esta: pon hasta 2 cartas del mazo, de pie y ⧗ |
+| **Tridente** | ↷: +3. Si acaba el turno girado y el precio es 3, +5 |
+
 ### Reglas que hacen falta
 
 **Generales**
@@ -55,7 +72,7 @@ Las cinco ideas de Miguel están y las cinco funcionan. Un cambio y un aviso:
 - En la mesa caben 9 cartas (tres filas de tres en el móvil). Si está llena, no llega ninguna.
 - El mazo nunca baja de 6 cartas, que son las que se ven en una ronda. Con 6 hay que añadir.
 - Se pueden tener copias de la misma carta.
-- Las cartas que quita Boca vuelven al mazo para la ronda siguiente.
+- Las cartas que quitan Boca, Escoba y Pompa vuelven al mazo para la ronda siguiente.
 
 **Hielo y candado.** Miguel los decidió el 23 de diciembre de 2026.
 
@@ -90,11 +107,25 @@ Las cinco ideas de Miguel están y las cinco funcionan. Un cambio y un aviso:
 
 **Viento.** Si hay otra carta de pie sin congelar, tienes que girar una. Vale una con candado. Si no hay ninguna, suma los 6 igualmente. Cada Viento girado al acabar el turno suma 1, incluso si ya estaba girado al empezar el turno, está congelado, lleva candado o es un clon que va a desaparecer.
 
-**Muelle.** Suma 4 cada vez que pasa de girado a enderezado, incluso al enderezarlo gratis al principio del turno o si Semilla lo congela a la vez. Llegar de pie a la mesa no cuenta, tampoco para un clon. Cereza puede doblar los puntos de la activación, pero no los bonos de Viento y Muelle.
+**Muelle.** Suma 4 cada vez que pasa de girado a enderezado, incluso al enderezarlo gratis al principio del turno o si Semilla lo congela a la vez. Llegar de pie a la mesa no cuenta, tampoco para un clon. Cereza puede doblar los puntos de la activación, pero no lo que dan Ojo, Garza, Viento y Tridente al acabar el turno, ni Muelle y Peonza al enderezarse.
 
-**Nube.** No se gira para activarse. Se puede usar esté como esté y varias veces, mientras haya puntos, cartas en el mazo y sitio.
+**Nube.** Son dos cosas aparte. Girarla da 1 punto, como cualquier carta: congelada no se puede, y Cereza lo dobla. Pagar para sacar una carta se puede hacer esté como esté, también girada o congelada, y varias veces, mientras haya puntos, cartas en el mazo y sitio. Con 0 puntos, girarla ya paga la primera carta.
 
-**Lluvia y Boca.** Primero eliges la carta que enderezas; después pagas. Boca se gira igual y puede ser una de las cartas que quita, pero no puede quitar la que endereza.
+**Lluvia.** Pone 2 cartas giradas. Si solo cabe o queda una, pone una. Si no hay ninguna, suma igual.
+
+**Boca.** Primero eliges la carta que enderezas; después pagas. Quita una carta con el precio en 1 o en 2, dos con el precio en 3 y así. El precio sube 1, como siempre. Boca se gira igual y puede ser una de las cartas que quita, pero no puede quitar la que endereza.
+
+**Pompa.** Se va antes de que lleguen las otras, así que su hueco vale para una de ellas. Si solo cabe o queda una, pone una. Con el mazo vacío no se puede girar. No vuelve hasta la ronda siguiente. Un clon de Pompa hace lo mismo.
+
+**Chispa.** La Estrella no sale del mazo. Con la mesa llena no se puede girar. Un clon de Chispa es una carta efímera: si lo giras, no suma los 2 puntos.
+
+**Escoba.** La carta que quita puede estar congelada, llevar candado o ser efímera. Si no hay otra girada, se puede girar igual, pero no suma.
+
+**Llave.** Paga el precio común y lo sube. No puede pagar con los puntos que va a dar. Como Llama, se puede girar sola: ni endereza ni suma.
+
+**Garza y Peonza.** Cuentan las cartas de pie aunque estén congeladas, lleven candado o sean efímeras. Peonza suma también al enderezarla gratis; llegar de pie no cuenta.
+
+**Balanza y Tridente.** El precio tiene que ser justo 2 o justo 3. Tridente mira el precio al acabar el turno.
 
 ## 2. Cuánto pide cada ronda
 
@@ -260,7 +291,7 @@ Son 15 puntos más, a cambio de quedarse sin Estrella y con todas las cartas gir
 ## 7. Cómo se ha comprobado
 
 - La comprobación original comparó 300 repartos con Python. Ahora se contrastan 426 con el hielo y el candado de hoy: 40 llevan Flor, Luna, Montaña, Sol y Semilla, y 26, Araña y Semilla. Otros 14 con Araña quedaron fuera porque el simulador en Python no pudo terminarlos.
-- Escribí las reglas de un turno por segunda vez, aparte y en otro lenguaje. El máximo coincide en 400 de 400 turnos al azar con las 18 cartas. Eso fue antes del hielo y el candado de hoy. Con ellos se guardan 1.251 turnos con las 20 cartas para comparar el juego con el simulador.
+- Escribí las reglas de un turno por segunda vez, aparte y en otro lenguaje. El máximo coincide en 400 de 400 turnos al azar con las 18 cartas. Eso fue antes del hielo y el candado de hoy. Con ellos se guardan 1.251 turnos con las 20 cartas para comparar el juego con el simulador, y otros 882 con las 28 cartas y las reglas de hoy.
 - El jugador bueno elige cartas con una estimación aprendida del valor de cada mazo. Comparado con probar cada opción jugándola 80 veces (50 partidas, en una versión anterior de las cifras), los puntos salen parecidos.
 - Las cifras de las cartas se ajustaron en varias vueltas. Tres de ellas las descarté porque los parámetros no se leían bien. Los resultados de victorias, elecciones y mazos de este documento son de la versión final.
 
