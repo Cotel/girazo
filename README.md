@@ -4,7 +4,7 @@
 
 A card game for one player. Tap your cards to score, untap them to use them again, and beat eight rounds.
 
-[![The last turn of a round: Cherry doubles Flower, and 28 points become 42](docs/girazo.gif)](docs/girazo.mp4)
+[![The last turn of a round: Cherry doubles Flower, and 31 points become 47](docs/girazo.gif)](docs/girazo.mp4)
 
 [Watch 20 seconds with music](docs/girazo.mp4)
 
@@ -18,7 +18,7 @@ A card game for one player. Tap your cards to score, untap them to use them agai
 
 ![Between rounds: add Rain, Cherry or Mouth to the deck, or remove a card](docs/between-rounds.jpg)
 
-The order matters: Flower scores a point per tapped card, so it is worth more at the end of a turn. The game has a playable tutorial.
+The order matters: Flower scores a point per tapped card, plus 2 if every card is tapped, so it is worth more at the end of a turn. The game has a playable tutorial.
 
 ## Run it
 
