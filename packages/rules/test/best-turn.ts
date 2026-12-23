@@ -2,12 +2,8 @@ import { Result } from "effect";
 
 import * as Move from "../src/move.ts";
 import * as Round from "../src/round.ts";
-import {
-  isMidway,
-  emptyFrontier,
-  distinctMovesFrom,
-  rankOf,
-} from "./best-score.ts";
+import { isMidway, movesFrom } from "./best-score.ts";
+import { turnFrontier } from "./turn-frontier.ts";
 
 const after = (round: Round.Round, move: Move.Move) =>
   Result.getOrThrow(Round.play(round, move)).round;
@@ -17,12 +13,12 @@ const after = (round: Round.Round, move: Move.Move) =>
  * gives.
  */
 export const bestTurn = (start: Round.Round) => {
-  const frontier = emptyFrontier();
+  const frontier = turnFrontier(start);
 
   let best = Number.NEGATIVE_INFINITY;
   let situations = 0;
 
-  frontier.keep(start, rankOf(start));
+  frontier.keep(start);
 
   for (const round of frontier.visit()) {
     if (!isMidway(round.phase)) {
@@ -32,11 +28,11 @@ export const bestTurn = (start: Round.Round) => {
       situations += 1;
     }
 
-    for (const move of distinctMovesFrom(round)) {
+    for (const move of movesFrom(round)) {
       if (!Move.MoveSchema.guards.EndTurn(move)) {
         const next = after(round, move);
 
-        frontier.keep(next, rankOf(next));
+        frontier.keep(next);
       }
     }
   }
