@@ -22,6 +22,7 @@
     "test:rules": "node --test \"oxlint/**/*.test.ts\"",
     "test:python": "bun packages/rules/test/python-contrast.ts 0 2 & a=$!; bun packages/rules/test/python-contrast.ts 1 2 & b=$!; wait $a && wait $b",
     "test:simulator": "bun packages/rules/test/simulator-contrast.ts 0 2 & a=$!; bun packages/rules/test/simulator-contrast.ts 1 2 & b=$!; wait $a && wait $b",
+    "test:simulator:heavy": "bun packages/rules/test/simulator-contrast.ts heavy",
     "test:fence": "bun scripts/fence-smoke.ts"
   },
   "devDependencies": {

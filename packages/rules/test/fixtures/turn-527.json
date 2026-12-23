@@ -1,0 +1,242 @@
+[
+  {
+    "_tag": "DrawCard",
+    "card": 5
+  },
+  {
+    "_tag": "Turn",
+    "card": 2
+  },
+  {
+    "_tag": "Aim",
+    "target": 4
+  },
+  {
+    "_tag": "Turn",
+    "card": 0
+  },
+  {
+    "_tag": "Turn",
+    "card": 6
+  },
+  {
+    "_tag": "Turn",
+    "card": 8
+  },
+  {
+    "_tag": "Aim",
+    "target": 1
+  },
+  {
+    "_tag": "Turn",
+    "card": 1
+  },
+  {
+    "_tag": "Straighten",
+    "payWith": [0, 7],
+    "target": 4
+  },
+  {
+    "_tag": "Turn",
+    "card": 4
+  },
+  {
+    "_tag": "Aim",
+    "target": 1
+  },
+  {
+    "_tag": "Turn",
+    "card": 9
+  },
+  {
+    "_tag": "Straighten",
+    "payWith": [3, 6, 9],
+    "target": 4
+  },
+  {
+    "_tag": "Turn",
+    "card": 4
+  },
+  {
+    "_tag": "Aim",
+    "target": 8
+  },
+  {
+    "_tag": "Turn",
+    "card": 10
+  },
+  {
+    "_tag": "Aim",
+    "target": 4
+  },
+  {
+    "_tag": "Turn",
+    "card": 4
+  },
+  {
+    "_tag": "Aim",
+    "target": 8
+  },
+  {
+    "_tag": "Turn",
+    "card": 11
+  },
+  {
+    "_tag": "Aim",
+    "target": 4
+  },
+  {
+    "_tag": "Turn",
+    "card": 4
+  },
+  {
+    "_tag": "Aim",
+    "target": 1
+  },
+  {
+    "_tag": "Turn",
+    "card": 12
+  },
+  {
+    "_tag": "Straighten",
+    "payWith": [5, 8, 10, 12],
+    "target": 4
+  },
+  {
+    "_tag": "Turn",
+    "card": 4
+  },
+  {
+    "_tag": "Aim",
+    "target": 11
+  },
+  {
+    "_tag": "Turn",
+    "card": 13
+  },
+  {
+    "_tag": "Aim",
+    "target": 4
+  },
+  {
+    "_tag": "Turn",
+    "card": 4
+  },
+  {
+    "_tag": "Aim",
+    "target": 11
+  },
+  {
+    "_tag": "Turn",
+    "card": 14
+  },
+  {
+    "_tag": "Aim",
+    "target": 4
+  },
+  {
+    "_tag": "Turn",
+    "card": 4
+  },
+  {
+    "_tag": "Aim",
+    "target": 11
+  },
+  {
+    "_tag": "Turn",
+    "card": 15
+  },
+  {
+    "_tag": "Aim",
+    "target": 4
+  },
+  {
+    "_tag": "Turn",
+    "card": 4
+  },
+  {
+    "_tag": "Aim",
+    "target": 11
+  },
+  {
+    "_tag": "Turn",
+    "card": 16
+  },
+  {
+    "_tag": "Aim",
+    "target": 4
+  },
+  {
+    "_tag": "Turn",
+    "card": 4
+  },
+  {
+    "_tag": "Aim",
+    "target": 1
+  },
+  {
+    "_tag": "Turn",
+    "card": 17
+  },
+  {
+    "_tag": "Straighten",
+    "payWith": [11, 13, 14, 15, 17],
+    "target": 4
+  },
+  {
+    "_tag": "Turn",
+    "card": 4
+  },
+  {
+    "_tag": "Aim",
+    "target": 16
+  },
+  {
+    "_tag": "Turn",
+    "card": 18
+  },
+  {
+    "_tag": "Aim",
+    "target": 4
+  },
+  {
+    "_tag": "Turn",
+    "card": 4
+  },
+  {
+    "_tag": "Aim",
+    "target": 16
+  },
+  {
+    "_tag": "Turn",
+    "card": 19
+  },
+  {
+    "_tag": "Aim",
+    "target": 4
+  },
+  {
+    "_tag": "Turn",
+    "card": 4
+  },
+  {
+    "_tag": "Aim",
+    "target": 1
+  },
+  {
+    "_tag": "Turn",
+    "card": 20
+  },
+  {
+    "_tag": "Straighten",
+    "payWith": [1, 4, 16, 18, 19, 20],
+    "target": 2
+  },
+  {
+    "_tag": "Turn",
+    "card": 2
+  },
+  {
+    "_tag": "EndTurn"
+  }
+]

@@ -1,16 +1,41 @@
-import { Array, Equal } from "effect";
+import { Array, Equal, pipe } from "effect";
 
 import { bestTurn } from "./best-turn.ts";
 import { simulated } from "./simulator-turns.ts";
 
-// `bun simulator-contrast.ts 0 2` checks the even turns and `1 2` the odd ones.
-const [part = 0, parts = 1] = Array.map(process.argv.slice(2), Number);
+const heavy = [527, 945];
+const runsHeavy = process.argv[2] === "heavy";
 
-const own = Array.filter(simulated, ({ index }) => index % parts === part);
+// The normal check runs even and odd turns in parallel.
+const [part = 0, parts = 1] = runsHeavy
+  ? []
+  : Array.map(process.argv.slice(2), Number);
+
+if (!runsHeavy && part === 0) {
+  const skipped = pipe(heavy, Array.map(String), Array.join(" and #"));
+
+  process.stdout.write(
+    `Skipped turns #${skipped}. Run bun run test:simulator:heavy to compare them.\n`
+  );
+}
+
+const own = Array.filter(
+  simulated,
+  ({ index }) =>
+    index % parts === part && Array.contains(heavy, index) === runsHeavy
+);
 
 const different = Array.filter(
-  own,
-  ({ expected, round }) => !Equal.equals(bestTurn(round), expected)
+  runsHeavy ? Array.reverse(own) : own,
+  ({ expected, round, index }) => {
+    if (runsHeavy) {
+      process.stdout.write(
+        `Checking #${index} (${expected.situations} positions)\n`
+      );
+    }
+
+    return !Equal.equals(bestTurn(round), expected);
+  }
 );
 
 process.stdout.write(

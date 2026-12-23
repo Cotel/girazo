@@ -55,7 +55,7 @@ bun run check
 
 Types, lint, formatting and tests, plus a test that writes deliberate mistakes and makes sure the linter rejects them. It runs on every commit.
 
-The rules are also checked against two simulators written separately, in Python and C++, whose results are saved in the repository. `bun run test:python` compares the best possible score of 360 deals, and `bun run test:simulator` compares 1,000 random turns that use all 20 cards.
+The rules are also checked against two simulators written separately, in Python and C++, whose results are saved in the repository. `bun run test:python` compares the best possible score of 400 deals. `bun run test:simulator` compares 998 random turns covering all 20 cards. Run `bun run test:simulator:heavy` separately for the two largest turns (zero-based indices 945 and 527). These searches can take hours and use several GB of memory.
 
 ## License
 
