@@ -79,8 +79,8 @@ describe("the tutorial", () => {
       const best = playAll(session, opening);
       const undone = Option.getOrThrow(Session.undo(worse));
 
-      assert.include(linesAt(worse), "Llevas 8. Puedes llegar a 9.");
-      assert.include(linesAt(best), "9 puntos, el máximo.");
+      assert.include(linesAt(worse), "Llevas 8. Puedes llegar a 11.");
+      assert.include(linesAt(best), "11 puntos, el máximo.");
       assert.include(
         linesAt(undone, { lesson: Tutorial.follow(start, worse) }),
         "para el final"

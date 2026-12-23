@@ -90,7 +90,11 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
     ],
   }),
   Eye: () => plainFace("Eye", "+2"),
-  Flower: () => plainFace("Flower", "+1"),
+  Flower: () => ({
+    caption: cards.captions.Flower,
+    hasCorner: true,
+    lines: [clear(text(cards.flowerGain))],
+  }),
   Lightning: () => ({
     caption: cards.captions.Lightning,
     hasCorner: false,
@@ -98,8 +102,12 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
       clear(sign("Turn"), text(","), sign("Freeze"), text(":"), text("+7")),
     ],
   }),
-  Moon: () => plainFace("Moon", "+1"),
-  Mountain: () => plainFace("Mountain", "+2"),
+  Moon: () => ({
+    caption: cards.captions.Moon,
+    hasCorner: false,
+    lines: [clear(sign("Turn"), text(":"), text("+2, +2/"), sign("Freeze"))],
+  }),
+  Mountain: () => plainFace("Mountain", "+1, +2"),
   Spring: () => plainFace("Spring", "+2"),
   Wind: () => ({
     caption: cards.captions.Wind,
@@ -124,7 +132,7 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
   }),
   Spiral: () => plainFace("Spiral", cards.spiralGain),
   Star: () => plainFace("Star", "+3"),
-  Sun: () => plainFace("Sun", "+8"),
+  Sun: () => plainFace("Sun", "+1"),
   Wave: ({ maybeObstacle, price }) => ({
     caption: [],
     hasCorner: false,

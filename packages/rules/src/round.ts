@@ -41,7 +41,7 @@ const RAIN_POINTS = 1;
 
 const MOUTH_POINTS = 4;
 
-const SUN_POINTS = 8;
+const FLOWER_BONUS = 2;
 
 const MOUNTAIN_POINTS = 2;
 
@@ -325,6 +325,9 @@ export const endBonuses = (round: Round) =>
       : [];
   });
 
+export const frozenCards = ({ table, turn }: Round) =>
+  Array.filter(table, (card) => Card.isFrozen(card, turn));
+
 type TurningScore = (round: Round, source: Card.Id) => number;
 
 /** Points a card gives when tilted, not counting a pending double. */
@@ -334,13 +337,17 @@ const basePoints: Record<Card.Kind, TurningScore> = {
   Cherry: () => CHERRY_POINTS,
   Cloud: () => 0,
   Eye: () => EYE_POINTS,
-  Flower: ({ table }) => Card.countTurned(table) + 1,
+  Flower: ({ table }) => {
+    const turned = Card.countTurned(table) + 1;
+
+    return turned + (turned === table.length ? FLOWER_BONUS : 0);
+  },
   GreenArrows: () => 0,
   Lightning: () => LIGHTNING_POINTS,
-  Moon: freeSpaces,
+  Moon: (round) => 2 + 2 * frozenCards(round).length,
   // The one being tilted is upright until now: it does not count.
   Mountain: ({ table }) =>
-    (table.length - Card.countTurned(table) - 1) * MOUNTAIN_POINTS,
+    1 + (table.length - Card.countTurned(table) - 1) * MOUNTAIN_POINTS,
   Mouth: () => 0,
   Rain: () => 0,
   RedArrows: () => 0,
@@ -349,7 +356,7 @@ const basePoints: Record<Card.Kind, TurningScore> = {
   Spiral: ({ price }) => Math.min(SPIRAL_LIMIT, price * SPIRAL_POINTS),
   Spring: () => SPRING_POINTS,
   Star: () => STAR_POINTS,
-  Sun: ({ drawPile }) => Math.max(0, SUN_POINTS - drawPile.length),
+  Sun: ({ table }) => table.length,
   Wave: () => WAVE_POINTS,
   Wind: (round, source) =>
     Array.isReadonlyArrayEmpty(aimTargets(round, source)) ? WIND_POINTS : 0,
@@ -404,7 +411,20 @@ const phaseAfterTurning = ({ id, kind }: Card.Card): Phase => {
 export const canBeTurned = ({ turn }: Round, card: Card.Card) =>
   card.upright && card.kind !== "Cloud" && !Card.isHeldUpright(card, turn);
 
-const turnCard = (round: Round, id: Card.Id): Result.Result<Step, Refusal> => {
+const publishedPoints: Record<Card.Kind, TurningScore> = {
+  ...basePoints,
+  Flower: ({ table }) => Card.countTurned(table) + 1,
+  Moon: freeSpaces,
+  Mountain: ({ table }) =>
+    (table.length - Card.countTurned(table) - 1) * MOUNTAIN_POINTS,
+  Sun: ({ drawPile }) => Math.max(0, 8 - drawPile.length),
+};
+
+const turnCard = (
+  round: Round,
+  id: Card.Id,
+  isHistorical: boolean
+): Result.Result<Step, Refusal> => {
   if (!PhaseSchema.guards.Playing(round.phase)) {
     return Result.fail(Refused.WrongPhase({ phase: round.phase }));
   }
@@ -416,13 +436,22 @@ const turnCard = (round: Round, id: Card.Id): Result.Result<Step, Refusal> => {
     Result.map((card) => {
       const freezesItself = card.kind === "Lightning";
 
-      const scored = score(round, id, basePoints[card.kind](round, id));
+      const values = isHistorical ? publishedPoints : basePoints;
+      const scored = score(round, id, values[card.kind](round, id));
+      const thaws = card.kind === "Moon" && !isHistorical;
+
+      const table = thaws
+        ? Array.map(round.table, (other) => ({
+            ...other,
+            maybeFreeze: Option.none<Card.Freeze>(),
+          }))
+        : round.table;
 
       const turned: Round = {
         ...scored.round,
         isDoubling: card.kind === "Cherry" || scored.round.isDoubling,
         phase: phaseAfterTurning(card),
-        table: updateCards(round, [id], (current) => {
+        table: updateCards({ ...round, table }, [id], (current) => {
           const flat = { ...current, upright: false };
 
           return freezesItself ? freezeNow(flat, round.turn) : flat;
@@ -775,7 +804,8 @@ const endTurn = (round: Round): Result.Result<Step, Refusal> => {
 
 export const play = (
   round: Round,
-  move: Move.Move
+  move: Move.Move,
+  isHistorical = false
 ): Result.Result<Step, Refusal> =>
   Move.MoveSchema.match(move, {
     AddCard: () => Result.fail(Refused.WrongPhase({ phase: round.phase })),
@@ -787,5 +817,5 @@ export const play = (
     Straighten: (straightening) => straighten(round, straightening),
     StraightenFree: ({ target }) => straightenFree(round, target),
     StraightenItself: ({ card }) => straightenItself(round, card),
-    Turn: ({ card }) => turnCard(round, card),
+    Turn: ({ card }) => turnCard(round, card, isHistorical),
   });

@@ -23,7 +23,7 @@ Juego de cartas para navegador. Una partida son 8 rondas de 4 turnos.
 - `apps/infra`: Alchemy para una web estática en Cloudflare. Se publica solo cuando Miguel lo pide, con su sesión, y sin buscar credenciales. Cómo: `apps/infra/PUBLICAR.md`.
 - `apps/web/public`: iconos, imagen al compartir y cabeceras (`_headers`) de la web publicada. El HTML único no los lleva.
 
-Una partida guarda `{ seed, moves, rewardCount }`. Sin `rewardCount` conserva las 12 recompensas originales. Con 15 incluye Viento, Muelle y Flor. La mesa sale de repetir las jugadas. Guardar, recargar, deshacer y repetir reparto son eso mismo. Rendirse no es una jugada: se guarda al lado (`hasGivenUp`) y cierra la partida desde fuera de las reglas (`apps/web/src/ending.ts`).
+Una partida guarda `{ seed, moves, rewardCount }`. Sin `rewardCount`, `historicalMoves` cuenta las jugadas guardadas antes del cambio de Flor, Luna, Montaña y Sol. Esa partida conserva las 12 recompensas originales. Con 15 incluye Viento, Muelle y Flor. La mesa sale de repetir las jugadas. Guardar, recargar, deshacer y repetir reparto son eso mismo. Rendirse no es una jugada: se guarda al lado (`hasGivenUp`) y cierra la partida desde fuera de las reglas (`apps/web/src/ending.ts`).
 
 Effect lleva el estado, las jugadas y el guardado. Dentro del bucle por fotograma, solo PixiJS y GSAP.
 
@@ -34,7 +34,7 @@ PixiJS solo dibuja. Encima de cada carta hay un botón transparente (`hands.ts`)
 - `bun install`, `bun run dev`
 - `bun run check`: tipos, lint, formato, tests y prueba de que la valla muerde. Lo pasa Husky en cada commit; no te lo saltes.
 - `bun run fix`: arregla lint y formato.
-- `bun run test:python`: compara el máximo de 360 repartos con los del simulador en Python (guardados en `packages/rules/test/fixtures`). Pásalo si tocas las reglas.
+- `bun run test:python`: compara el máximo de 400 repartos con los del simulador en Python (guardados en `packages/rules/test/fixtures`). Pásalo si tocas las reglas.
 - `bun run test:simulator`: compara 1000 turnos al azar con las 20 cartas con los del simulador en C++ (guardados en los mismos fixtures). Pásalo también si tocas las reglas.
 - `bun run build:single`: deja `apps/web/dist-single/index.html`, que se abre sin red ni servidor.
 

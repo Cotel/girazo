@@ -16,7 +16,7 @@ import * as Session from "./session.ts";
 const SEED = 3238;
 
 /** The most the first three cards can give, with the Flower last. */
-const BEST_OPENING = 9;
+const BEST_OPENING = 11;
 
 export interface Lesson {
   /** Already tilted the first three: can compare with another order. */

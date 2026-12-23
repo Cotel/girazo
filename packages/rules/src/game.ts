@@ -7,6 +7,10 @@ import * as Round from "./round.ts";
 import * as Run from "./run.ts";
 
 export const GameSchema = Schema.Struct({
+  /** Only the moves already played before the scoring change keep their old effects. */
+  historicalMoves: Schema.optionalKey(
+    Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
+  ),
   moves: Schema.Array(Move.MoveSchema),
   /** Saves without this field shuffled the original twelve rewards. */
   rewardCount: Schema.optionalKey(
@@ -87,19 +91,26 @@ const replayOldBow = (
 };
 
 /** Fails with the refusal of the first illegal move. */
-export const replay = (fate: Fate.Fate, moves: readonly Move.Move[]) => {
+export const replay = (
+  fate: Fate.Fate,
+  moves: readonly Move.Move[],
+  historicalMoves = 0
+) => {
   const started: Result.Result<Run.Run, Run.Refusal> = Result.succeed(
     Run.start(fate)
   );
 
-  const replayed = Array.reduce(moves, started, (current, move) =>
+  const replayed = Array.reduce(moves, started, (current, move, index) =>
     pipe(
       current,
       Result.map((run) => (isFollowUp(move) ? run : stopChoosing(run))),
       Result.flatMap((run) =>
         Option.match(replayOldBow(run.round, move), {
           onNone: () =>
-            Result.map(Run.play(fate, run, move), (step) => step.run),
+            Result.map(
+              Run.play(fate, run, move, index < historicalMoves),
+              (step) => step.run
+            ),
           onSome: (changes) =>
             Result.succeed(
               stopChoosing({ ...run, round: { ...run.round, ...changes } })
@@ -135,13 +146,24 @@ export const undo = (
     );
 
     const moves = Array.take(game.moves, index);
-    const run = yield* Result.getSuccess(replay(fate, moves));
-    const undone = yield* Result.getSuccess(replay(fate, game.moves));
+
+    const run = yield* Result.getSuccess(
+      replay(fate, moves, game.historicalMoves)
+    );
+
+    const undone = yield* Result.getSuccess(
+      replay(fate, game.moves, game.historicalMoves)
+    );
+
+    const shortened =
+      game.historicalMoves === undefined
+        ? game
+        : { ...game, historicalMoves: Math.min(game.historicalMoves, index) };
 
     const hasSeenCards =
       run.round.drawPile.length !== undone.round.drawPile.length;
 
     return yield* hasSeenCards
       ? Option.none()
-      : Option.some({ game: { ...game, moves }, run });
+      : Option.some({ game: { ...shortened, moves }, run });
   });

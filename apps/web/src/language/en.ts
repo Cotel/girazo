@@ -70,10 +70,10 @@ const captions: Record<Card.Kind, readonly Piece[]> = {
   Cherry: line`next score ×2`,
   Cloud: line`from the deck`,
   Eye: line`ends untapped +3`,
-  Flower: line`per tapped`,
+  Flower: line`+2 if all`,
   GreenArrows: [],
   Lightning: line`freeze this`,
-  Moon: line`per space`,
+  Moon: line`Thaw all`,
   Mountain: line`per untapped`,
   Mouth: line`+4 points`,
   Rain: line`+1 point`,
@@ -83,7 +83,7 @@ const captions: Record<Card.Kind, readonly Piece[]> = {
   Spider: line`this round`,
   Spiral: line`max. 8`,
   Star: line`points`,
-  Sun: line`−1 per ${sign("Pile")}`,
+  Sun: line`per card in play`,
   Wave: [],
 };
 
@@ -95,15 +95,19 @@ const gains: Partial<Record<Card.Kind, readonly string[]>> = {
     "from a card this turn.",
   ],
   Eye: ["Score 2 points."],
-  Flower: ["Score 1 point per tapped", "card, including this one."],
-  Moon: ["Score 1 point", "per space on the table."],
-  Mountain: ["Score 2 points", "per card still untapped."],
+  Flower: ["Score 1 per tapped card,", "including this one."],
+  Moon: [
+    "Score 2. Thaw all cards",
+    "and score 2 more for",
+    "each card you thaw.",
+  ],
+  Mountain: ["Score 1 point plus 2", "per untapped card."],
   Wind: ["Score 6 points."],
   Spring: ["Score 2 points."],
   Spider: ["Score 6 points."],
   Spiral: ["Score twice", "the current price."],
   Star: ["Score 3 points."],
-  Sun: ["Score 8 points,", "minus 1 per card", "left in the deck."],
+  Sun: ["Score 1 per card", "on the table."],
 };
 
 /** The small print under the rules of a card. */
@@ -113,11 +117,11 @@ const notes: Record<Card.Kind, string> = {
   Cherry: "",
   Cloud: "You can repeat this even while it is tapped or frozen.",
   Eye: "At the end of each turn, if it is untapped, score 3 points.",
-  Flower: "",
+  Flower: "If all cards are now tapped, score 2 extra points in total.",
   GreenArrows:
     "You can freeze Sprout itself and the cards you untap. Those stay untapped, but you can’t tap them until next turn.",
   Lightning: "Frozen until the end of the next turn.",
-  Moon: "The table holds 9 cards.",
+  Moon: "Even Spider’s ice melts. Cards stay tapped or untapped as they were.",
   Mountain: "",
   Mouth:
     "You can remove Mouth itself. Removed cards are gone for this round only.",
@@ -130,7 +134,7 @@ const notes: Record<Card.Kind, string> = {
     "Freeze another tapped card, even a frozen one. If there is none, you still score.",
   Spiral: "8 points at most.",
   Star: "",
-  Sun: "Never below 0 points.",
+  Sun: "",
   Wave: "",
 };
 
@@ -307,6 +311,7 @@ const throughTurn = (turn: number) => `until the end of turn ${turn}`;
 
 export const en = {
   cards: {
+    flowerGain: "+1 per tapped",
     captions,
     choices,
     clone: "This clone leaves at the end of the turn.",
@@ -330,8 +335,9 @@ export const en = {
     chosenToPay: "Chosen to pay.",
     chosenToPayForItself: "Chosen to untap and to freeze.",
     heldUpright: "You can’t tap it.",
-    frozenThroughRound: "Frozen until the round ends.",
-    frozenThroughTurn: (turn: number) => `Frozen ${throughTurn(turn)}.`,
+    frozenThroughRound: "Frozen until the round ends unless Moon thaws it.",
+    frozenThroughTurn: (turn: number) =>
+      `Frozen ${throughTurn(turn)} unless Moon thaws it.`,
     mayJustTilt: "You can also tap it without using its effect.",
     named: (name: string, isUpright: boolean) =>
       `${name}, ${isUpright ? "untapped" : "tapped"}.`,
@@ -383,9 +389,10 @@ export const en = {
   },
   /** Why a card gives the points it gives, beside the number. */
   tallies: {
-    inDeck: (amount: number) => `${amount} in the deck`,
+    onTable: (amount: number) => `${amount} in play`,
+    allTilted: (amount: number) => `${amount} · all +2`,
+    thawed: (amount: number) => `${amount} thawed`,
     price: (price: number) => `price ${price}`,
-    spaces,
     stillTapped: "still tapped",
     untapped: "untapped",
     stillUpright: "still untapped",
@@ -438,7 +445,7 @@ export const en = {
       "Wind taps another untapped card without activating it if possible. It can’t tap frozen cards. It scores 6 either way and 1 more each turn it ends tapped. Spring scores 4 whenever you untap it, even for free. Cherry doesn’t double these bonuses.",
       "Before the colon is the cost. After it, the effect.",
       "The price starts at 1 each turn. It goes up by 1 for each card you pay to untap and each time you use Cloud. Bow neither pays it nor raises it. Untapping two at the start costs 1 + 2 = 3. The card already shows the total.",
-      "A frozen card can’t be untapped until the end of the next turn. With Spider, until the round ends. If Sprout freezes a card it untaps, that card stays untapped, but you can’t tap it until the next turn.",
+      "A frozen card can’t be untapped until the end of the next turn. With Spider, until the round ends. If Sprout freezes a card it untaps, that card stays untapped, but you can’t tap it until the next turn. Moon thaws all cards, even those frozen by Spider.",
       "Between rounds, add a card to your deck or remove one. With only 6, you must add.",
       "You can’t undo a draw, the end of a turn or the choice between rounds.",
       "You can give up from the “Round and deck” menu.",
@@ -507,7 +514,7 @@ export const en = {
   tutorial: {
     best: (total: number) => [
       `${points(total)}, the most you can get.`,
-      "Flower counts itself too. End the turn.",
+      "Flower scores 3 for the tapped cards and 2 more because all are tapped. End the turn.",
     ],
     betterOrder: (total: number, best: number) => [
       `You have ${total}. You can reach ${best}.`,

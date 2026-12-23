@@ -107,8 +107,7 @@ describe("when each thing happens", () => {
           assert.isDefined(scored);
           assert.strictEqual(scored?.isDoubled, isDoubling);
           assert.strictEqual(
-            (scored?.tally.origins.length ?? 0) *
-              (scored?.tally.unit ?? 0) *
+            Tally.subtotal(scored.tally, scored.tally.origins.length) *
               (isDoubling ? 2 : 1),
             scored?.points
           );
@@ -188,7 +187,7 @@ describe("when each thing happens", () => {
 
       const beats = arrange(withTable(session, crowd, true), [
         Happened.Turned({ card: id(0) }),
-        Happened.Scored({ card: id(0), points: 18 }),
+        Happened.Scored({ card: id(0), points: 22 }),
       ]);
 
       assert.isBelow(Beats.lastAt(beats), 1);

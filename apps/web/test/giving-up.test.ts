@@ -73,7 +73,11 @@ describe("giving up", () => {
     Effect.gen(function* oldSave() {
       const session = yield* openOld(7, [turn(0)]);
 
-      assert.deepStrictEqual(session.game, { moves: [turn(0)], seed: 7 });
+      assert.deepStrictEqual(session.game, {
+        historicalMoves: 1,
+        moves: [turn(0)],
+        seed: 7,
+      });
       assert.isTrue(guards.Playing(session.run.stage));
       assert.isTrue(Option.isNone(session.maybeLeftAt));
       assert.isTrue(Option.isSome(Session.undo(session)));

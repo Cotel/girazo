@@ -382,15 +382,58 @@ describe("Rain and Mouth", () => {
 });
 
 describe("cards that count the table or the deck", () => {
-  it("Moon counts empty slots, Sun the deck and Mountain the upright cards", () => {
+  it("Moon scores without ice, Sun counts the table and Mountain counts other upright cards", () => {
     const start = tableOf(["Moon", "Sun", "Mountain"], {
       drawPile: ["Star", "Star", "Star"],
     });
 
-    assert.strictEqual(playAll(start, [turn(0)]).points, 6);
-    assert.strictEqual(playAll(start, [turn(1)]).points, 5);
-    assert.strictEqual(playAll(start, [turn(2)]).points, 4);
-    assert.strictEqual(playAll(start, [turn(0), turn(2)]).points, 6 + 2);
+    assert.strictEqual(playAll(start, [turn(0)]).points, 2);
+    assert.strictEqual(playAll(start, [turn(1)]).points, 3);
+    assert.strictEqual(playAll(start, [turn(2)]).points, 5);
+    assert.strictEqual(playAll(start, [turn(0), turn(2)]).points, 2 + 3);
+  });
+
+  it("Moon clears Spider, Lightning and Sprout ice without changing poses", () => {
+    const start = tableOf([
+      "Star",
+      "Spider",
+      "Lightning",
+      "GreenArrows",
+      "Eye",
+      "Cherry",
+      "Moon",
+    ]);
+
+    const frozen = playAll(start, [
+      turn(0),
+      turn(1),
+      aim(0),
+      turn(2),
+      turn(4),
+      turn(3),
+      straighten(4, [4]),
+      cases.StopStraightening.make({}),
+      turn(5),
+    ]);
+
+    const thawed = playAll(frozen, [turn(6)]);
+
+    assert.strictEqual(thawed.points - frozen.points, 2 * (2 + 3 * 2));
+    assert.deepStrictEqual(Round.frozenCards(thawed), []);
+    assert.deepStrictEqual(
+      Array.map(thawed.table, ({ upright }) => upright),
+      [false, false, false, false, true, false, false]
+    );
+    assert.strictEqual(playAll(thawed, [turn(4)]).points, thawed.points + 2);
+  });
+
+  it("Cherry doubles Flower's full bonus only when no card remains upright", () => {
+    const start = tableOf(["Cherry", "Flower"]);
+
+    assert.strictEqual(
+      playAll(start, [turn(0), turn(1)]).points,
+      2 + 2 * (2 + 2)
+    );
   });
 
   it("Snail gives twice the price, 8 at most", () => {
@@ -449,7 +492,7 @@ describe("a card Sprout straightens and freezes at once", () => {
       end,
     ]);
 
-    assert.strictEqual(round.points, 2 + 2 + 3);
+    assert.strictEqual(round.points, 2 + 3 + 3);
   });
 
   it("can be cloned, and the clone arrives free", () => {

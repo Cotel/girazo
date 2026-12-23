@@ -65,11 +65,11 @@ const captions: Record<Card.Kind, readonly Piece[]> = {
   Cherry: line`próxima suma ×2`,
   Cloud: line`del mazo`,
   Eye: line`Acaba de pie +3`,
-  Flower: line`por girada`,
+  Flower: line`+2 si todas`,
   GreenArrows: [],
   Lightning: line`congela esta`,
-  Moon: line`por hueco`,
-  Mountain: line`por carta de pie`,
+  Moon: line`Descongela todo`,
+  Mountain: line`por otra de pie`,
   Mouth: line`+4 puntos`,
   Rain: line`+1 punto`,
   RedArrows: [],
@@ -78,7 +78,7 @@ const captions: Record<Card.Kind, readonly Piece[]> = {
   Spider: line`hasta fin de ronda`,
   Spiral: line`máx. 8`,
   Star: line`puntos`,
-  Sun: line`−1 por ${sign("Pile")}`,
+  Sun: line`por carta en mesa`,
   Wave: [],
 };
 
@@ -90,15 +90,19 @@ const gains: Partial<Record<Card.Kind, readonly string[]>> = {
     "de una activación este turno.",
   ],
   Eye: ["Suma 2 puntos."],
-  Flower: ["Suma 1 punto por carta", "girada, incluida esta."],
-  Moon: ["Suma 1 punto", "por cada hueco de la mesa."],
-  Mountain: ["Suma 2 puntos", "por cada carta que siga de pie."],
+  Flower: ["Suma 1 por carta girada,", "incluida esta."],
+  Moon: [
+    "Suma 2. Descongela todas",
+    "y suma 2 por cada una",
+    "que descongeles.",
+  ],
+  Mountain: ["Suma 1 punto y 2 más", "por cada otra carta de pie."],
   Wind: ["Suma 6 puntos."],
   Spring: ["Suma 2 puntos."],
   Spider: ["Suma 6 puntos."],
   Spiral: ["Suma el doble", "del precio actual."],
   Star: ["Suma 3 puntos."],
-  Sun: ["Suma 8 puntos,", "menos 1 por cada carta", "que quede en el mazo."],
+  Sun: ["Suma 1 por cada carta", "en la mesa."],
 };
 
 /** The small print under the rules of a card. */
@@ -108,11 +112,11 @@ const notes: Record<Card.Kind, string> = {
   Cherry: "",
   Cloud: "Puedes repetir aunque esté girada o congelada.",
   Eye: "Al final de cada turno, si está de pie, suma 3 puntos.",
-  Flower: "",
+  Flower: "Si todas quedan giradas, suma 2 puntos más en total.",
   GreenArrows:
     "Puedes congelar la propia Semilla y las que enderezas. Estas quedan de pie, pero no giran hasta el turno siguiente.",
   Lightning: "Congela hasta el fin del próximo turno.",
-  Moon: "En la mesa caben 9 cartas.",
+  Moon: "También quita el hielo de Araña. Las cartas no cambian de posición.",
   Mountain: "",
   Mouth: "Puedes quitar la propia Boca. Quitas cartas solo esta ronda.",
   Rain: "Elige qué enderezar antes de robar.",
@@ -124,7 +128,7 @@ const notes: Record<Card.Kind, string> = {
     "Congela otra girada, aunque ya esté congelada. Si no hay ninguna, suma igual.",
   Spiral: "Máximo 8 puntos.",
   Star: "",
-  Sun: "Mínimo 0 puntos.",
+  Sun: "",
   Wave: "",
 };
 
@@ -278,6 +282,7 @@ const throughTurn = (turn: number) => `hasta el final del turno ${turn}`;
 
 export const es: Catalog = {
   cards: {
+    flowerGain: "+1 por girada",
     captions,
     choices,
     clone: "Este clon se va al final del turno.",
@@ -300,8 +305,10 @@ export const es: Catalog = {
     chosenToPay: "Elegida para pagar.",
     chosenToPayForItself: "Elegida para enderezar y para congelar.",
     heldUpright: "No puedes girarla.",
-    frozenThroughRound: "Congelada hasta el final de la ronda.",
-    frozenThroughTurn: (turn) => `Congelada ${throughTurn(turn)}.`,
+    frozenThroughRound:
+      "Congelada hasta fin de ronda, salvo que Luna la descongele.",
+    frozenThroughTurn: (turn) =>
+      `Congelada ${throughTurn(turn)}, salvo que Luna la descongele.`,
     mayJustTilt: "También puedes girarla sin aplicar el efecto.",
     named: (name, isUpright) => `${name}, ${isUpright ? "de pie" : "girada"}.`,
     orElse: "O bien:",
@@ -348,9 +355,14 @@ export const es: Catalog = {
     undo: "Deshacer jugada",
   },
   tallies: {
-    inDeck: (amount) => `${amount} en el mazo`,
+    onTable: (amount) => `${amount} en mesa`,
+    allTilted: (amount) => `${amount} · todas +2`,
+    thawed: (amount) =>
+      plural(amount, {
+        one: "1 descongelada",
+        other: `${amount} descongeladas`,
+      }),
     price: (price) => `precio ${price}`,
-    spaces,
     stillTapped: "sigue girada",
     untapped: "se endereza",
     stillUpright: "sigue de pie",
@@ -387,7 +399,7 @@ export const es: Catalog = {
       "Viento gira otra carta de pie sin activarla si puede. No puede girar una congelada. Suma 6 igualmente y 1 más por cada turno que acaba girada. Muelle suma 4 cada vez que se endereza, también gratis. Cereza no duplica estos bonos.",
       "Antes de los dos puntos ves el coste. Después, el efecto.",
       "El precio empieza en 1 cada turno. Sube 1 por cada carta que enderezas pagando y por cada uso de Nube. Arco no paga ni lo sube. Enderezar dos al principio cuesta 1 + 2 = 3. Ya ves el total en la carta.",
-      "Una carta congelada no se endereza hasta que acabe el turno siguiente. Con Araña, hasta el final de la ronda. Si Semilla congela una que endereza, esa queda de pie, pero no gira hasta el turno siguiente.",
+      "Una carta congelada no se endereza hasta que acabe el turno siguiente. Con Araña, hasta el final de la ronda. Si Semilla congela una que endereza, esa queda de pie, pero no gira hasta el turno siguiente. Luna quita todo el hielo, también el de Araña.",
       "Entre rondas, añade una carta al mazo o quita una. Con 6, debes añadir.",
       "No puedes deshacer un robo, el fin de turno ni la elección entre rondas.",
       "Puedes rendirte desde el menú «Ronda y mazo».",
@@ -447,7 +459,7 @@ export const es: Catalog = {
   tutorial: {
     best: (total) => [
       `${points(total)}, el máximo.`,
-      "Flor también se cuenta a sí misma. Termina el turno.",
+      "Flor suma 3 por las giradas y 2 más porque son todas. Termina el turno.",
     ],
     betterOrder: (total, best) => [
       `Llevas ${total}. Puedes llegar a ${best}.`,

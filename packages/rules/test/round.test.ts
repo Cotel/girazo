@@ -78,7 +78,7 @@ describe("each card", () => {
     const order: Card.Kind[] = ["Star", "Star", "Flower"];
 
     assert.strictEqual(playAll(order, [turn(2)]).points, 1);
-    assert.strictEqual(playAll(order, [turn(0), turn(1), turn(2)]).points, 9);
+    assert.strictEqual(playAll(order, [turn(0), turn(1), turn(2)]).points, 11);
   });
 
   it("Flame straightens up to two and pays with points", () => {
@@ -304,16 +304,16 @@ describe("a whole round", () => {
     // 3 (Star) - 1 (price) + 3 (Star) + 3 (upright Eye) = 8
     const first = [turn(0), turn(2), straighten(0), turn(0), end];
 
-    // Free: the Star. 8 + 3 + 2 (Eye) + 4 (Flower, 4 tilted) = 17
+    // Free: the Star. 8 + 3 + 2 (Eye) + 6 (Flower, all 4 tilted) = 19
     const second = [free(0), turn(0), turn(1), turn(3), end];
 
     // Free: the Eye. Bow straightens the Flower.
-    // 17 + 2 (Eye) + 5 (Flower, 5 tilted) = 24
+    // 19 + 2 (Eye) + 7 (Flower, all 5 tilted) = 28
     const third = [free(1), turn(1), turn(4), aim(3), turn(3), end];
 
     // Free: the Flower. Sprout straightens the Star by freezing 1 and the Eye
     // by freezing 2.
-    // 24 + 3 + 5 (Flower) + 3 (upright Eye) = 35
+    // 28 + 3 + 5 (Flower) + 3 (upright Eye) = 39
     const fourth = [
       free(3),
       turn(5),
@@ -327,12 +327,12 @@ describe("a whole round", () => {
     const afterThree = [...first, ...second, ...third];
 
     assert.strictEqual(playAll(order, first).points, 8);
-    assert.strictEqual(playAll(order, [...first, ...second]).points, 17);
-    assert.strictEqual(playAll(order, afterThree).points, 24);
+    assert.strictEqual(playAll(order, [...first, ...second]).points, 19);
+    assert.strictEqual(playAll(order, afterThree).points, 28);
 
     const finished = playAll(order, [...afterThree, ...fourth]);
 
-    assert.strictEqual(finished.points, 35);
+    assert.strictEqual(finished.points, 39);
     assert.isTrue(Round.PhaseSchema.guards.Finished(finished.phase));
   });
 });

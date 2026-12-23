@@ -63,9 +63,10 @@ export const standing = (
 /** Why a card gave those points, to go beside the number. */
 export const tally = ({ tallies }: Catalog, reason: Tally.Reason) =>
   Tally.matchReason(reason, {
-    InDeck: ({ amount }) => tallies.inDeck(amount),
+    OnTable: ({ amount }) => tallies.onTable(amount),
+    AllTilted: ({ amount }) => tallies.allTilted(amount),
     Price: ({ price }) => tallies.price(price),
-    Spaces: ({ amount }) => tallies.spaces(amount),
+    Thawed: ({ amount }) => tallies.thawed(amount),
     StillTapped: () => tallies.stillTapped,
     Untapped: () => tallies.untapped,
     StillUpright: () => tallies.stillUpright,

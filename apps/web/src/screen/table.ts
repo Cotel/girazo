@@ -12,7 +12,7 @@ import { colorOf, palette } from "../art/palette.ts";
 import * as Beats from "../beats.ts";
 import * as Catalogs from "../language/catalogs.ts";
 import * as Selection from "../selection.ts";
-import * as Tally from "../tally.ts";
+import type * as Tally from "../tally.ts";
 import type { View } from "../view.ts";
 import * as Agenda from "./agenda.ts";
 import * as CardView from "./card-view.ts";
@@ -395,18 +395,12 @@ export const make = async ({
     views = next;
   };
 
-  /**
-   * Where the counted things are. Slots that are not drawn use the last one.
-   */
-  const spotOf = Tally.Origins.$match({
-    Counted: ({ card }) => slotOf(card),
-    Hole: ({ index }) => slots[index] ?? slotAt(slots.length - 1),
-  });
+  const spotOf = ({ card }: Tally.Origin) => slotOf(card);
 
   /** The counted cards hop one by one, each with its figure. */
   const hopCounted = ({ at, card, tally }: Beats.Scoring) => {
     for (const [index, origin] of tally.origins.entries()) {
-      if (Tally.Origins.$is("Counted")(origin) && origin.card !== card) {
+      if (origin.card !== card) {
         views.get(origin.card)?.hop(at + index * Beats.COUNT_APART);
       }
     }

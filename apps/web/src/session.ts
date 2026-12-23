@@ -42,16 +42,24 @@ export const giveUp = (session: Session): Session =>
       };
 
 const open = Effect.fn("Session.open")(function* openSave({
-  game,
+  game: saved,
   hasGivenUp = false,
 }: Save) {
+  const game =
+    saved.rewardCount === undefined && saved.historicalMoves === undefined
+      ? { ...saved, historicalMoves: saved.moves.length }
+      : saved;
+
   const fate = yield* Game.castFate(game);
 
-  return Result.map(Game.replay(fate, game.moves), (run) => {
-    const session: Session = { fate, game, maybeLeftAt: Option.none(), run };
+  return Result.map(
+    Game.replay(fate, game.moves, game.historicalMoves),
+    (run) => {
+      const session: Session = { fate, game, maybeLeftAt: Option.none(), run };
 
-    return hasGivenUp ? giveUp(session) : session;
-  });
+      return hasGivenUp ? giveUp(session) : session;
+    }
+  );
 });
 
 export const startNew = Effect.gen(function* startNewGame() {
@@ -163,7 +171,9 @@ export const pointsByTurn = ({
 
   return pipe(
     turnEnds,
-    Array.map((end) => Game.replay(fate, Array.take(game.moves, end))),
+    Array.map((end) =>
+      Game.replay(fate, Array.take(game.moves, end), game.historicalMoves)
+    ),
     Array.getSuccesses,
     Array.map(({ round }) => round.points),
     Array.appendAll(leftMidTurn)

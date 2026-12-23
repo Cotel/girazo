@@ -1,6 +1,6 @@
 [
   {
-    "best": 38,
+    "best": 32,
     "isLast": true,
     "pile": [],
     "points": 17,
@@ -73,11 +73,11 @@
     ]
   },
   {
-    "best": 26,
+    "best": 27,
     "isLast": true,
     "pile": ["Flower", "Spiral", "Cloud", "Lightning"],
     "points": 0,
-    "situations": 6932,
+    "situations": 7157,
     "table": [
       ["Wave", "Upright"],
       ["Mountain", "Upright"],
@@ -101,7 +101,7 @@
     ]
   },
   {
-    "best": 7,
+    "best": 9,
     "isLast": true,
     "pile": ["Cherry", "Rain", "Mountain"],
     "points": 5,
@@ -116,7 +116,7 @@
     ]
   },
   {
-    "best": 17,
+    "best": 15,
     "isLast": false,
     "pile": ["Cherry", "Eye"],
     "points": 4,
@@ -144,7 +144,7 @@
     ]
   },
   {
-    "best": 21,
+    "best": 17,
     "isLast": false,
     "pile": ["Star", "Cherry", "Star", "Cloud", "Wave", "Flower"],
     "points": 15,
@@ -156,7 +156,7 @@
     ]
   },
   {
-    "best": 28,
+    "best": 32,
     "isLast": true,
     "pile": ["Spiral", "Arch", "Butterfly"],
     "points": 9,
@@ -171,7 +171,7 @@
     ]
   },
   {
-    "best": 28,
+    "best": 31,
     "isLast": true,
     "pile": ["Mountain", "Rain", "GreenArrows", "Cherry", "Spider"],
     "points": 22,
@@ -184,11 +184,11 @@
     ]
   },
   {
-    "best": 37,
+    "best": 63,
     "isLast": true,
     "pile": ["Spiral", "Sun", "Mouth"],
     "points": 5,
-    "situations": 4760,
+    "situations": 45935,
     "table": [
       ["Flower", "Turned"],
       ["Rain", "Upright"],
@@ -202,7 +202,7 @@
     ]
   },
   {
-    "best": 36,
+    "best": 31,
     "isLast": true,
     "pile": ["Spider", "Star"],
     "points": 8,
@@ -259,7 +259,7 @@
     ]
   },
   {
-    "best": 56,
+    "best": 54,
     "isLast": true,
     "pile": ["Mountain", "Sun", "Arch"],
     "points": 24,
@@ -271,7 +271,7 @@
     ]
   },
   {
-    "best": 22,
+    "best": 23,
     "isLast": true,
     "pile": ["Mouth", "GreenArrows", "Arch"],
     "points": 13,
@@ -357,11 +357,11 @@
     ]
   },
   {
-    "best": 35,
+    "best": 40,
     "isLast": true,
     "pile": ["Sun", "Rain", "Spiral", "Moon", "GreenArrows", "Spiral", "Wave"],
     "points": 20,
-    "situations": 462,
+    "situations": 482,
     "table": [
       ["Cherry", "BlockedBefore"],
       ["Arch", "Turned"],
@@ -386,11 +386,11 @@
     ]
   },
   {
-    "best": 27,
+    "best": 39,
     "isLast": false,
     "pile": ["Spiral", "Flower", "Butterfly"],
     "points": 7,
-    "situations": 2284,
+    "situations": 2881,
     "table": [
       ["Moon", "Upright"],
       ["Spider", "Upright"],
@@ -404,7 +404,7 @@
     ]
   },
   {
-    "best": 10,
+    "best": 12,
     "isLast": false,
     "pile": ["Spiral", "Lightning", "Cloud", "Sun", "Spiral", "Moon"],
     "points": 3,
@@ -418,7 +418,7 @@
     ]
   },
   {
-    "best": 45,
+    "best": 67,
     "isLast": true,
     "pile": ["Butterfly", "Star", "Arch", "Moon", "Mountain"],
     "points": 14,
@@ -436,7 +436,7 @@
     ]
   },
   {
-    "best": 32,
+    "best": 34,
     "isLast": false,
     "pile": ["RedArrows", "Wave", "Arch", "Star", "Sun", "Mouth", "Arch"],
     "points": 19,
@@ -449,7 +449,7 @@
     ]
   },
   {
-    "best": 12,
+    "best": 14,
     "isLast": false,
     "pile": ["Lightning", "Spider", "Moon", "Lightning"],
     "points": 8,
@@ -507,7 +507,7 @@
     ]
   },
   {
-    "best": 60,
+    "best": 64,
     "isLast": true,
     "pile": ["Moon", "Butterfly", "Flower", "Sun", "Sun", "Wave", "RedArrows"],
     "points": 22,
@@ -565,7 +565,7 @@
     ]
   },
   {
-    "best": 53,
+    "best": 59,
     "isLast": false,
     "pile": ["Eye", "Star", "Cloud", "Lightning", "Arch"],
     "points": 23,
@@ -581,7 +581,7 @@
     ]
   },
   {
-    "best": 29,
+    "best": 30,
     "isLast": false,
     "pile": ["Moon", "Flower", "Moon", "Cherry", "Sun", "Cloud", "Arch"],
     "points": 17,
@@ -594,11 +594,11 @@
     ]
   },
   {
-    "best": 22,
+    "best": 25,
     "isLast": true,
     "pile": ["Rain", "Flower", "Spiral"],
     "points": 0,
-    "situations": 3433,
+    "situations": 3873,
     "table": [
       ["Spiral", "Upright"],
       ["Arch", "Upright"],
@@ -609,7 +609,7 @@
     ]
   },
   {
-    "best": 33,
+    "best": 35,
     "isLast": false,
     "pile": ["Mountain", "Sun", "Wave"],
     "points": 21,
@@ -623,11 +623,11 @@
     ]
   },
   {
-    "best": 11,
+    "best": 17,
     "isLast": true,
     "pile": ["Star", "Star", "Rain", "RedArrows", "Mouth", "Eye"],
     "points": 8,
-    "situations": 39,
+    "situations": 43,
     "table": [
       ["Cloud", "Upright"],
       ["Moon", "Upright"],
@@ -641,7 +641,7 @@
     ]
   },
   {
-    "best": 15,
+    "best": 16,
     "isLast": false,
     "pile": ["Flower", "Sun", "RedArrows", "Moon", "Mouth"],
     "points": 10,
@@ -653,7 +653,7 @@
     ]
   },
   {
-    "best": 43,
+    "best": 51,
     "isLast": true,
     "pile": ["Moon", "Flower"],
     "points": 21,
@@ -669,7 +669,7 @@
     ]
   },
   {
-    "best": 31,
+    "best": 30,
     "isLast": false,
     "pile": ["Cloud"],
     "points": 20,
@@ -682,11 +682,11 @@
     ]
   },
   {
-    "best": 45,
+    "best": 66,
     "isLast": true,
     "pile": ["Sun"],
     "points": 18,
-    "situations": 410,
+    "situations": 945,
     "table": [
       ["GreenArrows", "Upright"],
       ["Moon", "Upright"],
@@ -727,11 +727,11 @@
     ]
   },
   {
-    "best": 22,
+    "best": 25,
     "isLast": true,
     "pile": ["RedArrows"],
     "points": 10,
-    "situations": 28,
+    "situations": 80,
     "table": [
       ["Star", "Upright"],
       ["Cloud", "Upright"],
@@ -741,11 +741,11 @@
     ]
   },
   {
-    "best": 32,
+    "best": 51,
     "isLast": false,
     "pile": ["Sun", "GreenArrows", "Flower", "Mouth", "Mouth", "Wave"],
     "points": 4,
-    "situations": 188,
+    "situations": 240,
     "table": [
       ["Rain", "Upright"],
       ["Sun", "LockedBefore"],
@@ -758,7 +758,7 @@
     ]
   },
   {
-    "best": 34,
+    "best": 36,
     "isLast": true,
     "pile": ["Cherry", "Spider", "Cloud", "Mountain", "Lightning", "Rain"],
     "points": 3,
@@ -771,7 +771,7 @@
     ]
   },
   {
-    "best": 35,
+    "best": 38,
     "isLast": true,
     "pile": ["Spider", "Mountain", "Mountain"],
     "points": 20,
@@ -798,7 +798,7 @@
     ]
   },
   {
-    "best": 30,
+    "best": 31,
     "isLast": true,
     "pile": ["Moon", "Rain", "Spider", "Cherry", "Lightning", "Spider"],
     "points": 5,
@@ -828,7 +828,7 @@
     ]
   },
   {
-    "best": 26,
+    "best": 27,
     "isLast": true,
     "pile": [
       "Cherry",
@@ -840,7 +840,7 @@
       "Eye"
     ],
     "points": 11,
-    "situations": 1032,
+    "situations": 1050,
     "table": [
       ["Arch", "Upright"],
       ["Arch", "Turned"],
@@ -853,7 +853,7 @@
     ]
   },
   {
-    "best": 42,
+    "best": 43,
     "isLast": false,
     "pile": ["Cloud", "Lightning", "Spiral", "Butterfly"],
     "points": 19,
@@ -865,11 +865,11 @@
     ]
   },
   {
-    "best": 32,
+    "best": 51,
     "isLast": false,
     "pile": ["Spiral", "Rain"],
     "points": 9,
-    "situations": 2039,
+    "situations": 52200,
     "table": [
       ["Lightning", "LockedBefore"],
       ["Moon", "Upright"],
@@ -893,11 +893,11 @@
     ]
   },
   {
-    "best": 28,
+    "best": 45,
     "isLast": false,
     "pile": ["Butterfly", "Wave", "RedArrows"],
     "points": 1,
-    "situations": 3148,
+    "situations": 3264,
     "table": [
       ["Arch", "LockedBefore"],
       ["Mountain", "Upright"],
@@ -910,7 +910,7 @@
     ]
   },
   {
-    "best": 26,
+    "best": 24,
     "isLast": true,
     "pile": ["Rain"],
     "points": 5,
@@ -924,11 +924,11 @@
     ]
   },
   {
-    "best": 32,
+    "best": 34,
     "isLast": false,
     "pile": ["Flower"],
     "points": 15,
-    "situations": 128,
+    "situations": 134,
     "table": [
       ["Butterfly", "Turned"],
       ["Moon", "Turned"],
@@ -939,7 +939,7 @@
     ]
   },
   {
-    "best": 27,
+    "best": 29,
     "isLast": false,
     "pile": ["Flower", "Rain", "Spider", "Wave"],
     "points": 17,
@@ -952,11 +952,11 @@
     ]
   },
   {
-    "best": 32,
+    "best": 41,
     "isLast": true,
     "pile": ["Spiral", "Wave", "Cherry"],
     "points": 7,
-    "situations": 104,
+    "situations": 124,
     "table": [
       ["Moon", "Upright"],
       ["Star", "Upright"],
@@ -969,7 +969,7 @@
     ]
   },
   {
-    "best": 22,
+    "best": 24,
     "isLast": false,
     "pile": ["Mountain", "Star"],
     "points": 15,
@@ -999,7 +999,7 @@
     ]
   },
   {
-    "best": 46,
+    "best": 45,
     "isLast": false,
     "pile": ["Flower", "Mouth"],
     "points": 14,
@@ -1013,11 +1013,11 @@
     ]
   },
   {
-    "best": 24,
+    "best": 38,
     "isLast": true,
     "pile": ["Cloud", "Arch", "Eye", "Mountain", "Flower", "Moon", "Butterfly"],
     "points": 5,
-    "situations": 2766,
+    "situations": 3655,
     "table": [
       ["Moon", "Upright"],
       ["Spider", "Turned"],
@@ -1043,7 +1043,7 @@
     ]
   },
   {
-    "best": 24,
+    "best": 25,
     "isLast": false,
     "pile": ["Sun", "Arch"],
     "points": 10,
@@ -1058,7 +1058,7 @@
     ]
   },
   {
-    "best": 28,
+    "best": 30,
     "isLast": true,
     "pile": ["Spiral"],
     "points": 23,
@@ -1070,7 +1070,7 @@
     ]
   },
   {
-    "best": 21,
+    "best": 23,
     "isLast": false,
     "pile": [],
     "points": 14,
@@ -1098,7 +1098,7 @@
     ]
   },
   {
-    "best": 50,
+    "best": 52,
     "isLast": false,
     "pile": ["Spider"],
     "points": 22,
@@ -1113,11 +1113,11 @@
     ]
   },
   {
-    "best": 26,
+    "best": 38,
     "isLast": false,
     "pile": ["Flower", "Mountain", "Arch", "Spiral"],
     "points": 21,
-    "situations": 22,
+    "situations": 23,
     "table": [
       ["Flower", "Turned"],
       ["Butterfly", "LockedBefore"],
@@ -1131,7 +1131,7 @@
     "isLast": true,
     "pile": ["Mountain", "Cherry", "Cherry", "Arch", "Arch", "Sun"],
     "points": 8,
-    "situations": 384,
+    "situations": 444,
     "table": [
       ["Arch", "Turned"],
       ["Eye", "Turned"],
@@ -1144,7 +1144,7 @@
     ]
   },
   {
-    "best": 29,
+    "best": 23,
     "isLast": true,
     "pile": ["Sun", "Flower", "Rain", "Mountain", "Moon"],
     "points": 13,
@@ -1156,11 +1156,11 @@
     ]
   },
   {
-    "best": 22,
+    "best": 31,
     "isLast": true,
     "pile": ["Butterfly", "Cherry"],
     "points": 17,
-    "situations": 18,
+    "situations": 20,
     "table": [
       ["Mountain", "Upright"],
       ["Cloud", "BlockedBefore"],
@@ -1173,11 +1173,11 @@
     ]
   },
   {
-    "best": 24,
+    "best": 26,
     "isLast": false,
     "pile": ["Arch", "Spider", "Eye", "Arch", "RedArrows", "RedArrows"],
     "points": 8,
-    "situations": 223,
+    "situations": 259,
     "table": [
       ["Moon", "Upright"],
       ["Mouth", "LockedBefore"],
@@ -1187,11 +1187,11 @@
     ]
   },
   {
-    "best": 42,
+    "best": 48,
     "isLast": false,
     "pile": [],
     "points": 3,
-    "situations": 753,
+    "situations": 1604,
     "table": [
       ["RedArrows", "Turned"],
       ["Star", "Upright"],
@@ -1218,7 +1218,7 @@
     ]
   },
   {
-    "best": 30,
+    "best": 33,
     "isLast": false,
     "pile": ["Sun", "Arch", "Lightning", "Lightning", "Mouth"],
     "points": 21,
@@ -1293,7 +1293,7 @@
     ]
   },
   {
-    "best": 20,
+    "best": 22,
     "isLast": true,
     "pile": ["Butterfly", "Sun", "Mouth", "Mountain", "Star", "Cherry"],
     "points": 11,
@@ -1306,7 +1306,7 @@
     ]
   },
   {
-    "best": 34,
+    "best": 40,
     "isLast": true,
     "pile": ["Sun", "Mouth"],
     "points": 12,
@@ -1321,11 +1321,11 @@
     ]
   },
   {
-    "best": 47,
+    "best": 50,
     "isLast": false,
     "pile": ["Mouth", "Eye", "Arch", "Cloud", "Eye"],
     "points": 19,
-    "situations": 686,
+    "situations": 702,
     "table": [
       ["Spider", "Upright"],
       ["Spiral", "Upright"],
@@ -1335,11 +1335,11 @@
     ]
   },
   {
-    "best": 36,
+    "best": 52,
     "isLast": false,
     "pile": [],
     "points": 21,
-    "situations": 40,
+    "situations": 548,
     "table": [
       ["Cherry", "Upright"],
       ["Wave", "BlockedBefore"],
@@ -1392,11 +1392,11 @@
     ]
   },
   {
-    "best": 42,
+    "best": 59,
     "isLast": false,
     "pile": ["Cherry", "Eye", "Cherry", "RedArrows", "Rain"],
     "points": 18,
-    "situations": 5922,
+    "situations": 7531,
     "table": [
       ["Star", "Upright"],
       ["Lightning", "LockedBefore"],
@@ -1422,7 +1422,7 @@
     ]
   },
   {
-    "best": 23,
+    "best": 26,
     "isLast": true,
     "pile": ["Spider", "Eye", "GreenArrows"],
     "points": 6,
@@ -1437,7 +1437,7 @@
     ]
   },
   {
-    "best": 43,
+    "best": 46,
     "isLast": false,
     "pile": ["Star", "Mountain", "Flower", "Spider"],
     "points": 20,
@@ -1450,7 +1450,7 @@
     ]
   },
   {
-    "best": 41,
+    "best": 47,
     "isLast": true,
     "pile": ["Eye", "Butterfly", "Arch"],
     "points": 22,
@@ -1468,7 +1468,7 @@
     ]
   },
   {
-    "best": 27,
+    "best": 25,
     "isLast": true,
     "pile": ["Lightning", "Sun", "Butterfly", "Rain", "Moon", "Cherry", "Eye"],
     "points": 21,
@@ -1480,7 +1480,7 @@
     ]
   },
   {
-    "best": 22,
+    "best": 24,
     "isLast": true,
     "pile": ["Lightning", "Mouth", "Moon"],
     "points": 7,
@@ -1498,7 +1498,7 @@
     ]
   },
   {
-    "best": 21,
+    "best": 14,
     "isLast": true,
     "pile": [],
     "points": 10,
@@ -1510,11 +1510,11 @@
     ]
   },
   {
-    "best": 53,
+    "best": 60,
     "isLast": false,
     "pile": ["RedArrows", "Wave", "Wave", "Cloud", "Flower"],
     "points": 21,
-    "situations": 3051,
+    "situations": 3433,
     "table": [
       ["Arch", "Turned"],
       ["Moon", "Upright"],
@@ -1634,7 +1634,7 @@
     ]
   },
   {
-    "best": 49,
+    "best": 56,
     "isLast": false,
     "pile": ["Lightning", "Moon", "Mouth"],
     "points": 18,
@@ -1650,11 +1650,11 @@
     ]
   },
   {
-    "best": 50,
+    "best": 52,
     "isLast": false,
     "pile": ["Spider", "Mountain", "RedArrows"],
     "points": 19,
-    "situations": 1487,
+    "situations": 2102,
     "table": [
       ["Moon", "Upright"],
       ["Spider", "LockedBefore"],
@@ -1692,7 +1692,7 @@
     ]
   },
   {
-    "best": 14,
+    "best": 13,
     "isLast": false,
     "pile": ["Rain"],
     "points": 5,
@@ -1720,11 +1720,11 @@
     ]
   },
   {
-    "best": 26,
+    "best": 32,
     "isLast": false,
     "pile": ["Wave", "GreenArrows", "Spider", "Lightning"],
     "points": 2,
-    "situations": 74,
+    "situations": 75,
     "table": [
       ["Moon", "Upright"],
       ["Arch", "Turned"],
@@ -1738,11 +1738,11 @@
     ]
   },
   {
-    "best": 26,
+    "best": 29,
     "isLast": false,
     "pile": ["Sun", "Star", "RedArrows", "Moon", "Wave", "Rain", "Eye"],
     "points": 4,
-    "situations": 14055,
+    "situations": 22203,
     "table": [
       ["Mouth", "Upright"],
       ["Wave", "Upright"],
@@ -1769,7 +1769,7 @@
     ]
   },
   {
-    "best": 26,
+    "best": 27,
     "isLast": true,
     "pile": [],
     "points": 24,
@@ -1782,11 +1782,11 @@
     ]
   },
   {
-    "best": 33,
+    "best": 31,
     "isLast": true,
     "pile": ["Spiral", "Spider", "Mountain"],
     "points": 10,
-    "situations": 1439,
+    "situations": 1438,
     "table": [
       ["Lightning", "Upright"],
       ["Sun", "BlockedBefore"],
@@ -1840,11 +1840,11 @@
     ]
   },
   {
-    "best": 11,
+    "best": 16,
     "isLast": true,
     "pile": ["Wave", "Wave", "Lightning", "Wave", "Star", "Arch"],
     "points": 3,
-    "situations": 91,
+    "situations": 105,
     "table": [
       ["Moon", "LockedBefore"],
       ["Sun", "Upright"],
@@ -1878,11 +1878,11 @@
     ]
   },
   {
-    "best": 42,
+    "best": 61,
     "isLast": false,
     "pile": ["GreenArrows", "Cherry", "Rain"],
     "points": 23,
-    "situations": 903,
+    "situations": 12105,
     "table": [
       ["Mountain", "BlockedBefore"],
       ["Flower", "LockedBefore"],
@@ -1894,11 +1894,11 @@
     ]
   },
   {
-    "best": 23,
+    "best": 25,
     "isLast": false,
     "pile": ["Sun", "Lightning"],
     "points": 12,
-    "situations": 70,
+    "situations": 72,
     "table": [
       ["Arch", "Upright"],
       ["Mountain", "BlockedBefore"],
@@ -1911,7 +1911,7 @@
     "isLast": true,
     "pile": ["Flower", "Flower", "GreenArrows"],
     "points": 5,
-    "situations": 340,
+    "situations": 389,
     "table": [
       ["Moon", "Turned"],
       ["Cherry", "Upright"],
@@ -1935,11 +1935,11 @@
     ]
   },
   {
-    "best": 54,
+    "best": 51,
     "isLast": true,
     "pile": ["Star"],
     "points": 22,
-    "situations": 2708,
+    "situations": 2789,
     "table": [
       ["Moon", "Upright"],
       ["Mouth", "Upright"],
@@ -1964,7 +1964,7 @@
     ]
   },
   {
-    "best": 9,
+    "best": 12,
     "isLast": true,
     "pile": [
       "Arch",
@@ -2063,11 +2063,11 @@
     ]
   },
   {
-    "best": 29,
+    "best": 31,
     "isLast": false,
     "pile": ["Eye"],
     "points": 16,
-    "situations": 311,
+    "situations": 309,
     "table": [
       ["Cherry", "Turned"],
       ["GreenArrows", "Turned"],
@@ -2077,11 +2077,11 @@
     ]
   },
   {
-    "best": 25,
+    "best": 58,
     "isLast": false,
     "pile": [],
     "points": 3,
-    "situations": 200,
+    "situations": 12301,
     "table": [
       ["Butterfly", "LockedBefore"],
       ["Moon", "Upright"],
@@ -2104,7 +2104,7 @@
     ]
   },
   {
-    "best": 29,
+    "best": 31,
     "isLast": true,
     "pile": ["Mouth", "Mouth", "Wave", "Arch"],
     "points": 9,
@@ -2119,7 +2119,7 @@
     ]
   },
   {
-    "best": 22,
+    "best": 42,
     "isLast": false,
     "pile": ["Mouth", "Moon", "Rain", "Spider", "Spiral", "Moon", "Star"],
     "points": 10,
@@ -2133,11 +2133,11 @@
     ]
   },
   {
-    "best": 40,
+    "best": 48,
     "isLast": false,
     "pile": ["RedArrows", "Mouth", "Star", "Eye", "Flower"],
     "points": 24,
-    "situations": 624,
+    "situations": 659,
     "table": [
       ["Lightning", "Turned"],
       ["Moon", "Upright"],
@@ -2161,7 +2161,7 @@
     ]
   },
   {
-    "best": 43,
+    "best": 46,
     "isLast": true,
     "pile": ["Spiral", "Lightning"],
     "points": 18,
@@ -2191,7 +2191,7 @@
     ]
   },
   {
-    "best": 24,
+    "best": 27,
     "isLast": false,
     "pile": ["Sun", "Spiral"],
     "points": 3,
@@ -2267,11 +2267,11 @@
     ]
   },
   {
-    "best": 33,
+    "best": 40,
     "isLast": false,
     "pile": ["Spider", "Arch"],
     "points": 20,
-    "situations": 1383,
+    "situations": 3330,
     "table": [
       ["RedArrows", "Upright"],
       ["Mountain", "Upright"],
@@ -2281,7 +2281,7 @@
     ]
   },
   {
-    "best": 25,
+    "best": 28,
     "isLast": true,
     "pile": [
       "Arch",
@@ -2317,7 +2317,7 @@
     ]
   },
   {
-    "best": 7,
+    "best": 10,
     "isLast": true,
     "pile": ["Wave"],
     "points": 4,
@@ -2332,7 +2332,7 @@
     ]
   },
   {
-    "best": 56,
+    "best": 62,
     "isLast": false,
     "pile": [
       "Butterfly",
@@ -2352,7 +2352,7 @@
     ]
   },
   {
-    "best": 18,
+    "best": 24,
     "isLast": false,
     "pile": ["Lightning", "Spiral", "Star", "Arch", "Spiral", "Star"],
     "points": 12,
@@ -2384,7 +2384,7 @@
     ]
   },
   {
-    "best": 49,
+    "best": 51,
     "isLast": false,
     "pile": ["Star", "Arch", "Spiral"],
     "points": 24,
@@ -2414,11 +2414,11 @@
     ]
   },
   {
-    "best": 45,
+    "best": 46,
     "isLast": false,
     "pile": ["Spiral", "GreenArrows", "GreenArrows"],
     "points": 1,
-    "situations": 3201,
+    "situations": 3271,
     "table": [
       ["Mountain", "Upright"],
       ["Spiral", "Turned"],
@@ -2430,11 +2430,11 @@
     ]
   },
   {
-    "best": 31,
+    "best": 30,
     "isLast": true,
     "pile": ["Mountain", "Star"],
     "points": 5,
-    "situations": 347,
+    "situations": 335,
     "table": [
       ["RedArrows", "Upright"],
       ["Arch", "Upright"],
@@ -2460,7 +2460,7 @@
     ]
   },
   {
-    "best": 14,
+    "best": 15,
     "isLast": false,
     "pile": ["Lightning", "Wave", "Flower", "Rain", "Flower", "Arch", "Sun"],
     "points": 9,
@@ -2488,11 +2488,11 @@
     ]
   },
   {
-    "best": 43,
+    "best": 41,
     "isLast": false,
     "pile": [],
     "points": 21,
-    "situations": 11,
+    "situations": 14,
     "table": [
       ["Cherry", "Upright"],
       ["Moon", "Upright"],
@@ -2500,7 +2500,7 @@
     ]
   },
   {
-    "best": 38,
+    "best": 40,
     "isLast": true,
     "pile": ["Cherry"],
     "points": 10,
@@ -2528,7 +2528,7 @@
     ]
   },
   {
-    "best": 30,
+    "best": 36,
     "isLast": true,
     "pile": ["Eye", "RedArrows", "Butterfly", "Rain", "Rain"],
     "points": 21,
@@ -2546,7 +2546,7 @@
     ]
   },
   {
-    "best": 10,
+    "best": 16,
     "isLast": true,
     "pile": [
       "Mouth",
@@ -2594,7 +2594,7 @@
     ]
   },
   {
-    "best": 36,
+    "best": 40,
     "isLast": true,
     "pile": ["Star", "GreenArrows", "Lightning", "Butterfly"],
     "points": 13,
@@ -2623,11 +2623,11 @@
     ]
   },
   {
-    "best": 12,
+    "best": 23,
     "isLast": true,
     "pile": ["Eye", "Mouth", "Spiral", "Butterfly", "Mountain", "Moon", "Rain"],
     "points": 3,
-    "situations": 224,
+    "situations": 228,
     "table": [
       ["Spider", "LockedBefore"],
       ["Sun", "Upright"],
@@ -2652,11 +2652,11 @@
     ]
   },
   {
-    "best": 22,
+    "best": 24,
     "isLast": false,
     "pile": ["Rain", "Wave", "Flower", "Eye", "Mountain"],
     "points": 5,
-    "situations": 203,
+    "situations": 209,
     "table": [
       ["Mountain", "Upright"],
       ["Lightning", "Turned"],
@@ -2668,7 +2668,7 @@
     ]
   },
   {
-    "best": 30,
+    "best": 33,
     "isLast": false,
     "pile": ["Spiral", "Cloud", "Moon", "Arch", "Flower"],
     "points": 21,
@@ -2681,11 +2681,11 @@
     ]
   },
   {
-    "best": 28,
+    "best": 56,
     "isLast": true,
     "pile": ["Spider", "GreenArrows", "Butterfly", "Rain"],
     "points": 6,
-    "situations": 3982,
+    "situations": 13501,
     "table": [
       ["Cloud", "LockedBefore"],
       ["Spider", "Turned"],
@@ -2709,7 +2709,7 @@
     ]
   },
   {
-    "best": 48,
+    "best": 50,
     "isLast": true,
     "pile": ["Rain", "GreenArrows", "Cherry", "Mountain"],
     "points": 24,
@@ -2724,7 +2724,7 @@
     ]
   },
   {
-    "best": 23,
+    "best": 25,
     "isLast": false,
     "pile": ["Flower", "RedArrows", "Wave"],
     "points": 11,
@@ -2737,11 +2737,11 @@
     ]
   },
   {
-    "best": 20,
+    "best": 27,
     "isLast": true,
     "pile": [],
     "points": 3,
-    "situations": 40,
+    "situations": 392,
     "table": [
       ["Moon", "Turned"],
       ["Flower", "Upright"],
@@ -2773,7 +2773,7 @@
     ]
   },
   {
-    "best": 15,
+    "best": 16,
     "isLast": true,
     "pile": ["Wave", "Cherry", "Sun"],
     "points": 7,
@@ -2818,11 +2818,11 @@
     ]
   },
   {
-    "best": 27,
+    "best": 29,
     "isLast": false,
     "pile": ["Moon", "Star", "Spider", "Flower", "Lightning", "RedArrows"],
     "points": 6,
-    "situations": 1001,
+    "situations": 1485,
     "table": [
       ["Cloud", "Upright"],
       ["Star", "Turned"],
@@ -2830,7 +2830,7 @@
     ]
   },
   {
-    "best": 11,
+    "best": 13,
     "isLast": false,
     "pile": ["Eye"],
     "points": 0,
@@ -2848,7 +2848,7 @@
     ]
   },
   {
-    "best": 41,
+    "best": 43,
     "isLast": false,
     "pile": [],
     "points": 24,
@@ -2862,7 +2862,7 @@
     ]
   },
   {
-    "best": 31,
+    "best": 34,
     "isLast": false,
     "pile": ["Cherry", "Spiral", "Butterfly", "RedArrows"],
     "points": 8,
@@ -2921,7 +2921,7 @@
     ]
   },
   {
-    "best": 6,
+    "best": 11,
     "isLast": true,
     "pile": ["Star", "Cherry"],
     "points": 0,
@@ -2950,7 +2950,7 @@
     ]
   },
   {
-    "best": 20,
+    "best": 29,
     "isLast": true,
     "pile": [
       "Spider",
@@ -2962,7 +2962,7 @@
       "Arch"
     ],
     "points": 2,
-    "situations": 382,
+    "situations": 612,
     "table": [
       ["Cloud", "LockedBefore"],
       ["Rain", "Upright"],
@@ -3005,7 +3005,7 @@
     ]
   },
   {
-    "best": 18,
+    "best": 20,
     "isLast": true,
     "pile": ["Flower", "Sun", "Wave", "Lightning"],
     "points": 6,
@@ -3019,11 +3019,11 @@
     ]
   },
   {
-    "best": 25,
+    "best": 57,
     "isLast": true,
     "pile": ["Sun", "Cherry", "Wave", "Butterfly", "Eye"],
     "points": 18,
-    "situations": 879,
+    "situations": 30701,
     "table": [
       ["GreenArrows", "Upright"],
       ["Moon", "Upright"],
@@ -3048,11 +3048,11 @@
     ]
   },
   {
-    "best": 25,
+    "best": 31,
     "isLast": false,
     "pile": ["Spider", "Mouth"],
     "points": 10,
-    "situations": 26,
+    "situations": 38,
     "table": [
       ["Lightning", "Turned"],
       ["Mouth", "Upright"],
@@ -3076,7 +3076,7 @@
     ]
   },
   {
-    "best": 43,
+    "best": 45,
     "isLast": true,
     "pile": ["Spider", "Star", "Spiral"],
     "points": 19,
@@ -3092,7 +3092,7 @@
     ]
   },
   {
-    "best": 23,
+    "best": 25,
     "isLast": true,
     "pile": ["Spiral", "Mountain", "Rain"],
     "points": 7,
@@ -3104,11 +3104,11 @@
     ]
   },
   {
-    "best": 33,
+    "best": 37,
     "isLast": false,
     "pile": ["Cherry", "Arch", "Wave", "Eye", "Star"],
     "points": 13,
-    "situations": 5572,
+    "situations": 5874,
     "table": [
       ["RedArrows", "LockedBefore"],
       ["Mountain", "Turned"],
@@ -3120,11 +3120,11 @@
     ]
   },
   {
-    "best": 24,
+    "best": 23,
     "isLast": true,
     "pile": ["Sun", "Mouth", "Eye", "Wave", "Flower"],
     "points": 4,
-    "situations": 4916,
+    "situations": 5450,
     "table": [
       ["Arch", "Upright"],
       ["Mouth", "Upright"],
@@ -3150,7 +3150,7 @@
     ]
   },
   {
-    "best": 30,
+    "best": 31,
     "isLast": false,
     "pile": ["Star", "Mouth", "Spider", "Flower", "Eye"],
     "points": 19,
@@ -3163,7 +3163,7 @@
     ]
   },
   {
-    "best": 34,
+    "best": 40,
     "isLast": false,
     "pile": ["Sun", "Flower", "RedArrows", "Lightning", "RedArrows"],
     "points": 4,
@@ -3179,7 +3179,7 @@
     ]
   },
   {
-    "best": 23,
+    "best": 25,
     "isLast": false,
     "pile": ["Butterfly", "Sun", "Mouth"],
     "points": 20,
@@ -3191,11 +3191,11 @@
     ]
   },
   {
-    "best": 44,
+    "best": 52,
     "isLast": false,
     "pile": ["Spider", "Wave", "GreenArrows", "Star", "Lightning"],
     "points": 5,
-    "situations": 2672,
+    "situations": 2893,
     "table": [
       ["Cherry", "Upright"],
       ["Cherry", "Upright"],
@@ -3219,7 +3219,7 @@
     ]
   },
   {
-    "best": 28,
+    "best": 27,
     "isLast": false,
     "pile": [],
     "points": 14,
@@ -3248,11 +3248,11 @@
     ]
   },
   {
-    "best": 26,
+    "best": 29,
     "isLast": false,
     "pile": ["Star", "Sun", "Eye"],
     "points": 11,
-    "situations": 16,
+    "situations": 20,
     "table": [
       ["Mouth", "Turned"],
       ["Moon", "Upright"],
@@ -3263,7 +3263,7 @@
     ]
   },
   {
-    "best": 33,
+    "best": 31,
     "isLast": false,
     "pile": ["Cherry", "Spiral", "Butterfly", "Cherry", "Mountain"],
     "points": 21,
@@ -3275,7 +3275,7 @@
     ]
   },
   {
-    "best": 38,
+    "best": 44,
     "isLast": true,
     "pile": ["Star", "Spider", "Star"],
     "points": 16,
@@ -3303,7 +3303,7 @@
     ]
   },
   {
-    "best": 23,
+    "best": 24,
     "isLast": false,
     "pile": ["Arch", "Rain", "Moon", "Mountain"],
     "points": 23,
@@ -3330,7 +3330,7 @@
     ]
   },
   {
-    "best": 22,
+    "best": 24,
     "isLast": false,
     "pile": ["Spiral"],
     "points": 2,
@@ -3345,7 +3345,7 @@
     ]
   },
   {
-    "best": 27,
+    "best": 29,
     "isLast": true,
     "pile": ["Flower"],
     "points": 10,
@@ -3358,11 +3358,11 @@
     ]
   },
   {
-    "best": 30,
+    "best": 32,
     "isLast": true,
     "pile": ["Sun", "Arch", "Spiral", "Mountain", "Eye", "RedArrows"],
     "points": 0,
-    "situations": 1900,
+    "situations": 1917,
     "table": [
       ["Flower", "Upright"],
       ["Flower", "Turned"],
@@ -3386,11 +3386,11 @@
     ]
   },
   {
-    "best": 30,
+    "best": 36,
     "isLast": true,
     "pile": ["RedArrows", "Arch", "Eye", "Flower", "Star", "Eye", "Mountain"],
     "points": 13,
-    "situations": 414,
+    "situations": 443,
     "table": [
       ["Butterfly", "Upright"],
       ["Sun", "LockedBefore"],
@@ -3423,7 +3423,7 @@
     ]
   },
   {
-    "best": 26,
+    "best": 32,
     "isLast": true,
     "pile": ["Mountain", "Spiral", "Rain", "Arch", "Moon", "GreenArrows"],
     "points": 18,
@@ -3439,7 +3439,7 @@
     ]
   },
   {
-    "best": 22,
+    "best": 24,
     "isLast": false,
     "pile": [
       "Spider",
@@ -3475,7 +3475,7 @@
     ]
   },
   {
-    "best": 42,
+    "best": 38,
     "isLast": true,
     "pile": ["Sun", "Rain"],
     "points": 17,
@@ -3489,11 +3489,11 @@
     ]
   },
   {
-    "best": 26,
+    "best": 31,
     "isLast": false,
     "pile": ["Mountain", "Cloud"],
     "points": 2,
-    "situations": 406,
+    "situations": 429,
     "table": [
       ["Rain", "LockedBefore"],
       ["Spider", "LockedBefore"],
@@ -3507,7 +3507,7 @@
     ]
   },
   {
-    "best": 21,
+    "best": 23,
     "isLast": false,
     "pile": ["Lightning"],
     "points": 4,
@@ -3521,7 +3521,7 @@
     ]
   },
   {
-    "best": 34,
+    "best": 36,
     "isLast": false,
     "pile": ["Lightning", "Moon", "Arch", "Sun", "Eye"],
     "points": 16,
@@ -3537,11 +3537,11 @@
     ]
   },
   {
-    "best": 25,
+    "best": 34,
     "isLast": true,
     "pile": ["Arch"],
     "points": 9,
-    "situations": 1468,
+    "situations": 1438,
     "table": [
       ["Wave", "Upright"],
       ["Eye", "Upright"],
@@ -3551,7 +3551,7 @@
     ]
   },
   {
-    "best": 27,
+    "best": 40,
     "isLast": false,
     "pile": [
       "Butterfly",
@@ -3563,7 +3563,7 @@
       "Spiral"
     ],
     "points": 2,
-    "situations": 468,
+    "situations": 474,
     "table": [
       ["Lightning", "Upright"],
       ["Lightning", "Upright"],
@@ -3575,7 +3575,7 @@
     ]
   },
   {
-    "best": 22,
+    "best": 23,
     "isLast": true,
     "pile": ["Eye", "Flower", "Cherry", "Star"],
     "points": 18,
@@ -3588,7 +3588,7 @@
     ]
   },
   {
-    "best": 16,
+    "best": 54,
     "isLast": false,
     "pile": [
       "Wave",
@@ -3614,7 +3614,7 @@
     ]
   },
   {
-    "best": 23,
+    "best": 25,
     "isLast": true,
     "pile": ["Flower", "Spiral", "Moon", "Flower"],
     "points": 12,
@@ -3628,11 +3628,11 @@
     ]
   },
   {
-    "best": 7,
+    "best": 11,
     "isLast": false,
     "pile": ["Butterfly"],
     "points": 1,
-    "situations": 92,
+    "situations": 110,
     "table": [
       ["Butterfly", "Upright"],
       ["Arch", "BlockedBefore"],
@@ -3659,7 +3659,7 @@
     ]
   },
   {
-    "best": 34,
+    "best": 36,
     "isLast": true,
     "pile": ["Eye", "Rain", "Moon", "Rain", "Cloud"],
     "points": 18,
@@ -3705,7 +3705,7 @@
     ]
   },
   {
-    "best": 23,
+    "best": 21,
     "isLast": false,
     "pile": [],
     "points": 10,
@@ -3749,11 +3749,11 @@
     ]
   },
   {
-    "best": 29,
+    "best": 45,
     "isLast": true,
     "pile": ["Lightning", "Mountain", "Eye", "Eye"],
     "points": 7,
-    "situations": 400,
+    "situations": 456,
     "table": [
       ["Wave", "Turned"],
       ["Star", "Upright"],
@@ -3779,7 +3779,7 @@
     ]
   },
   {
-    "best": 25,
+    "best": 26,
     "isLast": true,
     "pile": [],
     "points": 10,
@@ -3815,7 +3815,7 @@
     ]
   },
   {
-    "best": 17,
+    "best": 33,
     "isLast": true,
     "pile": ["Cloud", "Cherry", "Eye", "Flower", "Arch", "Spiral", "Spider"],
     "points": 13,
@@ -3845,7 +3845,7 @@
     ]
   },
   {
-    "best": 20,
+    "best": 21,
     "isLast": true,
     "pile": ["Butterfly", "Wave", "Cherry"],
     "points": 2,
@@ -3873,11 +3873,11 @@
     ]
   },
   {
-    "best": 26,
+    "best": 33,
     "isLast": true,
     "pile": ["Butterfly", "Spider", "Spiral", "RedArrows"],
     "points": 20,
-    "situations": 3,
+    "situations": 43,
     "table": [
       ["Moon", "Upright"],
       ["Arch", "LockedBefore"],
@@ -3900,7 +3900,7 @@
     ]
   },
   {
-    "best": 6,
+    "best": 7,
     "isLast": false,
     "pile": ["Arch"],
     "points": 5,
@@ -3915,11 +3915,11 @@
     ]
   },
   {
-    "best": 32,
+    "best": 30,
     "isLast": false,
     "pile": [],
     "points": 20,
-    "situations": 8,
+    "situations": 10,
     "table": [
       ["Cherry", "LockedBefore"],
       ["Arch", "Upright"],
@@ -3928,11 +3928,11 @@
     ]
   },
   {
-    "best": 28,
+    "best": 36,
     "isLast": false,
     "pile": ["Sun"],
     "points": 10,
-    "situations": 324,
+    "situations": 346,
     "table": [
       ["Eye", "Upright"],
       ["Wave", "Upright"],
@@ -3978,7 +3978,7 @@
     "isLast": false,
     "pile": ["Arch", "Butterfly", "Moon", "Star", "Sun"],
     "points": 12,
-    "situations": 1892,
+    "situations": 1899,
     "table": [
       ["Cherry", "Upright"],
       ["Cloud", "Upright"],
@@ -3987,7 +3987,7 @@
     ]
   },
   {
-    "best": 62,
+    "best": 57,
     "isLast": true,
     "pile": [],
     "points": 24,
@@ -4016,11 +4016,11 @@
     ]
   },
   {
-    "best": 36,
+    "best": 40,
     "isLast": false,
     "pile": ["Arch"],
     "points": 6,
-    "situations": 434,
+    "situations": 563,
     "table": [
       ["Flower", "Turned"],
       ["Wave", "Upright"],
@@ -4047,7 +4047,7 @@
     ]
   },
   {
-    "best": 39,
+    "best": 46,
     "isLast": false,
     "pile": ["Mountain", "Flower"],
     "points": 2,
@@ -4077,11 +4077,11 @@
     ]
   },
   {
-    "best": 52,
+    "best": 53,
     "isLast": true,
     "pile": ["RedArrows", "Sun", "Star", "Sun", "Mouth", "Butterfly", "Wave"],
     "points": 14,
-    "situations": 7662,
+    "situations": 7964,
     "table": [
       ["Sun", "Upright"],
       ["Moon", "Upright"],
@@ -4093,7 +4093,7 @@
     ]
   },
   {
-    "best": 18,
+    "best": 16,
     "isLast": false,
     "pile": ["Cherry", "Mouth", "Lightning"],
     "points": 11,
@@ -4105,7 +4105,7 @@
     ]
   },
   {
-    "best": 31,
+    "best": 46,
     "isLast": true,
     "pile": ["Spiral", "Mountain"],
     "points": 0,
@@ -4123,11 +4123,11 @@
     ]
   },
   {
-    "best": 36,
+    "best": 38,
     "isLast": true,
     "pile": ["RedArrows", "Mountain", "RedArrows", "Moon", "Spider"],
     "points": 7,
-    "situations": 178,
+    "situations": 242,
     "table": [
       ["Mountain", "BlockedBefore"],
       ["Cherry", "Upright"],
@@ -4166,11 +4166,11 @@
     ]
   },
   {
-    "best": 38,
+    "best": 50,
     "isLast": false,
     "pile": ["Butterfly", "Sun", "Rain"],
     "points": 16,
-    "situations": 732,
+    "situations": 772,
     "table": [
       ["Cherry", "Upright"],
       ["Butterfly", "Upright"],
@@ -4197,7 +4197,7 @@
     ]
   },
   {
-    "best": 39,
+    "best": 37,
     "isLast": true,
     "pile": ["RedArrows", "Sun"],
     "points": 13,
@@ -4212,7 +4212,7 @@
     ]
   },
   {
-    "best": 11,
+    "best": 10,
     "isLast": true,
     "pile": ["Flower", "Rain", "Cherry"],
     "points": 4,
@@ -4225,7 +4225,7 @@
     ]
   },
   {
-    "best": 19,
+    "best": 20,
     "isLast": false,
     "pile": ["Mountain", "Rain", "Flower", "Star", "Arch", "Arch"],
     "points": 0,
@@ -4272,11 +4272,11 @@
     ]
   },
   {
-    "best": 38,
+    "best": 50,
     "isLast": false,
     "pile": ["Moon", "Cloud", "Eye", "Spiral", "GreenArrows", "Arch", "Spider"],
     "points": 16,
-    "situations": 1672,
+    "situations": 4971,
     "table": [
       ["Arch", "Turned"],
       ["Rain", "Upright"],
@@ -4303,11 +4303,11 @@
     ]
   },
   {
-    "best": 25,
+    "best": 45,
     "isLast": true,
     "pile": ["Sun", "Sun", "Star", "Flower", "Star", "Butterfly"],
     "points": 8,
-    "situations": 582,
+    "situations": 820,
     "table": [
       ["RedArrows", "Upright"],
       ["Cherry", "Upright"],
@@ -4317,11 +4317,11 @@
     ]
   },
   {
-    "best": 31,
+    "best": 32,
     "isLast": false,
     "pile": [],
     "points": 10,
-    "situations": 362,
+    "situations": 368,
     "table": [
       ["Arch", "LockedBefore"],
       ["Mountain", "Turned"],
@@ -4335,7 +4335,7 @@
     ]
   },
   {
-    "best": 23,
+    "best": 21,
     "isLast": true,
     "pile": ["Butterfly", "Mountain", "Mountain", "Mountain"],
     "points": 13,
@@ -4364,7 +4364,7 @@
     ]
   },
   {
-    "best": 16,
+    "best": 19,
     "isLast": false,
     "pile": ["Butterfly", "Wave", "Sun", "Spider", "Lightning"],
     "points": 10,
@@ -4377,7 +4377,7 @@
     ]
   },
   {
-    "best": 28,
+    "best": 41,
     "isLast": true,
     "pile": [
       "Sun",
@@ -4389,7 +4389,7 @@
       "Spider"
     ],
     "points": 15,
-    "situations": 104,
+    "situations": 928,
     "table": [
       ["Spider", "Turned"],
       ["RedArrows", "Upright"],
@@ -4413,7 +4413,7 @@
     ]
   },
   {
-    "best": 34,
+    "best": 41,
     "isLast": false,
     "pile": ["Eye", "Wave", "Cherry", "Star", "Star", "Spider"],
     "points": 23,
@@ -4431,7 +4431,7 @@
     ]
   },
   {
-    "best": 13,
+    "best": 15,
     "isLast": true,
     "pile": ["Arch", "GreenArrows", "Wave", "Moon", "Rain"],
     "points": 2,
@@ -4445,11 +4445,11 @@
     ]
   },
   {
-    "best": 41,
+    "best": 37,
     "isLast": true,
     "pile": [],
     "points": 18,
-    "situations": 123,
+    "situations": 117,
     "table": [
       ["Sun", "Upright"],
       ["Wave", "Upright"],
@@ -4472,7 +4472,7 @@
     ]
   },
   {
-    "best": 21,
+    "best": 22,
     "isLast": false,
     "pile": ["Sun", "Cloud", "Mouth", "Spider", "Lightning", "Moon"],
     "points": 16,
@@ -4503,7 +4503,7 @@
     ]
   },
   {
-    "best": 53,
+    "best": 55,
     "isLast": true,
     "pile": ["Cherry", "Spiral", "Eye", "Rain", "Spiral"],
     "points": 18,
@@ -4533,7 +4533,7 @@
     ]
   },
   {
-    "best": 33,
+    "best": 35,
     "isLast": true,
     "pile": ["Lightning", "Moon", "GreenArrows", "Sun"],
     "points": 24,
@@ -4641,11 +4641,11 @@
     ]
   },
   {
-    "best": 17,
+    "best": 31,
     "isLast": true,
     "pile": ["Eye", "Rain", "GreenArrows", "Cherry", "Wave", "Lightning"],
     "points": 12,
-    "situations": 792,
+    "situations": 2279,
     "table": [
       ["Butterfly", "Upright"],
       ["RedArrows", "Upright"],
@@ -4653,7 +4653,7 @@
     ]
   },
   {
-    "best": 35,
+    "best": 38,
     "isLast": false,
     "pile": [],
     "points": 21,
@@ -4682,7 +4682,7 @@
     ]
   },
   {
-    "best": 35,
+    "best": 36,
     "isLast": true,
     "pile": ["Mountain", "Moon"],
     "points": 17,
@@ -4743,7 +4743,7 @@
     ]
   },
   {
-    "best": 23,
+    "best": 24,
     "isLast": false,
     "pile": ["Eye", "Sun", "GreenArrows"],
     "points": 15,
@@ -4770,7 +4770,7 @@
     ]
   },
   {
-    "best": 29,
+    "best": 31,
     "isLast": true,
     "pile": ["Star", "Spider", "Butterfly", "Wave", "Spider", "Spiral", "Wave"],
     "points": 12,
@@ -4800,11 +4800,11 @@
     ]
   },
   {
-    "best": 44,
+    "best": 43,
     "isLast": true,
     "pile": ["Cherry", "Rain", "Eye", "Cloud", "Rain"],
     "points": 11,
-    "situations": 3836,
+    "situations": 3796,
     "table": [
       ["Wave", "Turned"],
       ["Moon", "Upright"],
@@ -4828,7 +4828,7 @@
     ]
   },
   {
-    "best": 34,
+    "best": 35,
     "isLast": false,
     "pile": ["Mountain", "GreenArrows"],
     "points": 11,
@@ -4845,7 +4845,7 @@
     ]
   },
   {
-    "best": 32,
+    "best": 36,
     "isLast": false,
     "pile": ["Moon", "Mouth", "RedArrows"],
     "points": 14,
@@ -4858,7 +4858,7 @@
     ]
   },
   {
-    "best": 54,
+    "best": 62,
     "isLast": false,
     "pile": [],
     "points": 14,
@@ -4875,7 +4875,7 @@
     ]
   },
   {
-    "best": 25,
+    "best": 29,
     "isLast": false,
     "pile": ["Wave", "Lightning"],
     "points": 4,
@@ -4889,11 +4889,11 @@
     ]
   },
   {
-    "best": 45,
+    "best": 49,
     "isLast": false,
     "pile": ["Arch", "Butterfly", "Flower", "Cloud", "Flower", "Wave", "Rain"],
     "points": 22,
-    "situations": 262,
+    "situations": 277,
     "table": [
       ["Mountain", "Upright"],
       ["Flower", "Turned"],
@@ -4904,7 +4904,7 @@
     ]
   },
   {
-    "best": 37,
+    "best": 39,
     "isLast": false,
     "pile": ["Star", "Mouth", "Arch", "Eye"],
     "points": 14,
@@ -4918,7 +4918,7 @@
     ]
   },
   {
-    "best": 14,
+    "best": 16,
     "isLast": true,
     "pile": ["Moon", "Star", "Eye"],
     "points": 4,
@@ -4945,11 +4945,11 @@
     ]
   },
   {
-    "best": 31,
+    "best": 39,
     "isLast": true,
     "pile": [],
     "points": 20,
-    "situations": 112,
+    "situations": 120,
     "table": [
       ["Star", "Upright"],
       ["Rain", "Upright"],
@@ -4963,11 +4963,11 @@
     ]
   },
   {
-    "best": 14,
+    "best": 15,
     "isLast": true,
     "pile": ["Star"],
     "points": 9,
-    "situations": 62,
+    "situations": 80,
     "table": [
       ["Rain", "Turned"],
       ["Wave", "LockedBefore"],
@@ -5015,11 +5015,11 @@
     ]
   },
   {
-    "best": 27,
+    "best": 28,
     "isLast": true,
     "pile": ["Spiral"],
     "points": 1,
-    "situations": 260,
+    "situations": 264,
     "table": [
       ["Wave", "Upright"],
       ["Star", "Upright"],
@@ -5047,11 +5047,11 @@
     ]
   },
   {
-    "best": 10,
+    "best": 30,
     "isLast": false,
     "pile": ["Spider", "Mouth", "Sun", "Cherry", "RedArrows", "Lightning"],
     "points": 1,
-    "situations": 22,
+    "situations": 23,
     "table": [
       ["Sun", "Upright"],
       ["Rain", "BlockedBefore"],
@@ -5079,11 +5079,11 @@
     ]
   },
   {
-    "best": 17,
+    "best": 23,
     "isLast": true,
     "pile": ["Spider", "Mountain", "Star", "Moon", "Cloud", "Rain"],
     "points": 7,
-    "situations": 6,
+    "situations": 68,
     "table": [
       ["Flower", "Turned"],
       ["Moon", "Upright"],
@@ -5125,7 +5125,7 @@
     ]
   },
   {
-    "best": 25,
+    "best": 28,
     "isLast": false,
     "pile": [
       "Spider",
@@ -5160,7 +5160,7 @@
     ]
   },
   {
-    "best": 55,
+    "best": 59,
     "isLast": true,
     "pile": [],
     "points": 19,
@@ -5174,7 +5174,7 @@
     ]
   },
   {
-    "best": 42,
+    "best": 43,
     "isLast": true,
     "pile": ["GreenArrows", "Spiral", "Spiral", "Eye"],
     "points": 24,
@@ -5232,7 +5232,7 @@
     ]
   },
   {
-    "best": 33,
+    "best": 35,
     "isLast": true,
     "pile": ["Rain", "Cloud", "Mouth", "Mountain"],
     "points": 7,
@@ -5250,7 +5250,7 @@
     ]
   },
   {
-    "best": 11,
+    "best": 9,
     "isLast": false,
     "pile": [],
     "points": 7,
@@ -5282,7 +5282,7 @@
     ]
   },
   {
-    "best": 25,
+    "best": 26,
     "isLast": true,
     "pile": [
       "Butterfly",
@@ -5302,7 +5302,7 @@
     ]
   },
   {
-    "best": 25,
+    "best": 35,
     "isLast": true,
     "pile": ["GreenArrows", "Cherry", "Butterfly", "Eye", "Spider"],
     "points": 8,
@@ -5319,7 +5319,7 @@
     ]
   },
   {
-    "best": 28,
+    "best": 29,
     "isLast": true,
     "pile": [],
     "points": 23,
@@ -5360,7 +5360,7 @@
     ]
   },
   {
-    "best": 36,
+    "best": 38,
     "isLast": false,
     "pile": [
       "Eye",
@@ -5371,7 +5371,7 @@
       "Lightning"
     ],
     "points": 15,
-    "situations": 300,
+    "situations": 388,
     "table": [
       ["Sun", "Turned"],
       ["Spiral", "Turned"],
@@ -5383,7 +5383,7 @@
     ]
   },
   {
-    "best": 22,
+    "best": 25,
     "isLast": false,
     "pile": ["Spider", "Butterfly", "Star", "Rain"],
     "points": 16,
@@ -5426,7 +5426,7 @@
     ]
   },
   {
-    "best": 22,
+    "best": 30,
     "isLast": true,
     "pile": ["RedArrows", "Butterfly", "Mouth", "Arch"],
     "points": 1,
@@ -5442,7 +5442,7 @@
     ]
   },
   {
-    "best": 28,
+    "best": 24,
     "isLast": true,
     "pile": [],
     "points": 20,
@@ -5455,7 +5455,7 @@
     ]
   },
   {
-    "best": 35,
+    "best": 44,
     "isLast": false,
     "pile": ["Cherry", "Cherry", "Eye", "RedArrows", "Wave"],
     "points": 15,
@@ -5473,7 +5473,7 @@
     ]
   },
   {
-    "best": 10,
+    "best": 12,
     "isLast": true,
     "pile": [
       "Flower",
@@ -5540,7 +5540,7 @@
     ]
   },
   {
-    "best": 21,
+    "best": 23,
     "isLast": false,
     "pile": ["Butterfly", "Spiral", "GreenArrows", "Lightning"],
     "points": 18,
@@ -5581,7 +5581,7 @@
     ]
   },
   {
-    "best": 33,
+    "best": 35,
     "isLast": true,
     "pile": ["Moon", "Spiral", "Sun"],
     "points": 18,
@@ -5596,11 +5596,11 @@
     ]
   },
   {
-    "best": 21,
+    "best": 35,
     "isLast": false,
     "pile": ["Butterfly", "Butterfly"],
     "points": 18,
-    "situations": 252,
+    "situations": 538,
     "table": [
       ["Cloud", "Upright"],
       ["Moon", "Turned"],
@@ -5637,7 +5637,7 @@
     ]
   },
   {
-    "best": 13,
+    "best": 19,
     "isLast": false,
     "pile": ["Mouth", "Mouth", "RedArrows", "Moon", "Arch"],
     "points": 5,
@@ -5653,7 +5653,7 @@
     ]
   },
   {
-    "best": 22,
+    "best": 18,
     "isLast": false,
     "pile": ["Butterfly"],
     "points": 15,
@@ -5665,7 +5665,7 @@
     ]
   },
   {
-    "best": 35,
+    "best": 37,
     "isLast": false,
     "pile": ["Wave", "Moon", "Eye", "Flower", "Rain", "Cloud", "Lightning"],
     "points": 14,
@@ -5695,11 +5695,11 @@
     ]
   },
   {
-    "best": 12,
+    "best": 19,
     "isLast": true,
     "pile": ["Star"],
     "points": 6,
-    "situations": 56,
+    "situations": 230,
     "table": [
       ["RedArrows", "Turned"],
       ["Arch", "BlockedBefore"],
@@ -5713,7 +5713,7 @@
     ]
   },
   {
-    "best": 50,
+    "best": 52,
     "isLast": false,
     "pile": ["Rain", "Cherry", "Spider", "Flower", "Mouth", "Cloud", "Wave"],
     "points": 17,
@@ -5727,11 +5727,11 @@
     ]
   },
   {
-    "best": 29,
+    "best": 47,
     "isLast": true,
     "pile": ["Mountain", "GreenArrows"],
     "points": 8,
-    "situations": 1402,
+    "situations": 1725,
     "table": [
       ["Eye", "Upright"],
       ["Spiral", "Turned"],
@@ -5747,7 +5747,7 @@
     "isLast": true,
     "pile": ["Moon", "Arch"],
     "points": 4,
-    "situations": 206,
+    "situations": 274,
     "table": [
       ["Wave", "Upright"],
       ["Moon", "Upright"],
@@ -5775,7 +5775,7 @@
     ]
   },
   {
-    "best": 18,
+    "best": 20,
     "isLast": false,
     "pile": ["GreenArrows", "Butterfly"],
     "points": 15,
@@ -5802,7 +5802,7 @@
     ]
   },
   {
-    "best": 13,
+    "best": 14,
     "isLast": true,
     "pile": ["Flower"],
     "points": 11,
@@ -5814,7 +5814,7 @@
     ]
   },
   {
-    "best": 37,
+    "best": 41,
     "isLast": true,
     "pile": ["RedArrows", "Cloud", "Rain", "Arch"],
     "points": 24,
@@ -5829,11 +5829,11 @@
     ]
   },
   {
-    "best": 46,
+    "best": 55,
     "isLast": true,
     "pile": ["Lightning", "Moon", "Star", "Rain", "GreenArrows", "Cherry"],
     "points": 16,
-    "situations": 1252,
+    "situations": 9669,
     "table": [
       ["Cloud", "Turned"],
       ["Lightning", "Upright"],
@@ -5858,7 +5858,7 @@
     ]
   },
   {
-    "best": 21,
+    "best": 27,
     "isLast": true,
     "pile": ["Mountain", "Mouth", "Star", "Spiral", "Cherry", "Flower"],
     "points": 12,
@@ -5872,11 +5872,11 @@
     ]
   },
   {
-    "best": 19,
+    "best": 24,
     "isLast": true,
     "pile": ["Wave", "Moon", "Flower"],
     "points": 10,
-    "situations": 645,
+    "situations": 702,
     "table": [
       ["Cloud", "Upright"],
       ["Moon", "Upright"],
@@ -5907,7 +5907,7 @@
     ]
   },
   {
-    "best": 48,
+    "best": 50,
     "isLast": false,
     "pile": ["Arch", "Rain"],
     "points": 11,
@@ -5943,11 +5943,11 @@
     ]
   },
   {
-    "best": 42,
+    "best": 45,
     "isLast": false,
     "pile": ["Star", "Cloud", "Cherry", "Butterfly"],
     "points": 17,
-    "situations": 338,
+    "situations": 342,
     "table": [
       ["Flower", "Upright"],
       ["Butterfly", "Turned"],
@@ -5959,11 +5959,11 @@
     ]
   },
   {
-    "best": 35,
+    "best": 34,
     "isLast": false,
     "pile": ["Wave", "Cloud", "Spiral", "Butterfly", "Cloud", "Arch"],
     "points": 18,
-    "situations": 22908,
+    "situations": 27230,
     "table": [
       ["Moon", "Upright"],
       ["Spiral", "Turned"],
@@ -5972,7 +5972,7 @@
     ]
   },
   {
-    "best": 36,
+    "best": 40,
     "isLast": false,
     "pile": ["Cloud"],
     "points": 1,
@@ -5987,7 +5987,7 @@
     ]
   },
   {
-    "best": 48,
+    "best": 42,
     "isLast": true,
     "pile": [
       "RedArrows",
@@ -5999,7 +5999,7 @@
       "Moon"
     ],
     "points": 18,
-    "situations": 1279,
+    "situations": 1444,
     "table": [
       ["Mouth", "Turned"],
       ["Moon", "BlockedBefore"],
@@ -6009,7 +6009,7 @@
     ]
   },
   {
-    "best": 38,
+    "best": 47,
     "isLast": true,
     "pile": ["Mountain", "Arch", "Butterfly", "Cloud"],
     "points": 7,
@@ -6027,11 +6027,11 @@
     ]
   },
   {
-    "best": 10,
+    "best": 11,
     "isLast": false,
     "pile": ["Mountain", "Mountain", "Moon", "Cherry"],
     "points": 6,
-    "situations": 4,
+    "situations": 5,
     "table": [
       ["Butterfly", "Turned"],
       ["Lightning", "Turned"],
@@ -6041,7 +6041,7 @@
     ]
   },
   {
-    "best": 35,
+    "best": 34,
     "isLast": true,
     "pile": [],
     "points": 22,
@@ -6056,7 +6056,7 @@
     ]
   },
   {
-    "best": 27,
+    "best": 25,
     "isLast": true,
     "pile": ["Spider"],
     "points": 18,
@@ -6091,7 +6091,7 @@
     ]
   },
   {
-    "best": 27,
+    "best": 30,
     "isLast": true,
     "pile": ["Cherry"],
     "points": 10,
@@ -6105,11 +6105,11 @@
     ]
   },
   {
-    "best": 48,
+    "best": 52,
     "isLast": true,
     "pile": ["Cloud", "Moon", "RedArrows"],
     "points": 20,
-    "situations": 543,
+    "situations": 555,
     "table": [
       ["Eye", "BlockedBefore"],
       ["RedArrows", "Upright"],
@@ -6121,7 +6121,7 @@
     ]
   },
   {
-    "best": 61,
+    "best": 48,
     "isLast": false,
     "pile": ["Arch", "Mouth"],
     "points": 24,
@@ -6138,7 +6138,7 @@
     "isLast": false,
     "pile": ["Sun", "Wave", "Lightning", "Butterfly"],
     "points": 15,
-    "situations": 2966,
+    "situations": 2930,
     "table": [
       ["Lightning", "Turned"],
       ["Rain", "Turned"],
@@ -6149,7 +6149,7 @@
     ]
   },
   {
-    "best": 18,
+    "best": 12,
     "isLast": false,
     "pile": ["Rain"],
     "points": 3,
@@ -6191,11 +6191,11 @@
     ]
   },
   {
-    "best": 19,
+    "best": 21,
     "isLast": false,
     "pile": ["Spider", "Wave", "Cherry"],
     "points": 2,
-    "situations": 368,
+    "situations": 371,
     "table": [
       ["Star", "Upright"],
       ["Cloud", "Turned"],
@@ -6221,7 +6221,7 @@
     ]
   },
   {
-    "best": 57,
+    "best": 61,
     "isLast": false,
     "pile": [
       "Cherry",
@@ -6232,7 +6232,7 @@
       "Butterfly"
     ],
     "points": 12,
-    "situations": 1593,
+    "situations": 1603,
     "table": [
       ["Spiral", "Upright"],
       ["Spiral", "Upright"],
@@ -6243,7 +6243,7 @@
     ]
   },
   {
-    "best": 43,
+    "best": 47,
     "isLast": true,
     "pile": ["Cloud", "Rain", "GreenArrows"],
     "points": 15,
@@ -6272,7 +6272,7 @@
     ]
   },
   {
-    "best": 19,
+    "best": 13,
     "isLast": true,
     "pile": [],
     "points": 5,
@@ -6285,11 +6285,11 @@
     ]
   },
   {
-    "best": 36,
+    "best": 71,
     "isLast": true,
     "pile": ["Rain", "Arch", "Eye", "Lightning", "Spiral"],
     "points": 12,
-    "situations": 2196,
+    "situations": 3024,
     "table": [
       ["Arch", "Upright"],
       ["Cherry", "Upright"],
@@ -6302,7 +6302,7 @@
     ]
   },
   {
-    "best": 25,
+    "best": 26,
     "isLast": true,
     "pile": ["Spider", "Moon", "Sun", "Wave", "Lightning", "GreenArrows"],
     "points": 11,
@@ -6316,11 +6316,11 @@
     ]
   },
   {
-    "best": 48,
+    "best": 56,
     "isLast": true,
     "pile": ["Sun", "Mountain", "Moon", "GreenArrows", "Butterfly"],
     "points": 19,
-    "situations": 120,
+    "situations": 136,
     "table": [
       ["Lightning", "Upright"],
       ["Flower", "Upright"],
@@ -6344,7 +6344,7 @@
     ]
   },
   {
-    "best": 33,
+    "best": 35,
     "isLast": false,
     "pile": [
       "Lightning",
@@ -6356,7 +6356,7 @@
       "GreenArrows"
     ],
     "points": 7,
-    "situations": 296,
+    "situations": 384,
     "table": [
       ["Flower", "Upright"],
       ["Star", "LockedBefore"],
@@ -6369,11 +6369,11 @@
     ]
   },
   {
-    "best": 43,
+    "best": 37,
     "isLast": true,
     "pile": ["Wave"],
     "points": 18,
-    "situations": 235,
+    "situations": 229,
     "table": [
       ["Rain", "Upright"],
       ["Sun", "Turned"],
@@ -6412,11 +6412,11 @@
     ]
   },
   {
-    "best": 31,
+    "best": 62,
     "isLast": false,
     "pile": ["Spider", "Moon", "Spiral", "Lightning"],
     "points": 18,
-    "situations": 3019,
+    "situations": 80999,
     "table": [
       ["Moon", "Turned"],
       ["Lightning", "Turned"],
@@ -6443,11 +6443,11 @@
     ]
   },
   {
-    "best": 25,
+    "best": 30,
     "isLast": false,
     "pile": ["Rain", "Butterfly", "Mountain", "Lightning", "Butterfly", "Star"],
     "points": 12,
-    "situations": 37,
+    "situations": 40,
     "table": [
       ["Eye", "Upright"],
       ["Moon", "Upright"],
@@ -6491,11 +6491,11 @@
     ]
   },
   {
-    "best": 33,
+    "best": 34,
     "isLast": false,
     "pile": ["RedArrows", "Lightning", "GreenArrows"],
     "points": 21,
-    "situations": 82,
+    "situations": 84,
     "table": [
       ["Eye", "Upright"],
       ["Rain", "Turned"],
@@ -6504,7 +6504,7 @@
     ]
   },
   {
-    "best": 28,
+    "best": 30,
     "isLast": true,
     "pile": [],
     "points": 16,
@@ -6520,7 +6520,7 @@
     ]
   },
   {
-    "best": 39,
+    "best": 30,
     "isLast": true,
     "pile": ["Flower", "Sun", "RedArrows"],
     "points": 14,
@@ -6532,11 +6532,11 @@
     ]
   },
   {
-    "best": 27,
+    "best": 40,
     "isLast": true,
     "pile": ["Rain", "Rain", "Lightning", "Arch", "RedArrows", "Arch"],
     "points": 4,
-    "situations": 7976,
+    "situations": 12917,
     "table": [
       ["Rain", "Upright"],
       ["Mountain", "Upright"],
@@ -6549,7 +6549,7 @@
     ]
   },
   {
-    "best": 24,
+    "best": 26,
     "isLast": false,
     "pile": ["Sun", "Mountain", "Mountain", "Moon", "Mouth"],
     "points": 10,
@@ -6561,7 +6561,7 @@
     ]
   },
   {
-    "best": 33,
+    "best": 35,
     "isLast": true,
     "pile": ["Spiral", "Mountain", "Rain", "Arch", "Flower", "Sun", "Flower"],
     "points": 14,
@@ -6604,11 +6604,11 @@
     ]
   },
   {
-    "best": 18,
+    "best": 17,
     "isLast": true,
     "pile": ["Cloud", "Star", "Wave", "Moon", "Eye", "Spider", "Star"],
     "points": 0,
-    "situations": 97,
+    "situations": 79,
     "table": [
       ["Arch", "Upright"],
       ["Moon", "Turned"],
@@ -6618,11 +6618,11 @@
     ]
   },
   {
-    "best": 25,
+    "best": 26,
     "isLast": false,
     "pile": ["Lightning"],
     "points": 21,
-    "situations": 4,
+    "situations": 5,
     "table": [
       ["Mountain", "Upright"],
       ["Spider", "LockedBefore"],
@@ -6633,11 +6633,11 @@
     ]
   },
   {
-    "best": 24,
+    "best": 26,
     "isLast": true,
     "pile": ["Mouth", "Flower", "Wave", "RedArrows", "Butterfly", "Sun"],
     "points": 4,
-    "situations": 6797,
+    "situations": 6887,
     "table": [
       ["Wave", "LockedBefore"],
       ["Arch", "BlockedBefore"],
@@ -6647,7 +6647,7 @@
     ]
   },
   {
-    "best": 10,
+    "best": 11,
     "isLast": false,
     "pile": ["Spiral"],
     "points": 10,
@@ -6662,11 +6662,11 @@
     ]
   },
   {
-    "best": 21,
+    "best": 32,
     "isLast": true,
     "pile": ["Spider", "Lightning", "GreenArrows", "Rain", "Butterfly", "Moon"],
     "points": 9,
-    "situations": 132,
+    "situations": 1312,
     "table": [
       ["GreenArrows", "Upright"],
       ["Rain", "Turned"],
@@ -6676,7 +6676,7 @@
     ]
   },
   {
-    "best": 11,
+    "best": 10,
     "isLast": true,
     "pile": [],
     "points": 3,
@@ -6718,7 +6718,7 @@
     ]
   },
   {
-    "best": 8,
+    "best": 7,
     "isLast": true,
     "pile": ["GreenArrows", "Flower", "Lightning"],
     "points": 0,
@@ -6730,7 +6730,7 @@
     ]
   },
   {
-    "best": 44,
+    "best": 46,
     "isLast": false,
     "pile": ["Spider", "Sun", "GreenArrows", "Flower"],
     "points": 13,
@@ -6747,7 +6747,7 @@
     ]
   },
   {
-    "best": 11,
+    "best": 13,
     "isLast": false,
     "pile": ["Butterfly", "GreenArrows", "Spiral", "Cherry", "Rain"],
     "points": 2,
@@ -6759,7 +6759,7 @@
     ]
   },
   {
-    "best": 15,
+    "best": 17,
     "isLast": true,
     "pile": ["Spiral", "Flower", "Spiral", "Cherry"],
     "points": 8,
@@ -6816,11 +6816,11 @@
     ]
   },
   {
-    "best": 30,
+    "best": 33,
     "isLast": false,
     "pile": ["Cherry", "Lightning", "Sun", "Cloud", "Eye", "Mouth"],
     "points": 6,
-    "situations": 378,
+    "situations": 403,
     "table": [
       ["RedArrows", "Upright"],
       ["Wave", "Upright"],
@@ -6844,7 +6844,7 @@
     ]
   },
   {
-    "best": 33,
+    "best": 29,
     "isLast": false,
     "pile": ["Spider", "Butterfly", "Cloud", "Rain", "Butterfly", "Spider"],
     "points": 12,
@@ -6859,11 +6859,11 @@
     ]
   },
   {
-    "best": 28,
+    "best": 29,
     "isLast": true,
     "pile": ["Spiral", "Lightning", "RedArrows"],
     "points": 7,
-    "situations": 143,
+    "situations": 186,
     "table": [
       ["Star", "Upright"],
       ["Cloud", "Turned"],
@@ -6872,7 +6872,7 @@
     ]
   },
   {
-    "best": 48,
+    "best": 60,
     "isLast": true,
     "pile": ["Star", "Flower", "GreenArrows", "Cherry", "Butterfly", "Moon"],
     "points": 16,
@@ -6888,11 +6888,11 @@
     ]
   },
   {
-    "best": 30,
+    "best": 38,
     "isLast": true,
     "pile": ["Moon", "Rain", "Mountain", "Spiral", "Eye", "Butterfly"],
     "points": 16,
-    "situations": 106,
+    "situations": 117,
     "table": [
       ["Mountain", "Upright"],
       ["Eye", "BlockedBefore"],
@@ -6901,7 +6901,7 @@
     ]
   },
   {
-    "best": 43,
+    "best": 45,
     "isLast": true,
     "pile": ["Sun", "Eye", "RedArrows", "Cloud", "Spider", "Arch", "Eye"],
     "points": 7,
@@ -6931,11 +6931,11 @@
     ]
   },
   {
-    "best": 30,
+    "best": 32,
     "isLast": false,
     "pile": ["Mountain", "Flower", "Sun", "Flower", "Spiral", "Mouth"],
     "points": 16,
-    "situations": 298,
+    "situations": 302,
     "table": [
       ["Wave", "Turned"],
       ["Moon", "BlockedBefore"],
@@ -6962,7 +6962,7 @@
     ]
   },
   {
-    "best": 42,
+    "best": 43,
     "isLast": true,
     "pile": [],
     "points": 8,
@@ -6978,11 +6978,11 @@
     ]
   },
   {
-    "best": 23,
+    "best": 25,
     "isLast": false,
     "pile": ["Sun", "Cloud", "Butterfly", "Star", "Star", "Star"],
     "points": 5,
-    "situations": 7929,
+    "situations": 13179,
     "table": [
       ["Spiral", "BlockedBefore"],
       ["Mouth", "Upright"],
@@ -6991,7 +6991,7 @@
     ]
   },
   {
-    "best": 38,
+    "best": 41,
     "isLast": false,
     "pile": [
       "Mountain",
@@ -7003,7 +7003,7 @@
       "RedArrows"
     ],
     "points": 23,
-    "situations": 234,
+    "situations": 236,
     "table": [
       ["Cloud", "Turned"],
       ["Rain", "Upright"],
@@ -7014,7 +7014,7 @@
     ]
   },
   {
-    "best": 36,
+    "best": 35,
     "isLast": false,
     "pile": ["Star", "Spider", "Spiral", "Wave", "RedArrows", "Eye"],
     "points": 21,
@@ -7028,11 +7028,11 @@
     ]
   },
   {
-    "best": 17,
+    "best": 19,
     "isLast": false,
     "pile": ["Star", "Butterfly", "Butterfly", "Mouth", "Sun", "Flower"],
     "points": 6,
-    "situations": 30,
+    "situations": 32,
     "table": [
       ["Eye", "BlockedBefore"],
       ["Spider", "BlockedBefore"],
@@ -7043,7 +7043,7 @@
     ]
   },
   {
-    "best": 24,
+    "best": 26,
     "isLast": false,
     "pile": ["Cloud"],
     "points": 11,
@@ -7056,7 +7056,7 @@
     ]
   },
   {
-    "best": 29,
+    "best": 31,
     "isLast": false,
     "pile": ["Star", "Eye", "RedArrows"],
     "points": 12,
@@ -7071,7 +7071,7 @@
     ]
   },
   {
-    "best": 24,
+    "best": 27,
     "isLast": true,
     "pile": [],
     "points": 14,
@@ -7083,7 +7083,7 @@
     ]
   },
   {
-    "best": 41,
+    "best": 43,
     "isLast": true,
     "pile": ["Cherry", "Mouth", "Cherry"],
     "points": 20,
@@ -7099,11 +7099,11 @@
     ]
   },
   {
-    "best": 34,
+    "best": 26,
     "isLast": false,
     "pile": ["Mountain", "Mouth"],
     "points": 3,
-    "situations": 1100,
+    "situations": 1051,
     "table": [
       ["Wave", "Turned"],
       ["Moon", "Upright"],
@@ -7112,7 +7112,7 @@
     ]
   },
   {
-    "best": 24,
+    "best": 26,
     "isLast": true,
     "pile": [],
     "points": 16,
@@ -7127,11 +7127,11 @@
     ]
   },
   {
-    "best": 28,
+    "best": 27,
     "isLast": true,
     "pile": ["Rain", "Star", "Arch", "Moon", "Cherry", "Mountain"],
     "points": 13,
-    "situations": 68,
+    "situations": 87,
     "table": [
       ["Wave", "Turned"],
       ["Butterfly", "Turned"],
@@ -7156,7 +7156,7 @@
     ]
   },
   {
-    "best": 16,
+    "best": 24,
     "isLast": true,
     "pile": [
       "RedArrows",
@@ -7168,7 +7168,7 @@
       "GreenArrows"
     ],
     "points": 15,
-    "situations": 26,
+    "situations": 34,
     "table": [
       ["RedArrows", "Upright"],
       ["Spider", "LockedBefore"],
@@ -7177,7 +7177,7 @@
     ]
   },
   {
-    "best": 20,
+    "best": 19,
     "isLast": false,
     "pile": ["Cherry", "Flower", "Wave"],
     "points": 9,
@@ -7220,11 +7220,11 @@
     ]
   },
   {
-    "best": 21,
+    "best": 16,
     "isLast": false,
     "pile": ["RedArrows", "Cherry", "Spider", "Flower", "Cloud"],
     "points": 5,
-    "situations": 72,
+    "situations": 138,
     "table": [
       ["RedArrows", "LockedBefore"],
       ["Mouth", "Turned"],
@@ -7234,7 +7234,7 @@
     ]
   },
   {
-    "best": 42,
+    "best": 43,
     "isLast": true,
     "pile": [
       "RedArrows",
@@ -7257,7 +7257,7 @@
     ]
   },
   {
-    "best": 36,
+    "best": 38,
     "isLast": false,
     "pile": ["Mouth", "Moon", "Lightning", "Flower", "Wave", "Flower"],
     "points": 15,
@@ -7271,11 +7271,11 @@
     ]
   },
   {
-    "best": 37,
+    "best": 55,
     "isLast": false,
     "pile": ["Cloud", "Star", "Mountain"],
     "points": 9,
-    "situations": 1091,
+    "situations": 2680,
     "table": [
       ["Moon", "Upright"],
       ["Wave", "Turned"],
@@ -7287,11 +7287,11 @@
     ]
   },
   {
-    "best": 31,
+    "best": 33,
     "isLast": false,
     "pile": ["Lightning"],
     "points": 21,
-    "situations": 118,
+    "situations": 122,
     "table": [
       ["Wave", "Upright"],
       ["Mountain", "Upright"],
@@ -7299,7 +7299,7 @@
     ]
   },
   {
-    "best": 54,
+    "best": 71,
     "isLast": false,
     "pile": ["Sun", "Spiral", "Mouth", "Moon", "Spiral", "Flower", "Spiral"],
     "points": 22,
@@ -7317,7 +7317,7 @@
     ]
   },
   {
-    "best": 15,
+    "best": 16,
     "isLast": false,
     "pile": ["Spider", "Star", "Moon", "Lightning", "Spiral"],
     "points": 15,
@@ -7330,7 +7330,7 @@
     ]
   },
   {
-    "best": 29,
+    "best": 33,
     "isLast": true,
     "pile": ["Sun", "Sun", "Lightning", "Mouth"],
     "points": 14,
@@ -7345,7 +7345,7 @@
     ]
   },
   {
-    "best": 46,
+    "best": 45,
     "isLast": false,
     "pile": ["Star", "Flower", "Flower"],
     "points": 22,
@@ -7358,11 +7358,11 @@
     ]
   },
   {
-    "best": 62,
+    "best": 65,
     "isLast": false,
     "pile": ["Moon", "Mouth"],
     "points": 22,
-    "situations": 480,
+    "situations": 498,
     "table": [
       ["Spiral", "Upright"],
       ["Mountain", "Upright"],
@@ -7395,7 +7395,7 @@
     ]
   },
   {
-    "best": 47,
+    "best": 51,
     "isLast": true,
     "pile": [
       "Flower",
@@ -7407,7 +7407,7 @@
       "RedArrows"
     ],
     "points": 11,
-    "situations": 735,
+    "situations": 823,
     "table": [
       ["Moon", "BlockedBefore"],
       ["Arch", "Upright"],
@@ -7419,7 +7419,7 @@
     ]
   },
   {
-    "best": 16,
+    "best": 18,
     "isLast": false,
     "pile": [
       "Lightning",
@@ -7431,7 +7431,7 @@
       "Butterfly"
     ],
     "points": 9,
-    "situations": 28,
+    "situations": 30,
     "table": [
       ["Wave", "Turned"],
       ["Flower", "Upright"],
@@ -7440,7 +7440,7 @@
     ]
   },
   {
-    "best": 34,
+    "best": 36,
     "isLast": false,
     "pile": ["Eye", "RedArrows", "Sun"],
     "points": 21,
@@ -7468,7 +7468,7 @@
     ]
   },
   {
-    "best": 40,
+    "best": 44,
     "isLast": true,
     "pile": ["Cherry", "Rain", "Spiral", "Spiral", "Arch", "Arch"],
     "points": 20,
@@ -7499,7 +7499,7 @@
     ]
   },
   {
-    "best": 25,
+    "best": 26,
     "isLast": false,
     "pile": ["Cherry"],
     "points": 15,
@@ -7554,11 +7554,11 @@
     ]
   },
   {
-    "best": 17,
+    "best": 23,
     "isLast": true,
     "pile": ["Arch", "Rain", "Cherry", "Mountain", "Cherry"],
     "points": 1,
-    "situations": 509,
+    "situations": 5342,
     "table": [
       ["Butterfly", "LockedBefore"],
       ["Eye", "Upright"],
@@ -7570,7 +7570,7 @@
     ]
   },
   {
-    "best": 15,
+    "best": 11,
     "isLast": true,
     "pile": ["Moon", "Eye", "Spiral", "Mouth", "Butterfly", "Arch"],
     "points": 9,
@@ -7582,11 +7582,11 @@
     ]
   },
   {
-    "best": 31,
+    "best": 61,
     "isLast": false,
     "pile": ["Moon", "Butterfly", "Spiral", "Flower", "Butterfly"],
     "points": 20,
-    "situations": 1650,
+    "situations": 35196,
     "table": [
       ["GreenArrows", "Turned"],
       ["Spider", "Upright"],
@@ -7626,11 +7626,11 @@
     ]
   },
   {
-    "best": 23,
+    "best": 26,
     "isLast": true,
     "pile": ["Spiral", "Flower", "Moon", "Rain", "Arch"],
     "points": 2,
-    "situations": 310,
+    "situations": 346,
     "table": [
       ["Spiral", "Upright"],
       ["Lightning", "LockedBefore"],
@@ -7640,7 +7640,7 @@
     ]
   },
   {
-    "best": 42,
+    "best": 40,
     "isLast": true,
     "pile": [],
     "points": 17,
@@ -7688,11 +7688,11 @@
     ]
   },
   {
-    "best": 24,
+    "best": 19,
     "isLast": false,
     "pile": [],
     "points": 13,
-    "situations": 34,
+    "situations": 32,
     "table": [
       ["Wave", "Turned"],
       ["Eye", "LockedBefore"],
@@ -7700,7 +7700,7 @@
     ]
   },
   {
-    "best": 37,
+    "best": 46,
     "isLast": true,
     "pile": ["Arch", "Spiral", "Flower", "Moon", "Mouth"],
     "points": 16,
@@ -7730,7 +7730,7 @@
     ]
   },
   {
-    "best": 57,
+    "best": 60,
     "isLast": true,
     "pile": [],
     "points": 23,
@@ -7761,7 +7761,7 @@
     ]
   },
   {
-    "best": 29,
+    "best": 35,
     "isLast": false,
     "pile": ["Mountain", "Butterfly", "Spiral", "RedArrows"],
     "points": 9,
@@ -7790,7 +7790,7 @@
     ]
   },
   {
-    "best": 33,
+    "best": 36,
     "isLast": false,
     "pile": [],
     "points": 9,
@@ -7820,11 +7820,11 @@
     ]
   },
   {
-    "best": 30,
+    "best": 45,
     "isLast": true,
     "pile": ["Mountain", "Star"],
     "points": 14,
-    "situations": 42,
+    "situations": 103,
     "table": [
       ["Arch", "Upright"],
       ["Spider", "LockedBefore"],
@@ -7849,7 +7849,7 @@
     ]
   },
   {
-    "best": 36,
+    "best": 50,
     "isLast": false,
     "pile": [
       "Arch",
@@ -7861,7 +7861,7 @@
       "Star"
     ],
     "points": 7,
-    "situations": 106,
+    "situations": 113,
     "table": [
       ["Cherry", "Turned"],
       ["Cherry", "Upright"],
@@ -7875,7 +7875,7 @@
     ]
   },
   {
-    "best": 8,
+    "best": 11,
     "isLast": true,
     "pile": ["Mountain", "Mouth", "Moon", "Mountain", "Sun", "Wave"],
     "points": 0,
@@ -7924,11 +7924,11 @@
     ]
   },
   {
-    "best": 32,
+    "best": 36,
     "isLast": false,
     "pile": ["Flower"],
     "points": 13,
-    "situations": 72,
+    "situations": 74,
     "table": [
       ["Arch", "Turned"],
       ["Flower", "Upright"],
@@ -7942,7 +7942,7 @@
     ]
   },
   {
-    "best": 4,
+    "best": 5,
     "isLast": false,
     "pile": ["Butterfly", "Mountain", "Mountain", "Cloud", "Spider", "Wave"],
     "points": 2,
@@ -7954,7 +7954,7 @@
     ]
   },
   {
-    "best": 23,
+    "best": 26,
     "isLast": false,
     "pile": ["Lightning", "Mountain", "Star", "Star", "Spiral"],
     "points": 12,
@@ -7983,11 +7983,11 @@
     ]
   },
   {
-    "best": 26,
+    "best": 59,
     "isLast": false,
     "pile": ["Arch", "Wave", "Spiral"],
     "points": 6,
-    "situations": 234,
+    "situations": 34361113,
     "table": [
       ["Cherry", "Upright"],
       ["Mouth", "BlockedBefore"],
@@ -8000,7 +8000,7 @@
     ]
   },
   {
-    "best": 25,
+    "best": 22,
     "isLast": false,
     "pile": ["Cherry", "Arch"],
     "points": 11,
@@ -8013,7 +8013,7 @@
     ]
   },
   {
-    "best": 9,
+    "best": 15,
     "isLast": true,
     "pile": ["Rain", "Cloud"],
     "points": 4,
@@ -8029,7 +8029,7 @@
     ]
   },
   {
-    "best": 12,
+    "best": 18,
     "isLast": true,
     "pile": [
       "Cloud",
@@ -8040,7 +8040,7 @@
       "GreenArrows"
     ],
     "points": 3,
-    "situations": 6,
+    "situations": 25,
     "table": [
       ["Moon", "Upright"],
       ["RedArrows", "Upright"],
@@ -8049,11 +8049,11 @@
     ]
   },
   {
-    "best": 39,
+    "best": 47,
     "isLast": false,
     "pile": ["Spider", "RedArrows"],
     "points": 21,
-    "situations": 240,
+    "situations": 276,
     "table": [
       ["GreenArrows", "BlockedBefore"],
       ["Rain", "Upright"],
@@ -8067,7 +8067,7 @@
     ]
   },
   {
-    "best": 19,
+    "best": 21,
     "isLast": true,
     "pile": ["Mountain", "GreenArrows"],
     "points": 6,
@@ -8127,7 +8127,7 @@
     ]
   },
   {
-    "best": 16,
+    "best": 17,
     "isLast": true,
     "pile": ["Sun", "Spider"],
     "points": 0,
@@ -8158,7 +8158,7 @@
     ]
   },
   {
-    "best": 24,
+    "best": 22,
     "isLast": false,
     "pile": [],
     "points": 15,
@@ -8171,11 +8171,11 @@
     ]
   },
   {
-    "best": 43,
+    "best": 50,
     "isLast": false,
     "pile": ["Mouth", "Butterfly", "Butterfly", "Moon", "Butterfly", "Spider"],
     "points": 9,
-    "situations": 536,
+    "situations": 593,
     "table": [
       ["Spider", "Upright"],
       ["RedArrows", "Upright"],
@@ -8186,7 +8186,7 @@
     ]
   },
   {
-    "best": 31,
+    "best": 32,
     "isLast": true,
     "pile": ["Lightning", "Mountain", "Rain", "Eye", "Cloud"],
     "points": 18,
@@ -8230,11 +8230,11 @@
     ]
   },
   {
-    "best": 34,
+    "best": 36,
     "isLast": true,
     "pile": ["RedArrows", "Mountain", "GreenArrows", "Wave", "Mountain"],
     "points": 24,
-    "situations": 506,
+    "situations": 508,
     "table": [
       ["Eye", "Upright"],
       ["Cherry", "LockedBefore"],
@@ -8245,7 +8245,7 @@
     ]
   },
   {
-    "best": 21,
+    "best": 20,
     "isLast": true,
     "pile": ["Moon"],
     "points": 17,
@@ -8257,7 +8257,7 @@
     ]
   },
   {
-    "best": 30,
+    "best": 32,
     "isLast": true,
     "pile": ["Mountain", "Mouth", "Star"],
     "points": 14,
@@ -8285,7 +8285,7 @@
     ]
   },
   {
-    "best": 41,
+    "best": 46,
     "isLast": false,
     "pile": ["Mountain", "Flower", "Flower"],
     "points": 6,
@@ -8300,11 +8300,11 @@
     ]
   },
   {
-    "best": 11,
+    "best": 15,
     "isLast": false,
     "pile": ["GreenArrows"],
     "points": 4,
-    "situations": 535,
+    "situations": 639,
     "table": [
       ["Mountain", "Upright"],
       ["RedArrows", "Upright"],
@@ -8329,7 +8329,7 @@
     ]
   },
   {
-    "best": 24,
+    "best": 26,
     "isLast": false,
     "pile": ["Eye", "Rain", "Flower", "RedArrows", "Arch"],
     "points": 15,
@@ -8342,7 +8342,7 @@
     ]
   },
   {
-    "best": 17,
+    "best": 19,
     "isLast": true,
     "pile": ["Cherry", "Sun", "Sun", "Eye", "Cloud", "Moon", "Cloud"],
     "points": 1,
@@ -8388,7 +8388,7 @@
     ]
   },
   {
-    "best": 23,
+    "best": 25,
     "isLast": true,
     "pile": ["Spider", "Wave", "Sun", "Spiral", "Spider"],
     "points": 19,
@@ -8419,7 +8419,7 @@
     ]
   },
   {
-    "best": 16,
+    "best": 20,
     "isLast": true,
     "pile": ["Star", "Mountain", "Mountain", "GreenArrows"],
     "points": 8,
@@ -8431,11 +8431,11 @@
     ]
   },
   {
-    "best": 10,
+    "best": 14,
     "isLast": true,
     "pile": ["Moon", "Moon", "Butterfly", "Cherry", "Flower"],
     "points": 3,
-    "situations": 3342,
+    "situations": 5623,
     "table": [
       ["Cloud", "LockedBefore"],
       ["Wave", "Upright"],
@@ -8459,7 +8459,7 @@
     ]
   },
   {
-    "best": 53,
+    "best": 54,
     "isLast": false,
     "pile": ["Eye", "Star", "GreenArrows"],
     "points": 8,
@@ -8475,7 +8475,7 @@
     ]
   },
   {
-    "best": 12,
+    "best": 10,
     "isLast": false,
     "pile": ["Flower", "Mouth"],
     "points": 3,
@@ -8488,7 +8488,7 @@
     ]
   },
   {
-    "best": 22,
+    "best": 24,
     "isLast": true,
     "pile": [],
     "points": 6,
@@ -8505,7 +8505,7 @@
     ]
   },
   {
-    "best": 16,
+    "best": 18,
     "isLast": false,
     "pile": ["Mouth", "Spiral"],
     "points": 6,
@@ -8519,11 +8519,11 @@
     ]
   },
   {
-    "best": 25,
+    "best": 59,
     "isLast": true,
     "pile": ["GreenArrows", "RedArrows", "Rain", "Lightning", "Sun"],
     "points": 14,
-    "situations": 4570,
+    "situations": 4270,
     "table": [
       ["Moon", "Upright"],
       ["Cloud", "Upright"],
@@ -8549,11 +8549,11 @@
     ]
   },
   {
-    "best": 45,
+    "best": 47,
     "isLast": false,
     "pile": [],
     "points": 23,
-    "situations": 352,
+    "situations": 356,
     "table": [
       ["Wave", "Upright"],
       ["Mountain", "Upright"],
@@ -8593,7 +8593,7 @@
     ]
   },
   {
-    "best": 42,
+    "best": 30,
     "isLast": false,
     "pile": ["Lightning"],
     "points": 20,
@@ -8605,7 +8605,7 @@
     ]
   },
   {
-    "best": 50,
+    "best": 52,
     "isLast": false,
     "pile": [],
     "points": 24,
@@ -8623,11 +8623,11 @@
     ]
   },
   {
-    "best": 47,
+    "best": 50,
     "isLast": true,
     "pile": ["Mouth", "Star", "Cloud", "Cherry", "Spiral", "Arch"],
     "points": 15,
-    "situations": 1371,
+    "situations": 1372,
     "table": [
       ["Mountain", "Upright"],
       ["Wave", "LockedBefore"],
@@ -8635,11 +8635,11 @@
     ]
   },
   {
-    "best": 33,
+    "best": 37,
     "isLast": false,
     "pile": ["Mountain", "Mountain", "Eye", "Sun"],
     "points": 11,
-    "situations": 469,
+    "situations": 484,
     "table": [
       ["RedArrows", "Upright"],
       ["Wave", "Upright"],
@@ -8668,7 +8668,7 @@
     "isLast": false,
     "pile": ["Arch", "Rain", "Spiral"],
     "points": 13,
-    "situations": 2033,
+    "situations": 2039,
     "table": [
       ["Arch", "Upright"],
       ["Star", "Turned"],
@@ -8679,11 +8679,11 @@
     ]
   },
   {
-    "best": 30,
+    "best": 32,
     "isLast": true,
     "pile": ["Flower", "Eye", "Eye", "Cloud", "Lightning", "Arch"],
     "points": 16,
-    "situations": 72,
+    "situations": 93,
     "table": [
       ["RedArrows", "Turned"],
       ["Lightning", "Upright"],
@@ -8693,11 +8693,11 @@
     ]
   },
   {
-    "best": 51,
+    "best": 63,
     "isLast": false,
     "pile": ["Lightning", "Sun", "Butterfly", "Spider", "Spiral"],
     "points": 18,
-    "situations": 165,
+    "situations": 201,
     "table": [
       ["Cloud", "LockedBefore"],
       ["Eye", "Upright"],
@@ -8723,7 +8723,7 @@
     ]
   },
   {
-    "best": 54,
+    "best": 62,
     "isLast": false,
     "pile": ["Mountain", "Spiral"],
     "points": 17,
@@ -8740,11 +8740,11 @@
     ]
   },
   {
-    "best": 31,
+    "best": 43,
     "isLast": true,
     "pile": ["Lightning", "Cloud"],
     "points": 23,
-    "situations": 6,
+    "situations": 57,
     "table": [
       ["Rain", "Upright"],
       ["Mouth", "BlockedBefore"],
@@ -8754,11 +8754,11 @@
     ]
   },
   {
-    "best": 25,
+    "best": 27,
     "isLast": false,
     "pile": [],
     "points": 9,
-    "situations": 1740,
+    "situations": 1742,
     "table": [
       ["Rain", "Turned"],
       ["RedArrows", "Turned"],
@@ -8769,7 +8769,7 @@
     ]
   },
   {
-    "best": 30,
+    "best": 31,
     "isLast": true,
     "pile": ["Mountain", "Spider"],
     "points": 16,
@@ -8810,7 +8810,7 @@
     ]
   },
   {
-    "best": 26,
+    "best": 73,
     "isLast": true,
     "pile": [
       "Cherry",
@@ -8822,7 +8822,7 @@
       "Rain"
     ],
     "points": 15,
-    "situations": 8039,
+    "situations": 24415,
     "table": [
       ["GreenArrows", "Upright"],
       ["Sun", "Upright"],
@@ -8835,7 +8835,7 @@
     ]
   },
   {
-    "best": 22,
+    "best": 23,
     "isLast": false,
     "pile": ["Mountain"],
     "points": 3,
@@ -8866,11 +8866,11 @@
     ]
   },
   {
-    "best": 43,
+    "best": 47,
     "isLast": false,
     "pile": ["Cherry", "Cherry", "Rain", "Cloud"],
     "points": 17,
-    "situations": 39,
+    "situations": 58,
     "table": [
       ["Spider", "Upright"],
       ["Lightning", "Upright"],
@@ -8911,7 +8911,7 @@
     ]
   },
   {
-    "best": 45,
+    "best": 48,
     "isLast": true,
     "pile": [],
     "points": 15,
@@ -8940,7 +8940,7 @@
     ]
   },
   {
-    "best": 21,
+    "best": 23,
     "isLast": false,
     "pile": [],
     "points": 1,
@@ -9010,11 +9010,11 @@
     ]
   },
   {
-    "best": 33,
+    "best": 38,
     "isLast": false,
     "pile": ["Lightning", "Lightning", "Rain", "Spider", "RedArrows", "Rain"],
     "points": 14,
-    "situations": 1861,
+    "situations": 1944,
     "table": [
       ["Sun", "Upright"],
       ["Wave", "Upright"],
@@ -9050,7 +9050,7 @@
     ]
   },
   {
-    "best": 34,
+    "best": 35,
     "isLast": true,
     "pile": [],
     "points": 18,
@@ -9080,11 +9080,11 @@
     ]
   },
   {
-    "best": 19,
+    "best": 22,
     "isLast": false,
     "pile": ["Moon", "Wave", "Wave", "GreenArrows", "Spiral", "Spiral"],
     "points": 12,
-    "situations": 134,
+    "situations": 192,
     "table": [
       ["RedArrows", "BlockedBefore"],
       ["Star", "BlockedBefore"],
@@ -9113,7 +9113,7 @@
     "isLast": false,
     "pile": ["Mouth", "Mouth", "Cloud", "Mountain"],
     "points": 14,
-    "situations": 949,
+    "situations": 998,
     "table": [
       ["Lightning", "Upright"],
       ["Moon", "Turned"],
@@ -9125,7 +9125,7 @@
     ]
   },
   {
-    "best": 32,
+    "best": 31,
     "isLast": true,
     "pile": ["Wave"],
     "points": 24,
@@ -9137,7 +9137,7 @@
     ]
   },
   {
-    "best": 35,
+    "best": 36,
     "isLast": true,
     "pile": [],
     "points": 24,
@@ -9184,7 +9184,7 @@
     ]
   },
   {
-    "best": 9,
+    "best": 11,
     "isLast": true,
     "pile": ["RedArrows", "Moon", "Eye", "Lightning", "Star", "Wave", "Spiral"],
     "points": 4,
@@ -9196,7 +9196,7 @@
     ]
   },
   {
-    "best": 22,
+    "best": 24,
     "isLast": true,
     "pile": ["Star", "Moon", "Sun", "Moon"],
     "points": 10,
@@ -9211,11 +9211,11 @@
     ]
   },
   {
-    "best": 33,
+    "best": 39,
     "isLast": false,
     "pile": ["Moon", "Wave"],
     "points": 11,
-    "situations": 896,
+    "situations": 931,
     "table": [
       ["Mouth", "Turned"],
       ["Sun", "Upright"],
@@ -9256,7 +9256,7 @@
     ]
   },
   {
-    "best": 29,
+    "best": 33,
     "isLast": false,
     "pile": ["Moon", "Sun"],
     "points": 18,
@@ -9299,7 +9299,7 @@
     ]
   },
   {
-    "best": 15,
+    "best": 17,
     "isLast": true,
     "pile": ["Flower"],
     "points": 1,
@@ -9328,11 +9328,11 @@
     ]
   },
   {
-    "best": 30,
+    "best": 32,
     "isLast": true,
     "pile": ["Star", "Wave", "Mouth", "Cloud", "Lightning"],
     "points": 17,
-    "situations": 6722,
+    "situations": 6738,
     "table": [
       ["Mouth", "Upright"],
       ["Eye", "Turned"],
@@ -9358,7 +9358,7 @@
     ]
   },
   {
-    "best": 24,
+    "best": 26,
     "isLast": true,
     "pile": ["Cloud", "Arch", "Cherry", "Cherry", "Butterfly", "Spider"],
     "points": 19,
@@ -9370,11 +9370,11 @@
     ]
   },
   {
-    "best": 60,
+    "best": 64,
     "isLast": false,
     "pile": ["Arch", "Butterfly", "Moon", "Flower"],
     "points": 16,
-    "situations": 844,
+    "situations": 861,
     "table": [
       ["Moon", "Turned"],
       ["Spiral", "Upright"],
@@ -9436,7 +9436,7 @@
     ]
   },
   {
-    "best": 37,
+    "best": 41,
     "isLast": false,
     "pile": ["Arch", "Flower", "GreenArrows", "Cloud", "Star", "Lightning"],
     "points": 12,
@@ -9452,7 +9452,7 @@
     ]
   },
   {
-    "best": 6,
+    "best": 8,
     "isLast": false,
     "pile": ["Cloud", "Cherry", "Mouth"],
     "points": 2,
@@ -9465,7 +9465,7 @@
     ]
   },
   {
-    "best": 41,
+    "best": 43,
     "isLast": true,
     "pile": ["Moon"],
     "points": 24,
@@ -9481,7 +9481,7 @@
     ]
   },
   {
-    "best": 26,
+    "best": 14,
     "isLast": false,
     "pile": [],
     "points": 5,
@@ -9494,11 +9494,11 @@
     ]
   },
   {
-    "best": 16,
+    "best": 24,
     "isLast": false,
     "pile": ["Arch", "Butterfly", "Spiral", "Moon", "Mouth", "Wave"],
     "points": 1,
-    "situations": 706,
+    "situations": 733,
     "table": [
       ["Butterfly", "Turned"],
       ["Rain", "Turned"],
@@ -9522,11 +9522,11 @@
     ]
   },
   {
-    "best": 35,
+    "best": 38,
     "isLast": false,
     "pile": ["Cherry", "Mouth", "RedArrows", "Eye", "Star", "Eye"],
     "points": 16,
-    "situations": 32,
+    "situations": 39,
     "table": [
       ["Cherry", "Turned"],
       ["Lightning", "Turned"],
@@ -9551,11 +9551,11 @@
     ]
   },
   {
-    "best": 45,
+    "best": 62,
     "isLast": false,
     "pile": ["Sun", "Mountain"],
     "points": 20,
-    "situations": 1354,
+    "situations": 11648,
     "table": [
       ["Butterfly", "Upright"],
       ["Moon", "Turned"],
@@ -9568,7 +9568,7 @@
     ]
   },
   {
-    "best": 17,
+    "best": 18,
     "isLast": true,
     "pile": ["Spider", "Wave", "Cloud", "Spider", "Moon"],
     "points": 8,
@@ -9580,7 +9580,7 @@
     ]
   },
   {
-    "best": 8,
+    "best": 12,
     "isLast": true,
     "pile": ["Eye", "Cloud", "Butterfly", "Butterfly", "GreenArrows", "Cloud"],
     "points": 0,
@@ -9595,7 +9595,7 @@
     ]
   },
   {
-    "best": 8,
+    "best": 10,
     "isLast": false,
     "pile": ["Wave", "Sun", "Spider", "Rain"],
     "points": 1,
@@ -9609,7 +9609,7 @@
     ]
   },
   {
-    "best": 32,
+    "best": 47,
     "isLast": false,
     "pile": [
       "Rain",
@@ -9620,7 +9620,7 @@
       "Butterfly"
     ],
     "points": 17,
-    "situations": 132372,
+    "situations": 286594,
     "table": [
       ["Arch", "LockedBefore"],
       ["Cloud", "BlockedBefore"],
@@ -9645,7 +9645,7 @@
     ]
   },
   {
-    "best": 30,
+    "best": 29,
     "isLast": true,
     "pile": [],
     "points": 22,
@@ -9674,11 +9674,11 @@
     ]
   },
   {
-    "best": 25,
+    "best": 32,
     "isLast": true,
     "pile": ["Moon"],
     "points": 17,
-    "situations": 23,
+    "situations": 26,
     "table": [
       ["Mountain", "LockedBefore"],
       ["Cloud", "Upright"],
@@ -9703,11 +9703,11 @@
     ]
   },
   {
-    "best": 39,
+    "best": 42,
     "isLast": true,
     "pile": ["Spiral", "Sun", "Cloud", "Lightning", "Mountain", "Sun"],
     "points": 18,
-    "situations": 88,
+    "situations": 132,
     "table": [
       ["Eye", "Turned"],
       ["Eye", "BlockedBefore"],
@@ -9718,7 +9718,7 @@
     ]
   },
   {
-    "best": 12,
+    "best": 14,
     "isLast": true,
     "pile": ["Mouth", "Rain", "Flower", "Eye", "Eye"],
     "points": 10,
@@ -9730,11 +9730,11 @@
     ]
   },
   {
-    "best": 62,
+    "best": 60,
     "isLast": false,
     "pile": ["Wave"],
     "points": 18,
-    "situations": 3148,
+    "situations": 3051,
     "table": [
       ["RedArrows", "Upright"],
       ["Spiral", "Upright"],
@@ -9746,11 +9746,11 @@
     ]
   },
   {
-    "best": 26,
+    "best": 27,
     "isLast": true,
     "pile": ["Sun", "Arch", "Butterfly", "Mouth", "Arch", "Mouth", "Cherry"],
     "points": 10,
-    "situations": 64,
+    "situations": 62,
     "table": [
       ["Eye", "Upright"],
       ["Moon", "Turned"],
@@ -9759,7 +9759,7 @@
     ]
   },
   {
-    "best": 38,
+    "best": 41,
     "isLast": false,
     "pile": ["Mountain"],
     "points": 8,
@@ -9774,11 +9774,11 @@
     ]
   },
   {
-    "best": 24,
+    "best": 23,
     "isLast": true,
     "pile": ["Sun", "Star"],
     "points": 5,
-    "situations": 517,
+    "situations": 506,
     "table": [
       ["Rain", "Upright"],
       ["Wave", "Upright"],
@@ -9818,7 +9818,7 @@
     ]
   },
   {
-    "best": 13,
+    "best": 15,
     "isLast": false,
     "pile": [],
     "points": 4,
@@ -9836,11 +9836,11 @@
     ]
   },
   {
-    "best": 26,
+    "best": 14,
     "isLast": true,
     "pile": ["Mountain"],
     "points": 1,
-    "situations": 56,
+    "situations": 36,
     "table": [
       ["Sun", "Upright"],
       ["Arch", "Upright"],
@@ -9864,7 +9864,7 @@
     ]
   },
   {
-    "best": 15,
+    "best": 19,
     "isLast": false,
     "pile": [
       "Flower",
@@ -9886,11 +9886,11 @@
     ]
   },
   {
-    "best": 50,
+    "best": 61,
     "isLast": true,
     "pile": ["Flower", "Sun"],
     "points": 16,
-    "situations": 1324,
+    "situations": 2811,
     "table": [
       ["Mouth", "Upright"],
       ["Moon", "Upright"],
@@ -9904,7 +9904,7 @@
     ]
   },
   {
-    "best": 8,
+    "best": 10,
     "isLast": false,
     "pile": [],
     "points": 1,
@@ -9918,7 +9918,7 @@
     ]
   },
   {
-    "best": 40,
+    "best": 51,
     "isLast": true,
     "pile": [
       "Mouth",
@@ -9942,11 +9942,11 @@
     ]
   },
   {
-    "best": 53,
+    "best": 56,
     "isLast": false,
     "pile": ["Mouth", "Flower", "Cherry", "Star", "Spiral"],
     "points": 18,
-    "situations": 6677,
+    "situations": 6678,
     "table": [
       ["Cloud", "Turned"],
       ["Spiral", "Turned"],
@@ -9972,7 +9972,7 @@
     ]
   },
   {
-    "best": 28,
+    "best": 26,
     "isLast": false,
     "pile": ["Sun", "Wave", "RedArrows", "Rain", "Spider", "Wave", "Rain"],
     "points": 16,
@@ -9986,7 +9986,7 @@
     ]
   },
   {
-    "best": 56,
+    "best": 66,
     "isLast": true,
     "pile": ["RedArrows", "Moon", "Sun", "GreenArrows"],
     "points": 22,
@@ -10018,7 +10018,7 @@
     ]
   },
   {
-    "best": 30,
+    "best": 37,
     "isLast": true,
     "pile": ["Cherry", "Lightning", "Spiral", "Mountain", "Arch", "RedArrows"],
     "points": 12,
@@ -10047,7 +10047,7 @@
     ]
   },
   {
-    "best": 64,
+    "best": 58,
     "isLast": false,
     "pile": [
       "Rain",
@@ -10086,11 +10086,11 @@
     ]
   },
   {
-    "best": 17,
+    "best": 18,
     "isLast": false,
     "pile": ["Cloud", "Star", "Rain", "Eye", "Mouth", "Mouth", "Spider"],
     "points": 7,
-    "situations": 664,
+    "situations": 669,
     "table": [
       ["Arch", "Turned"],
       ["Cherry", "Upright"],
@@ -10115,11 +10115,11 @@
     ]
   },
   {
-    "best": 50,
+    "best": 52,
     "isLast": false,
     "pile": ["Eye"],
     "points": 8,
-    "situations": 687,
+    "situations": 696,
     "table": [
       ["Star", "Upright"],
       ["Wave", "Upright"],
@@ -10131,7 +10131,7 @@
     ]
   },
   {
-    "best": 9,
+    "best": 11,
     "isLast": false,
     "pile": ["Sun", "Lightning"],
     "points": 0,
@@ -10144,7 +10144,7 @@
     ]
   },
   {
-    "best": 33,
+    "best": 35,
     "isLast": false,
     "pile": ["Mountain", "Star", "Lightning", "Flower", "RedArrows"],
     "points": 9,
@@ -10174,7 +10174,7 @@
     ]
   },
   {
-    "best": 19,
+    "best": 21,
     "isLast": false,
     "pile": ["Star", "Rain", "GreenArrows", "Arch", "Eye", "Moon"],
     "points": 7,
@@ -10204,7 +10204,7 @@
     ]
   },
   {
-    "best": 35,
+    "best": 37,
     "isLast": true,
     "pile": ["Rain", "Lightning", "Flower", "RedArrows", "Star", "Wave"],
     "points": 10,
@@ -10231,7 +10231,7 @@
     ]
   },
   {
-    "best": 49,
+    "best": 45,
     "isLast": true,
     "pile": ["Wave"],
     "points": 7,
@@ -10264,7 +10264,7 @@
     "isLast": false,
     "pile": [],
     "points": 17,
-    "situations": 5579,
+    "situations": 5584,
     "table": [
       ["Lightning", "Turned"],
       ["Lightning", "Turned"],
@@ -10278,7 +10278,7 @@
     ]
   },
   {
-    "best": 17,
+    "best": 19,
     "isLast": false,
     "pile": ["Lightning"],
     "points": 2,
@@ -10292,7 +10292,7 @@
     ]
   },
   {
-    "best": 23,
+    "best": 22,
     "isLast": true,
     "pile": ["Eye"],
     "points": 16,
@@ -10321,11 +10321,11 @@
     ]
   },
   {
-    "best": 23,
+    "best": 25,
     "isLast": false,
     "pile": ["Star", "Spider", "Rain", "Cloud"],
     "points": 1,
-    "situations": 93,
+    "situations": 95,
     "table": [
       ["Wave", "Upright"],
       ["Arch", "Upright"],
@@ -10338,7 +10338,7 @@
     ]
   },
   {
-    "best": 35,
+    "best": 32,
     "isLast": false,
     "pile": ["Sun"],
     "points": 11,
@@ -10384,7 +10384,7 @@
     ]
   },
   {
-    "best": 70,
+    "best": 73,
     "isLast": true,
     "pile": ["RedArrows", "RedArrows", "Sun"],
     "points": 23,
@@ -10415,7 +10415,7 @@
     ]
   },
   {
-    "best": 19,
+    "best": 17,
     "isLast": true,
     "pile": [],
     "points": 11,
@@ -10430,7 +10430,7 @@
     ]
   },
   {
-    "best": 47,
+    "best": 48,
     "isLast": true,
     "pile": ["Mouth", "Spiral"],
     "points": 21,
@@ -10442,7 +10442,7 @@
     ]
   },
   {
-    "best": 17,
+    "best": 20,
     "isLast": true,
     "pile": ["Wave", "Moon"],
     "points": 8,
@@ -10457,7 +10457,7 @@
     ]
   },
   {
-    "best": 32,
+    "best": 33,
     "isLast": false,
     "pile": ["Spider", "Mountain", "Mountain", "Cherry", "Flower", "Lightning"],
     "points": 24,
@@ -10469,7 +10469,7 @@
     ]
   },
   {
-    "best": 25,
+    "best": 27,
     "isLast": false,
     "pile": [
       "Sun",
@@ -10481,7 +10481,7 @@
       "Lightning"
     ],
     "points": 14,
-    "situations": 2443,
+    "situations": 2549,
     "table": [
       ["Butterfly", "Upright"],
       ["Wave", "LockedBefore"],
@@ -10533,11 +10533,11 @@
     ]
   },
   {
-    "best": 40,
+    "best": 77,
     "isLast": false,
     "pile": [],
     "points": 0,
-    "situations": 881,
+    "situations": 82289,
     "table": [
       ["GreenArrows", "LockedBefore"],
       ["Mountain", "Turned"],
@@ -10550,11 +10550,11 @@
     ]
   },
   {
-    "best": 27,
+    "best": 31,
     "isLast": false,
     "pile": ["Flower"],
     "points": 5,
-    "situations": 134,
+    "situations": 144,
     "table": [
       ["GreenArrows", "Upright"],
       ["Eye", "Upright"],
@@ -10563,11 +10563,11 @@
     ]
   },
   {
-    "best": 20,
+    "best": 28,
     "isLast": true,
     "pile": ["Arch", "Mouth", "Rain", "Flower", "Arch"],
     "points": 14,
-    "situations": 4,
+    "situations": 40,
     "table": [
       ["Moon", "BlockedBefore"],
       ["Star", "Upright"],
@@ -10578,7 +10578,7 @@
     ]
   },
   {
-    "best": 11,
+    "best": 12,
     "isLast": false,
     "pile": ["Sun", "Lightning", "Cherry"],
     "points": 11,
@@ -10590,7 +10590,7 @@
     ]
   },
   {
-    "best": 44,
+    "best": 46,
     "isLast": true,
     "pile": ["Mountain"],
     "points": 15,
@@ -10620,7 +10620,7 @@
     ]
   },
   {
-    "best": 39,
+    "best": 58,
     "isLast": false,
     "pile": ["Sun", "GreenArrows", "Moon", "Cloud", "Flower"],
     "points": 9,
@@ -10637,7 +10637,7 @@
     ]
   },
   {
-    "best": 26,
+    "best": 25,
     "isLast": true,
     "pile": ["Cloud", "Moon"],
     "points": 19,
@@ -10650,11 +10650,11 @@
     ]
   },
   {
-    "best": 36,
+    "best": 46,
     "isLast": false,
     "pile": ["Moon", "Star", "GreenArrows", "Star"],
     "points": 21,
-    "situations": 546,
+    "situations": 547,
     "table": [
       ["Spider", "Turned"],
       ["Cherry", "BlockedBefore"],
@@ -10708,7 +10708,7 @@
     ]
   },
   {
-    "best": 3,
+    "best": 4,
     "isLast": false,
     "pile": ["Mouth", "Sun", "Spiral", "Spider", "Spider"],
     "points": 3,
@@ -10738,11 +10738,11 @@
     ]
   },
   {
-    "best": 16,
+    "best": 18,
     "isLast": true,
     "pile": ["Mountain"],
     "points": 3,
-    "situations": 219,
+    "situations": 233,
     "table": [
       ["Rain", "Turned"],
       ["Arch", "Turned"],
@@ -10767,11 +10767,11 @@
     ]
   },
   {
-    "best": 28,
+    "best": 34,
     "isLast": false,
     "pile": ["Lightning", "Flower", "RedArrows", "Sun"],
     "points": 3,
-    "situations": 2109,
+    "situations": 9786,
     "table": [
       ["Spider", "LockedBefore"],
       ["RedArrows", "Upright"],
@@ -10782,7 +10782,7 @@
     ]
   },
   {
-    "best": 8,
+    "best": 9,
     "isLast": false,
     "pile": ["Mountain", "Butterfly", "Cloud"],
     "points": 8,
@@ -10811,11 +10811,11 @@
     ]
   },
   {
-    "best": 28,
+    "best": 29,
     "isLast": false,
     "pile": ["Cloud", "Spiral", "GreenArrows", "Mountain", "Cloud", "Flower"],
     "points": 17,
-    "situations": 7,
+    "situations": 8,
     "table": [
       ["Spider", "Upright"],
       ["Flower", "Turned"],
@@ -10824,7 +10824,7 @@
     ]
   },
   {
-    "best": 36,
+    "best": 38,
     "isLast": true,
     "pile": [],
     "points": 18,
@@ -10854,7 +10854,7 @@
     ]
   },
   {
-    "best": 35,
+    "best": 38,
     "isLast": true,
     "pile": ["Butterfly", "Flower", "Mouth"],
     "points": 18,
@@ -10897,7 +10897,7 @@
     ]
   },
   {
-    "best": 16,
+    "best": 18,
     "isLast": true,
     "pile": [
       "GreenArrows",
@@ -10945,7 +10945,7 @@
     ]
   },
   {
-    "best": 24,
+    "best": 28,
     "isLast": false,
     "pile": [],
     "points": 9,
@@ -10973,11 +10973,11 @@
     ]
   },
   {
-    "best": 29,
+    "best": 45,
     "isLast": false,
     "pile": ["Lightning", "Eye", "Spiral", "Eye", "Cherry", "Cloud", "Rain"],
     "points": 9,
-    "situations": 764,
+    "situations": 1118,
     "table": [
       ["Rain", "LockedBefore"],
       ["GreenArrows", "Turned"],
@@ -11003,7 +11003,7 @@
     ]
   },
   {
-    "best": 15,
+    "best": 17,
     "isLast": true,
     "pile": [
       "Rain",
@@ -11026,7 +11026,7 @@
     ]
   },
   {
-    "best": 26,
+    "best": 28,
     "isLast": false,
     "pile": ["Moon", "Cherry", "Flower", "Flower", "Arch", "Sun", "Cherry"],
     "points": 14,
@@ -11040,11 +11040,11 @@
     ]
   },
   {
-    "best": 21,
+    "best": 23,
     "isLast": false,
     "pile": ["Butterfly"],
     "points": 5,
-    "situations": 90,
+    "situations": 92,
     "table": [
       ["Spiral", "LockedBefore"],
       ["Moon", "BlockedBefore"],
@@ -11055,7 +11055,7 @@
     ]
   },
   {
-    "best": 28,
+    "best": 24,
     "isLast": true,
     "pile": ["Lightning", "Spider", "Arch", "Mouth", "Star"],
     "points": 20,
@@ -11067,7 +11067,7 @@
     ]
   },
   {
-    "best": 22,
+    "best": 26,
     "isLast": true,
     "pile": ["RedArrows", "Cherry", "GreenArrows"],
     "points": 22,
@@ -11085,7 +11085,7 @@
     ]
   },
   {
-    "best": 30,
+    "best": 31,
     "isLast": false,
     "pile": ["Eye", "Eye", "Flower", "GreenArrows", "Rain"],
     "points": 12,
@@ -11097,11 +11097,11 @@
     ]
   },
   {
-    "best": 32,
+    "best": 38,
     "isLast": true,
     "pile": ["Lightning", "Wave", "Cloud", "Cloud", "Arch", "Lightning"],
     "points": 7,
-    "situations": 1669,
+    "situations": 1773,
     "table": [
       ["Butterfly", "Upright"],
       ["Eye", "Upright"],
@@ -11141,7 +11141,7 @@
     ]
   },
   {
-    "best": 32,
+    "best": 31,
     "isLast": true,
     "pile": ["Cloud"],
     "points": 22,
@@ -11154,11 +11154,11 @@
     ]
   },
   {
-    "best": 55,
+    "best": 70,
     "isLast": false,
     "pile": ["Butterfly", "Rain", "Star", "Moon"],
     "points": 24,
-    "situations": 2503,
+    "situations": 3518,
     "table": [
       ["Spider", "Upright"],
       ["Lightning", "Turned"],
@@ -11172,11 +11172,11 @@
     ]
   },
   {
-    "best": 32,
+    "best": 34,
     "isLast": true,
     "pile": ["GreenArrows", "Spiral", "Butterfly", "Sun"],
     "points": 20,
-    "situations": 62,
+    "situations": 63,
     "table": [
       ["GreenArrows", "Turned"],
       ["Wave", "Upright"],
@@ -11245,11 +11245,11 @@
     ]
   },
   {
-    "best": 41,
+    "best": 35,
     "isLast": true,
     "pile": ["RedArrows"],
     "points": 8,
-    "situations": 2446,
+    "situations": 2378,
     "table": [
       ["Wave", "Turned"],
       ["Sun", "Upright"],
@@ -11290,7 +11290,7 @@
     ]
   },
   {
-    "best": 18,
+    "best": 23,
     "isLast": false,
     "pile": ["Arch", "Star", "Butterfly"],
     "points": 11,
@@ -11304,7 +11304,7 @@
     ]
   },
   {
-    "best": 20,
+    "best": 24,
     "isLast": true,
     "pile": [],
     "points": 1,
@@ -11401,11 +11401,11 @@
     ]
   },
   {
-    "best": 32,
+    "best": 52,
     "isLast": false,
     "pile": ["Moon", "Sun", "Cloud", "Sun"],
     "points": 18,
-    "situations": 1314,
+    "situations": 2280,
     "table": [
       ["Wave", "Upright"],
       ["Sun", "BlockedBefore"],
@@ -11430,11 +11430,11 @@
     ]
   },
   {
-    "best": 57,
+    "best": 65,
     "isLast": true,
     "pile": ["Lightning"],
     "points": 6,
-    "situations": 1844,
+    "situations": 2288,
     "table": [
       ["Cherry", "Upright"],
       ["Flower", "Upright"],
@@ -11448,7 +11448,7 @@
     ]
   },
   {
-    "best": 15,
+    "best": 18,
     "isLast": true,
     "pile": [],
     "points": 10,
@@ -11460,11 +11460,11 @@
     ]
   },
   {
-    "best": 24,
+    "best": 26,
     "isLast": false,
     "pile": ["Arch", "Wave", "Mountain", "Spiral", "Flower", "Moon", "Rain"],
     "points": 0,
-    "situations": 1116,
+    "situations": 1121,
     "table": [
       ["Wave", "Upright"],
       ["Eye", "Upright"],
@@ -11559,11 +11559,11 @@
     ]
   },
   {
-    "best": 33,
+    "best": 40,
     "isLast": true,
     "pile": ["Arch", "Cloud", "Star", "Mouth", "Flower"],
     "points": 0,
-    "situations": 160,
+    "situations": 198,
     "table": [
       ["Moon", "Upright"],
       ["Flower", "Upright"],
@@ -11589,7 +11589,7 @@
     ]
   },
   {
-    "best": 34,
+    "best": 43,
     "isLast": true,
     "pile": ["Eye", "Sun"],
     "points": 24,
@@ -11605,7 +11605,7 @@
     ]
   },
   {
-    "best": 12,
+    "best": 11,
     "isLast": true,
     "pile": ["Spider", "Sun", "Mouth", "Lightning"],
     "points": 8,
@@ -11633,7 +11633,7 @@
     ]
   },
   {
-    "best": 16,
+    "best": 17,
     "isLast": true,
     "pile": ["Mountain", "Eye", "Arch"],
     "points": 16,
@@ -11645,11 +11645,11 @@
     ]
   },
   {
-    "best": 37,
+    "best": 41,
     "isLast": false,
     "pile": ["Cloud"],
     "points": 18,
-    "situations": 188,
+    "situations": 199,
     "table": [
       ["Mountain", "BlockedBefore"],
       ["Lightning", "LockedBefore"],
@@ -11660,7 +11660,7 @@
     ]
   },
   {
-    "best": 23,
+    "best": 24,
     "isLast": true,
     "pile": ["Spiral", "Butterfly", "GreenArrows"],
     "points": 1,
@@ -11674,11 +11674,11 @@
     ]
   },
   {
-    "best": 41,
+    "best": 78,
     "isLast": true,
     "pile": ["Cloud", "Mouth"],
     "points": 14,
-    "situations": 1209,
+    "situations": 5583,
     "table": [
       ["Moon", "Upright"],
       ["Spiral", "Upright"],
@@ -11703,7 +11703,7 @@
     ]
   },
   {
-    "best": 41,
+    "best": 43,
     "isLast": false,
     "pile": ["Flower", "Arch", "Spiral", "Cherry"],
     "points": 22,
@@ -11721,7 +11721,7 @@
     ]
   },
   {
-    "best": 15,
+    "best": 16,
     "isLast": false,
     "pile": ["Mountain", "Mouth"],
     "points": 0,
@@ -11734,7 +11734,7 @@
     ]
   },
   {
-    "best": 29,
+    "best": 37,
     "isLast": false,
     "pile": ["Spiral", "Cherry", "Spiral", "Cloud", "Flower", "Moon", "Sun"],
     "points": 21,
@@ -11791,11 +11791,11 @@
     ]
   },
   {
-    "best": 27,
+    "best": 28,
     "isLast": true,
     "pile": [],
     "points": 5,
-    "situations": 1624,
+    "situations": 1636,
     "table": [
       ["Spider", "Turned"],
       ["Mountain", "Upright"],
@@ -11839,7 +11839,7 @@
     ]
   },
   {
-    "best": 24,
+    "best": 28,
     "isLast": false,
     "pile": ["Butterfly", "RedArrows"],
     "points": 9,
@@ -11870,7 +11870,7 @@
     ]
   },
   {
-    "best": 29,
+    "best": 30,
     "isLast": true,
     "pile": ["Flower", "Moon", "Mountain", "Spiral", "Arch"],
     "points": 24,
@@ -11883,11 +11883,11 @@
     ]
   },
   {
-    "best": 39,
+    "best": 42,
     "isLast": false,
     "pile": ["Flower"],
     "points": 5,
-    "situations": 809,
+    "situations": 825,
     "table": [
       ["Wave", "Turned"],
       ["Cherry", "LockedBefore"],
@@ -11914,11 +11914,11 @@
     ]
   },
   {
-    "best": 29,
+    "best": 32,
     "isLast": false,
     "pile": ["Spiral", "Flower", "Star", "Rain", "Spider"],
     "points": 12,
-    "situations": 414,
+    "situations": 418,
     "table": [
       ["Wave", "Upright"],
       ["Lightning", "Turned"],
@@ -11929,7 +11929,7 @@
     ]
   },
   {
-    "best": 27,
+    "best": 32,
     "isLast": false,
     "pile": ["GreenArrows", "Eye", "Mouth", "Flower", "Cloud", "Mountain"],
     "points": 10,
@@ -11943,7 +11943,7 @@
     ]
   },
   {
-    "best": 26,
+    "best": 28,
     "isLast": true,
     "pile": [
       "Rain",
@@ -11955,7 +11955,7 @@
       "Sun"
     ],
     "points": 8,
-    "situations": 606,
+    "situations": 618,
     "table": [
       ["Cloud", "Turned"],
       ["RedArrows", "BlockedBefore"],
@@ -12008,7 +12008,7 @@
     ]
   },
   {
-    "best": 64,
+    "best": 65,
     "isLast": false,
     "pile": ["Eye", "Wave", "Lightning", "Star", "Mouth", "Star"],
     "points": 19,
@@ -12025,11 +12025,11 @@
     ]
   },
   {
-    "best": 34,
+    "best": 26,
     "isLast": true,
     "pile": ["RedArrows", "Rain", "Mouth"],
     "points": 19,
-    "situations": 1518,
+    "situations": 1442,
     "table": [
       ["Wave", "Upright"],
       ["Cloud", "Turned"],
@@ -12069,7 +12069,7 @@
     ]
   },
   {
-    "best": 24,
+    "best": 28,
     "isLast": false,
     "pile": [
       "GreenArrows",
@@ -12150,7 +12150,7 @@
     ]
   },
   {
-    "best": 33,
+    "best": 31,
     "isLast": true,
     "pile": ["Sun", "Sun", "Sun"],
     "points": 14,
@@ -12174,7 +12174,7 @@
     ]
   },
   {
-    "best": 21,
+    "best": 19,
     "isLast": true,
     "pile": [],
     "points": 1,
@@ -12199,11 +12199,11 @@
     ]
   },
   {
-    "best": 30,
+    "best": 32,
     "isLast": true,
     "pile": ["Sun", "Spiral", "Cloud", "Cloud"],
     "points": 11,
-    "situations": 8,
+    "situations": 10,
     "table": [
       ["Wind", "Upright"],
       ["Butterfly", "Turned"],
@@ -12213,7 +12213,7 @@
     ]
   },
   {
-    "best": 36,
+    "best": 40,
     "isLast": true,
     "pile": ["Rain", "Mouth", "Butterfly", "Lightning", "RedArrows"],
     "points": 15,
@@ -12310,11 +12310,11 @@
     ]
   },
   {
-    "best": 42,
+    "best": 56,
     "isLast": false,
     "pile": ["Cloud", "Mountain", "Flower", "Spiral"],
     "points": 2,
-    "situations": 42069,
+    "situations": 42257,
     "table": [
       ["Wind", "Upright"],
       ["Spring", "Upright"],
@@ -12325,7 +12325,7 @@
     ]
   },
   {
-    "best": 24,
+    "best": 19,
     "isLast": true,
     "pile": ["Moon", "Spiral", "Sun"],
     "points": 4,
@@ -12363,11 +12363,11 @@
     ]
   },
   {
-    "best": 54,
+    "best": 56,
     "isLast": true,
     "pile": ["RedArrows", "Spiral", "Sun"],
     "points": 18,
-    "situations": 12804,
+    "situations": 12920,
     "table": [
       ["Wind", "Upright"],
       ["Eye", "Upright"],
@@ -12378,7 +12378,7 @@
     ]
   },
   {
-    "best": 20,
+    "best": 21,
     "isLast": true,
     "pile": ["Arch", "Lightning", "Mouth"],
     "points": 17,
@@ -12406,7 +12406,7 @@
     ]
   },
   {
-    "best": 22,
+    "best": 23,
     "isLast": false,
     "pile": ["Mountain", "Spring", "Moon", "Butterfly", "Wave"],
     "points": 17,
@@ -12447,7 +12447,7 @@
     ]
   },
   {
-    "best": 26,
+    "best": 22,
     "isLast": true,
     "pile": ["Moon", "Sun", "Wave"],
     "points": 11,
@@ -12459,7 +12459,7 @@
     ]
   },
   {
-    "best": 26,
+    "best": 27,
     "isLast": false,
     "pile": ["Cherry", "RedArrows"],
     "points": 11,
@@ -12514,7 +12514,7 @@
     ]
   },
   {
-    "best": 37,
+    "best": 39,
     "isLast": false,
     "pile": ["Star", "Spider"],
     "points": 19,
@@ -12528,11 +12528,11 @@
     ]
   },
   {
-    "best": 51,
+    "best": 47,
     "isLast": false,
     "pile": [],
     "points": 25,
-    "situations": 348,
+    "situations": 336,
     "table": [
       ["Wind", "Upright"],
       ["Sun", "Upright"],
@@ -12611,7 +12611,7 @@
     ]
   },
   {
-    "best": 33,
+    "best": 34,
     "isLast": true,
     "pile": ["Mountain", "Rain"],
     "points": 24,
@@ -12623,7 +12623,7 @@
     ]
   },
   {
-    "best": 40,
+    "best": 41,
     "isLast": false,
     "pile": ["Wind", "Moon", "Rain"],
     "points": 23,
@@ -12637,7 +12637,7 @@
     ]
   },
   {
-    "best": 59,
+    "best": 60,
     "isLast": false,
     "pile": ["Star", "Mountain", "Mouth", "Spiral"],
     "points": 21,
@@ -12677,7 +12677,7 @@
     ]
   },
   {
-    "best": 30,
+    "best": 28,
     "isLast": false,
     "pile": ["Sun", "Mouth"],
     "points": 5,
@@ -12716,7 +12716,7 @@
     ]
   },
   {
-    "best": 30,
+    "best": 25,
     "isLast": false,
     "pile": [],
     "points": 15,
@@ -12740,11 +12740,11 @@
     ]
   },
   {
-    "best": 13,
+    "best": 14,
     "isLast": true,
     "pile": ["Mouth", "Arch", "Flower", "Spiral"],
     "points": 7,
-    "situations": 26,
+    "situations": 28,
     "table": [
       ["Wind", "Turned"],
       ["Mountain", "Upright"],
@@ -12779,11 +12779,11 @@
     ]
   },
   {
-    "best": 33,
+    "best": 36,
     "isLast": false,
     "pile": ["Butterfly", "Spiral", "Sun", "Moon"],
     "points": 12,
-    "situations": 374,
+    "situations": 381,
     "table": [
       ["Spring", "Upright"],
       ["Wind", "LockedBefore"],
@@ -12792,7 +12792,7 @@
     ]
   },
   {
-    "best": 31,
+    "best": 28,
     "isLast": true,
     "pile": ["Cherry"],
     "points": 17,
@@ -12804,7 +12804,7 @@
     ]
   },
   {
-    "best": 8,
+    "best": 7,
     "isLast": false,
     "pile": ["Rain", "Butterfly", "Spider", "Eye", "Arch"],
     "points": 1,
@@ -12816,11 +12816,11 @@
     ]
   },
   {
-    "best": 26,
+    "best": 30,
     "isLast": true,
     "pile": ["Mountain"],
     "points": 3,
-    "situations": 210,
+    "situations": 217,
     "table": [
       ["Wind", "Upright"],
       ["Spring", "Upright"],
@@ -12842,7 +12842,7 @@
     ]
   },
   {
-    "best": 24,
+    "best": 27,
     "isLast": false,
     "pile": ["Eye", "Mouth", "Moon", "Moon"],
     "points": 5,
@@ -12856,7 +12856,7 @@
     ]
   },
   {
-    "best": 16,
+    "best": 12,
     "isLast": true,
     "pile": ["GreenArrows", "Wave", "Spider"],
     "points": 10,
@@ -12908,11 +12908,11 @@
     ]
   },
   {
-    "best": 36,
+    "best": 39,
     "isLast": true,
     "pile": ["Moon"],
     "points": 19,
-    "situations": 168,
+    "situations": 214,
     "table": [
       ["Spring", "Upright"],
       ["Moon", "Upright"],
@@ -12923,7 +12923,7 @@
     ]
   },
   {
-    "best": 27,
+    "best": 28,
     "isLast": true,
     "pile": ["Rain", "Cherry"],
     "points": 13,
@@ -13042,7 +13042,7 @@
     ]
   },
   {
-    "best": 19,
+    "best": 20,
     "isLast": true,
     "pile": [],
     "points": 14,
@@ -13066,7 +13066,7 @@
     ]
   },
   {
-    "best": 31,
+    "best": 33,
     "isLast": false,
     "pile": ["Flower", "Spiral", "Mountain"],
     "points": 18,
@@ -13094,11 +13094,11 @@
     ]
   },
   {
-    "best": 18,
+    "best": 35,
     "isLast": false,
     "pile": ["GreenArrows"],
     "points": 6,
-    "situations": 91,
+    "situations": 199,
     "table": [
       ["Spring", "Upright"],
       ["Wind", "Turned"],
@@ -13161,7 +13161,7 @@
     ]
   },
   {
-    "best": 43,
+    "best": 45,
     "isLast": true,
     "pile": ["Wind", "Cloud", "Butterfly", "Star"],
     "points": 19,
@@ -13176,7 +13176,7 @@
     ]
   },
   {
-    "best": 12,
+    "best": 13,
     "isLast": true,
     "pile": ["Star"],
     "points": 0,
@@ -13201,7 +13201,7 @@
     ]
   },
   {
-    "best": 11,
+    "best": 13,
     "isLast": false,
     "pile": ["Arch", "Arch", "Wave", "Moon", "Sun"],
     "points": 3,
@@ -13227,7 +13227,7 @@
     ]
   },
   {
-    "best": 27,
+    "best": 26,
     "isLast": false,
     "pile": ["Moon"],
     "points": 20,
@@ -13290,7 +13290,7 @@
     ]
   },
   {
-    "best": 13,
+    "best": 14,
     "isLast": false,
     "pile": ["Flower", "Butterfly", "Sun", "Moon"],
     "points": 6,
@@ -13383,7 +13383,7 @@
     ]
   },
   {
-    "best": 11,
+    "best": 13,
     "isLast": true,
     "pile": ["Spiral", "Star", "Moon"],
     "points": 0,
@@ -13498,7 +13498,7 @@
     ]
   },
   {
-    "best": 49,
+    "best": 50,
     "isLast": true,
     "pile": ["Mountain"],
     "points": 21,
@@ -13583,7 +13583,7 @@
     ]
   },
   {
-    "best": 51,
+    "best": 47,
     "isLast": true,
     "pile": [],
     "points": 16,
@@ -13673,7 +13673,7 @@
     ]
   },
   {
-    "best": 41,
+    "best": 42,
     "isLast": true,
     "pile": ["Spring", "Mouth"],
     "points": 20,
@@ -13742,7 +13742,7 @@
     ]
   },
   {
-    "best": 27,
+    "best": 25,
     "isLast": true,
     "pile": ["Rain", "Arch", "Lightning", "Rain", "Rain"],
     "points": 13,
@@ -13795,7 +13795,7 @@
     ]
   },
   {
-    "best": 26,
+    "best": 27,
     "isLast": true,
     "pile": ["Eye", "Flower", "Flower", "Rain", "Butterfly"],
     "points": 12,
@@ -13809,7 +13809,7 @@
     ]
   },
   {
-    "best": 29,
+    "best": 28,
     "isLast": false,
     "pile": ["Mouth", "Cherry"],
     "points": 14,
@@ -13888,11 +13888,11 @@
     ]
   },
   {
-    "best": 24,
+    "best": 22,
     "isLast": true,
     "pile": [],
     "points": 4,
-    "situations": 255,
+    "situations": 249,
     "table": [
       ["Spring", "Upright"],
       ["Wind", "Upright"],
@@ -13902,7 +13902,7 @@
     ]
   },
   {
-    "best": 36,
+    "best": 30,
     "isLast": false,
     "pile": [],
     "points": 13,
@@ -14016,11 +14016,11 @@
     ]
   },
   {
-    "best": 29,
+    "best": 31,
     "isLast": true,
     "pile": ["Mountain", "RedArrows"],
     "points": 2,
-    "situations": 7437,
+    "situations": 7614,
     "table": [
       ["Wind", "Upright"],
       ["Moon", "BlockedBefore"],
@@ -14059,11 +14059,11 @@
     ]
   },
   {
-    "best": 23,
+    "best": 25,
     "isLast": true,
     "pile": ["Flower"],
     "points": 2,
-    "situations": 183,
+    "situations": 186,
     "table": [
       ["Spring", "Turned"],
       ["Wind", "LockedBefore"],
@@ -14078,7 +14078,7 @@
     "isLast": false,
     "pile": ["Spider", "Wave", "Lightning", "Mouth", "GreenArrows"],
     "points": 4,
-    "situations": 57,
+    "situations": 71,
     "table": [
       ["Wind", "Upright"],
       ["Arch", "Upright"],
@@ -14088,7 +14088,7 @@
     ]
   },
   {
-    "best": 32,
+    "best": 34,
     "isLast": true,
     "pile": ["Cloud", "Wave", "Mountain"],
     "points": 20,
@@ -14168,7 +14168,7 @@
     ]
   },
   {
-    "best": 39,
+    "best": 40,
     "isLast": true,
     "pile": ["GreenArrows"],
     "points": 14,
@@ -14213,7 +14213,7 @@
     "isLast": false,
     "pile": [],
     "points": 19,
-    "situations": 33,
+    "situations": 40,
     "table": [
       ["Wind", "Upright"],
       ["Spring", "Upright"],
@@ -14405,7 +14405,7 @@
     ]
   },
   {
-    "best": 28,
+    "best": 30,
     "isLast": false,
     "pile": [],
     "points": 13,
@@ -14433,7 +14433,7 @@
     ]
   },
   {
-    "best": 28,
+    "best": 29,
     "isLast": false,
     "pile": [],
     "points": 20,
@@ -14529,7 +14529,7 @@
     ]
   },
   {
-    "best": 40,
+    "best": 42,
     "isLast": true,
     "pile": ["Sun", "Cloud", "Rain"],
     "points": 13,
@@ -14544,7 +14544,7 @@
     ]
   },
   {
-    "best": 17,
+    "best": 18,
     "isLast": false,
     "pile": ["GreenArrows"],
     "points": 16,
@@ -14608,7 +14608,7 @@
     ]
   },
   {
-    "best": 27,
+    "best": 26,
     "isLast": true,
     "pile": ["Cloud", "Lightning", "Mouth", "Cherry", "Eye"],
     "points": 9,
@@ -14621,7 +14621,7 @@
     ]
   },
   {
-    "best": 37,
+    "best": 38,
     "isLast": false,
     "pile": ["Arch", "Rain", "Mountain", "Moon", "Rain"],
     "points": 25,
@@ -14657,7 +14657,7 @@
     ]
   },
   {
-    "best": 19,
+    "best": 22,
     "isLast": false,
     "pile": ["Cloud", "Spider", "Moon"],
     "points": 13,
@@ -14707,7 +14707,7 @@
     ]
   },
   {
-    "best": 24,
+    "best": 25,
     "isLast": false,
     "pile": ["Wind", "Butterfly", "GreenArrows", "Cherry"],
     "points": 4,
@@ -14750,7 +14750,7 @@
     ]
   },
   {
-    "best": 38,
+    "best": 39,
     "isLast": false,
     "pile": ["Lightning", "Lightning", "Flower", "Rain"],
     "points": 18,

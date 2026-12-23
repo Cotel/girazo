@@ -46,6 +46,24 @@ const withGoalReached = (session: Session.Session): Session.Session => ({
 
 describe("the game in progress", () => {
   it.effect(
+    "keeps a published Flower score until it is undone and tapped again",
+    () =>
+      Effect.gen(function* publishedFlower() {
+        const game = { seed: 11, moves: [turn(0), turn(1), turn(2)] };
+        const saved = yield* Session.resume(Option.some({ game }));
+        const undone = Option.getOrThrow(Session.undo(saved));
+        const played = playAll(undone, [turn(2)]);
+        const text = yield* encode(Session.toSave(played));
+        const storedGame = yield* decode(text);
+        const reopened = yield* Session.resume(Option.some(storedGame));
+
+        assert.strictEqual(saved.run.round.points, 9);
+        assert.strictEqual(played.run.round.points, 11);
+        assert.deepStrictEqual(reopened.run, played.run);
+      })
+  );
+
+  it.effect(
     "a pending offer and a pick from the twelve-card pool still replay",
     () =>
       Effect.gen(function* originalOffers() {
@@ -209,7 +227,10 @@ describe("the game in progress", () => {
         const game = { moves: Array.take(moves, length), seed: 101_229 };
         const session = yield* Session.resume(Option.some({ game }));
 
-        assert.deepStrictEqual(session.game, game);
+        assert.deepStrictEqual(session.game, {
+          ...game,
+          historicalMoves: length,
+        });
         assert.strictEqual(session.run.round.points, points);
         assert.isTrue(
           Round.PhaseSchema.guards.Playing(session.run.round.phase)

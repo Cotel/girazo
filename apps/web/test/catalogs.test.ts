@@ -63,8 +63,8 @@ describe("the languages of the game", () => {
     assert.strictEqual(es.ending.short(1), "Te falta 1 punto.");
     assert.strictEqual(es.ending.short(2), "Te faltan 2 puntos.");
     assert.strictEqual(es.tallies.tilted(1), "1 girada");
-    assert.strictEqual(en.tallies.spaces(0), "0 spaces");
-    assert.strictEqual(es.tallies.spaces(0), "0 huecos");
+    assert.strictEqual(en.tallies.thawed(0), "0 thawed");
+    assert.strictEqual(es.tallies.thawed(1), "1 descongelada");
   });
 
   it("read a whole choice as a sentence", () => {

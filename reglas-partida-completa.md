@@ -14,6 +14,8 @@ Estado: aprobada por Miguel el 22 de diciembre de 2026. Falta construirla.
 
 **La Araña suma 6, congela cualquier otra girada y suma igual si no hay ninguna.** Lo decidió Miguel el 22 de diciembre de 2026: antes sumaba 7 y pedía otra girada sin congelar. Las cifras medidas de este documento son de antes de este cambio.
 
+**Flor, Luna, Montaña y Sol cambian al girar.** Las jugadas ya guardadas de la versión publicada conservan sus efectos y puntos. Las siguientes usan las reglas nuevas. Las cifras de simulación de este documento son anteriores al cambio.
+
 **Viento, Muelle y Flor se ofrecen desde la siguiente partida.** Las mediciones de este documento son anteriores a estas dos cartas.
 
 **Cómo leerlo.** «Medido» sale del simulador. «Supongo» es opinión mía. Un jugador simulado no dice si el juego divierte.
@@ -32,9 +34,9 @@ Símbolos del formato A3: ↷ girar esta carta, ↶ enderezar, 💰 puntos, ❄�
 | **Nube** (pagar puntos, sin girar) | N💰: pon en la mesa la carta de arriba del mazo, de pie | Pagar seguro por algo que no ves | Montaña, Flor, Sol |
 | **Lluvia** (pagar añadiendo) | ↷, pon N cartas del mazo, giradas: endereza otra y +1 | Gastas hoy las cartas de los turnos siguientes | Flor, Araña, Sol |
 | **Boca** (pagar quitando) | ↷, quita N cartas de la mesa, también ella misma: endereza otra y +4 | A qué carta renuncias hasta la próxima ronda | Luna, Rayo, Araña |
-| **Luna** (mesa vacía) | ↷: +1 por cada hueco de la mesa (caben 9) | Usarla pronto, antes de que la mesa crezca | Boca. Choca con Nube y Lluvia |
-| **Sol** (mazo corto) | ↷: +8, menos 1 por cada carta que quede en el mazo | Si adelgazas el mazo para que rinda | Quitar cartas, Nube, Lluvia |
-| **Montaña** (cartas de pie) | ↷: +2 por cada otra carta de pie | Girarla la primera, o no girar las demás | Ojo, Nube, Cereza |
+| **Luna** | ↷: +2. Descongela todas las cartas y suma 2 más por cada carta descongelada | Cuándo liberar las cartas | Rayo, Semilla, Araña |
+| **Sol** | ↷: +1 por cada carta en la mesa, incluido Sol | Hacer crecer la mesa antes de girarlo | Nube, Lluvia, Mariposa |
+| **Montaña** (cartas de pie) | ↷: +1 y +2 por cada otra carta de pie | Girarla la primera, o no girar las demás | Ojo, Nube, Cereza |
 | **Espiral**, dibujada como caracola (precio alto) | ↷: +2 por el precio actual, máximo +8 | Esperar a que todo sea caro | Ola, Llama, Nube |
 | **Viento** | ↷: gira otra carta de pie sin activarla y suma 6. Si acaba el turno girada, +1 | ¿Esperas a que sea la última o giras otra para preparar la Flor? | Flor, Muelle, Araña |
 | **Muelle** | ↷: +2. Cada vez que se endereza, +4 | ¿Usas el Arco para cobrar 4 y volver a girar Muelle? | Viento, Arco, Llama |
@@ -55,6 +57,10 @@ Las cinco ideas de Miguel están y las cinco funcionan. Un cambio y un aviso:
 
 **Ola.** Una carta sigue sin poder enderezarse con su propio efecto. Ola es la excepción porque en ella enderezarse es el coste. Tiene que estar girada y sin congelar, paga N puntos y sube el precio. Si no lo subiera, con un coste fijo de 1 ganaría 2 puntos por vuelta sin fin.
 
+**Flor.** Suma 1 por cada girada, incluida ella. Si todas quedan giradas suma 2 más una sola vez. Una carta congelada de pie impide el bono y cuenta para Montaña.
+
+**Luna.** Quita todo el hielo, también el de Araña y el de las cartas de pie que ha congelado Semilla. Cada carta cuenta una vez. Conserva su posición, así que Muelle no cobra por descongelarse. Sin hielo Luna suma 2. Cereza duplica la suma completa, igual que con Flor.
+
 **Rayo.** Congelar es lo mismo que ya hacen las Flechas verdes. En el turno 4 tampoco resta puntos: congelar ahí no tiene coste.
 
 **Brote.** Son las Flechas verdes de la primera versión. Paga congelando cartas giradas: la propia Brote, otras o las mismas que endereza. Con precio 1, enderezar dos pide 3 cartas giradas. La que endereza y congela a la vez queda de pie, pero no se gira en ese turno. Al acabar el turno queda libre. Mientras tanto cuenta como carta de pie para Ojo y Montaña, Boca puede quitarla, Mariposa puede clonarla (el clon llega sin congelar) y Araña no puede elegirla.
@@ -63,7 +69,7 @@ Las cinco ideas de Miguel están y las cinco funcionan. Un cambio y un aviso:
 
 **Cereza.** Dobla todo lo que suma la siguiente activación que dé puntos: la Flor entera, por ejemplo. No dobla pagos ni el +3 de Ojo al acabar el turno. Dos Cerezas no hacen x4: la primera dobla el +2 de la segunda, y queda un solo x2 pendiente. Caduca al acabar el turno.
 
-**Mariposa.** El clon entra de pie y es una carta más: ocupa hueco, cuenta para Flor, Luna y Montaña, y sirve para pagar y congelarse. Desaparece al acabar el turno, también si estaba congelado. Un clon de Ojo de pie sí da su +3. No se puede clonar una Mariposa, así que no hay cadenas de clones.
+**Mariposa.** El clon entra de pie y es una carta más: ocupa hueco, cuenta para Flor, Sol y Montaña, y sirve para pagar y congelarse. Desaparece al acabar el turno, también si estaba congelado. Un clon de Ojo de pie sí da su +3. No se puede clonar una Mariposa, así que no hay cadenas de clones.
 
 **Araña.** Congelar el resto de la ronda es parte del efecto, no un coste. Vale cualquier otra carta girada, aunque ya esté congelada, incluso hasta el final de la ronda, y también un clon. No vale una carta de pie. Si hay alguna girada, tienes que elegir una para sumar. Si no hay ninguna, no eliges nada y suma igual. Como con las demás cartas que piden elegir, puedes solo girarla: entonces ni congela ni suma. En el turno 4 congelar no quita nada, y ninguna carta congelada resta puntos.
 
@@ -189,7 +195,7 @@ Son 15 puntos más, a cambio de quedarse sin Estrella y con todas las cartas gir
 
 1. Cada vez que se paga el precio, sube 1 y no baja en todo el turno. Cada precio se paga una sola vez.
 2. Pagar con cartas exige tantas cartas como el precio. Con 9 sitios en la mesa, a partir del precio 10 solo se puede pagar con puntos.
-3. Una activación da como mucho 32 puntos: Montaña con otras ocho cartas de pie y un x2.
+3. Una activación da como mucho 36 puntos: Luna con otras ocho cartas congeladas y un x2.
 4. Girar gasta una carta de pie. Solo vuelve a haber otra pagando el precio, con un clon o con un Arco. El Arco gasta un Arco de pie y nunca levanta otro. Cada clon gasta una Mariposa, que no se puede clonar, y ocupa un hueco hasta que acaba el turno: entre dos pagos, no caben más clones que huecos.
 5. Por eso los puntos ganados crecen al ritmo de las veces que pagas, y lo pagado crece al ritmo de su cuadrado. Siempre llega un momento en que no alcanza. Con 100 puntos al empezar el turno, el tope teórico es de unos 150 pagos.
 

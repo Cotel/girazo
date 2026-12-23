@@ -86,14 +86,15 @@ const stageAfterRound = (fate: Fate.Fate, run: Run): Stage => {
 const playInRound = (
   fate: Fate.Fate,
   run: Run,
-  move: Move.Move
+  move: Move.Move,
+  isHistorical = false
 ): Result.Result<Step, Refusal> => {
   if (!guards.Playing(run.stage)) {
     return Result.fail(Refused.WrongStage({ stage: run.stage }));
   }
 
   return pipe(
-    Round.play(run.round, move),
+    Round.play(run.round, move, isHistorical),
     Result.mapError((refusal) => Refused.InRound({ refusal })),
     Result.map(({ happenings, round }) => {
       const played = { ...run, round };
@@ -151,7 +152,8 @@ const removeCard = (
 export const play = (
   fate: Fate.Fate,
   run: Run,
-  move: Move.Move
+  move: Move.Move,
+  isHistorical = false
 ): Result.Result<Step, Refusal> =>
   Move.MoveSchema.matchOrElse(
     move,
@@ -159,5 +161,5 @@ export const play = (
       AddCard: ({ kind }) => addCard(fate, run, kind),
       RemoveCard: ({ kind }) => removeCard(fate, run, kind),
     },
-    (inRound) => playInRound(fate, run, inRound)
+    (inRound) => playInRound(fate, run, inRound, isHistorical)
   );

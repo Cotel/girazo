@@ -1,22 +1,18 @@
 import type * as Card from "@girazo/rules/card";
 import * as Round from "@girazo/rules/round";
-import { Array, Data, Option, pipe, Schema } from "effect";
+import { Array, Option, pipe, Schema } from "effect";
 
-/**
- * Where part of the points comes from: a card or an empty slot of the table.
- */
-export type Origin = Data.TaggedEnum<{
-  Counted: { readonly card: Card.Id };
-  Hole: { readonly index: number };
-}>;
-
-export const Origins = Data.taggedEnum<Origin>();
+export interface Origin {
+  readonly card: Card.Id;
+  readonly points: number;
+}
 
 /** What was counted, for the screen to say in the reader's language. */
 const ReasonSchema = Schema.TaggedUnion({
-  InDeck: { amount: Schema.Finite },
+  OnTable: { amount: Schema.Finite },
   Price: { price: Schema.Finite },
-  Spaces: { amount: Schema.Finite },
+  Thawed: { amount: Schema.Finite },
+  AllTilted: { amount: Schema.Finite },
   StillTapped: {},
   Untapped: {},
   StillUpright: {},
@@ -33,14 +29,11 @@ export interface Tally {
   readonly maybeReason: Option.Option<Reason>;
   /** Empty when the points are fixed: there is nothing to count. */
   readonly origins: readonly Origin[];
-  /** What each of `origins` is worth. */
-  readonly unit: number;
 }
 
 export const fixed: Tally = {
   maybeReason: Option.none(),
   origins: [],
-  unit: 0,
 };
 
 const because = (reason: Reason): Tally => ({
@@ -54,53 +47,67 @@ export const untappedSpring = because(Reasons.Untapped.make({}));
 
 export const uprightEye: Tally = because(Reasons.StillUpright.make({}));
 
-const others = (round: Round.Round, source: Card.Id, isUpright: boolean) =>
-  pipe(
-    round.table,
-    Array.filter(({ id, upright }) => id !== source && upright === isUpright),
-    Array.map(({ id }) => Origins.Counted({ card: id }))
+export const subtotal = ({ origins }: Tally, count: number) =>
+  Array.reduce(
+    Array.take(origins, count),
+    0,
+    (sum, { points }) => sum + points
   );
+
+const others = (round: Round.Round, source: Card.Id, isUpright: boolean) =>
+  Array.filter(
+    round.table,
+    ({ id, upright }) => id !== source && upright === isUpright
+  );
+
+const one = ({ id }: Card.Card) => ({ card: id, points: 1 });
+
+const two = ({ id }: Card.Card) => ({ card: id, points: 2 });
 
 const tallies: Partial<
   Record<Card.Kind, (round: Round.Round, card: Card.Id) => Tally>
 > = {
   Flower: (round, card) => {
     const turned = others(round, card, false);
+    const amount = turned.length + 1;
+    const all = amount === round.table.length;
 
     return {
-      origins: [Origins.Counted({ card }), ...turned],
+      origins: [
+        { card, points: 1 },
+        ...Array.map(turned, one),
+        ...(all ? [{ card, points: 2 }] : []),
+      ],
       maybeReason: Option.some(
-        Reasons.Tilted.make({ amount: turned.length + 1 })
+        all
+          ? Reasons.AllTilted.make({ amount })
+          : Reasons.Tilted.make({ amount })
       ),
-      unit: 1,
     };
   },
-  Moon: (round) => {
-    const holes = Round.freeSpaces(round);
+  Moon: (round, card) => {
+    const frozen = Round.frozenCards(round);
 
     return {
-      origins: Array.map(
-        Array.take(Array.range(round.table.length, Round.CAPACITY), holes),
-        (index) => Origins.Hole({ index })
-      ),
-      maybeReason: Option.some(Reasons.Spaces.make({ amount: holes })),
-      unit: 1,
+      origins: [{ card, points: 2 }, ...Array.map(frozen, two)],
+      maybeReason: Option.some(Reasons.Thawed.make({ amount: frozen.length })),
     };
   },
   Mountain: (round, card) => {
     const upright = others(round, card, true);
 
     return {
-      origins: upright,
+      origins: [{ card, points: 1 }, ...Array.map(upright, two)],
       maybeReason: Option.some(
         Reasons.Upright.make({ amount: upright.length })
       ),
-      unit: 2,
     };
   },
   Spiral: ({ price }) => because(Reasons.Price.make({ price })),
-  Sun: ({ drawPile }) =>
-    because(Reasons.InDeck.make({ amount: drawPile.length })),
+  Sun: ({ table }) => ({
+    origins: Array.map(table, one),
+    maybeReason: Option.some(Reasons.OnTable.make({ amount: table.length })),
+  }),
 };
 
 /** The count of a card on tilting it, with the table as it was. */

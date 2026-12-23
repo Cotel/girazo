@@ -5,6 +5,7 @@ import { Container, Graphics, Text } from "pixi.js";
 import { palette } from "../art/palette.ts";
 import * as Beats from "../beats.ts";
 import * as Catalogs from "../language/catalogs.ts";
+import * as Tally from "../tally.ts";
 import * as Words from "../words.ts";
 import * as Agenda from "./agenda.ts";
 import * as Flier from "./flier.ts";
@@ -227,7 +228,7 @@ export const make = ({
     const letters = Math.max(38, size * 0.3);
     const beforeDouble = isDoubled ? points / 2 : points;
     const counts = Array.isReadonlyArrayNonEmpty(from);
-    const first = counts ? tally.unit : beforeDouble;
+    const first = counts ? Tally.subtotal(tally, 1) : beforeDouble;
     const number = lettering(`+${first}`, letters, palette.cream);
     const paint = Marks.draw("swash", letters * 1.12, color);
     const swash = Marks.draw("swash", letters * 0.92, palette.ink);
@@ -261,7 +262,7 @@ export const make = ({
         );
         timeline.call(
           () => {
-            number.text = `+${(index + 1) * tally.unit}`;
+            number.text = `+${Tally.subtotal(tally, index + 1)}`;
           },
           [],
           lands
