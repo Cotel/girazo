@@ -7,7 +7,7 @@ A round is four turns. Tapping cards scores, untapping them costs more each time
 - Tap a card, and see the points fly to the scoreboard.
 - Activate a card that chooses others: Bow, Flame, Sprout and more.
 - Untap a card for its price, or for free when a turn begins.
-- Ice (`frozen`), lock (`locked`), cards that leave (`ephemeral`), and the ×2 and ×4 of Cherry.
+- Ice (`frozen`), cards that leave (`ephemeral`), and the ×2 and ×4 of Cherry.
 - End the turn, undo, reload, give up, start again.
 
 ## How to get to it (user POV)
@@ -28,7 +28,8 @@ $G stop
 
 It works when `x4` shows ×4 by the points, it is still there after `reload`, and `Flower` takes the score from 9 to 25: one point for each of the 4 tapped cards, itself included, times 4. For a change on the screen, add `phone-still` to the views.
 
-- Ice and lock: `$G launch --table "Sprout,Star:tapped,Flower:tapped,Rain:locked" --turn 3-4`, then `"play Sprout > Star#2 pay Flower" "expect Flower=frozen Star#2=up" "undo"`. The first Star of that table has a lock, so choosing it has to fail.
+- What a Lightning would give before it is used, and its count after: `$G launch --table "Lightning,Star,Eye" --turn 1-2`, then `"look Lightning" "read 3" "close" "play Star" "play Lightning"`.
+- Ice and lock, in a game that still has locks: `$G launch --table "Sprout,Star:tapped,Flower:tapped,Rain:locked" --turn 3-4`, then `"play Sprout > Star#2 pay Flower" "expect Flower=frozen Star#2=up" "undo"`. The first Star of that table has a lock, so choosing it has to fail.
 - The free card of a new turn: `$G launch --stage free --table Star:tapped`, then `"play Star" "expect Star=up price=1"`.
 - Giving up: `"give-up" "expect stage=lost" "reload" "new-game" "expect round=1 points=0"`.
 - Old games: `$G launch --old list`, and then each one.
