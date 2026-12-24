@@ -1,4 +1,5 @@
 {
+  // Only to run it on this computer. Alchemy publishes: see /alchemy.run.ts.
   "name": "girazo",
   "main": "src/worker.ts",
   "compatibility_date": "2026-11-24",

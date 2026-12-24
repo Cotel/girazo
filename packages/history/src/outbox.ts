@@ -1,6 +1,21 @@
-import { Array, Effect, Option, Schedule, Schema } from "effect";
+import {
+  Array,
+  Boolean,
+  Context,
+  Effect,
+  Function,
+  Layer,
+  Option,
+  Ref,
+  Schedule,
+  Schema,
+  Semaphore,
+  SynchronizedRef,
+} from "effect";
+import { KeyValueStore } from "effect/persistence";
 
 import * as Contract from "./contract.ts";
+import * as Courier from "./courier.ts";
 
 const key = "girazo:outbox:2";
 
@@ -8,10 +23,8 @@ const key = "girazo:outbox:2";
 const oldKey = "girazo:outbox";
 const limit = 12;
 
-export interface StoragePort {
-  readonly read: (key: string) => string | null;
-  readonly write: (key: string, value: string) => void;
-}
+// The server has it, or will never take it: sending it again changes nothing.
+const isSettled = (status: number) => [204, 400, 413, 415].includes(status);
 
 const decodeQueue = Schema.decodeUnknownOption(
   Schema.fromJsonString(
@@ -19,117 +32,138 @@ const decodeQueue = Schema.decodeUnknownOption(
   )
 );
 
-const readQueue = (value: string | null) =>
+const readQueue = (value: string | undefined) =>
   Option.getOrElse(decodeQueue(value), Array.empty<Contract.Snapshot>);
 
-export const make = <E>(
-  store: StoragePort,
-  send: (
-    snapshot: Contract.Snapshot
-  ) => Effect.Effect<Pick<Response, "status">, E>
-) => {
-  let cached = store.read(key);
-  let pending = readQueue(cached);
+interface Pending {
+  readonly games: readonly Contract.Snapshot[];
+  /** What this tab last saw stored: anything else came from another tab. */
+  readonly stored: string | undefined;
+}
 
-  // Re-read before each change, including acknowledgements from a slow POST.
-  const refresh = () => {
-    const latest = store.read(key);
+/** Games wait here, in the browser, until the server has them. */
+export class Outbox extends Context.Service<
+  Outbox,
+  {
+    readonly enqueue: (snapshot: Contract.Snapshot) => Effect.Effect<void>;
+    /** Sends what waits, unless the last attempt failed. */
+    readonly drain: Effect.Effect<void>;
+    /** Tries again after a failure. */
+    readonly resume: Effect.Effect<void>;
+    /** Tries again every two minutes, until it fails three times in a row. */
+    readonly watch: Effect.Effect<void>;
+  }
+>()("girazo/Outbox") {}
 
-    if (latest !== cached) {
-      pending = Option.getOrElse(decodeQueue(latest), () => pending);
-      cached = latest;
-    }
+export const make = Effect.gen(function* makeOutbox() {
+  const store = yield* KeyValueStore.KeyValueStore;
+  const { send } = yield* Courier.Courier;
+
+  const read = (name: string) =>
+    Effect.orElseSucceed(store.get(name), Function.constUndefined);
+
+  // Without storage the games still wait in memory.
+  const persist = (pending: Pending, games: readonly Contract.Snapshot[]) => {
+    const stored = JSON.stringify(games);
+
+    return store.set(key, stored).pipe(
+      Effect.as({ games, stored }),
+      Effect.orElseSucceed(() => ({ ...pending, games }))
+    );
   };
 
-  let busy = false;
-  let cooling = false;
-  let failures = 0;
-  let requested = false;
+  const refresh = Effect.fnUntraced(function* refresh(pending: Pending) {
+    const stored = yield* read(key);
 
-  const persist = () => {
-    const serialized = JSON.stringify(pending);
-    store.write(key, serialized);
+    return stored === pending.stored
+      ? pending
+      : {
+          games: Option.getOrElse(decodeQueue(stored), () => pending.games),
+          stored,
+        };
+  });
 
-    if (store.read(key) === serialized) {
-      cached = serialized;
-    }
-  };
+  const stored = yield* read(key);
+
+  const pending = yield* SynchronizedRef.make<Pending>({
+    games: readQueue(stored),
+    stored,
+  });
 
   // An old tab still open may send the same games: the server keeps only one.
-  const left = readQueue(store.read(oldKey));
+  const left = yield* Effect.map(read(oldKey), readQueue);
 
   if (Array.isReadonlyArrayNonEmpty(left)) {
-    pending = Array.takeRight([...left, ...pending], limit);
-    persist();
-    store.write(oldKey, "[]");
+    yield* SynchronizedRef.updateEffect(pending, (current) =>
+      persist(current, Array.takeRight([...left, ...current.games], limit))
+    );
+    yield* Effect.ignore(store.set(oldKey, "[]"));
   }
 
-  const enqueue = (snapshot: Contract.Snapshot) => {
-    refresh();
-    pending = Array.takeRight(
-      [...Array.filter(pending, (item) => item.id !== snapshot.id), snapshot],
-      limit
+  // Another tab may have written since: every change starts by reading again.
+  const change = (
+    edit: (games: readonly Contract.Snapshot[]) => readonly Contract.Snapshot[]
+  ) =>
+    SynchronizedRef.updateEffect(pending, (current) =>
+      Effect.flatMap(refresh(current), (fresh) =>
+        persist(fresh, edit(fresh.games))
+      )
     );
-    persist();
-  };
 
-  const drain = Effect.gen(function* drainQueue() {
-    if (cooling) {
-      return;
-    }
+  const failures = yield* Ref.make(0);
+  const isCooling = yield* Ref.make(false);
+  const oneAtATime = yield* Semaphore.make(1);
 
-    if (busy) {
-      requested = true;
+  const sendAll = Effect.gen(function* sendAll() {
+    const { games } = yield* SynchronizedRef.updateAndGetEffect(
+      pending,
+      refresh
+    );
 
-      return;
-    }
+    for (const snapshot of games) {
+      const maybeStatus = yield* send(snapshot);
 
-    busy = true;
+      if (!Option.exists(maybeStatus, isSettled)) {
+        yield* Ref.update(failures, (count) => count + 1);
+        yield* Ref.set(isCooling, true);
 
-    try {
-      do {
-        requested = false;
-        refresh();
+        return;
+      }
 
-        for (const snapshot of pending) {
-          const response = yield* Effect.option(send(snapshot));
-
-          if (
-            Option.isNone(response) ||
-            ![204, 400, 413, 415].includes(response.value.status)
-          ) {
-            failures += 1;
-            cooling = true;
-
-            return;
-          }
-
-          failures = 0;
-
-          // A newer revision may have arrived while this request was in flight.
-          refresh();
-          pending = Array.filter(
-            pending,
-            (item) =>
-              item.id !== snapshot.id || item.revision !== snapshot.revision
-          );
-          persist();
-        }
-      } while (requested);
-    } finally {
-      busy = false;
+      yield* Ref.set(failures, 0);
+      // A newer revision may have arrived while this one was on its way.
+      yield* change(
+        Array.filter(
+          (item) =>
+            item.id !== snapshot.id || item.revision !== snapshot.revision
+        )
+      );
     }
   });
 
-  const resume = Effect.gen(function* retryPending() {
-    cooling = false;
-    yield* drain;
+  const drain = Semaphore.withPermit(
+    oneAtATime,
+    Effect.when(sendAll, Effect.map(Ref.get(isCooling), Boolean.not))
+  ).pipe(Effect.asVoid);
+
+  const resume = Effect.andThen(Ref.set(isCooling, false), drain);
+
+  return Outbox.of({
+    drain,
+    enqueue: (snapshot) =>
+      change((games) =>
+        Array.takeRight(
+          [...Array.filter(games, (item) => item.id !== snapshot.id), snapshot],
+          limit
+        )
+      ),
+    resume,
+    watch: Effect.gen(function* retry() {
+      if ((yield* Ref.get(failures)) < 3) {
+        yield* resume;
+      }
+    }).pipe(Effect.repeat(Schedule.spaced("2 minutes")), Effect.asVoid),
   });
+});
 
-  const watch = Effect.repeat(
-    Effect.suspend(() => (failures < 3 ? resume : Effect.void)),
-    Schedule.spaced("2 minutes")
-  );
-
-  return { drain, enqueue, resume, watch };
-};
+export const layer = Layer.effect(Outbox, make);

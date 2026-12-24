@@ -5,10 +5,22 @@ import * as Card from "@girazo/rules/card";
 import * as Game from "@girazo/rules/game";
 import * as Move from "@girazo/rules/move";
 import * as Run from "@girazo/rules/run";
-import { Array, Effect, Option, Result, Schema } from "effect";
+import {
+  Array,
+  Context,
+  Effect,
+  Fiber,
+  Layer,
+  Option,
+  Result,
+  Schema,
+} from "effect";
+import { SecureRandom } from "effect/crypto";
+import { KeyValueStore } from "effect/persistence";
 import { TestClock } from "effect/testing";
 
 import * as Contract from "../src/contract.ts";
+import * as Courier from "../src/courier.ts";
 import * as Outbox from "../src/outbox.ts";
 import * as Recorder from "../src/recorder.ts";
 import * as Replay from "../src/replay.ts";
@@ -61,55 +73,74 @@ const decodeFirstEdition = Schema.decodeEffect(
   Schema.fromJsonString(Schema.Array(Contract.SnapshotSchema))
 );
 
-const accepted = () => Effect.succeed(new Response(null, { status: 204 }));
+type Send = (typeof Courier.Courier)["Service"]["send"];
 
-const storage = (): Outbox.StoragePort => {
-  const data = new Map<string, string>();
+const answer =
+  (status: number): Send =>
+  () =>
+    Effect.succeedSome(status);
 
-  return {
-    read: (key) => data.get(key) ?? null,
-    write: (key, value) => {
-      data.set(key, value);
-    },
-  };
-};
+const accepted = answer(204);
+const unavailable = answer(503);
 
-const unavailable = () => Effect.succeed(new Response(null, { status: 503 }));
+const storage = Effect.map(
+  Layer.build(Layer.fresh(KeyValueStore.layerMemory)),
+  Context.get(KeyValueStore.KeyValueStore)
+);
 
-const snapshot = (store: Outbox.StoragePort) =>
-  Option.getOrThrow(Contract.decode(store.read("girazo:history")));
+const openOutbox = (store: KeyValueStore.KeyValueStore, send: Send) =>
+  Outbox.make.pipe(
+    Effect.provideService(KeyValueStore.KeyValueStore, store),
+    Effect.provideService(Courier.Courier, { send })
+  );
+
+type Queue = Effect.Success<ReturnType<typeof openOutbox>>;
+
+const openRecorder = (store: KeyValueStore.KeyValueStore, outbox: Queue) =>
+  Recorder.make.pipe(
+    Effect.provideService(KeyValueStore.KeyValueStore, store),
+    Effect.provideService(Outbox.Outbox, outbox),
+    Effect.provide(SecureRandom.layerWebCrypto)
+  );
+
+const openTab = (store: KeyValueStore.KeyValueStore, send: Send) =>
+  Effect.flatMap(openOutbox(store, send), (outbox) =>
+    openRecorder(store, outbox)
+  );
+
+const snapshot = (store: KeyValueStore.KeyValueStore) =>
+  Effect.map(store.get("girazo:history"), (stored) =>
+    Option.getOrThrow(Contract.decode(stored))
+  );
 
 describe("game history", () => {
   it.effect(
     "replays the recorded board, including the offer, the pick and surrender",
     () =>
       Effect.gen(function* recordRound() {
-        const store = storage();
+        const store = yield* storage;
 
-        const queue = Outbox.make(store, () =>
-          Effect.succeed(new Response(null, { status: 204 }))
-        );
-
-        Recorder.applyMark(store, "#mark=1");
-        const { record } = Recorder.recorder(store, queue);
+        const queue = yield* openOutbox(store, accepted);
+        const { applyMark, record } = yield* openRecorder(store, queue);
+        yield* applyMark("#mark=1");
         let game = Game.start(5);
         const fate = yield* Game.castFate(game);
         let run = Run.start(fate);
-        record({ game }, { fate, run });
+        yield* record({ game }, { fate, run });
 
         for (const move of firstRound) {
           const step = Result.getOrThrow(Run.play(fate, run, move));
           ({ run } = step);
           game = { ...Game.start(5), moves: Array.append(game.moves, move) };
-          record({ game }, { fate, run });
+          yield* record({ game }, { fate, run });
         }
 
-        const before = snapshot(store);
-        Recorder.applyMark(store, "#mark=0");
-        const reload = Recorder.recorder(store, queue);
-        reload.record({ game }, { fate, run });
-        reload.record({ game, hasGivenUp: true }, { fate, run });
-        const saved = snapshot(store);
+        const before = yield* snapshot(store);
+        yield* applyMark("#mark=0");
+        const reload = yield* openRecorder(store, queue);
+        yield* reload.record({ game }, { fate, run });
+        yield* reload.record({ game, hasGivenUp: true }, { fate, run });
+        const saved = yield* snapshot(store);
         const verification = yield* Replay.verify(saved);
 
         assert.strictEqual(verification.verification, "Verified");
@@ -165,27 +196,30 @@ describe("game history", () => {
     "keeps the latest undo offline, pauses on quota errors and retries after reload",
     () =>
       Effect.gen(function* offline() {
-        const store = storage();
+        const store = yield* storage;
         let requests = 0;
 
-        const failing = Outbox.make(store, () =>
+        const failing = yield* openOutbox(store, () =>
           Effect.sync(() => {
             requests += 1;
 
-            return new Response(null, { status: 429 });
+            return Option.some(429);
           })
         );
 
-        const { record } = Recorder.recorder(store, failing);
+        const { record } = yield* openRecorder(store, failing);
         const game = Game.start(5);
         const fate = yield* Game.castFate(game);
         const run = Run.start(fate);
-        record({ game }, { fate, run });
+        yield* record({ game }, { fate, run });
         const move = turn(1);
         const step = Result.getOrThrow(Run.play(fate, run, move));
-        record({ game: { ...game, moves: [move] } }, { fate, run: step.run });
-        const played = snapshot(store);
-        record({ game }, { fate, run });
+        yield* record(
+          { game: { ...game, moves: [move] } },
+          { fate, run: step.run }
+        );
+        const played = yield* snapshot(store);
+        yield* record({ game }, { fate, run });
         yield* failing.drain;
         assert.strictEqual(requests, 1);
 
@@ -195,18 +229,19 @@ describe("game history", () => {
 
         const sent: Contract.Snapshot[] = [];
 
-        const restored = Outbox.make(store, (item) =>
+        const restored = yield* openOutbox(store, (item) =>
           Effect.sync(() => {
             sent.push(item);
 
-            return new Response(null, { status: 204 });
+            return Option.some(204);
           })
         );
 
         yield* restored.drain;
         yield* restored.drain;
 
-        assert.deepStrictEqual(sent, [snapshot(store)]);
+        const last = yield* snapshot(store);
+        assert.deepStrictEqual(sent, [last]);
         assert.strictEqual(sent[0]?.id, played.id);
         assert.strictEqual(sent[0]?.revision, played.revision + 1);
         assert.deepStrictEqual(sent[0]?.game.moves, []);
@@ -215,36 +250,36 @@ describe("game history", () => {
 
   it.effect("forks a stale tab and keeps both pending games when offline", () =>
     Effect.gen(function* tabs() {
-      const store = storage();
-      const first = Recorder.recorder(store, Outbox.make(store, unavailable));
+      const store = yield* storage;
+      const first = yield* openTab(store, unavailable);
       const game = Game.start(5);
       const fate = yield* Game.castFate(game);
       const run = Run.start(fate);
       const board = { fate, run };
 
-      first.record({ game }, board);
-      const second = Recorder.recorder(store, Outbox.make(store, unavailable));
-      second.record({ game }, board);
-      first.record({ game, hasGivenUp: true }, board);
-      const finished = snapshot(store);
+      yield* first.record({ game }, board);
+      const second = yield* openTab(store, unavailable);
+      yield* second.record({ game }, board);
+      yield* first.record({ game, hasGivenUp: true }, board);
+      const finished = yield* snapshot(store);
       const move = turn(1);
       const step = Result.getOrThrow(Run.play(fate, run, move));
-      second.record(
+      yield* second.record(
         { game: { ...game, moves: [move] } },
         { fate, run: step.run }
       );
-      const fork = snapshot(store);
+      const fork = yield* snapshot(store);
 
       assert.notStrictEqual(finished.id, fork.id);
       assert.strictEqual(fork.revision, 1);
 
       const sent: Contract.Snapshot[] = [];
 
-      const queue = Outbox.make(store, (item) =>
+      const queue = yield* openOutbox(store, (item) =>
         Effect.sync(() => {
           sent.push(item);
 
-          return new Response(null, { status: 204 });
+          return Option.some(204);
         })
       );
 
@@ -337,54 +372,55 @@ describe("game history", () => {
     "remembers a finished game across subsequent writes in other tabs",
     () =>
       Effect.gen(function* threeTabs() {
-        const store = storage();
+        const store = yield* storage;
 
-        const tab = () =>
-          Recorder.recorder(store, Outbox.make(store, unavailable));
+        const tab = openTab(store, unavailable);
 
         const game = Game.start(5);
         const fate = yield* Game.castFate(game);
         const board = { fate, run: Run.start(fate) };
-        const first = tab();
-        first.record({ game }, board);
-        const second = tab();
-        const third = tab();
-        second.record({ game }, board);
-        third.record({ game }, board);
-        first.record({ game, hasGivenUp: true }, board);
-        const finished = snapshot(store);
+        const first = yield* tab;
+        yield* first.record({ game }, board);
+        const second = yield* tab;
+        const third = yield* tab;
+        yield* second.record({ game }, board);
+        yield* third.record({ game }, board);
+        yield* first.record({ game, hasGivenUp: true }, board);
+        const finished = yield* snapshot(store);
 
-        const notify = () => {
-          const change = {
+        const lastChange = Effect.map(
+          store.get("girazo:history"),
+          (stored) => ({
             key: "girazo:history",
-            newValue: store.read("girazo:history"),
-          };
+            newValue: stored ?? null,
+          })
+        );
 
-          second.onStorage(change);
-          third.onStorage(change);
-        };
+        const notify = Effect.gen(function* notify() {
+          const change = yield* lastChange;
 
-        notify();
+          yield* second.noticeChange(change);
+          yield* third.noticeChange(change);
+        });
+
+        yield* notify;
 
         const next = Game.start(7);
         const nextFate = yield* Game.castFate(next);
-        first.record(
+        yield* first.record(
           { game: next },
           { fate: nextFate, run: Run.start(nextFate) }
         );
-        notify();
+        yield* notify;
         const move = turn(1);
         const { run } = Result.getOrThrow(Run.play(fate, board.run, move));
         const save = { game: { ...game, moves: [move] } };
-        second.record({ game }, board);
-        second.record(save, { fate, run });
-        const fork = snapshot(store);
-        third.onStorage({
-          key: "girazo:history",
-          newValue: store.read("girazo:history"),
-        });
-        third.record(save, { fate, run });
-        const other = snapshot(store);
+        yield* second.record({ game }, board);
+        yield* second.record(save, { fate, run });
+        const fork = yield* snapshot(store);
+        yield* Effect.flatMap(lastChange, third.noticeChange);
+        yield* third.record(save, { fate, run });
+        const other = yield* snapshot(store);
 
         assert.notStrictEqual(finished.id, fork.id);
         assert.notStrictEqual(finished.id, other.id);
@@ -396,26 +432,25 @@ describe("game history", () => {
     "keeps a normal reload but forks when only the save rolled back",
     () =>
       Effect.gen(function* reload() {
-        const store = storage();
+        const store = yield* storage;
 
-        const tab = () =>
-          Recorder.recorder(store, Outbox.make(store, unavailable));
+        const tab = openTab(store, unavailable);
 
         const game = Game.start(5);
         const fate = yield* Game.castFate(game);
         const board = { fate, run: Run.start(fate) };
-        const first = tab();
-        first.record({ game }, board);
-        const initial = snapshot(store);
-        const resumed = tab();
-        resumed.record({ game: Game.start(5) }, board);
-        resumed.record({ game, hasGivenUp: true }, board);
-        const finished = snapshot(store);
+        const first = yield* tab;
+        yield* first.record({ game }, board);
+        const initial = yield* snapshot(store);
+        const resumed = yield* tab;
+        yield* resumed.record({ game: Game.start(5) }, board);
+        yield* resumed.record({ game, hasGivenUp: true }, board);
+        const finished = yield* snapshot(store);
 
         assert.strictEqual(initial.id, finished.id);
-        const stale = tab();
-        stale.record({ game }, board);
-        const recovered = snapshot(store);
+        const stale = yield* tab;
+        yield* stale.record({ game }, board);
+        const recovered = yield* snapshot(store);
 
         assert.notStrictEqual(recovered.id, finished.id);
         assert.strictEqual(recovered.revision, 1);
@@ -429,38 +464,42 @@ describe("game history", () => {
         const save = yield* decodeSave(read("fixtures/shop-game.json"));
 
         const fate = yield* Game.castFate(save.game);
-        const store = storage();
+        const store = yield* storage;
 
-        const { record } = Recorder.recorder(
-          store,
-          Outbox.make(store, accepted)
-        );
+        const { record } = yield* openTab(store, accepted);
 
-        const show = (moves: readonly Move.Move[]) => {
+        const show = Effect.fnUntraced(function* show(
+          moves: readonly Move.Move[]
+        ) {
           const game = { ...save.game, moves };
           const run = Result.getOrThrow(Game.replay(fate, moves, game));
-          record({ game }, { fate, run });
+          yield* record({ game }, { fate, run });
 
-          return snapshot(store).results.rounds;
-        };
+          const { results } = yield* snapshot(store);
+
+          return results.rounds;
+        });
 
         const { moves } = save.game;
         const renew = cases.RenewOffer.make({});
         const remove = cases.RemoveCard.make({ kind: "Star" });
-        const opened = show(moves);
-        show([...moves, remove]);
-        const undone = show(moves);
-        show([...moves, renew]);
-        show([...moves, renew, remove]);
+        const opened = yield* show(moves);
+        yield* show([...moves, remove]);
+        const undone = yield* show(moves);
+        yield* show([...moves, renew]);
+        yield* show([...moves, renew, remove]);
 
-        const rounds = show([
+        const rounds = yield* show([
           ...moves,
           renew,
           remove,
           cases.AddCard.make({ kind: "Spider" }),
         ]);
 
-        const verification = yield* Replay.verify(snapshot(store));
+        const verification = yield* Effect.flatMap(
+          snapshot(store),
+          Replay.verify
+        );
 
         assert.deepStrictEqual(undone, opened);
         assert.deepStrictEqual(rounds[2], {
@@ -533,20 +572,25 @@ describe("game history", () => {
         assert.isNull(Report.shopping(old.results.rounds));
       }
 
-      const store = storage();
-      store.write("girazo:history", JSON.stringify(pending));
-      const { record } = Recorder.recorder(store, Outbox.make(store, accepted));
+      const store = yield* storage;
+      yield* store.set("girazo:history", JSON.stringify(pending));
+      const { record } = yield* openTab(store, accepted);
       const fate = yield* Game.castFate(pending.game);
 
-      const show = (moves: readonly Move.Move[]) => {
+      const show = Effect.fnUntraced(function* show(
+        moves: readonly Move.Move[]
+      ) {
         const game = { ...pending.game, moves };
         const run = Result.getOrThrow(Game.replay(fate, moves, game));
-        record({ game, hasGivenUp: false }, { fate, run });
-      };
+        yield* record({ game, hasGivenUp: false }, { fate, run });
+      });
 
-      show(pending.game.moves);
-      show([...pending.game.moves, cases.RemoveCard.make({ kind: "Eye" })]);
-      const continued = snapshot(store);
+      yield* show(pending.game.moves);
+      yield* show([
+        ...pending.game.moves,
+        cases.RemoveCard.make({ kind: "Eye" }),
+      ]);
+      const continued = yield* snapshot(store);
       const verdict = yield* Replay.verify(continued);
 
       assert.strictEqual(continued.id, pending.id);
@@ -563,35 +607,109 @@ describe("game history", () => {
   it.effect("sends what an older tab left, and leaves its queue alone", () =>
     Effect.gen(function* olderTab() {
       const left = yield* decodeFirstEdition(read("fixtures/edition-1.json"));
-      const store = storage();
-      store.write("girazo:outbox", JSON.stringify(left));
+      const store = yield* storage;
+      yield* store.set("girazo:outbox", JSON.stringify(left));
       const sent: Contract.Snapshot[] = [];
 
-      const queue = Outbox.make(store, (item) =>
+      const queue = yield* openOutbox(store, (item) =>
         Effect.sync(() => {
           sent.push(item);
 
-          return new Response(null, { status: 204 });
+          return Option.some(204);
         })
       );
 
-      const adopted = store.read("girazo:outbox");
+      const adopted = yield* store.get("girazo:outbox");
       yield* queue.drain;
 
-      const { record } = Recorder.recorder(
-        store,
-        Outbox.make(store, unavailable)
-      );
+      const { record } = yield* openTab(store, unavailable);
 
       const game = Game.start(5);
       const fate = yield* Game.castFate(game);
       const run = Run.start(fate);
-      record({ game }, { fate, run });
-      record({ game, hasGivenUp: true }, { fate, run });
+      yield* record({ game }, { fate, run });
+      yield* record({ game, hasGivenUp: true }, { fate, run });
+
+      const emptied = yield* store.get("girazo:outbox");
 
       assert.deepStrictEqual(sent, left);
       assert.strictEqual(adopted, "[]");
-      assert.strictEqual(store.read("girazo:outbox"), "[]");
+      assert.strictEqual(emptied, "[]");
+    })
+  );
+
+  it.effect(
+    "starts to send at once, before the page that asked goes away",
+    () =>
+      Effect.gen(function* leaving() {
+        const store = yield* storage;
+
+        const [game] = yield* decodeFirstEdition(
+          read("fixtures/edition-1.json")
+        );
+
+        const sent: Contract.Snapshot[] = [];
+
+        const outbox = yield* openOutbox(store, (item) => {
+          sent.push(item);
+
+          return Effect.never;
+        });
+
+        const waiting = Option.getOrThrow(Option.fromNullishOr(game));
+        yield* outbox.enqueue(waiting);
+
+        const fiber = yield* Effect.forkChild(outbox.drain, {
+          startImmediately: true,
+        });
+
+        const atOnce = sent.length;
+
+        yield* Fiber.interrupt(fiber);
+
+        assert.strictEqual(atOnce, 1);
+      })
+  );
+
+  it.effect("records and sends when the browser refuses to store", () =>
+    Effect.gen(function* refused() {
+      const refusal = new KeyValueStore.KeyValueStoreError({
+        message: "Refused",
+        method: "set",
+      });
+
+      const store = KeyValueStore.makeStringOnly({
+        clear: Effect.fail(refusal),
+        clearPrefix: () => Effect.fail(refusal),
+        get: () => Effect.fail(refusal),
+        keys: Effect.fail(refusal),
+        remove: () => Effect.fail(refusal),
+        set: () => Effect.fail(refusal),
+        size: Effect.fail(refusal),
+      });
+
+      const sent: Contract.Snapshot[] = [];
+
+      const outbox = yield* openOutbox(store, (item) =>
+        Effect.sync(() => {
+          sent.push(item);
+
+          return Option.some(204);
+        })
+      );
+
+      const { record } = yield* openRecorder(store, outbox);
+      const game = Game.start(5);
+      const fate = yield* Game.castFate(game);
+      const board = { fate, run: Run.start(fate) };
+      yield* record({ game }, board);
+      yield* record({ game, hasGivenUp: true }, board);
+      yield* outbox.drain;
+
+      assert.deepStrictEqual(
+        Array.map(sent, ({ results, revision }) => [results.ending, revision]),
+        [["GaveUp", 2]]
+      );
     })
   );
 });

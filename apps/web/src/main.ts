@@ -198,7 +198,7 @@ const rehearse = (speaker: Speaker.Speaker) =>
 const program = Effect.gen(function* playGirazo() {
   const { load, store } = yield* SaveStore.SaveStore;
 
-  const observe = Observer.connect();
+  const { observe } = yield* Observer.Observer;
   const maybeSave = yield* load;
 
   const opening = yield* Option.match(maybeSave, {
@@ -245,7 +245,7 @@ const program = Effect.gen(function* playGirazo() {
     if (Option.isNone(view.maybeLesson)) {
       const save = Session.toSave(view.session);
       yield* store(save);
-      observe(save, view.session);
+      yield* observe(save, view.session);
     }
   });
 
@@ -276,6 +276,7 @@ Effect.runFork(
     Effect.provide([
       SaveStore.layerLocalStorage,
       SettingsStore.layerLocalStorage,
+      Observer.layer,
     ]),
     Effect.tapCause((cause) =>
       Effect.andThen(Effect.logError(cause), showFailure)

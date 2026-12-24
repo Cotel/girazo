@@ -1,11 +1,21 @@
 import type * as Fate from "@girazo/rules/fate";
 import * as Move from "@girazo/rules/move";
 import type * as Run from "@girazo/rules/run";
-import { Array, Effect, Equal, Option } from "effect";
+import {
+  Array,
+  Context,
+  Effect,
+  Equal,
+  Function,
+  Layer,
+  Option,
+  SynchronizedRef,
+} from "effect";
 import { SecureRandom } from "effect/crypto";
+import { KeyValueStore } from "effect/persistence";
 
 import * as Contract from "./contract.ts";
-import type * as Outbox from "./outbox.ts";
+import * as Outbox from "./outbox.ts";
 import * as Replay from "./replay.ts";
 
 const currentKey = "girazo:history";
@@ -54,152 +64,220 @@ const shouldSend = (
       game.moves.length < previous.game.moves.length,
   });
 
-const uuid = Effect.gen(function* uuid() {
-  const random = yield* SecureRandom.SecureRandom;
+const isSameSave = (before: Contract.Snapshot, save: Contract.Save) =>
+  before.hasGivenUp === save.hasGivenUp;
 
-  return yield* random.uuidV4();
-}).pipe(Effect.provide(SecureRandom.layerWebCrypto));
+/** What this tab knows of the game it is writing down. */
+interface Tab {
+  readonly maybeCurrent: Option.Option<Contract.Snapshot>;
+  readonly isOpening: boolean;
+  readonly hasChangedElsewhere: boolean;
+}
 
-export const applyMark = (store: Outbox.StoragePort, hash: string) => {
-  const params = new URLSearchParams(hash.slice(1));
-  const mark = params.get("mark");
-
-  if (mark !== "1" && mark !== "0") {
-    return Option.none<string>();
+export class Recorder extends Context.Service<
+  Recorder,
+  {
+    /** Writes the game down, and sends it when a turn or a choice ends. */
+    readonly record: (save: Contract.Save, board: Board) => Effect.Effect<void>;
+    /** Another tab wrote in the storage they share. */
+    readonly noticeChange: (
+      change: Pick<StorageEvent, "key" | "newValue">
+    ) => Effect.Effect<void>;
+    /** Reads `#mark=1` or `#mark=0`, and gives the address back without it. */
+    readonly applyMark: (hash: string) => Effect.Effect<Option.Option<string>>;
   }
+>()("girazo/Recorder") {}
 
-  store.write(markKey, mark);
-  params.delete("mark");
+export const make = Effect.gen(function* makeRecorder() {
+  const store = yield* KeyValueStore.KeyValueStore;
+  const outbox = yield* Outbox.Outbox;
+  const random = yield* SecureRandom.SecureRandom;
+  const scope = yield* Effect.scope;
 
-  return Option.some(params.size === 0 ? "" : `#${params.toString()}`);
-};
+  const read = (name: string) =>
+    Effect.orElseSucceed(store.get(name), Function.constUndefined);
 
-const identity = (
-  store: Outbox.StoragePort,
-  before: Option.Option<Contract.Snapshot>,
-  forkRequired: boolean
-) => {
-  if (Option.isSome(before)) {
-    const previous = before.value;
-    const saved = Contract.decodeIdentity(store.read(currentKey));
+  // Without storage the game is still recorded, until the tab closes.
+  const write = (name: string, value: string) =>
+    Effect.ignore(store.set(name, value));
 
-    const fork =
-      forkRequired ||
+  const maybeStored = yield* Effect.map(read(currentKey), Contract.decode);
+
+  const tab = yield* SynchronizedRef.make<Tab>({
+    hasChangedElsewhere: false,
+    isOpening: true,
+    maybeCurrent: maybeStored,
+  });
+
+  const firstIdentity = Effect.gen(function* firstIdentity() {
+    return {
+      id: yield* random.uuidV4(),
+      marked: (yield* read(markKey)) === "1",
+      revision: 1,
+    };
+  });
+
+  const nextIdentity = Effect.fnUntraced(function* nextIdentity(
+    previous: Contract.Snapshot,
+    isForkRequired: boolean
+  ) {
+    const maybeSaved = yield* Effect.map(
+      read(currentKey),
+      Contract.decodeIdentity
+    );
+
+    const isFork =
+      isForkRequired ||
       Option.exists(
-        saved,
+        maybeSaved,
         (item) => item.id === previous.id && item.revision !== previous.revision
       );
 
     return {
-      id: fork ? Effect.runSync(uuid) : previous.id,
+      id: isFork ? yield* random.uuidV4() : previous.id,
       marked: previous.marked,
-      revision: fork ? 1 : previous.revision + 1,
+      revision: isFork ? 1 : previous.revision + 1,
     };
-  }
+  });
 
-  return {
-    id: Effect.runSync(uuid),
-    marked: store.read(markKey) === "1",
-    revision: 1,
-  };
-};
-
-export const recorder = (
-  store: Outbox.StoragePort,
-  queue: ReturnType<typeof Outbox.make>
-) => {
-  let current = Contract.decode(store.read(currentKey));
-  let opening = true;
-
-  let changedElsewhere = false;
-
-  // The shared slot may already contain the next game by the time we play.
-  const onStorage = ({
-    key,
-    newValue,
-  }: Pick<StorageEvent, "key" | "newValue">) => {
-    if (key !== currentKey || Option.isNone(current)) {
-      return;
-    }
-
-    const { id } = current.value;
-
-    if (
-      Option.exists(Contract.decodeIdentity(newValue), (item) => item.id === id)
-    ) {
-      changedElsewhere = true;
-    }
-  };
-
-  const record = (save: Contract.Save, board: Board) => {
+  const writeDown = Effect.fnUntraced(function* writeDown(
+    { hasChangedElsewhere, isOpening, maybeCurrent }: Tab,
+    save: Contract.Save,
+    board: Board
+  ) {
     const { game } = save;
 
-    const before = Option.filter(
-      current,
+    const maybeBefore = Option.filter(
+      maybeCurrent,
       (item) => item.game.seed === game.seed
     );
 
-    const first = opening;
-    opening = false;
+    const unchanged = {
+      hasChangedElsewhere,
+      isOpening: false,
+      maybeCurrent,
+    } satisfies Tab;
 
     if (
-      Option.isSome(before) &&
-      before.value.game === game &&
-      before.value.hasGivenUp === save.hasGivenUp
+      Option.exists(
+        maybeBefore,
+        (before) => before.game === game && isSameSave(before, save)
+      )
     ) {
-      return;
+      return [false, unchanged] as const;
     }
-
-    const established = Option.isSome(before);
 
     if (
-      first &&
-      established &&
-      Equal.equals(before.value.game, game) &&
-      before.value.hasGivenUp === save.hasGivenUp
+      isOpening &&
+      Option.exists(
+        maybeBefore,
+        (before) => Equal.equals(before.game, game) && isSameSave(before, save)
+      )
     ) {
-      current = Option.some({ ...before.value, ...save });
-
-      return;
+      return [
+        false,
+        {
+          ...unchanged,
+          maybeCurrent: Option.map(maybeBefore, (before) => ({
+            ...before,
+            ...save,
+          })),
+        },
+      ] as const;
     }
 
-    const results =
-      !first && established
-        ? Option.some(observed(before.value, save, board))
+    const maybeResults =
+      !isOpening && Option.isSome(maybeBefore)
+        ? Option.some(observed(maybeBefore.value, save, board))
         : Replay.reconstruct(board.fate, save);
 
-    if (Option.isNone(results)) {
-      return;
+    if (Option.isNone(maybeResults)) {
+      return [false, unchanged] as const;
     }
 
     // An unchanged opening returned above. If the save and history disagree,
     // a reload must not revive the UUID of an already finished game.
+    const identity = yield* Option.match(maybeBefore, {
+      onNone: () => firstIdentity,
+      onSome: (before) =>
+        nextIdentity(before, isOpening || hasChangedElsewhere),
+    });
+
     const snapshot = {
-      ...identity(store, before, first || changedElsewhere),
+      ...identity,
       ...save,
       // A resumed run can include scores recorded by an older build.
-      edition: established ? before.value.edition : Contract.edition,
-      results: results.value,
-    };
+      edition: Option.match(maybeBefore, {
+        onNone: () => Contract.edition,
+        onSome: ({ edition }) => edition,
+      }),
+      results: maybeResults.value,
+    } satisfies Contract.Snapshot;
 
-    changedElsewhere = false;
-    current = Option.some(snapshot);
-    store.write(currentKey, JSON.stringify(snapshot));
+    yield* write(currentKey, JSON.stringify(snapshot));
 
-    if (
+    const isUntouched =
+      Option.isNone(maybeBefore) &&
       Array.isReadonlyArrayEmpty(game.moves) &&
-      save.hasGivenUp !== true &&
-      !established
+      save.hasGivenUp !== true;
+
+    if (!isUntouched) {
+      yield* outbox.enqueue(snapshot);
+    }
+
+    return [
+      !isUntouched && shouldSend(save, maybeBefore),
+      {
+        hasChangedElsewhere: false,
+        isOpening: false,
+        maybeCurrent: Option.some(snapshot),
+      },
+    ] as const;
+  });
+
+  return Recorder.of({
+    applyMark: Effect.fn("Recorder.applyMark")(function* applyMark(
+      hash: string
     ) {
-      return;
-    }
+      const params = new URLSearchParams(hash.slice(1));
+      const mark = params.get("mark");
 
-    queue.enqueue(snapshot);
+      if (mark !== "1" && mark !== "0") {
+        return Option.none();
+      }
 
-    if (shouldSend(save, before)) {
-      Effect.runFork(queue.drain);
-    }
-  };
+      yield* write(markKey, mark);
+      params.delete("mark");
 
-  return { record, onStorage };
-};
+      return Option.some(params.size === 0 ? "" : `#${params.toString()}`);
+    }),
+    // The shared slot may already contain the next game by the time we play.
+    noticeChange: ({ key, newValue }) =>
+      SynchronizedRef.update(tab, (current) => ({
+        ...current,
+        hasChangedElsewhere:
+          current.hasChangedElsewhere ||
+          (key === currentKey &&
+            Option.exists(current.maybeCurrent, ({ id }) =>
+              Option.exists(
+                Contract.decodeIdentity(newValue),
+                (item) => item.id === id
+              )
+            )),
+      })),
+    record: Effect.fn("Recorder.record")(function* record(
+      save: Contract.Save,
+      board: Board
+    ) {
+      const isDue = yield* SynchronizedRef.modifyEffect(tab, (current) =>
+        writeDown(current, save, board)
+      );
+
+      if (isDue) {
+        yield* Effect.forkIn(outbox.drain, scope);
+      }
+    }),
+  });
+});
+
+export const layer = Layer.effect(Recorder, make);

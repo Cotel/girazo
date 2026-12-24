@@ -12,8 +12,9 @@ Qué es una partida apuntada, cómo se comprueba y cómo se resume está en `pac
 | `src/d1/` | Lo único que conoce D1: escribir (`layer.ts`) y leer (`archive.ts`). |
 | `migrations/` | Las tablas. |
 | `scripts/` | La consulta: exportar (`export.ts`) y resumir (`stats.ts`). |
+| `wrangler.jsonc` | Escrito a mano, solo para probar en local y consultar esa base. No publica nada: de eso se encarga Alchemy. |
 
-La base y el Worker los crea [`alchemy.run.ts`](../../alchemy.run.ts), en la raíz.
+La base y el Worker los crea [`alchemy.run.ts`](../../alchemy.run.ts), en la raíz. Este código solo los usa: Cloudflare llama a `fetch` en `worker.ts` y le pasa la base ya creada en `env.HISTORY`. Por eso de Cloudflare solo se importan tipos.
 
 ## Cambiar de base
 

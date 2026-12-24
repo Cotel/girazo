@@ -7,7 +7,11 @@
         "name": "@effect/language-service",
         "diagnostics": false,
         "namespaceImportPackages": ["effect"],
-        "allowedUnstableApis": ["@effect/vitest"]
+        "allowedUnstableApis": [
+          "effect/crypto/SecureRandom",
+          "effect/persistence/KeyValueStore",
+          "@effect/vitest"
+        ]
       }
     ]
   },
