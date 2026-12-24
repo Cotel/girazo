@@ -107,7 +107,7 @@ export const CardSchema = Schema.Struct({
   isEphemeral: Schema.Boolean,
   /**
    * It cannot be straightened for the rest of the round. While upright it can
-   * still be tilted.
+   * still be tilted. Only the games dealt while there were locks have them.
    */
   isLocked: Schema.Boolean,
   kind: KindSchema,
@@ -122,6 +122,7 @@ export type Payment = "Freezing" | "Points" | "Removing";
 
 /** What is done to another card without paying the shared price. */
 export type Aim =
+  | "Chilling"
   | "Cloning"
   | "Locking"
   | "Straightening"
@@ -144,7 +145,7 @@ const aims: Partial<Record<Kind, Aim>> = {
   Arch: "Straightening",
   Broom: "Sweeping",
   Butterfly: "Cloning",
-  Spider: "Locking",
+  Spider: "Chilling",
   Wind: "Turning",
 };
 

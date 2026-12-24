@@ -23,7 +23,13 @@ const WAVE_POINTS = 2;
 
 const WAVE_RETURN_POINTS = 1;
 
-const LIGHTNING_POINTS = 7;
+const LIGHTNING_POINTS = 3;
+
+/** For each card already tilted this turn, however many times it was. */
+const FOLLOWED_CARD_POINTS = 1;
+
+/** What Lightning scored while it froze itself. */
+const OLD_LIGHTNING_POINTS = 7;
 
 const TURNED_CHERRY_POINTS = 2;
 
@@ -81,6 +87,9 @@ const YOYO_POINTS = 2;
 
 const IGLOO_POINTS = 3;
 
+/** For each other card that freezes, if it was free. */
+const IGLOO_ICE_POINTS = 4;
+
 const BROOM_POINTS = 7;
 
 const RAIN_POINTS = 1;
@@ -118,7 +127,7 @@ export type Phase = typeof PhaseSchema.Type;
 
 /**
  * The rules a move is played with. Saved games repeat each move with the ones
- * it was made under; every new move uses the current ones.
+ * it was made under; a new move uses those its game was dealt with.
  */
 const editions = [
   /** Flower, Moon, Mountain and Sun still scored the way they first did. */
@@ -130,6 +139,12 @@ const editions = [
    * Cherry scored when tilted, without piling up.
    */
   "BeforeBubble",
+  /**
+   * Spider locked a card for the round, and Lightning scored 7 and froze
+   * itself. The games dealt then, before the passive cards, are played like
+   * this to the end.
+   */
+  "WithLocks",
   "Current",
 ] as const;
 
@@ -149,6 +164,11 @@ export const RoundSchema = Schema.Struct({
   price: Schema.Int,
   table: Schema.Array(Card.CardSchema),
   turn: Schema.Int,
+  /**
+   * The cards tilted this turn, for Lightning. Each one is there once, however
+   * many times it was tilted, and stays after leaving the table.
+   */
+  turnedCards: Schema.Array(Card.IdSchema),
 });
 
 export type Round = typeof RoundSchema.Type;
@@ -156,6 +176,19 @@ export type Round = typeof RoundSchema.Type;
 /** Whether a move is played with the rules of that edition or older ones. */
 const isFrom = ({ edition }: Pick<Round, "edition">, reference: Edition) =>
   editions.indexOf(edition) <= editions.indexOf(reference);
+
+/** Whether Spider locks, Lightning freezes itself and Moon removes both. */
+export const hasLocks = (round: Pick<Round, "edition">) =>
+  isFrom(round, "WithLocks");
+
+/** What a card does to another one: Spider used to lock it. */
+export const aimOf = (
+  round: Pick<Round, "edition">,
+  kind: Card.Kind
+): Option.Option<Card.Aim> =>
+  kind === "Spider" && hasLocks(round)
+    ? Option.some("Locking")
+    : Card.aim(kind);
 
 /** What happened in a move, for the screen to tell. */
 export type Happening = Data.TaggedEnum<{
@@ -198,16 +231,20 @@ export interface Step {
   readonly round: Round;
 }
 
-export const deal = (order: readonly Card.Kind[]): Round => ({
+export const deal = (
+  order: readonly Card.Kind[],
+  edition: Edition = "Current"
+): Round => ({
   arrivals: Math.min(order.length, OPENING_HAND),
   drawPile: Array.drop(order, OPENING_HAND),
-  edition: "Current",
+  edition,
   multiplier: 1,
   phase: PhaseSchema.cases.Playing.make({}),
   points: 0,
   price: 1,
   table: Array.map(Array.take(order, OPENING_HAND), Card.arrive),
   turn: 1,
+  turnedCards: [],
 });
 
 export const findCard = (round: Round, id: Card.Id) =>
@@ -402,6 +439,7 @@ const isAffordable = (round: Round, target: Card.Id) => {
 };
 
 const canAim: Record<Card.Aim, (round: Round, card: Card.Card) => boolean> = {
+  Chilling: () => true,
   Cloning: (round, { kind }) => kind !== "Butterfly" && freeSpaces(round) > 0,
   Locking: (round, { upright }) => !isFrom(round, "BeforeLocks") || !upright,
   Straightening: (round, card) =>
@@ -414,7 +452,7 @@ const canAim: Record<Card.Aim, (round: Round, card: Card.Card) => boolean> = {
 export const aimTargets = (round: Round, source: Card.Id): readonly Card.Id[] =>
   pipe(
     findCard(round, source),
-    Option.flatMap(({ kind }) => Card.aim(kind)),
+    Option.flatMap(({ kind }) => aimOf(round, kind)),
     Option.match({
       onNone: () => [],
       onSome: (aim) =>
@@ -475,7 +513,7 @@ export const endBonuses = (round: Round) =>
     Array.filter(({ points }) => points > 0)
   );
 
-/** Frozen or locked: what Moon releases. */
+/** Frozen, or locked in the games with locks: what Moon releases. */
 export const heldCards = ({ table, turn }: Round) =>
   Array.filter(table, (card) => Card.isHeld(card, turn));
 
@@ -504,7 +542,9 @@ const basePoints: Record<Card.Kind, TurningScore> = {
   Igloo: () => IGLOO_POINTS,
   Key: () => 0,
   Lantern: () => LANTERN_POINTS,
-  Lightning: () => LIGHTNING_POINTS,
+  // Used again, it finds itself among them.
+  Lightning: ({ turnedCards }) =>
+    LIGHTNING_POINTS + turnedCards.length * FOLLOWED_CARD_POINTS,
   Moon: (round) => 2 + 2 * heldCards(round).length,
   // The one being tilted is upright until now: it does not count.
   Mountain: ({ table }) =>
@@ -516,7 +556,7 @@ const basePoints: Record<Card.Kind, TurningScore> = {
     price === EVEN_PRICE ? BALANCED_SCALES_POINTS : SCALES_POINTS,
   // The Star it is about to put down does not count against it.
   Spark: (round) => (hasEphemerals(round) ? 0 : SPARK_POINTS),
-  // With a card to lock, it scores once that card is locked.
+  // With a card to freeze, it scores once that card is frozen.
   Spider: (round, source) =>
     Array.isReadonlyArrayEmpty(aimTargets(round, source)) ? SPIDER_POINTS : 0,
   Spiral: ({ price }) => Math.min(SPIRAL_LIMIT, price * SPIRAL_POINTS),
@@ -530,10 +570,6 @@ const basePoints: Record<Card.Kind, TurningScore> = {
     Array.isReadonlyArrayEmpty(aimTargets(round, source)) ? WIND_POINTS : 0,
   Yoyo: () => YOYO_POINTS,
 };
-
-/** Points a card would give if tilted now, counting the table as it is. */
-export const pointsForTurning = (round: Round, { id, kind }: Card.Card) =>
-  basePoints[kind](round, id) * round.multiplier;
 
 /** What the next score will count once another Cherry is tilted. */
 export const multiplierAfterCherry = ({ multiplier }: Round) =>
@@ -574,7 +610,7 @@ const phaseAfterTurning = (round: Round, { id, kind }: Card.Card): Phase => {
       Straightening.make({ left: reach, paidWith: [], source: id })
     ),
     Option.orElse(() =>
-      Option.map(Card.aim(kind), (): Phase => Aiming.make({ source: id }))
+      Option.map(aimOf(round, kind), (): Phase => Aiming.make({ source: id }))
     ),
     Option.getOrElse((): Phase => Playing.make({}))
   );
@@ -593,8 +629,13 @@ export const canBeTurned = (round: Round, card: Card.Card) =>
   !Card.isHeldUpright(card, round.turn) &&
   (canTakeEffect[card.kind]?.(round) ?? true);
 
-const pointsBeforeBubble: Record<Card.Kind, TurningScore> = {
+const pointsWithLocks: Record<Card.Kind, TurningScore> = {
   ...basePoints,
+  Lightning: () => OLD_LIGHTNING_POINTS,
+};
+
+const pointsBeforeBubble: Record<Card.Kind, TurningScore> = {
+  ...pointsWithLocks,
   Cherry: () => OLD_CHERRY_POINTS,
   Rain: () => 0,
 };
@@ -613,7 +654,12 @@ const pointsIn: Record<Edition, Record<Card.Kind, TurningScore>> = {
   BeforeLocks: pointsBeforeBubble,
   BeforeScoring: publishedPoints,
   Current: basePoints,
+  WithLocks: pointsWithLocks,
 };
+
+/** Points a card would give if tilted now, counting the table as it is. */
+export const pointsForTurning = (round: Round, { id, kind }: Card.Card) =>
+  pointsIn[round.edition][kind](round, id) * round.multiplier;
 
 /** What a card does to the table as soon as it is tilted. */
 type Consequence = (round: Round, source: Card.Id) => Step;
@@ -699,7 +745,7 @@ const turnCard = (round: Round, id: Card.Id): Result.Result<Step, Refusal> => {
     Option.filter((card) => canBeTurned(round, card)),
     Result.fromOption(() => Refused.CannotTurn({ card: id })),
     Result.map((card) => {
-      const freezesItself = card.kind === "Lightning";
+      const freezesItself = card.kind === "Lightning" && hasLocks(round);
 
       const points = pointsIn[round.edition][card.kind](round, id);
       const scored = score(round, id, points);
@@ -816,6 +862,17 @@ const aimEffect: Record<
     move: { readonly source: Card.Id; readonly target: Card.Card }
   ) => Step
 > = {
+  Chilling: (round, { source, target: { id } }) => {
+    const scored = score(round, source, SPIDER_POINTS);
+
+    return {
+      happenings: [Happened.Frozen({ card: id }), ...scored.happenings],
+      round: {
+        ...scored.round,
+        table: updateCards(round, [id], (card) => freezeNow(card, round.turn)),
+      },
+    };
+  },
   Cloning: (round, { source, target }) => {
     const clone: Card.Card = {
       ...Card.arrive(target.kind, round.arrivals),
@@ -891,7 +948,7 @@ const takeAim = (
 
   return Option.gen(function* aimAtCard() {
     const { kind } = yield* findCard(round, source);
-    const aim = yield* Card.aim(kind);
+    const aim = yield* aimOf(round, kind);
 
     const aimed = yield* Option.filter(findCard(round, target), ({ id }) =>
       Array.contains(aimTargets(round, source), id)
@@ -1095,6 +1152,7 @@ const endTurn = (round: Round): Result.Result<Step, Refusal> => {
       (sum, { points }) => sum + points
     ),
     table: Array.filter(round.table, ({ isEphemeral }) => !isEphemeral),
+    turnedCards: [],
   };
 
   const { happenings, round: next } =
@@ -1151,16 +1209,14 @@ const watches: Record<Card.Watcher, Watch> = {
     sees: (_before, happening) => isStraightening(happening),
     worksTilted: true,
   },
-  // Paying with ice or locking may take a card already held: that is no news.
+  // The ice may go to a card that is already frozen: that is no news.
   Igloo: {
-    points: 3,
+    points: IGLOO_ICE_POINTS,
     sees: (before, happening) =>
+      Happened.$is("Frozen")(happening) &&
       Option.exists(
         findCard(before, happening.card),
-        (card) =>
-          (Happened.$is("Frozen")(happening) &&
-            !Card.isFrozen(card, before.turn)) ||
-          (Happened.$is("Locked")(happening) && !card.isLocked)
+        (card) => !Card.isFrozen(card, before.turn)
       ),
     worksTilted: true,
   },
@@ -1242,6 +1298,17 @@ const playAlone = (
     Turn: ({ card }) => turnCard(round, card),
   });
 
+const isTurning = Happened.$is("Turned");
+
+/** Adds the cards a move has tilted to those of the turn. */
+const rememberTurned = ({ happenings, round }: Step): Round => ({
+  ...round,
+  turnedCards: Array.union(
+    round.turnedCards,
+    Array.map(Array.filter(happenings, isTurning), ({ card }) => card)
+  ),
+});
+
 /** The points of the reactions come in time to pay for the next card. */
 export const play = (
   round: Round,
@@ -1250,5 +1317,5 @@ export const play = (
   Result.map(playAlone(round, move), (step) => {
     const reacted = react(round, step);
 
-    return { ...reacted, round: settle(reacted.round) };
+    return { ...reacted, round: settle(rememberTurned(reacted)) };
   });

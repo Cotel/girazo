@@ -129,7 +129,7 @@ export const reconstruct = (
     }
 
     run =
-      index + 1 === legacy ? Game.resumeCurrent(next.success) : next.success;
+      index + 1 === legacy ? Game.resumeOwn(fate, next.success) : next.success;
     results = advance(results, run, Option.some(move));
   }
 

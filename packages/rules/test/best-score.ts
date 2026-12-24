@@ -90,6 +90,28 @@ const iceOf = (round: Round.Round, card: Card.Card) =>
 const poseOf = (round: Round.Round, card: Card.Card) =>
   `${card.upright ? "u" : "t"}${card.isLocked ? "l" : ""}${iceOf(round, card)}`;
 
+/**
+ * The cards of the turn, while a Lightning is there to count them or may still
+ * come. Otherwise nothing depends on which ones were tilted.
+ */
+export const remembered = ({
+  drawPile,
+  edition,
+  table,
+  turnedCards,
+}: Round.Round): readonly Card.Id[] =>
+  !Round.hasLocks({ edition }) &&
+  (Array.contains(drawPile, "Lightning") ||
+    Array.some(table, ({ kind }) => kind === "Lightning"))
+    ? turnedCards
+    : [];
+
+/** Of those cards, how many have left the table. */
+export const rememberedGone = (round: Round.Round) =>
+  Array.filter(remembered(round), (id) =>
+    Option.isNone(Round.findCard(round, id))
+  ).length;
+
 /** Two cards that look the same are worth the same from here on. */
 const lookOf = (round: Round.Round, card: Card.Card) => {
   const isSource = pipe(
@@ -101,7 +123,9 @@ const lookOf = (round: Round.Round, card: Card.Card) => {
     Round.PhaseSchema.guards.Straightening(round.phase) &&
     Array.contains(round.phase.paidWith, card.id);
 
-  return `${card.kind}${poseOf(round, card)}${card.isEphemeral ? "*" : ""}${isSource ? "!" : ""}${hasPaid ? "$" : ""}`;
+  const isCounted = Array.contains(remembered(round), card.id);
+
+  return `${card.kind}${poseOf(round, card)}${card.isEphemeral ? "*" : ""}${isSource ? "!" : ""}${hasPaid ? "$" : ""}${isCounted ? "^" : ""}`;
 };
 
 /** Of the ways to pay that lead to equal tables, only one. */
@@ -142,10 +166,17 @@ const keyOf = (round: Round.Round) => {
 
   const left = Round.PhaseSchema.guards.Straightening(phase) ? phase.left : "";
 
-  return `${round.price}×${round.multiplier}:${round.drawPile.length}${left}${Array.join(cards, " ")}`;
+  return `${round.price}×${round.multiplier}:${round.drawPile.length}${left}^${rememberedGone(round)}${Array.join(cards, " ")}`;
 };
 
 const upTo = (limit: number) => limit + 1;
+
+/** Upright cards, with the one whose effect is not over yet. */
+export const standing = ({ phase, table }: Round.Round) =>
+  Array.filter(
+    table,
+    ({ id, upright }) => upright || (isMidway(phase) && phase.source === id)
+  );
 
 const YOYO_STEP = 2;
 
@@ -192,11 +223,7 @@ const weightOf = ({ kind }: Card.Card) => {
 export const rankOf = (round: Round.Round) => {
   const { drawPile, phase, price, table } = round;
 
-  const pending = Array.filter(
-    table,
-    ({ id, upright }) => upright || (isMidway(phase) && phase.source === id)
-  );
-
+  const pending = standing(round);
   const weight = Array.reduce(pending, 0, (sum, card) => sum + weightOf(card));
   const bows = Array.filter(pending, ({ kind }) => kind === "Arch").length;
   const yoyos = Array.filter(pending, ({ kind }) => kind === "Yoyo").length;
@@ -245,7 +272,10 @@ const isChoosingFree = Round.PhaseSchema.guards.ChoosingFree;
  * The best score of a deal, knowing the draw order. It tries every legal move
  * and, of two equal tables, follows only the one with more points.
  */
-export const bestScore = (order: readonly Card.Kind[]) => {
+export const bestScore = (
+  order: readonly Card.Kind[],
+  edition: Round.Edition
+) => {
   const frontier = emptyFrontier();
 
   let top = Number.NEGATIVE_INFINITY;
@@ -265,7 +295,7 @@ export const bestScore = (order: readonly Card.Kind[]) => {
     );
   };
 
-  keep(Round.deal(order));
+  keep(Round.deal(order, edition));
 
   for (const round of frontier.visit()) {
     for (const move of distinctMovesFrom(round)) {

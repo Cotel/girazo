@@ -55,12 +55,13 @@ const { cases, guards } = StageSchema;
 
 export const isBetweenRounds = StageSchema.isAnyOf(["Choosing", "Shopping"]);
 
-/** What a game brings between rounds, fixed when it is dealt. */
-export type Trade = Pick<Fate.Fate, "hasShop"> & {
+/** What a game brings between rounds and its rules, fixed when it is dealt. */
+export type Trade = Pick<Fate.Fate, "edition" | "hasShop"> & {
   readonly rewards: readonly Card.Reward[];
 };
 
 export const currentTrade: Trade = {
+  edition: "Current",
   hasShop: true,
   rewards: Card.RewardSchema.literals,
 };
@@ -126,7 +127,10 @@ const startRound = (
 ): Run => ({
   deck,
   number,
-  round: Round.deal(Fate.shuffle(deck, fate.shuffles[number - 1] ?? [])),
+  round: Round.deal(
+    Fate.shuffle(deck, fate.shuffles[number - 1] ?? []),
+    fate.edition
+  ),
   stage: cases.Playing.make({}),
 });
 

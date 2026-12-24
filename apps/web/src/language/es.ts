@@ -8,6 +8,7 @@ import { Array, Option } from "effect";
 import type { Glyph } from "../art/drawings.ts";
 import { line, sign, text } from "../art/piece.ts";
 import type { Piece } from "../art/piece.ts";
+import type { CardWords } from "./card-words.ts";
 import type {
   Catalog,
   Deal,
@@ -84,15 +85,15 @@ const captions: Record<Card.Kind, readonly (readonly Piece[])[]> = {
   Eye: [line`Acaba ${sign("Upright")} +3`],
   Flower: [line`+2 si todas`],
   GreenArrows: [],
-  Lightning: [line`congela esta`],
-  Moon: [line`Las libera`],
+  Lightning: [line`ya girada`, line`este turno`],
+  Moon: [line`Quita todo el ${sign("Freeze")}`],
   Mountain: [line`por otra ${sign("Upright")}`],
   Mouth: [line`+4 puntos`],
   Rain: [line`del mazo`],
   RedArrows: [],
   Wind: [line`Acaba girada +1`],
   Spring: [line`Al ${sign("Straighten")} +4`],
-  Spider: [line`hasta fin de ronda`],
+  Spider: [],
   Spiral: [line`máx. 8`],
   Star: [line`puntos`],
   Sun: [line`por carta en mesa`],
@@ -114,7 +115,7 @@ const captions: Record<Card.Kind, readonly (readonly Piece[])[]> = {
     line`con esta ${sign("Upright")}`,
   ],
   Yoyo: [line`Al ${sign("Straighten")} otra`, line`${sign("Straighten")} esta`],
-  Igloo: [line`Al ${sign("Freeze")} o ${sign("Lock")}`, line`otra +3`],
+  Igloo: [line`Al ${sign("Freeze")} otra +4`],
 };
 
 /** What a card that only scores does when tilted, split where it reads best. */
@@ -122,10 +123,15 @@ const gains: Partial<Record<Card.Kind, readonly string[]>> = {
   Cherry: ["Dobla la próxima suma", "de una activación este turno."],
   Eye: ["Suma 2 puntos."],
   Flower: ["Suma 1 por carta girada,", "incluida esta."],
+  Lightning: [
+    "Suma 3 y 1 más por cada",
+    "carta que ya se haya girado",
+    "este turno.",
+  ],
   Moon: [
-    "Suma 2. Quita todos los",
-    "hielos y candados, y suma 2",
-    "por cada carta que liberes.",
+    "Suma 2. Quita todo el hielo",
+    "y suma 2 por cada carta",
+    "que descongeles.",
   ],
   Mountain: ["Suma 1 punto y 2 más", "por cada otra carta de pie."],
   Wind: ["Suma 6 puntos."],
@@ -155,8 +161,8 @@ const notes: Record<Card.Kind, string> = {
   Eye: "Al final de cada turno, si está de pie, suma 3 puntos.",
   Flower: "Si todas quedan giradas, suma 2 puntos más en total.",
   GreenArrows:
-    "Vale cualquiera: de pie, ya congelada, con candado, la propia Semilla o las que enderezas. Congelada no se gira ni se endereza hasta que acabe el turno siguiente.",
-  Lightning: "Congela hasta el fin del próximo turno.",
+    "Vale cualquiera: de pie, ya congelada, la propia Semilla o las que enderezas. Congelada no se gira ni se endereza hasta que acabe el turno siguiente.",
+  Lightning: "Cada carta cuenta una sola vez, aunque ya no esté en la mesa.",
   Moon: "Las cartas no cambian de posición. Las efímeras se van igual.",
   Mountain: "",
   Mouth:
@@ -167,13 +173,13 @@ const notes: Record<Card.Kind, string> = {
   Spring:
     "Cada vez que se endereza, suma 4 puntos, incluso al hacerlo gratis. Llegar de pie no cuenta.",
   Spider:
-    "Vale cualquier otra carta. Con candado no se endereza. De pie, aún puedes girarla, salvo que esté congelada. Si no hay otra, suma igual.",
+    "Vale cualquier otra carta: de pie, girada o ya congelada. No se gira ni se endereza hasta que acabe el turno siguiente. Si no hay otra, suma igual.",
   Spiral: "Máximo 8 puntos.",
   Star: "",
   Sun: "",
   Wave: "",
   Broom:
-    "Puede estar congelada, tener candado o ser efímera. La quitas solo esta ronda. Si no hay ninguna, puedes girar Escoba, pero no suma.",
+    "Puede estar congelada o ser efímera. La quitas solo esta ronda. Si no hay ninguna, puedes girar Escoba, pero no suma.",
   Bubble:
     "Pompa se va primero y deja libre su hueco. Vuelve en la ronda siguiente. Si solo cabe o queda una carta, robas una. Las que robas se van al final del turno.",
   Heron:
@@ -188,9 +194,38 @@ const notes: Record<Card.Kind, string> = {
   Bell: "Cada vez que se endereza otra carta, también gratis, suma 1 punto. Da igual si Campana está de pie o girada.",
   Lantern:
     "Mientras Farol está de pie, cada vez que se gira otra carta suma 1 punto.",
-  Yoyo: "Cuando se endereza otra carta, Yoyó también se endereza, gratis. Congelado o con candado, no.",
+  Yoyo: "Cuando se endereza otra carta, Yoyó también se endereza, gratis. Congelado, no.",
   Igloo:
-    "Cada vez que otra carta se congela o recibe un candado, suma 3 puntos. Si ya lo tenía, no cuenta.",
+    "Cada vez que otra carta se congela, suma 4 puntos. Si ya estaba congelada, no cuenta.",
+};
+
+/**
+ * What changes on the cards of the games dealt while there were locks, which
+ * keep their rules until they end.
+ */
+const withLocks: Partial<Record<Card.Kind, Partial<CardWords>>> = {
+  Broom: {
+    note: "Puede estar congelada, tener candado o ser efímera. La quitas solo esta ronda. Si no hay ninguna, puedes girar Escoba, pero no suma.",
+  },
+  GreenArrows: {
+    note: "Vale cualquiera: de pie, ya congelada, con candado, la propia Semilla o las que enderezas. Congelada no se gira ni se endereza hasta que acabe el turno siguiente.",
+  },
+  Lightning: {
+    caption: [line`congela esta`],
+    note: "Congela hasta el fin del próximo turno.",
+  },
+  Moon: {
+    caption: [line`Las libera`],
+    gain: [
+      "Suma 2. Quita todos los",
+      "hielos y candados, y suma 2",
+      "por cada carta que liberes.",
+    ],
+  },
+  Spider: {
+    caption: [line`hasta fin de ronda`],
+    note: "Vale cualquier otra carta. Con candado no se endereza. De pie, aún puedes girarla, salvo que esté congelada. Si no hay otra, suma igual.",
+  },
 };
 
 const signs: Record<Glyph, string> = {
@@ -221,6 +256,11 @@ const choices: Record<Activation.Means, (offer: Offer) => Wording> = {
     cost: line`${sign("Turn")}, ${sign("Freeze")} ${text(`${cards(total)}:`)}`,
     effect: straighten(amount),
     spoken: `Gira esta carta y congela ${cards(total)}. ${straighten(amount)}`,
+  }),
+  Chilling: () => ({
+    cost: line`${sign("Turn")}:`,
+    effect: "Congela otra carta y suma 6 puntos.",
+    spoken: "Gira esta carta. Congela otra carta y suma 6 puntos.",
   }),
   Cloning: () => ({
     cost: line`${sign("Turn")}:`,
@@ -343,6 +383,10 @@ const deals: Record<Activation.Means, (purchase: Purchase) => Deal> = {
     confirm: `Congelar ${total} y enderezar ${amount}`,
     cost: `Congelas ${cards(total)}.`,
   }),
+  Chilling: () => ({
+    confirm: "Congelar y sumar",
+    cost: "Congelada hasta el final del próximo turno.",
+  }),
   Cloning: () => ({
     confirm: "Clonar",
     cost: "El clon entra de pie y dura este turno.",
@@ -378,6 +422,9 @@ const deals: Record<Activation.Means, (purchase: Purchase) => Deal> = {
 
 const throughTurn = (turn: number) => `hasta el final del turno ${turn}`;
 
+const iceRule =
+  "Una carta congelada no se gira ni se endereza hasta que acabe el turno siguiente. Luna quita el hielo.";
+
 export const es: Catalog = {
   cards: {
     flowerGain: "+1/girada",
@@ -390,6 +437,7 @@ export const es: Catalog = {
     ephemeral: "Esta carta es efímera: se va al final del turno.",
     gains,
     lightning: strike,
+    lightningGain: "+3, +1/carta",
     names,
     notes,
     or: "o",
@@ -399,6 +447,7 @@ export const es: Catalog = {
     spiralGain: "2 × precio",
     waveStraighten: liftWave,
     waveTilt: breakWave,
+    withLocks,
   },
   state: {
     alreadyTilted: "Ya está girada.",
@@ -436,6 +485,7 @@ export const es: Catalog = {
   },
   choosing: {
     aim: {
+      Chilling: "Elige qué carta congelas.",
       Cloning: "Elige qué carta clonas.",
       Turning: "Elige otra de pie sin congelar.",
       Locking: "Elige a qué carta pones el candado.",
@@ -473,7 +523,11 @@ export const es: Catalog = {
     price: (price) => `precio ${price}`,
     froze: (amount) =>
       plural(amount, { one: "1 congelada", other: `${amount} congeladas` }),
-    gotLocked: "1 con candado",
+    tiltedBefore: (amount) =>
+      plural(amount, {
+        one: "1 ya girada",
+        other: `${amount} ya giradas`,
+      }),
     stoodUp: (amount) =>
       plural(amount, { one: "1 enderezada", other: `${amount} enderezadas` }),
     stillTapped: "sigue girada",
@@ -506,6 +560,9 @@ export const es: Catalog = {
     title: (round) => `Ronda ${round} de ${Run.ROUNDS}`,
   },
   help: {
+    iceRule,
+    iceRuleWithLocks:
+      "Una carta congelada no se gira ni se endereza hasta que acabe el turno siguiente. Una con candado no se endereza en toda la ronda, pero de pie aún se puede girar. Puede llevar las dos cosas: mientras dure el hielo, tampoco se gira. Luna quita hielos y candados.",
     rules: [
       `Supera ${Run.ROUNDS} rondas de ${Round.TURNS} turnos. Necesitas ${Run.goals[0]} puntos en la primera y 4 más en cada nueva ronda. Si al final de una ronda no llegas, pierdes.`,
       "Empiezas cada ronda con 3 cartas y 0 puntos. Activa las cartas que quieras en cualquier orden. Solo puedes girar cartas de pie. Termina el turno cuando quieras.",
@@ -515,7 +572,7 @@ export const es: Catalog = {
       "Las cartas efímeras se van al final del turno, después de sumar: los clones de Mariposa, la Estrella de Chispa y las que roba Pompa. Mientras están, ocupan sitio.",
       "Antes de los dos puntos ves el coste. Después, el efecto.",
       "El precio empieza en 1 cada turno. Sube 1 por cada carta que enderezas pagando y cada vez que pagas con Nube. Arco no paga ni lo sube. Enderezar dos al principio cuesta 1 + 2 = 3. Ya ves el total en la carta.",
-      "Una carta congelada no se gira ni se endereza hasta que acabe el turno siguiente. Una con candado no se endereza en toda la ronda, pero de pie aún se puede girar. Puede llevar las dos cosas: mientras dure el hielo, tampoco se gira. Luna quita hielos y candados.",
+      iceRule,
       `Entre rondas hay una tienda. Te llevas gratis una de tres cartas y gastas los puntos que te han sobrado: ver otras tres cuesta ${Shop.RENEWAL_STEP}, y ${Shop.RENEWAL_STEP} más cada vez; quitar una carta del mazo cuesta ${Shop.REMOVAL_PRICE}, una vez por tienda. Lo que no gastas se pierde.`,
       "No puedes deshacer un robo, el fin de turno, ver otras tres ni la carta que te llevas.",
       "Puedes rendirte desde el menú «Ronda y mazo».",

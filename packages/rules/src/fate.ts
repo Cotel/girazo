@@ -1,12 +1,15 @@
 import { Array, Effect, Order, pipe, Random } from "effect";
 
 import type * as Card from "./card.ts";
+import type * as Round from "./round.ts";
 
 /**
  * All the luck of a game, cast at the start: what comes up never depends on
  * what is played, so replaying the moves always gives the same table.
  */
 export interface Fate {
+  /** The rules its new moves are played with, until the game ends. */
+  readonly edition: Round.Edition;
   /** Games dealt before the shop add a card for free, or remove one instead. */
   readonly hasShop: boolean;
   /** Per round, every reward in the order it comes up. */
@@ -19,11 +22,13 @@ export const cast = (
   seed: number,
   {
     deckSize,
+    edition,
     hasShop,
     rewards,
     rounds,
   }: {
     readonly deckSize: number;
+    readonly edition: Round.Edition;
     readonly hasShop: boolean;
     readonly rewards: readonly Card.Reward[];
     readonly rounds: number;
@@ -40,7 +45,7 @@ export const cast = (
       rounds
     );
 
-    return { hasShop, rewardShuffles, shuffles };
+    return { edition, hasShop, rewardShuffles, shuffles };
   }).pipe(Random.withSeed(seed));
 
 export const shuffle = (

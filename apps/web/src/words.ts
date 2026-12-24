@@ -17,7 +17,9 @@ export const obstacle = (
   pipe(
     Card.aim(kind),
     Option.filter(() => Activation.Obstructed.$is("FewTargets")(reason)),
-    Option.filter((aim) => aim !== "Locking" && aim !== "Turning"),
+    Option.filter(
+      (aim) => aim !== "Chilling" && aim !== "Locking" && aim !== "Turning"
+    ),
     Option.match({
       onNone: () => obstacles.explain(reason),
       onSome: (aim) => obstacles.nothingToAim[aim],
@@ -83,7 +85,7 @@ export const tally = ({ tallies }: Catalog, reason: Tally.Reason) =>
     Price: ({ price }) => tallies.price(price),
     Freed: ({ amount }) => tallies.freed(amount),
     Froze: ({ amount }) => tallies.froze(amount),
-    GotLocked: () => tallies.gotLocked,
+    TiltedBefore: ({ amount }) => tallies.tiltedBefore(amount),
     StillTapped: () => tallies.stillTapped,
     StoodUp: ({ amount }) => tallies.stoodUp(amount),
     Untapped: () => tallies.untapped,

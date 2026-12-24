@@ -1,7 +1,9 @@
 import type * as Activation from "@girazo/rules/activation";
 import type * as Card from "@girazo/rules/card";
+import * as Round from "@girazo/rules/round";
 import { Array, Option } from "effect";
 
+import * as CardWords from "../language/card-words.ts";
 import * as Catalogs from "../language/catalogs.ts";
 import type * as English from "../language/en.ts";
 import type { Glyph } from "./drawings.ts";
@@ -48,6 +50,9 @@ const plainFace = (kind: Card.Kind, gain: string): Face => ({
   hasCorner: false,
   lines: [turnFor(gain)],
 });
+
+const captionOf = (kind: Card.Kind, terms: Activation.Terms) =>
+  CardWords.of(Catalogs.words, kind, terms).caption;
 
 type SoloKind = Exclude<
   Card.Kind,
@@ -129,17 +134,22 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
   Eye: () => plainFace("Eye", "+2"),
   Flower: () => plainFace("Flower", cards.flowerGain),
   Heron: () => plainFace("Heron", "+4"),
-  Igloo: () => plainFace("Igloo", "+3"),
+  Igloo: (terms) => ({
+    ...plainFace("Igloo", "+3"),
+    caption: captionOf("Igloo", terms),
+  }),
   Lantern: () => plainFace("Lantern", "+4"),
-  Lightning: () => ({
-    caption: cards.captions.Lightning,
+  Lightning: (terms) => ({
+    caption: captionOf("Lightning", terms),
     hasCorner: false,
     lines: [
-      clear(sign("Turn"), text(","), sign("Freeze"), text(":"), text("+7")),
+      Round.hasLocks(terms)
+        ? clear(sign("Turn"), text(","), sign("Freeze"), text(":"), text("+7"))
+        : turnFor(cards.lightningGain),
     ],
   }),
-  Moon: () => ({
-    caption: cards.captions.Moon,
+  Moon: (terms) => ({
+    caption: captionOf("Moon", terms),
     hasCorner: false,
     lines: [
       clear(
@@ -147,7 +157,7 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
         text(":"),
         text("+2, +2/"),
         sign("Freeze"),
-        sign("Lock")
+        ...(Round.hasLocks(terms) ? [sign("Lock")] : [])
       ),
     ],
   }),
@@ -189,15 +199,15 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
       clear(sign("Turn"), text(":"), sign("Turn"), text("1,"), text("+6")),
     ],
   }),
-  Spider: () => ({
-    caption: cards.captions.Spider,
+  Spider: (terms) => ({
+    caption: captionOf("Spider", terms),
     hasCorner: false,
     lines: [
       clear(
         sign("Turn"),
         text(":"),
         text("1"),
-        sign("Lock"),
+        sign(Round.hasLocks(terms) ? "Lock" : "Freeze"),
         text(","),
         text("+6")
       ),
@@ -239,7 +249,7 @@ const isSolo = (kind: Card.Kind): kind is SoloKind => kind in soloFaces;
 
 const isAim = (means: Activation.Means): means is Card.Aim =>
   Array.contains(
-    ["Cloning", "Locking", "Straightening", "Sweeping", "Turning"],
+    ["Chilling", "Cloning", "Locking", "Straightening", "Sweeping", "Turning"],
     means
   );
 
@@ -298,7 +308,8 @@ const soloClauses: Partial<
     soloClause(cards.cloudTilt),
     soloClause(cards.cloudDraw(price), maybeObstacle),
   ],
-  Lightning: () => [soloClause(cards.lightning)],
+  Lightning: (terms) =>
+    Round.hasLocks(terms) ? [soloClause(cards.lightning)] : [],
   Rain: () => [soloClause(cards.rain)],
   Spark: ({ maybeObstacle }) => [soloClause(cards.spark, maybeObstacle)],
   Wave: ({ maybeObstacle, price }) => [

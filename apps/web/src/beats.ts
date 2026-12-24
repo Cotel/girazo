@@ -369,7 +369,7 @@ const reactions = (
       Beating.Reacts({
         ...reaction,
         at: reactStart + index * APART,
-        tally: Tally.onReaction({ kind: reaction.kind, times }, happenings),
+        tally: Tally.onReaction({ kind: reaction.kind, times }),
       })
     ),
   ];

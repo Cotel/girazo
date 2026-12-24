@@ -13,6 +13,8 @@ const ReasonSchema = Schema.TaggedUnion({
   Price: { price: Schema.Finite },
   Freed: { amount: Schema.Finite },
   AllTilted: { amount: Schema.Finite },
+  /** Cards tilted earlier this turn, for Lightning. */
+  TiltedBefore: { amount: Schema.Finite },
   StillTapped: {},
   Untapped: {},
   StillUpright: {},
@@ -21,7 +23,6 @@ const ReasonSchema = Schema.TaggedUnion({
   Tilted: { amount: Schema.Finite },
   /** Cards that have just frozen, for Igloo. */
   Froze: { amount: Schema.Finite },
-  GotLocked: {},
   Upright: { amount: Schema.Finite },
 });
 
@@ -74,6 +75,20 @@ const sumOfUpright = (
   origins: Array.map(cards, ({ id }) => ({ card: id, points })),
 });
 
+/** One that has left the table is counted on the card that scores. */
+const countTurned = (round: Round.Round, card: Card.Id): Tally => ({
+  origins: [
+    { card, points: 3 },
+    ...Array.map(round.turnedCards, (id) => ({
+      card: Option.isSome(Round.findCard(round, id)) ? id : card,
+      points: 1,
+    })),
+  ],
+  maybeReason: Option.some(
+    Reasons.TiltedBefore.make({ amount: round.turnedCards.length })
+  ),
+});
+
 const tallies: Partial<
   Record<Card.Kind, (round: Round.Round, card: Card.Id) => Tally>
 > = {
@@ -95,6 +110,8 @@ const tallies: Partial<
       ),
     };
   },
+  Lightning: (round, card) =>
+    Round.hasLocks(round) ? fixed : countTurned(round, card),
   Moon: (round, card) => {
     const held = Round.heldCards(round);
 
@@ -160,24 +177,17 @@ export const onReturn = (round: Round.Round, card: Card.Id): Tally =>
       )
     : because(Reasons.Untapped.make({}));
 
-const reactionReasons: Record<
-  Card.Watcher,
-  (amount: number, isLock: boolean) => Reason
-> = {
+const reactionReasons: Record<Card.Watcher, (amount: number) => Reason> = {
   Bell: (amount) => Reasons.StoodUp.make({ amount }),
-  Igloo: (amount, isLock) =>
-    isLock ? Reasons.GotLocked.make({}) : Reasons.Froze.make({ amount }),
+  Igloo: (amount) => Reasons.Froze.make({ amount }),
   Lantern: (amount) => Reasons.Tilted.make({ amount }),
 };
 
 /** Why a card scores for what others went through. */
-export const onReaction = (
-  { kind, times }: { readonly kind: Card.Watcher; readonly times: number },
-  happenings: readonly Round.Happening[]
-): Tally =>
-  because(
-    reactionReasons[kind](
-      times,
-      Array.some(happenings, Round.Happened.$is("Locked"))
-    )
-  );
+export const onReaction = ({
+  kind,
+  times,
+}: {
+  readonly kind: Card.Watcher;
+  readonly times: number;
+}): Tally => because(reactionReasons[kind](times));

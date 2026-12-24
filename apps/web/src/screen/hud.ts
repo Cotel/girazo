@@ -166,6 +166,19 @@ const signs = [
   "Pile",
 ] as const;
 
+/** What help says of the rules the game is played with. */
+const helpFor = (rules: Pick<Round.Round, "edition">) => {
+  const { help } = words;
+  const hasLocks = Round.hasLocks(rules);
+
+  return {
+    rules: Array.map(help.rules, (rule) =>
+      hasLocks && rule === help.iceRule ? help.iceRuleWithLocks : rule
+    ),
+    signs: Array.filter(signs, (name) => hasLocks || name !== "Lock"),
+  };
+};
+
 const buttonSigns = ["Undo", "EndTurn", "EndRound", "Progress"] as const;
 
 export const make = ({
@@ -207,26 +220,34 @@ export const make = ({
 
   const title = element("h2", "", words.help.title);
 
+  const ruleList = element("ol", "");
+  const signList = element("ul", "signs");
+
   title.id = "intro-title";
-  intro.append(
-    title,
-    element(
-      "ol",
-      "",
-      ...Array.map(words.help.rules, (line) => element("li", "", line))
-    ),
-    element(
-      "ul",
-      "signs",
-      ...Array.map(signs, (name) =>
+  intro.append(title, ruleList, signList, element("div", "buttons", close));
+
+  let maybeExplained: Option.Option<Round.Edition> = Option.none();
+
+  const explain = ({ edition }: Round.Round) => {
+    if (Option.contains(maybeExplained, edition)) {
+      return;
+    }
+
+    const { rules, signs: shown } = helpFor({ edition });
+
+    maybeExplained = Option.some(edition);
+    ruleList.replaceChildren(
+      ...Array.map(rules, (line) => element("li", "", line))
+    );
+    signList.replaceChildren(
+      ...Array.map(shown, (name) =>
         element("li", "", glyph(name), words.help.signs[name])
       ),
       ...Array.map(buttonSigns, (icon) =>
         element("li", "", Icons.draw(icon), words.help.signs[icon])
       )
-    ),
-    element("div", "buttons", close)
-  );
+    );
+  };
 
   // Focus goes to the last button: without this, on a phone the help would open
   // already scrolled to the bottom.
@@ -257,7 +278,7 @@ export const make = ({
   ) => {
     const isAiming = plan.targets.length < plan.amount;
 
-    const aiming = Option.match(Card.aim(kind), {
+    const aiming = Option.match(Round.aimOf(round, kind), {
       onNone: () => words.choosing.straighten(plan.targets.length, plan.amount),
       onSome: (aim) => words.choosing.aim[aim],
     });
@@ -400,6 +421,8 @@ export const make = ({
     render: (view: View.View, { beats, goesOn }: Told) => {
       const { run } = view.session;
       const { round, stage } = run;
+
+      explain(round);
 
       Option.match(choosing(view), {
         onNone: () => {

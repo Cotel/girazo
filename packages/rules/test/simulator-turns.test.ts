@@ -6,7 +6,7 @@ import { Array, Option, Result, Schema } from "effect";
 import * as Move from "../src/move.ts";
 import * as Round from "../src/round.ts";
 import { bestTurn } from "./best-turn.ts";
-import { simulated, simulatedToday } from "./simulator-turns.ts";
+import { simulated, simulatedWithLocks } from "./simulator-turns.ts";
 
 /** A few turns lead to so many tables that they alone take a minute. */
 const MANY = 10_000;
@@ -50,7 +50,10 @@ describe("random turns with all 20 cards", () => {
 
 describe("random turns with 28 cards", () => {
   it("give the same best score and tables as the simulator", () => {
-    for (const { expected, index, round } of Array.take(simulatedToday, 120)) {
+    for (const { expected, index, round } of Array.take(
+      simulatedWithLocks,
+      120
+    )) {
       assert.deepStrictEqual(bestTurn(round), expected, `turn ${index}`);
     }
   }, 120_000);

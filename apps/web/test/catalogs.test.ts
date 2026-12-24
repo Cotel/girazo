@@ -15,15 +15,24 @@ const { Obstructed } = Activation;
 /** A key, with its colon, or a text. */
 const QUOTED = /"(?:[^"\\]|\\.)*":?/gu;
 
+const isBare = (caption: Catalog["cards"]["captions"][Card.Kind]) =>
+  Array.isReadonlyArrayEmpty(caption);
+
 /** Which texts are written, whatever they say. Functions are left out. */
 const outline = ({ cards, ...rest }: Catalog) => {
-  const { captions, gains, ...others } = cards;
+  const { captions, gains, withLocks, ...others } = cards;
 
   const texts = JSON.stringify({
     ...rest,
-    captions: Record.map(captions, Array.isReadonlyArrayEmpty),
+    captions: Record.map(captions, isBare),
     gains: Array.map(Card.KindSchema.literals, (kind) => kind in gains),
     others,
+    withLocks: Array.map(Card.KindSchema.literals, (kind) =>
+      Array.filter(
+        ["caption", "gain", "note"],
+        (part) => part in (withLocks[kind] ?? {})
+      )
+    ),
   });
 
   return texts.replaceAll(QUOTED, (quoted) =>
@@ -47,6 +56,27 @@ describe("the languages of the game", () => {
 
   it("say the same things", () => {
     assert.strictEqual(outline(es), outline(en));
+  });
+
+  it("only speak of locks to the games that have them", () => {
+    for (const { cards, help } of Record.values(catalogs)) {
+      const { captions, choices, gains, notes } = cards;
+      const { Locking: _locking, ...others } = choices;
+
+      const written = JSON.stringify([
+        captions,
+        gains,
+        notes,
+        help.rules,
+        Array.map(Record.values(others), (say) =>
+          say({ amount: 1, prize: 0, total: 1 })
+        ),
+      ]);
+
+      assert.notMatch(written, /\block|candado/iu);
+      assert.isTrue(Array.contains(help.rules, help.iceRule));
+      assert.match(help.iceRuleWithLocks, /\block|candado/iu);
+    }
   });
 
   it("give each card a name of its own", () => {

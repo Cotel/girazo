@@ -12,7 +12,6 @@ import { join, relative } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 
-import * as Card from "../../../packages/rules/src/card.ts";
 import * as Cdp from "./scripts/cdp.ts";
 import * as Find from "./scripts/find.ts";
 import * as Keeper from "./scripts/keeper.ts";
@@ -32,6 +31,7 @@ const HELP = `girazo.ts launch [--views desktop,phone] [--target single|file|dev
     --save FILE     a saved game: the text the browser keeps
     --old NAME      a game saved under older rules (--old list)
     --seed N        a new game with that luck
+    --locks         with --table or --seed, under the rules that had locks
   views: desktop or phone, then -en for English and -still for reduced motion
 girazo.ts find   the options of a table, to save the game without opening it
 girazo.ts do "STEP" "STEP"...   [--only VIEW]
@@ -52,6 +52,7 @@ const { positionals, values } = parseArgs({
   options: {
     at: text,
     help: { short: "h", type: "boolean" },
+    locks: { type: "boolean" },
     old: text,
     only: text,
     out: text,
@@ -114,7 +115,7 @@ const openOld = (name: string) => {
 
 const search = () => {
   const from = performance.now();
-  const wanted = Find.wantedFrom(options);
+  const wanted = Find.wantedFrom(options, values["locks"] === true);
   const found = Find.find(wanted);
 
   if (found === null) {
@@ -144,13 +145,7 @@ const gameAsked = () => {
 
   if (options["seed"] !== undefined) {
     return JSON.stringify({
-      game: {
-        moves: [],
-        movesBeforeBubble: 0,
-        movesBeforeLocks: 0,
-        rewardCount: Card.RewardSchema.literals.length,
-        seed: Number(options["seed"]),
-      },
+      game: Find.dealt(Number(options["seed"]), values["locks"] === true),
       hasGivenUp: false,
     });
   }

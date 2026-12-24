@@ -8,6 +8,7 @@ import { Array, Option } from "effect";
 import type { Glyph } from "../art/drawings.ts";
 import { line, sign, text } from "../art/piece.ts";
 import type { Piece } from "../art/piece.ts";
+import type { CardWords } from "./card-words.ts";
 import * as Plural from "./plural.ts";
 
 const plural = Plural.make("en");
@@ -76,15 +77,15 @@ const captions: Record<Card.Kind, readonly (readonly Piece[])[]> = {
   Eye: [line`ends ${sign("Upright")} +3`],
   Flower: [line`+2 if all`],
   GreenArrows: [],
-  Lightning: [line`freeze this`],
-  Moon: [line`frees them`],
+  Lightning: [line`already tapped`, line`this turn`],
+  Moon: [line`removes all ${sign("Freeze")}`],
   Mountain: [line`per other ${sign("Upright")}`],
   Mouth: [line`+4 points`],
   Rain: [line`from the deck`],
   RedArrows: [],
   Wind: [line`ends tapped +1`],
   Spring: [line`on ${sign("Straighten")} +4`],
-  Spider: [line`this round`],
+  Spider: [],
   Spiral: [line`max. 8`],
   Star: [line`points`],
   Sun: [line`per card in play`],
@@ -109,7 +110,7 @@ const captions: Record<Card.Kind, readonly (readonly Piece[])[]> = {
     line`on ${sign("Straighten")} another`,
     line`${sign("Straighten")} this`,
   ],
-  Igloo: [line`on ${sign("Freeze")} or ${sign("Lock")}`, line`another +3`],
+  Igloo: [line`on ${sign("Freeze")} another +4`],
 };
 
 /** What a card that only scores does when tapped, split where it reads best. */
@@ -117,10 +118,11 @@ const gains: Partial<Record<Card.Kind, readonly string[]>> = {
   Cherry: ["Double the next score", "from a card this turn."],
   Eye: ["Score 2 points."],
   Flower: ["Score 1 per tapped card,", "including this one."],
+  Lightning: ["Score 3 plus 1 for each", "card already tapped", "this turn."],
   Moon: [
     "Score 2. Remove all ice",
-    "and locks, and score 2 more",
-    "for each card you free.",
+    "and score 2 more for each",
+    "card you thaw.",
   ],
   Mountain: ["Score 1 point plus 2", "per untapped card."],
   Wind: ["Score 6 points."],
@@ -150,8 +152,9 @@ const notes: Record<Card.Kind, string> = {
   Eye: "At the end of each turn, if it is untapped, score 3 points.",
   Flower: "If all cards are now tapped, score 2 extra points in total.",
   GreenArrows:
-    "Any card counts: untapped, already frozen, locked, Sprout itself or the ones you untap. You can’t tap or untap a frozen card until the next turn ends.",
-  Lightning: "Frozen until the end of the next turn.",
+    "Any card counts: untapped, already frozen, Sprout itself or the ones you untap. You can’t tap or untap a frozen card until the next turn ends.",
+  Lightning:
+    "Each card counts only once, even if it is no longer on the table.",
   Moon: "Cards stay tapped or untapped as they were. Fleeting cards still leave.",
   Mountain: "",
   Mouth:
@@ -162,13 +165,13 @@ const notes: Record<Card.Kind, string> = {
   Spring:
     "Whenever you untap Spring, score 4 points, even if you untap it for free. Entering untapped doesn’t count.",
   Spider:
-    "Any other card counts. A locked card can’t be untapped. If it is untapped, you can still tap it unless it is frozen. If there is no other card, you still score.",
+    "Any other card counts: untapped, tapped or already frozen. You can’t tap or untap it until the next turn ends. If there is no other card, you still score.",
   Spiral: "8 points at most.",
   Star: "",
   Sun: "",
   Wave: "",
   Broom:
-    "It can be frozen, locked or fleeting. Removed cards are gone for this round only. If there is none, you can just tap Broom, but it doesn’t score.",
+    "It can be frozen or fleeting. Removed cards are gone for this round only. If there is none, you can just tap Broom, but it doesn’t score.",
   Bubble:
     "Bubble leaves first, so its space is free. It comes back next round. If only one card fits or is left, you draw one. The cards you draw leave at the end of the turn.",
   Heron:
@@ -183,9 +186,38 @@ const notes: Record<Card.Kind, string> = {
   Bell: "Whenever another card untaps, even for free, score 1 point. Bell can be tapped or untapped.",
   Lantern:
     "While Lantern is untapped, score 1 point whenever another card is tapped.",
-  Yoyo: "When another card untaps, Yo-yo untaps too, for free. Not while frozen or locked.",
+  Yoyo: "When another card untaps, Yo-yo untaps too, for free. Not while frozen.",
   Igloo:
-    "Whenever another card is frozen or locked, score 3 points. Freezing a frozen card or locking a locked one doesn’t count.",
+    "Whenever another card freezes, score 4 points. Freezing a frozen card doesn’t count.",
+};
+
+/**
+ * What changes on the cards of the games dealt while there were locks, which
+ * keep their rules until they end.
+ */
+const withLocks: Partial<Record<Card.Kind, Partial<CardWords>>> = {
+  Broom: {
+    note: "It can be frozen, locked or fleeting. Removed cards are gone for this round only. If there is none, you can just tap Broom, but it doesn’t score.",
+  },
+  GreenArrows: {
+    note: "Any card counts: untapped, already frozen, locked, Sprout itself or the ones you untap. You can’t tap or untap a frozen card until the next turn ends.",
+  },
+  Lightning: {
+    caption: [line`freeze this`],
+    note: "Frozen until the end of the next turn.",
+  },
+  Moon: {
+    caption: [line`frees them`],
+    gain: [
+      "Score 2. Remove all ice",
+      "and locks, and score 2 more",
+      "for each card you free.",
+    ],
+  },
+  Spider: {
+    caption: [line`this round`],
+    note: "Any other card counts. A locked card can’t be untapped. If it is untapped, you can still tap it unless it is frozen. If there is no other card, you still score.",
+  },
 };
 
 const signs: Record<Glyph, string> = {
@@ -226,6 +258,11 @@ const choices: Record<Activation.Means, (offer: Offer) => Wording> = {
     cost: line`${sign("Turn")}, ${sign("Freeze")} ${text(`${cards(total)}:`)}`,
     effect: straighten(amount),
     spoken: `Tap this card and freeze ${cards(total)}. ${straighten(amount)}`,
+  }),
+  Chilling: () => ({
+    cost: line`${sign("Turn")}:`,
+    effect: "Freeze another card and score 6 points.",
+    spoken: "Tap this card. Freeze another card and score 6 points.",
   }),
   Cloning: () => ({
     cost: line`${sign("Turn")}:`,
@@ -340,7 +377,7 @@ const explainObstacle = Activation.Obstructed.$match({
 });
 
 /** Spider and Wind score even without a target. */
-export type NeedyAim = Exclude<Card.Aim, "Locking" | "Turning">;
+export type NeedyAim = Exclude<Card.Aim, "Chilling" | "Locking" | "Turning">;
 
 const nothingToAim: Record<NeedyAim, string> = {
   Cloning: "There is no card you can clone",
@@ -363,6 +400,10 @@ const deals: Record<Activation.Means, (purchase: Purchase) => Deal> = {
   Freezing: ({ amount, total }) => ({
     confirm: `Freeze ${total} and untap ${amount}`,
     cost: `You freeze ${cards(total)}.`,
+  }),
+  Chilling: () => ({
+    confirm: "Freeze and score",
+    cost: "Frozen until the end of the next turn.",
   }),
   Cloning: () => ({
     confirm: "Clone",
@@ -399,6 +440,9 @@ const deals: Record<Activation.Means, (purchase: Purchase) => Deal> = {
 
 const throughTurn = (turn: number) => `until the end of turn ${turn}`;
 
+const iceRule =
+  "You can’t tap or untap a frozen card until the end of the next turn. Moon removes the ice.";
+
 export const en = {
   cards: {
     flowerGain: "+1/tapped",
@@ -411,6 +455,7 @@ export const en = {
     ephemeral: "This card is fleeting: it leaves at the end of the turn.",
     gains,
     lightning: strike,
+    lightningGain: "+3, +1/card",
     names,
     notes,
     or: "or",
@@ -420,6 +465,7 @@ export const en = {
     spiralGain: "2 × price",
     waveStraighten: liftWave,
     waveTilt: breakWave,
+    withLocks,
   },
   /** How a card stands, on its strip and read aloud. */
   state: {
@@ -461,6 +507,7 @@ export const en = {
   },
   choosing: {
     aim: {
+      Chilling: "Choose a card to freeze.",
       Cloning: "Choose a card to clone.",
       Turning: "Choose another untapped, unfrozen card.",
       Locking: "Choose a card to lock.",
@@ -501,7 +548,7 @@ export const en = {
     freed: (amount: number) => `${amount} freed`,
     price: (price: number) => `price ${price}`,
     froze: (amount: number) => `${amount} frozen`,
-    gotLocked: "1 locked",
+    tiltedBefore: (amount: number) => `${amount} already tapped`,
     stoodUp: (amount: number) => `${amount} just untapped`,
     stillTapped: "still tapped",
     untapped: "untapped",
@@ -549,6 +596,10 @@ export const en = {
     title: (round: number) => `Round ${round} of ${Run.ROUNDS}`,
   },
   help: {
+    iceRule,
+    /** Instead of `iceRule`, in the games dealt while there were locks. */
+    iceRuleWithLocks:
+      "You can’t tap or untap a frozen card until the end of the next turn. A locked card can’t be untapped for the rest of the round, but if it is untapped you can still tap it. A card can be both: then it can’t be tapped or untapped until the ice melts. Moon removes ice and locks.",
     rules: [
       `Beat ${Run.ROUNDS} rounds of ${Round.TURNS} turns. You need ${Run.goals[0]} points in the first and 4 more in each new round. End a round short and you lose.`,
       "You start each round with 3 cards and 0 points. Use as many cards as you like, in any order. You can only tap untapped cards. End the turn whenever you want.",
@@ -558,7 +609,7 @@ export const en = {
       "Fleeting cards leave at the end of the turn, once they have scored: Butterfly’s clones, Spark’s Star and the cards Bubble draws. They take up space while they are on the table.",
       "Before the colon is the cost. After it, the effect.",
       "The price starts at 1 each turn. It goes up by 1 for each card you pay to untap and each time you pay with Cloud. Bow neither pays it nor raises it. Untapping two at the start costs 1 + 2 = 3. The card already shows the total.",
-      "You can’t tap or untap a frozen card until the end of the next turn. A locked card can’t be untapped for the rest of the round, but if it is untapped you can still tap it. A card can be both: then it can’t be tapped or untapped until the ice melts. Moon removes ice and locks.",
+      iceRule,
       `Between rounds there is a shop. You take one of three cards for free, and you spend the points you scored over the goal: three new cards cost ${Shop.RENEWAL_STEP}, and ${Shop.RENEWAL_STEP} more each time; removing a card from your deck costs ${Shop.REMOVAL_PRICE}, once per shop. You lose what you don’t spend.`,
       "You can’t undo a draw, the end of a turn, the three new cards or the card you take.",
       "You can give up from the “Round and deck” menu.",

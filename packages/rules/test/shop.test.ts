@@ -17,6 +17,7 @@ const remove = (kind: Card.Kind) => cases.RemoveCard.make({ kind });
 
 /** Unshuffled: ten rewards, so three whole offers and one card left over. */
 const inOrder: Fate.Fate = {
+  edition: "Current",
   hasShop: true,
   rewardShuffles: Array.replicate(
     Array.take(Card.RewardSchema.literals, 10),

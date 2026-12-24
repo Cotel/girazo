@@ -21,8 +21,8 @@ const SeenSchema = Schema.Struct({
 const MomentSchema = Schema.Struct({ moves: Schema.Int, seen: SeenSchema });
 
 /**
- * A whole game played by the last code without passive cards, which wrote down
- * what it saw in the middle of a turn, of a shop and at the end.
+ * Whole games played by older code, which wrote down what it saw in the middle
+ * of a turn, of a shop and at the end.
  */
 const PlayedSchema = Schema.fromJsonString(
   Schema.Struct({
@@ -35,11 +35,15 @@ const PlayedSchema = Schema.fromJsonString(
   })
 );
 
-const file = new URL("fixtures/game-before-passives.json", import.meta.url);
-
-const readPlayed = Effect.suspend(() =>
-  Schema.decodeEffect(PlayedSchema)(FileSystem.readFileSync(file, "utf-8"))
-);
+const readPlayed = (name: string) =>
+  Effect.suspend(() =>
+    Schema.decodeEffect(PlayedSchema)(
+      FileSystem.readFileSync(
+        new URL(`fixtures/${name}.json`, import.meta.url),
+        "utf-8"
+      )
+    )
+  );
 
 const seen = ({ run }: Session.Session): typeof SeenSchema.Type => ({
   deck: run.deck,
@@ -54,12 +58,22 @@ const seen = ({ run }: Session.Session): typeof SeenSchema.Type => ({
   ),
 });
 
-describe("a game saved before the passive cards", () => {
+describe.each([
+  {
+    file: "game-before-passives",
+    name: "the passive cards",
+  },
+  // It locks cards and strikes with Lightning for 7 until its last round.
+  {
+    file: "game-with-locks",
+    name: "locks went away",
+  },
+])("a game saved before $name", ({ file }) => {
   it.effect.each(["midTurn", "midShop"] as const)(
     "opens %s as it was and goes on the same to the end",
     (moment) =>
       Effect.gen(function* goesOn() {
-        const played = yield* readPlayed;
+        const played = yield* readPlayed(file);
         const { moves, seen: expected } = played[moment];
 
         const opened = yield* Session.resume(
@@ -77,13 +91,17 @@ describe("a game saved before the passive cards", () => {
 
         assert.deepStrictEqual(seen(opened), expected);
         assert.deepStrictEqual(seen(finished.session), played.over.seen);
-        assert.strictEqual(finished.session.game.rewardCount, 26);
+        assert.strictEqual(
+          finished.session.game.rewardCount,
+          Card.rewardsBeforePassives.length
+        );
+        assert.strictEqual(finished.session.run.round.edition, "WithLocks");
       })
   );
 
-  it.effect("keeps its own shuffles, without the new cards", () =>
+  it.effect("keeps its own shuffles", () =>
     Effect.gen(function* sameShuffles() {
-      const played = yield* readPlayed;
+      const played = yield* readPlayed(file);
 
       const { fate } = yield* Session.resume(
         Option.some({ game: played.game })

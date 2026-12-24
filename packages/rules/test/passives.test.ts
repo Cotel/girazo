@@ -33,11 +33,10 @@ const stepOf = (round: Round.Round, move: Move.Move) =>
 const playAll = (round: Round.Round, moves: readonly Move.Move[]) =>
   Array.reduce(moves, round, (current, move) => stepOf(current, move).round);
 
-type Pose = "frozen" | "locked" | "tilted" | "upright";
+type Pose = "frozen" | "tilted" | "upright";
 
 const posed: Record<Pose, (card: Card.Card) => Card.Card> = {
   frozen: (card) => Card.freeze({ ...card, upright: false }, { through: 1 }),
-  locked: (card) => Card.lock({ ...card, upright: false }),
   tilted: (card) => ({ ...card, upright: false }),
   upright: (card) => card,
 };
@@ -88,7 +87,7 @@ describe("the passive cards, when tilted", () => {
 });
 
 describe("Bell", () => {
-  it.each(["upright", "tilted", "frozen", "locked"] as const)(
+  it.each(["upright", "tilted", "frozen"] as const)(
     "scores 1 while %s when another card is straightened",
     (pose) => {
       const start = tableOf([["Bell", pose], "Arch", ["Star", "tilted"]]);
@@ -211,9 +210,9 @@ describe("Yoyo", () => {
     assert.strictEqual(wave.points, 1 - 1 + 1);
   });
 
-  it.each(["frozen", "locked"] as const)("stays down while %s", (pose) => {
+  it("stays down while frozen", () => {
     const after = playAll(
-      tableOf([["Yoyo", pose], "Arch", ["Star", "tilted"]]),
+      tableOf([["Yoyo", "frozen"], "Arch", ["Star", "tilted"]]),
       [turn(1), aim(2)]
     );
 
@@ -260,17 +259,23 @@ describe("Yoyo", () => {
 });
 
 describe("Igloo", () => {
-  it("scores 3 when another card freezes or is locked, but not for itself", () => {
-    const lightning = tableOf(["Igloo", "Lightning"]);
-    const spider = tableOf(["Igloo", "Spider", "Star"]);
+  it("scores 4 when another card goes from free to frozen, but not for itself", () => {
+    const start = tableOf(["Igloo", "Spider", "Star"]);
 
-    assert.strictEqual(playAll(lightning, [turn(1)]).points, 7 + 3);
-    assert.strictEqual(playAll(spider, [turn(1), aim(2)]).points, 6 + 3);
-    assert.strictEqual(playAll(spider, [turn(1), aim(0)]).points, 6);
+    const paid = tableOf(["Igloo", "GreenArrows", ["Star", "tilted"], "Eye"], {
+      price: 3,
+    });
+
+    assert.strictEqual(playAll(start, [turn(1), aim(2)]).points, 6 + 4);
+    assert.strictEqual(playAll(start, [turn(1), aim(0)]).points, 6);
+    assert.deepStrictEqual(
+      reactionsOf(stepOf(playAll(paid, [turn(1)]), straighten(2, [0, 1, 3]))),
+      [[0, 8]]
+    );
   });
 
-  it("does not count ice on ice, nor a lock on a lock", () => {
-    const ice = tableOf(
+  it("counts only the free ones of what one payment freezes", () => {
+    const start = tableOf(
       [
         "Igloo",
         "GreenArrows",
@@ -281,37 +286,21 @@ describe("Igloo", () => {
       { price: 2 }
     );
 
-    const lock = tableOf(["Igloo", "Spider", ["Star", "locked"]]);
-
     assert.strictEqual(
-      playAll(ice, [turn(1), straighten(2, [3, 4])]).points,
-      3
+      playAll(start, [turn(1), straighten(2, [3, 4])]).points,
+      4
     );
-    assert.strictEqual(playAll(lock, [turn(1), aim(2)]).points, 6);
   });
 
-  it("counts a lock on a frozen card, and ice on a locked one", () => {
-    const lock = tableOf(["Igloo", "Spider", ["Star", "frozen"]]);
+  it("does not count renewing the ice, even when it lasts longer", () => {
+    const start = tableOf(["Igloo", "Spider", ["Star", "frozen"]]);
+    const after = playAll(start, [turn(1), aim(2)]);
 
-    const ice = tableOf([
-      "Igloo",
-      "GreenArrows",
-      ["Star", "tilted"],
-      ["Eye", "locked"],
-    ]);
-
-    assert.strictEqual(playAll(lock, [turn(1), aim(2)]).points, 6 + 3);
-    assert.strictEqual(playAll(ice, [turn(1), straighten(2, [3])]).points, 3);
-  });
-
-  it("adds up what one payment freezes, leaving itself out", () => {
-    const start = tableOf(["Igloo", "GreenArrows", ["Star", "tilted"], "Eye"], {
-      price: 3,
-    });
-
-    const step = stepOf(playAll(start, [turn(1)]), straighten(2, [0, 1, 3]));
-
-    assert.deepStrictEqual(reactionsOf(step), [[0, 6]]);
+    assert.strictEqual(after.points, 6);
+    assert.deepStrictEqual(
+      Option.flatMap(Round.findCard(after, id(2)), (card) => card.maybeFreeze),
+      Option.some({ through: 2 })
+    );
   });
 });
 
@@ -347,7 +336,7 @@ describe("reactions", () => {
     assert.strictEqual(playAll(lanterns, [turn(0)]).points, 4 + 1);
     assert.strictEqual(
       playAll(igloos, [turn(0), straighten(3, [1, 2])]).points,
-      3 + 3
+      4 + 4
     );
   });
 

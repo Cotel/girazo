@@ -779,35 +779,69 @@ describe("cards that react to others", () => {
     })
   );
 
-  it.effect("Igloo tells ice from a lock", () =>
-    Effect.gen(function* tellsHolds() {
+  it.effect("Igloo counts what Spider freezes", () =>
+    Effect.gen(function* countsIce() {
       const session = yield* open;
 
-      const cards = (kind: Card.Kind) =>
-        withTable(session, [
-          cardOf(0, kind, true),
+      const before: Round.Round = {
+        ...withTable(session, [
+          cardOf(0, "Spider", true),
           cardOf(1, "Igloo", true),
           cardOf(2, "Star", true),
-        ]);
+        ]),
+        edition: "Current",
+      };
 
-      const [struck] = reactionsIn(
-        played(session, cards("Lightning"), [Turn.make({ card: id(0) })])
-      );
-
-      const [locked] = reactionsIn(
-        played(session, cards("Spider"), [
+      const [reacted] = reactionsIn(
+        played(session, before, [
           Turn.make({ card: id(0) }),
           Aim.make({ target: id(2) }),
         ])
       );
 
+      assert.strictEqual(reacted?.points, 4);
       assert.deepStrictEqual(
-        Array.map([struck, locked], (beat) => beat?.tally.maybeReason),
-        [
-          Option.some(Tally.Reasons.Froze.make({ amount: 1 })),
-          Option.some(Tally.Reasons.GotLocked.make({})),
-        ]
+        reacted?.tally.maybeReason,
+        Option.some(Tally.Reasons.Froze.make({ amount: 1 }))
       );
+    })
+  );
+
+  it.effect("Lightning counts the cards of the turn, also those gone", () =>
+    Effect.gen(function* countsTurned() {
+      const session = yield* open;
+
+      const before: Round.Round = {
+        ...withTable(
+          session,
+          [
+            cardOf(0, "Lightning", true),
+            cardOf(1, "Star", false),
+            cardOf(2, "Eye", false),
+          ],
+          2
+        ),
+        edition: "Current",
+        // Used before, and one that left the table.
+        turnedCards: [id(0), id(1), id(7)],
+      };
+
+      const [scored] = scoresIn(
+        played(session, before, [Turn.make({ card: id(0) })])
+      );
+
+      assert.strictEqual(scored?.points, 2 * (3 + 3));
+      assert.deepStrictEqual(scored?.tally, {
+        maybeReason: Option.some(
+          Tally.Reasons.TiltedBefore.make({ amount: 3 })
+        ),
+        origins: [
+          { card: id(0), points: 3 },
+          { card: id(0), points: 1 },
+          { card: id(1), points: 1 },
+          { card: id(0), points: 1 },
+        ],
+      });
     })
   );
 

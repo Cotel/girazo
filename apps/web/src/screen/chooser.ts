@@ -128,10 +128,10 @@ const renewalOf = (
 };
 
 /** On phones they are as small as on the table, so they use the large text. */
-const printedFace = (kind: Card.Kind) =>
+const printedFace = (kind: Card.Kind, { round }: Run.Run) =>
   CardText.face(
     kind,
-    Activation.printedTerms(kind),
+    Activation.printedTerms(kind, round),
     globalThis.innerWidth < PHONE_WIDTH
   );
 
@@ -222,9 +222,15 @@ export const make = ({
   };
 
   /** Shows the card as on the table. */
-  const makeViewable = (button: HTMLButtonElement, kind: Card.Kind) => {
+  const makeViewable = (
+    button: HTMLButtonElement,
+    kind: Card.Kind,
+    { round: { edition } }: Run.Run
+  ) => {
     const look = () => {
-      viewer.passPrinted(Option.some({ beside: button, kind, under: heading }));
+      viewer.passPrinted(
+        Option.some({ beside: button, edition, kind, under: heading })
+      );
     };
 
     return Gaze.watch(button, {
@@ -246,12 +252,12 @@ export const make = ({
       CardArt.print(pick.kind, {
         index: pick.index,
         maybeFace: isOffered
-          ? Option.some(printedFace(pick.kind))
+          ? Option.some(printedFace(pick.kind, run))
           : Option.none(),
       })
     );
 
-    const { wasLongPress } = makeViewable(button, pick.kind);
+    const { wasLongPress } = makeViewable(button, pick.kind, run);
 
     button.type = "button";
     button.style.rotate = `${CardArt.tiltOf(pick.index)}rad`;
@@ -259,7 +265,10 @@ export const make = ({
     button.setAttribute(
       "aria-description",
       Array.join(
-        Spoken.rulesOf(pick.kind, Activation.printedTerms(pick.kind)),
+        Spoken.rulesOf(
+          pick.kind,
+          Activation.printedTerms(pick.kind, run.round)
+        ),
         " "
       )
     );

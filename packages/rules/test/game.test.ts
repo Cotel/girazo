@@ -17,6 +17,7 @@ const first = Card.IdSchema.make(0);
 
 /** Unshuffled, and from before the shop: every deck comes out in order. */
 const inOrder: Fate.Fate = {
+  edition: "Current",
   hasShop: false,
   rewardShuffles: Array.replicate(["Wave", "Sun", "Moon"] as const, Run.ROUNDS),
   shuffles: Array.replicate(
@@ -419,7 +420,8 @@ describe("a saved game", () => {
 
   // Spider is dealt first in the second round, before both Stars.
   it("keeps the ice Spider put on before there were locks", () => {
-    const { fate, moves } = secondRound("Spider");
+    const { fate: today, moves } = secondRound("Spider");
+    const fate: Fate.Fate = { ...today, edition: "WithLocks" };
     const star = Card.IdSchema.make(1);
 
     const spidered = [
@@ -475,7 +477,46 @@ describe("a saved game", () => {
     assert.isTrue(Result.isFailure(Game.replay(fate, rained)));
   });
 
-  it("plays with today's rules what replaces an undone move", () => {
+  it("goes on with the rules it was dealt with, in every round", () => {
+    const { fate: today, moves } = secondRound("Spider");
+    const star = Card.IdSchema.make(1);
+
+    const spidered = [
+      ...moves,
+      cases.Turn.make({ card: first }),
+      cases.Aim.make({ target: star }),
+    ];
+
+    const lockedIn = (edition: Round.Edition) => {
+      const { round } = Result.getOrThrow(
+        Game.replay({ ...today, edition }, spidered)
+      );
+
+      return Option.exists(
+        Round.findCard(round, star),
+        ({ isLocked }) => isLocked
+      );
+    };
+
+    assert.isTrue(lockedIn("WithLocks"));
+    assert.isFalse(lockedIn("Current"));
+  });
+
+  it.effect.each([
+    { edition: "Current", rewardCount: 30 },
+    { edition: "WithLocks", rewardCount: 26 },
+    { edition: "WithLocks", rewardCount: 15 },
+  ] as const)(
+    "with $rewardCount rewards goes on under $edition",
+    ({ edition, rewardCount }) =>
+      Effect.gen(function* datedRules() {
+        const fate = yield* Game.castFate({ ...Game.start(7), rewardCount });
+
+        assert.strictEqual(fate.edition, edition);
+      })
+  );
+
+  it("plays with the rules of its deal what replaces an undone move", () => {
     const moves = Array.map([0, 1, 2], (card) =>
       cases.Turn.make({ card: Card.IdSchema.make(card) })
     );

@@ -45,6 +45,7 @@ const payerRole: Record<Card.Payment, CardView.Role> = {
 };
 
 const aimRole: Record<Card.Aim, CardView.Role> = {
+  Chilling: "Freezer",
   Cloning: "Model",
   Locking: "Locker",
   Turning: "Turner",
@@ -55,7 +56,7 @@ const aimRole: Record<Card.Aim, CardView.Role> = {
 const targetRole = (round: Round.Round, source: Card.Id): CardView.Role =>
   pipe(
     Round.findCard(round, source),
-    Option.flatMap(({ kind }) => Card.aim(kind)),
+    Option.flatMap(({ kind }) => Round.aimOf(round, kind)),
     Option.match({ onNone: () => "Target", onSome: (aim) => aimRole[aim] })
   );
 

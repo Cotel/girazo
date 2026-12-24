@@ -84,7 +84,9 @@ export const paymentOf = (round: Round.Round, source: Card.Id) =>
   );
 
 const aimOf = (round: Round.Round, source: Card.Id) =>
-  Option.flatMap(Round.findCard(round, source), ({ kind }) => Card.aim(kind));
+  Option.flatMap(Round.findCard(round, source), ({ kind }) =>
+    Round.aimOf(round, kind)
+  );
 
 export const meansOf = (
   round: Round.Round,
@@ -433,6 +435,7 @@ const paymentObstacle: Record<Means, FindObstacle> = {
     Option.map(missingCards(round, source, total), (missing) =>
       Obstructed.FewToFreeze({ missing, total })
     ),
+  Chilling: () => Option.none(),
   Cloning: () => Option.none(),
   Locking: () => Option.none(),
   Points: (round, source, { amount }) =>
@@ -483,21 +486,24 @@ interface Ability {
   readonly reach: number;
 }
 
-const abilityOf = (kind: Card.Kind): Option.Option<Ability> =>
+/** What the figures of a card depend on, besides the table. */
+type Rate = Pick<Round.Round, "edition" | "price">;
+
+const abilityOf = (rate: Rate, kind: Card.Kind): Option.Option<Ability> =>
   pipe(
     Card.straightener(kind),
     Option.map(({ payment, reach }): Ability => ({ means: payment, reach })),
     Option.orElse(() =>
-      Option.map(Card.aim(kind), (means) => ({ means, reach: 1 }))
+      Option.map(Round.aimOf(rate, kind), (means) => ({ means, reach: 1 }))
     )
   );
 
 const choicesAt = (
   kind: Card.Kind,
-  price: number,
+  rate: Rate,
   findObstacle: (choice: Unchecked) => Option.Option<Obstacle>
 ): readonly Choice[] =>
-  Option.match(abilityOf(kind), {
+  Option.match(abilityOf(rate, kind), {
     onNone: () => [],
     onSome: ({ means, reach }) =>
       Array.makeBy(reach, (index) => {
@@ -505,10 +511,11 @@ const choicesAt = (
 
         const total = Option.match(Card.straightener(kind), {
           onNone: () => 0,
-          onSome: ({ payment }) => totalFor(payment, { amount, price }),
+          onSome: ({ payment }) =>
+            totalFor(payment, { amount, price: rate.price }),
         });
 
-        const prize = Round.prizeAt(kind, price);
+        const prize = Round.prizeAt(kind, rate.price);
         const choice = { amount, means, prize, total };
 
         return { ...choice, maybeObstacle: findObstacle(choice) };
@@ -526,7 +533,7 @@ export const choices = (
   (kind === "Spider" || kind === "Wind") &&
   Array.isReadonlyArrayEmpty(targets(round, id))
     ? []
-    : choicesAt(kind, round.price, (choice) => obstacle(round, id, choice));
+    : choicesAt(kind, round, (choice) => obstacle(round, id, choice));
 
 const soloObstacles: Partial<
   Record<Card.Kind, (round: Round.Round) => Option.Option<Obstacle>>
@@ -548,6 +555,8 @@ const soloObstacle = (round: Round.Round, kind: Card.Kind) =>
 /** The figures written on a card. */
 export interface Terms {
   readonly choices: readonly Choice[];
+  /** The rules of its game: what is written on some cards depends on them. */
+  readonly edition: Round.Edition;
   /** What stops the effect of a card that does not choose others. */
   readonly maybeObstacle: Option.Option<Obstacle>;
   readonly price: number;
@@ -555,13 +564,18 @@ export interface Terms {
 
 export const terms = (round: Round.Round, card: Card.Card): Terms => ({
   choices: choices(round, card),
+  edition: round.edition,
   maybeObstacle: soloObstacle(round, card.kind),
   price: round.price,
 });
 
 /** Off the table: at price 1 and with nothing in the way. */
-export const printedTerms = (kind: Card.Kind): Terms => ({
-  choices: choicesAt(kind, 1, Option.none),
+export const printedTerms = (
+  kind: Card.Kind,
+  { edition }: Pick<Round.Round, "edition">
+): Terms => ({
+  choices: choicesAt(kind, { edition, price: 1 }, Option.none),
+  edition,
   maybeObstacle: Option.none(),
   price: 1,
 });

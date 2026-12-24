@@ -40,6 +40,8 @@ type Range = readonly [low: number, high: number];
 export interface Wanted {
   readonly cards?: Range;
   readonly deck: readonly Card.Kind[];
+  /** Under the rules of the games dealt while Spider locked. */
+  readonly hasLocks: boolean;
   /** What is left to spend in the shop. */
   readonly money?: Range;
   readonly multiplier?: Range;
@@ -98,7 +100,9 @@ export const NAMES = [
   "turn",
 ];
 
-export const wantedFrom = (options: Options): Wanted => {
+export const wantedFrom = (options: Options, hasLocks: boolean): Wanted => {
+  const table = listOf(options["table"]).map(cardOf);
+
   const ranges = Object.fromEntries(
     ["cards", "money", "multiplier", "points", "price", "turn"].flatMap((name) => {
       const text = options[name];
@@ -124,7 +128,8 @@ export const wantedFrom = (options: Options): Wanted => {
     offer,
     seconds: Number(options["seconds"] ?? 40),
     stage,
-    table: listOf(options["table"]).map(cardOf),
+    hasLocks: hasLocks || table.some(({ pose }) => pose === "locked"),
+    table,
   };
 };
 
@@ -214,7 +219,7 @@ const keyOf = ({ round }: Run.Run) => {
       `${card.id}${card.kind}${card.upright ? "u" : "t"}${card.isLocked ? "l" : ""}${card.isEphemeral ? "e" : ""}${card.maybeFreeze._tag === "Some" ? card.maybeFreeze.value.through : ""}`
   );
 
-  return `${round.price}/${round.multiplier}/${round.points}/${isMidway(round.phase) ? JSON.stringify(round.phase) : round.phase._tag}/${cards.join()}`;
+  return `${round.price}/${round.multiplier}/${round.points}/${round.turnedCards.length}/${isMidway(round.phase) ? JSON.stringify(round.phase) : round.phase._tag}/${cards.join()}`;
 };
 
 /** How hard to look: tables per start, and starts kept from turn to turn. */
@@ -457,7 +462,7 @@ class OutOfTime extends Error {}
 
 const blank = { maybeLeftAt: Option.none() };
 
-/** Some poses need another card: only Spider locks, for one. */
+/** Some poses need another card: only Spider locked, for one. */
 const helperFor = ({ kind, pose }: WantedCard): readonly Card.Kind[] => {
   if (pose === "locked") {
     return ["Spider"];
@@ -500,6 +505,15 @@ const roundsToTry = (wanted: Wanted) => {
   return [1, 2, 3].map((extra) => Math.min(length + extra, Run.ROUNDS));
 };
 
+/** A new game, or one as it was dealt before locks went away. */
+export const dealt = (seed: number, hasLocks: boolean): Game.Game => {
+  const game = Game.start(seed);
+
+  return hasLocks
+    ? { ...game, rewardCount: Card.rewardsBeforePassives.length }
+    : game;
+};
+
 interface Candidate {
   readonly fate: Fate.Fate;
   readonly game: Game.Game;
@@ -517,7 +531,7 @@ const candidates = function* candidates(
   for (let seed = 1; ; seed += 1) {
     watchClock();
 
-    const game = Game.start(seed);
+    const game = dealt(seed, wanted.hasLocks);
     const fate = Effect.runSync(Game.castFate(game));
 
     for (const round of roundsToTry(wanted)) {
