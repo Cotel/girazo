@@ -1,0 +1,20 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "diagnostics": false,
+        "namespaceImportPackages": ["effect"],
+        "allowedUnstableApis": [
+          "effect/http/FetchHttpClient",
+          "effect/http/Headers",
+          "effect/http/HttpServerRequest",
+          "effect/http/HttpServerResponse",
+          "@effect/vitest"
+        ]
+      }
+    ]
+  },
+  "include": ["src", "test", "scripts"]
+}

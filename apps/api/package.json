@@ -1,0 +1,23 @@
+{
+  "name": "@girazo/api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Receives the recorded games and keeps them in D1.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./worker": "./src/worker.ts"
+  },
+  "dependencies": {
+    "@alchemy.run/cloudflare": "2.0.0-beta.88",
+    "@distilled.cloud/cloudflare": "1.0.0-rc.23",
+    "@girazo/history": "workspace:*",
+    "alchemy": "2.0.0-beta.88",
+    "effect": "4.2.1"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.2.1",
+    "@types/node": "24.19.4",
+    "vitest": "5.1.2"
+  }
+}

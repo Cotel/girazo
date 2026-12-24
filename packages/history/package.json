@@ -1,0 +1,22 @@
+{
+  "name": "@girazo/history",
+  "version": "0.0.0",
+  "private": true,
+  "description": "What a recorded game is: how it is written down, checked and summed up.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@girazo/rules": "workspace:*",
+    "effect": "4.2.1"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.2.1",
+    "@types/node": "24.19.4",
+    "esbuild": "0.25.12",
+    "vitest": "5.1.2"
+  }
+}

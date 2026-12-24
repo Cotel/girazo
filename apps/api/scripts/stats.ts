@@ -1,9 +1,8 @@
 import * as FileSystem from "node:fs";
 
+import * as Contract from "@girazo/history/contract";
+import * as Report from "@girazo/history/report";
 import { Array, Option, pipe, Schema } from "effect";
-
-import * as Contract from "../contract.ts";
-import * as Report from "../report.ts";
 
 const decode = Schema.decodeUnknownSync(
   Schema.fromJsonString(Report.RowSchema)

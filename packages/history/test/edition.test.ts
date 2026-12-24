@@ -3,7 +3,7 @@ import * as Crypto from "node:crypto";
 import { assert, describe, it } from "@effect/vitest";
 import * as Esbuild from "esbuild";
 
-import * as Contract from "../contract.ts";
+import * as Contract from "../src/contract.ts";
 
 describe("history edition", () => {
   it("pins the executable rules reachable from the replay entry point", () => {

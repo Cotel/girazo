@@ -5,10 +5,14 @@
     "": {
       "name": "girazo",
       "devDependencies": {
+        "@alchemy.run/cloudflare": "2.0.0-beta.88",
+        "@effect/platform-bun": "4.2.1",
         "@effect/tsgo": "0.78.0",
         "@effect/vitest": "4.2.1",
+        "@girazo/api": "workspace:*",
         "@oxlint/plugins": "1.97.0",
         "@types/node": "24.19.4",
+        "alchemy": "2.0.0-beta.88",
         "effect": "4.2.1",
         "husky": "9.1.7",
         "oxfmt": "0.83.0",
@@ -21,20 +25,20 @@
         "vitest": "5.1.2",
       },
     },
-    "apps/infra": {
-      "name": "@girazo/infra",
+    "apps/api": {
+      "name": "@girazo/api",
       "version": "0.0.0",
       "dependencies": {
         "@alchemy.run/cloudflare": "2.0.0-beta.88",
-        "@cloudflare/workers-types": "5.20261217.1",
-        "@effect/platform-bun": "4.2.1",
-        "@girazo/rules": "workspace:*",
+        "@distilled.cloud/cloudflare": "1.0.0-rc.23",
+        "@girazo/history": "workspace:*",
         "alchemy": "2.0.0-beta.88",
         "effect": "4.2.1",
       },
       "devDependencies": {
+        "@effect/vitest": "4.2.1",
         "@types/node": "24.19.4",
-        "esbuild": "0.25.12",
+        "vitest": "5.1.2",
       },
     },
     "apps/web": {
@@ -43,6 +47,7 @@
       "dependencies": {
         "@fontsource/permanent-marker": "5.3.1",
         "@fontsource/rubik": "5.3.1",
+        "@girazo/history": "workspace:*",
         "@girazo/rules": "workspace:*",
         "effect": "4.2.1",
         "gsap": "3.15.1",
@@ -53,6 +58,20 @@
         "@types/node": "24.19.4",
         "vite": "8.4.4",
         "vite-plugin-singlefile": "2.3.4",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/history": {
+      "name": "@girazo/history",
+      "version": "0.0.0",
+      "dependencies": {
+        "@girazo/rules": "workspace:*",
+        "effect": "4.2.1",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.1",
+        "@types/node": "24.19.4",
+        "esbuild": "0.25.12",
         "vitest": "5.1.2",
       },
     },
@@ -217,7 +236,9 @@
 
     "@fontsource/rubik": ["@fontsource/rubik@5.3.1", "", {}, "sha512-QU6umDA1tqXYF9ryLhGa7VzA2BIV6fsALfEICmj4B89N+x4cT9utW07gm1JE0raPl3FqPfbnrXoLUGEKNaiksA=="],
 
-    "@girazo/infra": ["@girazo/infra@workspace:apps/infra"],
+    "@girazo/api": ["@girazo/api@workspace:apps/api"],
+
+    "@girazo/history": ["@girazo/history@workspace:packages/history"],
 
     "@girazo/rules": ["@girazo/rules@workspace:packages/rules"],
 

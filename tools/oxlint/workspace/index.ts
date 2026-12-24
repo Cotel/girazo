@@ -1,6 +1,6 @@
 import { defineRule, eslintCompatPlugin } from "@oxlint/plugins";
 import type { ESTree } from "@oxlint/plugins";
-import { String } from "effect";
+import { Array, Option, String } from "effect";
 
 // A workspace package from the repository root: `packages/<name>/` or
 // `apps/<name>/`.
@@ -103,10 +103,139 @@ const relativeImportsStayInsideRule = defineRule({
   },
 });
 
+type Callable =
+  | ESTree.ArrowFunctionExpression
+  | ESTree.Function
+  | ESTree.TSFunctionType
+  | ESTree.TSMethodSignature;
+
+// What a function gives back when it changes something out of its sight.
+const hiddenOf = ({ returnType }: Callable) => {
+  const type = returnType?.typeAnnotation;
+
+  if (type?.type === "TSVoidKeyword") {
+    return "void";
+  }
+
+  return type?.type === "TSTypeReference" &&
+    type.typeName.type === "Identifier" &&
+    type.typeName.name === "Promise"
+    ? "Promise"
+    : undefined;
+};
+
+/**
+ * In pure code a side effect is an `Effect`: one that returns `void` or a
+ * `Promise`, runs by itself or hides in a shared `let` cannot be seen in types.
+ */
+const pureCodeShowsItsEffectsRule = defineRule({
+  createOnce(context) {
+    // The `let` names of each function being read, from the outside in.
+    let scopes: Set<string>[] = [];
+
+    const enter = () => {
+      scopes.push(new Set());
+    };
+
+    const leave = () => {
+      scopes.pop();
+    };
+
+    const checkReturn = (node: Callable) => {
+      const hidden = hiddenOf(node);
+
+      if (hidden !== undefined) {
+        context.report({ data: { hidden }, messageId: "hidden", node });
+      }
+    };
+
+    const checkWrite = (target: ESTree.Node) => {
+      if (target.type !== "Identifier") {
+        return;
+      }
+
+      const { name } = target;
+
+      const maybeOwner = Array.findLastIndex(scopes, (names) =>
+        names.has(name)
+      );
+
+      if (Option.exists(maybeOwner, (owner) => owner < scopes.length - 1)) {
+        context.report({ data: { name }, messageId: "shared", node: target });
+      }
+    };
+
+    const enterFunction = (
+      node: ESTree.ArrowFunctionExpression | ESTree.Function
+    ) => {
+      checkReturn(node);
+      enter();
+    };
+
+    return {
+      ArrowFunctionExpression: enterFunction,
+      "ArrowFunctionExpression:exit": leave,
+      AssignmentExpression(node) {
+        checkWrite(node.left);
+      },
+      before() {
+        scopes = [new Set()];
+      },
+      FunctionDeclaration: enterFunction,
+      "FunctionDeclaration:exit": leave,
+      FunctionExpression: enterFunction,
+      "FunctionExpression:exit": leave,
+      MemberExpression(node) {
+        if (
+          node.object.type === "Identifier" &&
+          node.object.name === "Effect" &&
+          node.property.type === "Identifier" &&
+          node.property.name.startsWith("run")
+        ) {
+          context.report({
+            data: { name: node.property.name },
+            messageId: "runs",
+            node,
+          });
+        }
+      },
+      TSFunctionType: checkReturn,
+      TSMethodSignature: checkReturn,
+      UpdateExpression(node) {
+        checkWrite(node.argument);
+      },
+      VariableDeclarator(node) {
+        if (
+          node.parent.type === "VariableDeclaration" &&
+          node.parent.kind === "let" &&
+          node.id.type === "Identifier"
+        ) {
+          scopes.at(-1)?.add(node.id.name);
+        }
+      },
+    };
+  },
+  meta: {
+    docs: {
+      description:
+        "In packages/, a side effect is an Effect: no void or Promise results, no Effect.run*, no `let` shared between functions.",
+    },
+    messages: {
+      hidden:
+        "This returns `{{hidden}}`, so its side effect does not show in its type. Fix: return an `Effect`, or use the service Effect already has for it (`KeyValueStore`, `HttpClient`, `FileSystem`…).",
+      runs: "`Effect.{{name}}` runs here, out of the caller's hands. Fix: return the Effect; only apps/ run them.",
+      shared:
+        "`{{name}}` is shared between functions and changes. Fix: keep it in a `Ref` or a `SynchronizedRef`.",
+    },
+    type: "problem",
+  },
+});
+
 /** Rules about this repository's own workspace layout. */
 const workspacePlugin = eslintCompatPlugin({
   meta: { name: "workspace" },
   rules: {
+    "pure-code-shows-its-effects": pureCodeShowsItsEffectsRule,
     "relative-imports-stay-inside": relativeImportsStayInsideRule,
   },
 });

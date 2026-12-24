@@ -12,8 +12,12 @@ const projects = [
     directory: "packages/rules/src",
     tsconfig: "packages/rules/tsconfig.json",
   },
+  {
+    directory: "packages/history/src",
+    tsconfig: "packages/history/tsconfig.json",
+  },
+  { directory: "apps/api/src", tsconfig: "apps/api/tsconfig.json" },
   { directory: "apps/web/src", tsconfig: "apps/web/tsconfig.json" },
-  { directory: "apps/infra", tsconfig: "apps/infra/tsconfig.json" },
 ];
 
 const lintProbe = `import { Effect, Option } from "effect";
@@ -68,7 +72,13 @@ const boundaries = [
     ],
   },
   {
-    allowed: ["./main.ts", "@girazo/rules/round", "pixi.js", "gsap"],
+    allowed: [
+      "./main.ts",
+      "@girazo/rules/round",
+      "@girazo/history/recorder",
+      "pixi.js",
+      "gsap",
+    ],
     directory: "apps/web/src",
     refused: [
       { rule: restrictedImports, specifier: "react" },
@@ -79,10 +89,43 @@ const boundaries = [
       },
     ],
   },
+  {
+    allowed: ["./contract.ts", "@girazo/rules/move", "effect/crypto"],
+    directory: "packages/history/src",
+    refused: [
+      { rule: restrictedImports, specifier: "alchemy" },
+      { rule: restrictedImports, specifier: "@alchemy.run/cloudflare" },
+      { rule: restrictedImports, specifier: "@cloudflare/workers-types" },
+      { rule: restrictedImports, specifier: "node:fs" },
+      { rule: restrictedImports, specifier: "@girazo/api/worker" },
+      { rule: relativeImports, specifier: "../../../apps/web/src/main.ts" },
+    ],
+  },
 ];
 
 const globalsProbe = `export const width = () => document.body.clientWidth;
 `;
+
+const hiddenEffectsProbe = `import { Effect } from "effect";
+
+export interface Port {
+  readonly write: (value: string) => void;
+}
+
+export const load = (): Promise<number> => Effect.runPromise(Effect.succeed(1));
+
+export const counter = () => {
+  let count = 0;
+
+  return () => {
+    count += 1;
+
+    return count;
+  };
+};
+`;
+
+const hiddenEffects = ["`void`", "`Promise`", "runPromise", "`count`"];
 
 const run = async (command: string, args: readonly string[]) => {
   const child = spawn(`node_modules/.bin/${command}`, args);
@@ -204,16 +247,51 @@ try {
     }
   }
 
-  write("packages/rules/src/fence-probe.ts", globalsProbe);
+  const pure = ["packages/rules/src", "packages/history/src"];
 
-  const globalLines = await oxlint(["packages/rules/src/fence-probe.ts"]);
+  for (const directory of pure) {
+    write(`${directory}/fence-probe.ts`, globalsProbe);
+  }
 
-  if (
-    !Array.some(globalLines, (line) =>
-      line.includes("eslint(no-restricted-globals)")
-    )
-  ) {
-    failures.push("oxlint allowed document in the rules");
+  const globalLines = await oxlint(
+    Array.map(pure, (directory) => `${directory}/fence-probe.ts`)
+  );
+
+  for (const directory of pure) {
+    if (
+      !Array.some(
+        globalLines,
+        (line) =>
+          line.startsWith(`${directory}/fence-probe.ts:`) &&
+          line.includes("eslint(no-restricted-globals)")
+      )
+    ) {
+      failures.push(`oxlint allowed document in ${directory}`);
+    }
+  }
+
+  for (const directory of pure) {
+    write(`${directory}/fence-probe.ts`, hiddenEffectsProbe);
+  }
+
+  const hiddenLines = await oxlint(
+    Array.map(pure, (directory) => `${directory}/fence-probe.ts`)
+  );
+
+  for (const directory of pure) {
+    for (const hidden of hiddenEffects) {
+      const reported = Array.some(
+        hiddenLines,
+        (line) =>
+          line.startsWith(`${directory}/fence-probe.ts:`) &&
+          line.includes("workspace(pure-code-shows-its-effects)") &&
+          line.includes(hidden)
+      );
+
+      if (!reported) {
+        failures.push(`oxlint allowed a hidden ${hidden} in ${directory}`);
+      }
+    }
   }
 } finally {
   for (const path of written) {

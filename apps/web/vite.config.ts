@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 
+import { Option, Schema } from "effect";
 import { defineConfig } from "vite";
 import type { HtmlTagDescriptor, Plugin } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
@@ -57,8 +58,7 @@ const notices: Plugin = {
   name: "girazo:notices",
 };
 
-// Link previews need an absolute image address: without `SITE_URL`, no image.
-const published = (siteUrl: string | undefined): Plugin => ({
+const fontNotices: Plugin = {
   generateBundle() {
     this.emitFile({
       fileName: "licencias-letras.txt",
@@ -66,43 +66,41 @@ const published = (siteUrl: string | undefined): Plugin => ({
       type: "asset",
     });
   },
-  name: "girazo:published",
-  transformIndexHtml: () => [
-    inHead("link", { href: "./icono-180.png", rel: "apple-touch-icon" }),
-    inHead("link", { href: "./girazo.webmanifest", rel: "manifest" }),
-    ...(siteUrl === undefined
-      ? []
-      : [
-          inHead("meta", { content: siteUrl, property: "og:url" }),
-          inHead("meta", {
-            content: new URL("compartir.jpg", siteUrl).href,
-            property: "og:image",
-          }),
-        ]),
-  ],
-});
+  name: "girazo:font-notices",
+};
 
-// `--mode single` puts everything in one HTML file that opens without a server.
-export default defineConfig(({ command, mode }) => {
-  const single = mode === "single";
+const decodeSiteUrl = Schema.decodeUnknownOption(Schema.String);
 
-  const observer =
-    command === "build" && mode === "production"
-      ? process.env.GIRAZO_OBSERVER
-      : undefined;
+// Link previews need an absolute image address: without one, no image.
+const linkPreview = (siteUrl: string) => [
+  inHead("meta", { content: siteUrl, property: "og:url" }),
+  inHead("meta", {
+    content: new URL("compartir.jpg", siteUrl).href,
+    property: "og:image",
+  }),
+];
+
+const published = (): Plugin => {
+  let maybeSiteUrl = Option.none<string>();
 
   return {
-    resolve: {
-      alias:
-        observer === undefined
-          ? []
-          : [
-              {
-                find: "./observer.ts",
-                replacement: new URL(observer, import.meta.url).pathname,
-              },
-            ],
+    configResolved({ env }) {
+      maybeSiteUrl = decodeSiteUrl(env.VITE_SITE_URL);
     },
+    name: "girazo:published",
+    transformIndexHtml: () => [
+      inHead("link", { href: "./icono-180.png", rel: "apple-touch-icon" }),
+      inHead("link", { href: "./girazo.webmanifest", rel: "manifest" }),
+      ...Option.match(maybeSiteUrl, { onNone: () => [], onSome: linkPreview }),
+    ],
+  };
+};
+
+// `--mode single` puts everything in one HTML file that opens without a server.
+export default defineConfig(({ mode }) => {
+  const single = mode === "single";
+
+  return {
     base: "./",
     build: {
       license: { fileName: LIBRARY_LICENSES },
@@ -111,7 +109,13 @@ export default defineConfig(({ command, mode }) => {
     },
     plugins: single
       ? [favicon, viteSingleFile(), notices]
-      : [favicon, published(process.env.SITE_URL)],
+      : [favicon, fontNotices, published()],
     publicDir: single ? false : "public",
+    server: {
+      port: 1337,
+      // The Worker of `bun run dev`. Published, it also serves these files.
+      proxy: { "/api": "http://localhost:1338" },
+      strictPort: true,
+    },
   };
 });

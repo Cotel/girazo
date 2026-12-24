@@ -29,6 +29,8 @@ bun install
 bun run dev
 ```
 
+[Alchemy](https://alchemy.run) serves the game at http://localhost:1337, with the API and a database of its own. No account needed.
+
 `bun run build:single` writes the whole game to `apps/web/dist-single/index.html`, a single file that opens without a server or a connection.
 
 ## How it is built
@@ -37,7 +39,9 @@ bun run dev
 | --- | --- |
 | `packages/rules` | The rules, as pure functions. The linter stops them from importing any screen, browser or Node code. |
 | `apps/web` | The game on screen. [Effect](https://effect.website) runs state, moves and saving; [PixiJS](https://pixijs.com) draws the table and [GSAP](https://gsap.com) moves it. |
-| `apps/infra` | Publishes the static site to Cloudflare with [Alchemy](https://alchemy.run). |
+| `packages/history` | What a recorded game is, without names, to study the balance of the cards. Pure too. |
+| `apps/api` | Receives the recorded games and keeps them in a Cloudflare D1 database. |
+| `alchemy.run.ts` | Puts the site and the API together in one Cloudflare Worker and publishes it with Alchemy. |
 
 A game stores `{ seed, moves, rewardCount }` and a separate flag for giving up. Games saved without `rewardCount` keep the original 12 rewards. New games draw from 30: every card but Eye and Star. They also carry `removalPricing`, because removing a card used to cost 20 every time and the games dealt then keep that price. All the luck is cast from the seed at the start, and the table is what you get by replaying the moves. Saving, reloading and undoing all work that way.
 
