@@ -13,6 +13,13 @@ export const make = (locale: Locale.Locale) => {
     rules.select(amount) === "one" ? one : other;
 };
 
+/** "A, B and C": English does without the last comma. */
+export const every = (locale: Locale.Locale) => {
+  const list = new Intl.ListFormat(locale === "en" ? "en-GB" : locale);
+
+  return (names: readonly string[]) => list.format(names);
+};
+
 /** "A or B", as the language writes it: Spanish says "o" or "u". */
 export const either = (locale: Locale.Locale) => {
   const list = new Intl.ListFormat(locale, { type: "disjunction" });

@@ -93,7 +93,7 @@ describe("what Flame says while choosing two cards", () => {
     );
   });
 
-  it("names three cards at most, and says so when there are more", () => {
+  it("names two cards at most, and says it otherwise when there are more", () => {
     // Both Bells ring for any other card, but only one of them for a Bell.
     const bells = ["Bell", "Bell"] as const;
 
@@ -102,19 +102,13 @@ describe("what Flame says while choosing two cards", () => {
       price: 4,
     });
 
-    const three = flameWith(["Eye", "Spiral", "Broom", ...bells], {
+    const two = flameWith(["Eye", "Spiral", ...bells], {
       points: 7,
       price: 4,
     });
 
-    assert.strictEqual(
-      costOf(es, four),
-      "Por ejemplo, empieza por Ojo o Espiral."
-    );
-    assert.strictEqual(
-      costOf(en, four),
-      "For example, start with Eye or Snail."
-    );
-    assert.strictEqual(costOf(es, three), "Empieza por Ojo, Espiral o Escoba.");
+    assert.strictEqual(costOf(es, four), "Prueba con Ojo o Espiral.");
+    assert.strictEqual(costOf(en, four), "Try Eye or Snail.");
+    assert.strictEqual(costOf(es, two), "Empieza por Ojo o Espiral.");
   });
 });

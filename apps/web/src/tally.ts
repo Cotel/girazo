@@ -11,7 +11,9 @@ export interface Origin {
 const ReasonSchema = Schema.TaggedUnion({
   OnTable: { amount: Schema.Finite },
   Price: { price: Schema.Finite },
+  /** From ice or a lock, in the games that have both. */
   Freed: { amount: Schema.Finite },
+  Thawed: { amount: Schema.Finite },
   AllTilted: { amount: Schema.Finite },
   /** Cards tilted earlier this turn, for Lightning. */
   TiltedBefore: { amount: Schema.Finite },
@@ -114,10 +116,15 @@ const tallies: Partial<
     Round.hasLocks(round) ? fixed : countTurned(round, card),
   Moon: (round, card) => {
     const held = Round.heldCards(round);
+    const count = { amount: held.length };
 
     return {
       origins: [{ card, points: 2 }, ...Array.map(held, two)],
-      maybeReason: Option.some(Reasons.Freed.make({ amount: held.length })),
+      maybeReason: Option.some(
+        Round.hasLocks(round)
+          ? Reasons.Freed.make(count)
+          : Reasons.Thawed.make(count)
+      ),
     };
   },
   Mountain: (round, card) => {

@@ -1108,6 +1108,18 @@ body.choosing #game {
   }
 }
 
+/* The narrowest leave little room beside the buttons: what is asked while
+   choosing must not climb over the points. */
+@media (max-width: 374px) {
+  #message {
+    font-size: 0.8rem;
+  }
+
+  #actions #advance {
+    min-width: 56px;
+  }
+}
+
 /* On the shortest phones the longest rules still have to fit. */
 @media (max-width: 699px) and (max-height: 600px) {
   #viewer {

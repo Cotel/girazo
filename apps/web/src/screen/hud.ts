@@ -7,6 +7,7 @@ import { gsap } from "gsap";
 
 import * as Beats from "../beats.ts";
 import * as Ending from "../ending.ts";
+import * as Help from "../help.ts";
 import * as Catalogs from "../language/catalogs.ts";
 import * as Selection from "../selection.ts";
 import * as Session from "../session.ts";
@@ -150,35 +151,6 @@ const waitFor = ({ stage }: Run.Run, beats: readonly Beats.Beat[]) =>
   // read.
   Beats.understoodAt(beats) + (Motion.isReduced() ? 0 : savoring(stage));
 
-/** The signs help explains, in the order it shows them. */
-const signs = [
-  "Turn",
-  "Straighten",
-  "Upright",
-  "Purse",
-  "Freeze",
-  "Lock",
-  "Place",
-  "PlaceTurned",
-  "Remove",
-  "Clone",
-  "Ephemeral",
-  "Pile",
-] as const;
-
-/** What help says of the rules the game is played with. */
-const helpFor = (rules: Pick<Round.Round, "edition">) => {
-  const { help } = words;
-  const hasLocks = Round.hasLocks(rules);
-
-  return {
-    rules: Array.map(help.rules, (rule) =>
-      hasLocks && rule === help.iceRule ? help.iceRuleWithLocks : rule
-    ),
-    signs: Array.filter(signs, (name) => hasLocks || name !== "Lock"),
-  };
-};
-
 const buttonSigns = ["Undo", "EndTurn", "EndRound", "Progress"] as const;
 
 export const make = ({
@@ -226,16 +198,16 @@ export const make = ({
   title.id = "intro-title";
   intro.append(title, ruleList, signList, element("div", "buttons", close));
 
-  let maybeExplained: Option.Option<Round.Edition> = Option.none();
+  let explained: Session.Session["fate"] | null = null;
 
-  const explain = ({ edition }: Round.Round) => {
-    if (Option.contains(maybeExplained, edition)) {
+  const explain = ({ fate }: Session.Session) => {
+    if (explained === fate) {
       return;
     }
 
-    const { rules, signs: shown } = helpFor({ edition });
+    const { rules, signs: shown } = Help.of(words, fate);
 
-    maybeExplained = Option.some(edition);
+    explained = fate;
     ruleList.replaceChildren(
       ...Array.map(rules, (line) => element("li", "", line))
     );
@@ -422,7 +394,7 @@ export const make = ({
       const { run } = view.session;
       const { round, stage } = run;
 
-      explain(round);
+      explain(view.session);
 
       Option.match(choosing(view), {
         onNone: () => {

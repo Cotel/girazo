@@ -1,0 +1,87 @@
+import { assert, describe, it } from "@effect/vitest";
+import * as Card from "@girazo/rules/card";
+import * as Game from "@girazo/rules/game";
+import { Array, Effect } from "effect";
+
+import * as Help from "../src/help.ts";
+import { catalogs } from "../src/language/catalogs.ts";
+import type { Catalog } from "../src/language/en.ts";
+
+const { en, es } = catalogs;
+
+const fateWith = (rewardCount: Game.Game["rewardCount"]) =>
+  Game.castFate(
+    rewardCount === undefined
+      ? { moves: [], seed: 7 }
+      : { moves: [], rewardCount, seed: 7 }
+  );
+
+/** The cards that help names, written as the game writes them. */
+const namedIn = (words: Catalog, rules: readonly string[]) => {
+  const written = Array.join(rules, " ");
+
+  return Array.filter(Card.KindSchema.literals, (kind) =>
+    new RegExp(`(?<!\\p{L})${words.cards.names[kind]}(?!\\p{L})`, "u").test(
+      written
+    )
+  );
+};
+
+describe("help", () => {
+  it.effect.each([undefined, 15, 23, 26, 30] as const)(
+    "with %s rewards only names cards that can come up",
+    (rewardCount) =>
+      Effect.gen(function* namesOwnCards() {
+        const fate = yield* fateWith(rewardCount);
+
+        const possible = [
+          ...Card.starterDeck,
+          ...Array.flatten(fate.rewardShuffles),
+        ];
+
+        for (const words of [en, es]) {
+          const { rules } = Help.of(words, fate);
+          const named = namedIn(words, rules);
+
+          assert.isNotEmpty(named);
+          assert.deepStrictEqual(Array.difference(named, possible), []);
+        }
+      })
+  );
+
+  it.effect("names all of them today, and explains no lock", () =>
+    Effect.gen(function* today() {
+      const fate = yield* fateWith(30);
+      const inEnglish = Help.of(en, fate);
+      const inSpanish = Help.of(es, fate);
+
+      assert.include(
+        inEnglish.rules,
+        "Some cards score on their own: Eye, Heron, Wind, Trident and Cherry at the end of the turn, and Spring and Top whenever you untap them, even for free. Bell, Lantern and Igloo score when something happens to another card. Cherry doesn’t double these points."
+      );
+      assert.include(
+        inSpanish.rules,
+        "Algunas cartas suman aparte: Ojo, Garza, Viento, Tridente y Cereza al final del turno, y Muelle y Peonza cada vez que se enderezan, también gratis. Campana, Farol e Iglú suman cuando le pasa algo a otra carta. Cereza no duplica estos puntos."
+      );
+      assert.include(
+        inSpanish.rules,
+        "Las cartas efímeras se van al final del turno, después de sumar: los clones de Mariposa, la Estrella de Chispa y las que roba Pompa. Mientras están, ocupan sitio."
+      );
+      assert.strictEqual(inEnglish.rules.length, inSpanish.rules.length);
+      assert.notInclude(inEnglish.signs, "Lock");
+    })
+  );
+
+  it.effect("reads well with the few cards of the oldest games", () =>
+    Effect.gen(function* oldest() {
+      const fate = yield* fateWith(15);
+      const { rules, signs } = Help.of(es, fate);
+
+      assert.include(
+        rules,
+        "Algunas cartas suman aparte: Ojo, Viento y Cereza al final del turno, y Muelle cada vez que se endereza, también gratis. Cereza no duplica estos puntos."
+      );
+      assert.include(signs, "Lock");
+    })
+  );
+});

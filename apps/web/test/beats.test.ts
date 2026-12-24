@@ -318,6 +318,10 @@ describe("what sounds", () => {
           count.maybeReason,
           Option.some(Tally.Reasons.Freed.make({ amount: 2 }))
         );
+        assert.deepStrictEqual(
+          Tally.of({ ...round, edition: "Current" }, id(0)).maybeReason,
+          Option.some(Tally.Reasons.Thawed.make({ amount: 2 }))
+        );
       })
   );
 

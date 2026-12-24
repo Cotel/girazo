@@ -84,6 +84,7 @@ export const tally = ({ tallies }: Catalog, reason: Tally.Reason) =>
     AllTilted: ({ amount }) => tallies.allTilted(amount),
     Price: ({ price }) => tallies.price(price),
     Freed: ({ amount }) => tallies.freed(amount),
+    Thawed: ({ amount }) => tallies.thawed(amount),
     Froze: ({ amount }) => tallies.froze(amount),
     TiltedBefore: ({ amount }) => tallies.tiltedBefore(amount),
     StillTapped: () => tallies.stillTapped,
@@ -141,7 +142,7 @@ export const explainCloning = (
 };
 
 /** More names than these would push the notice over the points on a phone. */
-const MOST_NAMED = 3;
+const MOST_NAMED = 2;
 
 /** What the choice under way takes, and what its button says. */
 export const deal = (
@@ -193,7 +194,7 @@ export const deal = (
     ...agreed,
     cost:
       firsts.length > MOST_NAMED
-        ? choosing.startWithSome(Array.take(firsts, MOST_NAMED - 1))
+        ? choosing.startWithSome(Array.take(firsts, MOST_NAMED))
         : choosing.startWith(firsts),
   };
 };

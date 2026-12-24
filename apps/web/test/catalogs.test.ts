@@ -67,15 +67,17 @@ describe("the languages of the game", () => {
         captions,
         gains,
         notes,
-        help.rules,
+        help.rules({ canBring: () => true, hasLocks: false }),
         Array.map(Record.values(others), (say) =>
           say({ amount: 1, prize: 0, total: 1 })
         ),
       ]);
 
       assert.notMatch(written, /\block|candado/iu);
-      assert.isTrue(Array.contains(help.rules, help.iceRule));
-      assert.match(help.iceRuleWithLocks, /\block|candado/iu);
+      assert.match(
+        Array.join(help.rules({ canBring: () => true, hasLocks: true }), " "),
+        /\block|candado/iu
+      );
     }
   });
 
@@ -95,6 +97,9 @@ describe("the languages of the game", () => {
     assert.strictEqual(es.tallies.tilted(1), "1 girada");
     assert.strictEqual(en.tallies.freed(0), "0 freed");
     assert.strictEqual(es.tallies.freed(1), "1 liberada");
+    assert.strictEqual(es.tallies.thawed(1), "1 descongelada");
+    assert.strictEqual(es.tallies.thawed(3), "3 descongeladas");
+    assert.strictEqual(en.tallies.thawed(3), "3 thawed");
   });
 
   it("read a whole choice as a sentence", () => {

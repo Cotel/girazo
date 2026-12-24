@@ -12,6 +12,7 @@ import type { CardWords } from "./card-words.ts";
 import type {
   Catalog,
   Deal,
+  HelpScope,
   NeedyAim,
   Offer,
   Purchase,
@@ -22,6 +23,8 @@ import * as Plural from "./plural.ts";
 const plural = Plural.make("es");
 
 const either = Plural.either("es");
+
+const every = Plural.every("es");
 
 const cards = (amount: number) =>
   plural(amount, { one: `${amount} carta`, other: `${amount} cartas` });
@@ -422,8 +425,45 @@ const deals: Record<Activation.Means, (purchase: Purchase) => Deal> = {
 
 const throughTurn = (turn: number) => `hasta el final del turno ${turn}`;
 
-const iceRule =
-  "Una carta congelada no se gira ni se endereza hasta que acabe el turno siguiente. Luna quita el hielo.";
+const namesOf = ({ canBring }: HelpScope, kinds: readonly Card.Kind[]) =>
+  Array.map(Array.filter(kinds, canBring), (kind) => names[kind]);
+
+const ownScores = (scope: HelpScope) => {
+  const ending = namesOf(scope, ["Eye", "Heron", "Wind", "Trident", "Cherry"]);
+  const returning = namesOf(scope, ["Spring", "Top"]);
+  const watching = namesOf(scope, ["Bell", "Lantern", "Igloo"]);
+
+  const onReturn = plural(returning.length, {
+    one: `, y ${every(returning)} cada vez que se endereza, también gratis`,
+    other: `, y ${every(returning)} cada vez que se enderezan, también gratis`,
+  });
+
+  return Array.join(
+    [
+      `Algunas cartas suman aparte: ${every(ending)} al final del turno${Array.isReadonlyArrayEmpty(returning) ? "" : onReturn}.`,
+      ...(Array.isReadonlyArrayEmpty(watching)
+        ? []
+        : [`${every(watching)} suman cuando le pasa algo a otra carta.`]),
+      "Cereza no duplica estos puntos.",
+    ],
+    " "
+  );
+};
+
+const fleeting = ({ canBring }: HelpScope) => {
+  const cardsThatLeave = every([
+    "los clones de Mariposa",
+    ...(canBring("Spark") ? ["la Estrella de Chispa"] : []),
+    ...(canBring("Bubble") ? ["las que roba Pompa"] : []),
+  ]);
+
+  return `Las cartas efímeras se van al final del turno, después de sumar: ${cardsThatLeave}. Mientras están, ocupan sitio.`;
+};
+
+const ice = ({ hasLocks }: HelpScope) =>
+  hasLocks
+    ? "Una carta congelada no se gira ni se endereza hasta que acabe el turno siguiente. Una con candado no se endereza en toda la ronda, pero de pie aún se puede girar. Puede llevar las dos cosas: mientras dure el hielo, tampoco se gira. Luna quita hielos y candados."
+    : "Una carta congelada no se gira ni se endereza hasta que acabe el turno siguiente. Luna quita el hielo.";
 
 export const es: Catalog = {
   cards: {
@@ -493,8 +533,7 @@ export const es: Catalog = {
       Sweeping: "Elige qué otra girada quitas.",
     },
     startWith: (cardNames) => `Empieza por ${either(cardNames)}.`,
-    startWithSome: (cardNames) =>
-      `Por ejemplo, empieza por ${either(cardNames)}.`,
+    startWithSome: (cardNames) => `Prueba con ${either(cardNames)}.`,
     confirmOrChange: "Confirma o cambia.",
     deals,
     freeze: (done, needed) =>
@@ -522,6 +561,11 @@ export const es: Catalog = {
     allTilted: (amount) => `${amount} · todas +2`,
     freed: (amount) =>
       plural(amount, { one: "1 liberada", other: `${amount} liberadas` }),
+    thawed: (amount) =>
+      plural(amount, {
+        one: "1 descongelada",
+        other: `${amount} descongeladas`,
+      }),
     price: (price) => `precio ${price}`,
     froze: (amount) =>
       plural(amount, { one: "1 congelada", other: `${amount} congeladas` }),
@@ -562,19 +606,20 @@ export const es: Catalog = {
     title: (round) => `Ronda ${round} de ${Run.ROUNDS}`,
   },
   help: {
-    iceRule,
-    iceRuleWithLocks:
-      "Una carta congelada no se gira ni se endereza hasta que acabe el turno siguiente. Una con candado no se endereza en toda la ronda, pero de pie aún se puede girar. Puede llevar las dos cosas: mientras dure el hielo, tampoco se gira. Luna quita hielos y candados.",
-    rules: [
+    rules: (scope) => [
       `Supera ${Run.ROUNDS} rondas de ${Round.TURNS} turnos. Necesitas ${Run.goals[0]} puntos en la primera y 4 más en cada nueva ronda. Si al final de una ronda no llegas, pierdes.`,
       "Empiezas cada ronda con 3 cartas y 0 puntos. Activa las cartas que quieras en cualquier orden. Solo puedes girar cartas de pie. Termina el turno cuando quieras.",
       "Robar es poner la primera carta del mazo en la mesa. Desde el turno 2, roba una de pie si queda alguna y hay sitio. Después, si puedes, endereza una gratis.",
-      "Viento gira otra carta de pie sin activarla si puede. No puede girar una congelada. Suma 6 igualmente.",
-      "Algunas cartas suman aparte: Ojo, Garza, Viento, Tridente y Cereza al final del turno, y Muelle y Peonza cada vez que se enderezan, también gratis. Campana, Farol e Iglú suman cuando le pasa algo a otra carta. Cereza no duplica estos puntos.",
-      "Las cartas efímeras se van al final del turno, después de sumar: los clones de Mariposa, la Estrella de Chispa y las que roba Pompa. Mientras están, ocupan sitio.",
+      ...(scope.canBring("Wind")
+        ? [
+            "Viento gira otra carta de pie sin activarla si puede. No puede girar una congelada. Suma 6 igualmente.",
+          ]
+        : []),
+      ownScores(scope),
+      fleeting(scope),
       "Antes de los dos puntos ves el coste. Después, el efecto.",
       "El precio empieza en 1 cada turno. Sube 1 por cada carta que enderezas pagando y cada vez que pagas con Nube. Arco no paga ni lo sube. Enderezar dos al principio cuesta 1 + 2 = 3. Ya ves el total en la carta.",
-      iceRule,
+      ice(scope),
       `Entre rondas hay una tienda. Te llevas gratis una de tres cartas y gastas los puntos que te han sobrado: ver otras tres cuesta ${Shop.RENEWAL_STEP}, y ${Shop.RENEWAL_STEP} más cada vez; quitar una carta del mazo cuesta ${Shop.REMOVAL_PRICE}, una vez por tienda. Lo que no gastas se pierde.`,
       "No puedes deshacer un robo, el fin de turno, ver otras tres ni la carta que te llevas.",
       "Puedes rendirte desde el menú «Ronda y mazo».",

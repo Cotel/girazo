@@ -15,6 +15,8 @@ const plural = Plural.make("en");
 
 const either = Plural.either("en");
 
+const every = Plural.every("en");
+
 const cards = (amount: number) =>
   plural(amount, { one: `${amount} card`, other: `${amount} cards` });
 
@@ -440,8 +442,51 @@ const deals: Record<Activation.Means, (purchase: Purchase) => Deal> = {
 
 const throughTurn = (turn: number) => `until the end of turn ${turn}`;
 
-const iceRule =
-  "You can’t tap or untap a frozen card until the end of the next turn. Moon removes the ice.";
+/** What the game being played can have: help says nothing of the rest. */
+export interface HelpScope {
+  readonly canBring: (kind: Card.Kind) => boolean;
+  readonly hasLocks: boolean;
+}
+
+const namesOf = ({ canBring }: HelpScope, kinds: readonly Card.Kind[]) =>
+  Array.map(Array.filter(kinds, canBring), (kind) => names[kind]);
+
+const ownScores = (scope: HelpScope) => {
+  const ending = namesOf(scope, ["Eye", "Heron", "Wind", "Trident", "Cherry"]);
+  const returning = namesOf(scope, ["Spring", "Top"]);
+  const watching = namesOf(scope, ["Bell", "Lantern", "Igloo"]);
+
+  const onReturn = plural(returning.length, {
+    one: `, and ${every(returning)} whenever you untap it, even for free`,
+    other: `, and ${every(returning)} whenever you untap them, even for free`,
+  });
+
+  return Array.join(
+    [
+      `Some cards score on their own: ${every(ending)} at the end of the turn${Array.isReadonlyArrayEmpty(returning) ? "" : onReturn}.`,
+      ...(Array.isReadonlyArrayEmpty(watching)
+        ? []
+        : [`${every(watching)} score when something happens to another card.`]),
+      "Cherry doesn’t double these points.",
+    ],
+    " "
+  );
+};
+
+const fleeting = ({ canBring }: HelpScope) => {
+  const cardsThatLeave = every([
+    "Butterfly’s clones",
+    ...(canBring("Spark") ? ["Spark’s Star"] : []),
+    ...(canBring("Bubble") ? ["the cards Bubble draws"] : []),
+  ]);
+
+  return `Fleeting cards leave at the end of the turn, once they have scored: ${cardsThatLeave}. They take up space while they are on the table.`;
+};
+
+const ice = ({ hasLocks }: HelpScope) =>
+  hasLocks
+    ? "You can’t tap or untap a frozen card until the end of the next turn. A locked card can’t be untapped for the rest of the round, but if it is untapped you can still tap it. A card can be both: then it can’t be tapped or untapped until the ice melts. Moon removes ice and locks."
+    : "You can’t tap or untap a frozen card until the end of the next turn. Moon removes the ice.";
 
 export const en = {
   cards: {
@@ -519,7 +564,7 @@ export const en = {
       `Start with ${either(cardNames)}.`,
     /** The same, when these are only some of those that would do. */
     startWithSome: (cardNames: readonly string[]) =>
-      `For example, start with ${either(cardNames)}.`,
+      `Try ${either(cardNames)}.`,
     confirmOrChange: "Confirm or change.",
     deals,
     freeze: (done: number, needed: number) =>
@@ -548,7 +593,9 @@ export const en = {
   tallies: {
     onTable: (amount: number) => `${amount} in play`,
     allTilted: (amount: number) => `${amount} · all +2`,
+    /** By a Moon that also removes locks. */
     freed: (amount: number) => `${amount} freed`,
+    thawed: (amount: number) => `${amount} thawed`,
     price: (price: number) => `price ${price}`,
     froze: (amount: number) => `${amount} frozen`,
     tiltedBefore: (amount: number) => `${amount} already tapped`,
@@ -599,20 +646,20 @@ export const en = {
     title: (round: number) => `Round ${round} of ${Run.ROUNDS}`,
   },
   help: {
-    iceRule,
-    /** Instead of `iceRule`, in the games dealt while there were locks. */
-    iceRuleWithLocks:
-      "You can’t tap or untap a frozen card until the end of the next turn. A locked card can’t be untapped for the rest of the round, but if it is untapped you can still tap it. A card can be both: then it can’t be tapped or untapped until the ice melts. Moon removes ice and locks.",
-    rules: [
+    rules: (scope: HelpScope): readonly string[] => [
       `Beat ${Run.ROUNDS} rounds of ${Round.TURNS} turns. You need ${Run.goals[0]} points in the first and 4 more in each new round. End a round short and you lose.`,
       "You start each round with 3 cards and 0 points. Use as many cards as you like, in any order. You can only tap untapped cards. End the turn whenever you want.",
       "To draw, put the top card of the deck on the table. From turn 2 on, you draw one untapped if there is a card and a space for it. Then, if you can, untap one for free.",
-      "Wind taps another untapped card without activating it if possible. It can’t tap frozen cards. It scores 6 either way.",
-      "Some cards score on their own: Eye, Heron, Wind, Trident and Cherry at the end of the turn, and Spring and Top whenever you untap them, even for free. Bell, Lantern and Igloo score when something happens to another card. Cherry doesn’t double these points.",
-      "Fleeting cards leave at the end of the turn, once they have scored: Butterfly’s clones, Spark’s Star and the cards Bubble draws. They take up space while they are on the table.",
+      ...(scope.canBring("Wind")
+        ? [
+            "Wind taps another untapped card without activating it if possible. It can’t tap frozen cards. It scores 6 either way.",
+          ]
+        : []),
+      ownScores(scope),
+      fleeting(scope),
       "Before the colon is the cost. After it, the effect.",
       "The price starts at 1 each turn. It goes up by 1 for each card you pay to untap and each time you pay with Cloud. Bow neither pays it nor raises it. Untapping two at the start costs 1 + 2 = 3. The card already shows the total.",
-      iceRule,
+      ice(scope),
       `Between rounds there is a shop. You take one of three cards for free, and you spend the points you scored over the goal: three new cards cost ${Shop.RENEWAL_STEP}, and ${Shop.RENEWAL_STEP} more each time; removing a card from your deck costs ${Shop.REMOVAL_PRICE}, once per shop. You lose what you don’t spend.`,
       "You can’t undo a draw, the end of a turn, the three new cards or the card you take.",
       "You can give up from the “Round and deck” menu.",
