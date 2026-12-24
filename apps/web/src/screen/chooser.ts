@@ -6,6 +6,7 @@ import { Array, Data, Option, pipe } from "effect";
 
 import * as CardArt from "../art/card-art.ts";
 import * as CardText from "../art/card-text.ts";
+import * as Change from "../change.ts";
 import * as Catalogs from "../language/catalogs.ts";
 import * as Session from "../session.ts";
 import * as View from "../view.ts";
@@ -423,14 +424,6 @@ export const make = ({
 
   let maybeShown: Option.Option<Run.Run> = Option.none();
 
-  const isNewOffer = (run: Run.Run) =>
-    Option.exists(
-      maybeShown,
-      (before) =>
-        before.number === run.number &&
-        Run.offerOf(before.stage) !== Run.offerOf(run.stage)
-    );
-
   return {
     close: () => {
       if (!node.open) {
@@ -451,7 +444,9 @@ export const make = ({
 
       fill(session);
 
-      if (isNewOffer(run)) {
+      if (
+        Option.exists(maybeShown, (before) => Change.isNewOffer(before, run))
+      ) {
         deal();
       }
 

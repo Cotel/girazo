@@ -6,6 +6,7 @@ import * as Move from "@girazo/rules/move";
 import * as Run from "@girazo/rules/run";
 import { Array, Effect, Option, Schema } from "effect";
 
+import * as Change from "../src/change.ts";
 import * as Session from "../src/session.ts";
 
 const { cases } = Move.MoveSchema;
@@ -135,6 +136,18 @@ describe("the shop in a real game", () => {
         undo(buy(renewed, remove("Star"))).run,
         renewed.run
       );
+    })
+  );
+
+  it.effect("only other cards count as a new offer", () =>
+    Effect.gen(function* newOffers() {
+      const session = yield* openShop;
+      const renewed = buy(session, renew);
+      const removed = buy(renewed, remove("Star"));
+
+      assert.isTrue(Change.isNewOffer(session.run, renewed.run));
+      assert.isFalse(Change.isNewOffer(renewed.run, removed.run));
+      assert.isFalse(Change.isNewOffer(removed.run, undo(removed).run));
     })
   );
 
