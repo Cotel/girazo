@@ -157,6 +157,28 @@ describe("Lightning", () => {
     assert.strictEqual(worthAfter(still, [turn(1)], 0), 3 + 1);
   });
 
+  it("has no limit in the nine cards that fit on the table", () => {
+    const start = tableOf([
+      "Lightning",
+      "Broom",
+      "Spark",
+      "Star",
+      "Star",
+      "Star",
+      "Star",
+      "Star",
+      "Star",
+    ]);
+
+    const six = Array.map([3, 4, 5, 6, 7, 8], turn);
+
+    // Broom makes room for the Star that Spark creates, which is the ninth.
+    assert.strictEqual(
+      worthAfter(start, [...six, turn(1), aim(3), turn(2), turn(9)], 0),
+      3 + 9
+    );
+  });
+
   it("starts counting again each turn", () => {
     const start = tableOf(["Lightning", "Star", "Eye"]);
 
