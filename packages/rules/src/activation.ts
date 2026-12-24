@@ -1,4 +1,13 @@
-import { Array, Data, Option, Order, pipe, Result, Schema } from "effect";
+import {
+  Array,
+  Data,
+  Function,
+  Option,
+  Order,
+  pipe,
+  Result,
+  Schema,
+} from "effect";
 
 import * as Card from "./card.ts";
 import * as Move from "./move.ts";
@@ -523,17 +532,27 @@ const choicesAt = (
   });
 
 /**
+ * Flame and Key try out every order of their targets, and the face, the label
+ * and the large copy of a card all ask for its choices. A round never changes,
+ * so it is enough to work them out once.
+ */
+const choicesIn = Function.memoize((round: Round.Round) =>
+  Function.memoize(({ id, kind }: Card.Card): readonly Choice[] =>
+    (kind === "Spider" || kind === "Wind") &&
+    Array.isReadonlyArrayEmpty(targets(round, id))
+      ? []
+      : choicesAt(kind, round, (choice) => obstacle(round, id, choice))
+  )
+);
+
+/**
  * The activations of a card at the current price. With no target,
  * Spider and Wind just score.
  */
 export const choices = (
   round: Round.Round,
-  { id, kind }: Card.Card
-): readonly Choice[] =>
-  (kind === "Spider" || kind === "Wind") &&
-  Array.isReadonlyArrayEmpty(targets(round, id))
-    ? []
-    : choicesAt(kind, round, (choice) => obstacle(round, id, choice));
+  card: Card.Card
+): readonly Choice[] => choicesIn(round)(card);
 
 const soloObstacles: Partial<
   Record<Card.Kind, (round: Round.Round) => Option.Option<Obstacle>>

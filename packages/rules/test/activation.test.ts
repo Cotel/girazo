@@ -459,3 +459,23 @@ describe("Wind and Spring plans", () => {
     ]);
   });
 });
+
+describe("asking again for the choices", () => {
+  it("gives the ones already worked out for the same table", () => {
+    const round = Round.deal(["RedArrows", "Star", "Spring"]);
+
+    const [flame] = round.table;
+
+    assert.isDefined(flame);
+
+    if (flame !== undefined) {
+      const known = Activation.choices(round, flame);
+
+      assert.strictEqual(Activation.choices(round, flame), known);
+      assert.notStrictEqual(
+        Activation.choices({ ...round, points: 9 }, flame),
+        known
+      );
+    }
+  });
+});

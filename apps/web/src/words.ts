@@ -140,6 +140,9 @@ export const explainCloning = (
   );
 };
 
+/** More names than these would push the notice over the points on a phone. */
+const MOST_NAMED = 3;
+
 /** What the choice under way takes, and what its button says. */
 export const deal = (
   { cards, choosing }: Catalog,
@@ -182,7 +185,15 @@ export const deal = (
     Array.dedupe
   );
 
-  return Array.isReadonlyArrayEmpty(firsts)
-    ? agreed
-    : { ...agreed, cost: choosing.startWith(firsts) };
+  if (Array.isReadonlyArrayEmpty(firsts)) {
+    return agreed;
+  }
+
+  return {
+    ...agreed,
+    cost:
+      firsts.length > MOST_NAMED
+        ? choosing.startWithSome(Array.take(firsts, MOST_NAMED - 1))
+        : choosing.startWith(firsts),
+  };
 };

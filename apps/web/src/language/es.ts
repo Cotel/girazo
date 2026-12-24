@@ -493,6 +493,8 @@ export const es: Catalog = {
       Sweeping: "Elige qué otra girada quitas.",
     },
     startWith: (cardNames) => `Empieza por ${either(cardNames)}.`,
+    startWithSome: (cardNames) =>
+      `Por ejemplo, empieza por ${either(cardNames)}.`,
     confirmOrChange: "Confirma o cambia.",
     deals,
     freeze: (done, needed) =>

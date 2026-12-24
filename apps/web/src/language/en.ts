@@ -517,6 +517,9 @@ export const en = {
     /** What these score helps to pay for the other one. */
     startWith: (cardNames: readonly string[]) =>
       `Start with ${either(cardNames)}.`,
+    /** The same, when these are only some of those that would do. */
+    startWithSome: (cardNames: readonly string[]) =>
+      `For example, start with ${either(cardNames)}.`,
     confirmOrChange: "Confirm or change.",
     deals,
     freeze: (done: number, needed: number) =>
