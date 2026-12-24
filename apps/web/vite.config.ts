@@ -58,9 +58,7 @@ const notices: Plugin = {
   name: "girazo:notices",
 };
 
-// Alchemy builds the Worker of the web with this file too: it has no letters.
 const fontNotices: Plugin = {
-  applyToEnvironment: ({ name }) => name === "client",
   generateBundle() {
     this.emitFile({
       fileName: "licencias-letras.txt",
@@ -71,9 +69,7 @@ const fontNotices: Plugin = {
   name: "girazo:font-notices",
 };
 
-const decodeDefinition = Schema.decodeUnknownOption(
-  Schema.fromJsonString(Schema.String)
-);
+const decodeSiteUrl = Schema.decodeUnknownOption(Schema.String);
 
 // Link previews need an absolute image address: without one, no image.
 const linkPreview = (siteUrl: string) => [
@@ -88,11 +84,8 @@ const published = (): Plugin => {
   let maybeSiteUrl = Option.none<string>();
 
   return {
-    // Alchemy hands its variables over as definitions.
-    configResolved({ define }) {
-      maybeSiteUrl = decodeDefinition(
-        define?.["import.meta.env.VITE_SITE_URL"]
-      );
+    configResolved({ env }) {
+      maybeSiteUrl = decodeSiteUrl(env.VITE_SITE_URL);
     },
     name: "girazo:published",
     transformIndexHtml: () => [
@@ -118,5 +111,11 @@ export default defineConfig(({ mode }) => {
       ? [favicon, viteSingleFile(), notices]
       : [favicon, fontNotices, published()],
     publicDir: single ? false : "public",
+    server: {
+      port: 1337,
+      // The Worker of `bun run dev`. Published, it also serves these files.
+      proxy: { "/api": "http://localhost:1338" },
+      strictPort: true,
+    },
   };
 });

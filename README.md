@@ -41,7 +41,7 @@ bun run dev
 | `apps/web` | The game on screen. [Effect](https://effect.website) runs state, moves and saving; [PixiJS](https://pixijs.com) draws the table and [GSAP](https://gsap.com) moves it. |
 | `packages/history` | What a recorded game is, without names, to study the balance of the cards. Pure too. |
 | `apps/api` | Receives the recorded games and keeps them in a Cloudflare D1 database. |
-| `alchemy.run.ts` | Joins the site and the API, each declared in its own app, and publishes them to Cloudflare with Alchemy. |
+| `alchemy.run.ts` | Puts the site and the API together in one Cloudflare Worker and publishes it with Alchemy. |
 
 A game stores `{ seed, moves, rewardCount }` and a separate flag for giving up. Games saved without `rewardCount` keep the original 12 rewards. New games draw from 15, including Flower. All the luck is cast from the seed at the start, and the table is what you get by replaying the moves. Saving, reloading and undoing all work that way.
 

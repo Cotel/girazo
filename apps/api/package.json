@@ -6,6 +6,7 @@
   "license": "MIT",
   "type": "module",
   "exports": {
+    "./files": "./src/files.ts",
     "./worker": "./src/worker.ts"
   },
   "dependencies": {

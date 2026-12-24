@@ -1,8 +1,9 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
-import Api from "@girazo/api/worker";
-import * as Website from "@girazo/web/website";
+import * as Files from "@girazo/api/files";
+import * as Worker from "@girazo/api/worker";
+import * as Web from "@girazo/web/site";
 import * as Alchemy from "alchemy";
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
 
 export default Alchemy.Stack(
   "Girazo",
@@ -11,9 +12,12 @@ export default Alchemy.Stack(
     state: Alchemy.localState(),
   },
   Effect.gen(function* deployGirazo() {
-    const api = yield* Api;
-    const website = yield* Website.website({ API: api });
+    const { files, maybeUrl } = yield* Web.site;
 
-    return { url: website.url };
+    const girazo = yield* Worker.Girazo.pipe(
+      Effect.provideService(Files.Files, files)
+    );
+
+    return { url: Option.getOrElse(maybeUrl, () => girazo.url) };
   })
 );
