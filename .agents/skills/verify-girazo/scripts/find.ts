@@ -492,6 +492,11 @@ const roundsToTry = (wanted: Wanted) => {
 
   const { length } = missingFrom(Card.starterDeck, neededFor(wanted));
 
+  // The first two rounds seldom leave much to spend.
+  if (wanted.money !== undefined) {
+    return [Math.min(Math.max(length + 1, 3), Run.ROUNDS)];
+  }
+
   return [1, 2, 3].map((extra) => Math.min(length + extra, Run.ROUNDS));
 };
 
@@ -586,7 +591,11 @@ export const find = (wanted: Wanted): Found | null => {
     };
 
     if (start !== null) {
-      const effort = EFFORTS[efforts - 1] ?? THOROUGH;
+      // Beating the round is not enough to have money left.
+      const effort =
+        wanted.money === undefined
+          ? (EFFORTS[efforts - 1] ?? THOROUGH)
+          : THOROUGH;
 
       for (const end of playRound(fate, start, {
         check,

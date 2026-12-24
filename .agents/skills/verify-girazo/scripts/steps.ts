@@ -13,6 +13,17 @@ const namesIn = (text = "") =>
 const movesIn = (page: Page, it: Awaited<ReturnType<Page["screen"]>>) =>
   page.saved(it)?.game.moves.length ?? null;
 
+/** What a play changes. The tutorial has no saved game to count its moves. */
+const tableOf = ({
+  cards,
+  dialog,
+  double,
+  points,
+  price,
+  turn,
+}: Awaited<ReturnType<Page["screen"]>>) =>
+  JSON.stringify([cards, dialog, double, points, price, turn]);
+
 /** A press the game refuses changes nothing, and that is a failure here. */
 const mustPlay = async (
   page: Page,
@@ -27,7 +38,7 @@ const mustPlay = async (
 
   const hasPlayed =
     movesIn(page, after) === null
-      ? JSON.stringify(after.cards) !== JSON.stringify(before.cards)
+      ? tableOf(after) !== tableOf(before)
       : movesIn(page, after) !== movesIn(page, before);
 
   if (!hasPlayed) {
@@ -78,7 +89,7 @@ const labelOf = async (page: Page, card: string) => {
   return it.cards[page.placeOf(it, card)] ?? "";
 };
 
-/** From here the game may take a tap for a long press (380 ms in `hands.ts`). */
+/** From here the game may take a tap for a long press (380 ms in `gaze.ts`). */
 const LONG_TAP_MS = 340;
 
 const TAPS = 5;

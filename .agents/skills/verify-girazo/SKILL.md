@@ -39,7 +39,7 @@ How to see it, with `--views` (default `desktop,phone`): `desktop` is 1280 × 80
 
 What to start from:
 
-- **A table**, as above: `--table "Star:frozen,Moon" --round 3 --points 10-14 --price 2`. Poses are `up` (if none is given), `tapped`, `frozen`, `locked`, `ephemeral` and `any`. Also `--turn`, `--multiplier`, `--cards`, `--deck Cherry,Cloud`, `--offer Cherry` (in the shop between rounds), `--money 28-40` (to spend there) and `--stage free|shopping|won|lost`. It plays legal games by the rules until one gets there, usually in under 5 seconds, and the same request always gives the same game. Other cards may be on the table too. If it finds none, ask for less.
+- **A table**, as above: `--table "Star:frozen,Moon" --round 3 --points 10-14 --price 2`. Poses are `up` (if none is given), `tapped`, `frozen`, `locked`, `ephemeral` and `any`. Also `--turn`, `--multiplier`, `--cards`, `--deck Cherry,Cloud`, `--offer Cherry` (in the shop between rounds), `--money 28-40` (to spend there) and `--stage free|shopping|won|lost`. It plays legal games by the rules until one gets there, usually in under 5 seconds (10 with `--money`), and the same request always gives the same game. Other cards may be on the table too. If it finds none, ask for less.
 - **A saved game**: `--save FILE`. `$G find` with the same options writes one without opening a browser, and every session leaves its own in `start.json`.
 - **A game saved under older rules**: `--old NAME` (`--old list` shows them). It fails if the points or the table are no longer those written down when it was played.
 - **A new game**: `--seed 37`.
