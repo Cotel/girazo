@@ -1,9 +1,9 @@
 import { assert, describe, it } from "@effect/vitest";
+import type * as Contract from "@girazo/history/contract";
 import { Array, Effect, Stream } from "effect";
 import type { Layer, Scope } from "effect";
 
 import * as Archive from "../src/archive.ts";
-import type * as Contract from "../src/contract.ts";
 import * as History from "../src/history.ts";
 
 export interface Store {

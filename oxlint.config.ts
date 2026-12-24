@@ -20,7 +20,7 @@ const traitExemptions = Array.map(
 );
 
 const scriptOverride: OxlintOverride = {
-  files: ["**/*.config.ts", "scripts/**", "packages/history/scripts/**"],
+  files: ["**/*.config.ts", "scripts/**", "apps/api/scripts/**"],
   rules: {
     "effecttsgo/global-console": "off",
     "effecttsgo/node-builtin-import": "off",
@@ -62,6 +62,18 @@ const rulesBoundary = boundary(
   "The rules package imports only effect (without effect/http and effect/unstable): no screen, browser or Node code. Fix: move what needs this import to apps/web."
 );
 
+const historyBoundary = boundary(
+  "packages/history/src/**",
+  [
+    ...pureEffect,
+    "!@girazo",
+    "@girazo/*",
+    "!@girazo/rules",
+    "!@girazo/rules/**",
+  ],
+  "The history package imports only effect (without effect/http and effect/unstable) and @girazo/rules: no browser, Node, Cloudflare or Alchemy code. Fix: move what needs this import to apps/web or apps/api."
+);
+
 const webBoundary = boundary(
   "apps/web/src/**",
   [
@@ -73,36 +85,19 @@ const webBoundary = boundary(
     "@girazo/*",
     "!@girazo/rules",
     "!@girazo/rules/**",
+    "!@girazo/history",
+    "!@girazo/history/**",
     "!pixi.js",
     "!gsap",
     "!@fontsource",
     "!@fontsource/**",
   ],
-  "The web app runs in a browser and imports only effect, @girazo/rules, pixi.js, gsap and its fonts. Fix: remove the import, or add the package here with a reason."
+  "The web app runs in a browser and imports only effect, @girazo/rules, @girazo/history, pixi.js, gsap and its fonts. Fix: remove the import, or add the package here with a reason."
 );
 
-const historySeam: OxlintOverride = {
-  excludeFiles: ["apps/infra/history.ts"],
-  files: ["apps/infra/**"],
-  rules: {
-    "eslint/no-restricted-imports": [
-      "error",
-      {
-        patterns: [
-          {
-            group: ["@girazo/history", "@girazo/history/**"],
-            message:
-              "Only apps/infra/history.ts names the history package, so it can be removed by changing one import. Fix: import ./history.ts.",
-          },
-        ],
-      },
-    ],
-  },
-};
-
-// Browser globals need no import, so the boundary above cannot catch them.
-const rulesGlobals: OxlintOverride = {
-  files: ["packages/rules/src/**"],
+// Browser globals need no import, so the boundaries above cannot catch them.
+const pureGlobals: OxlintOverride = {
+  files: ["packages/*/src/**"],
   rules: {
     "eslint/no-restricted-globals": [
       "error",
@@ -148,9 +143,9 @@ export default defineConfig({
     ...traitExemptions,
     scriptOverride,
     rulesBoundary,
-    rulesGlobals,
+    historyBoundary,
+    pureGlobals,
     webBoundary,
-    historySeam,
   ],
   rules: {
     ...traitSeverities,

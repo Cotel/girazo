@@ -1,6 +1,6 @@
+import * as Contract from "@girazo/history/contract";
 import { Effect, Option } from "effect";
 
-import * as Contract from "./contract.ts";
 import * as History from "./history.ts";
 
 const statusOf = Effect.fn("History.receive")(function* receiveGame(

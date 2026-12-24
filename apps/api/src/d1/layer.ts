@@ -1,7 +1,7 @@
 import type * as Cloudflare from "@cloudflare/workers-types";
+import type * as Contract from "@girazo/history/contract";
 import { Effect, Layer } from "effect";
 
-import type * as Contract from "../contract.ts";
 import * as History from "../history.ts";
 import * as StorageError from "../storage-error.ts";
 

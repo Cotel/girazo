@@ -4,14 +4,13 @@ Solo se sube `main` a GitHub y solo cuando Miguel lo pide. Cada subida a `main` 
 
 El GIF y el vídeo del README se regraban únicamente cuando Miguel lo pide.
 
-El mismo `StaticSite("Web")` sigue publicando los archivos de `dist` con sus `_headers`. El módulo de historial añade código al Worker `girazo`. Cloudflare [busca primero el archivo](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/). No activar `runWorkerFirst`. Las visitas a la web y a sus archivos siguen sin gastar peticiones de Worker. Las rutas sin archivo sí lo invocan, incluso las que devuelven 404. Solo se acepta `POST /api/games`. No hay lectura pública.
+El mismo `StaticSite("Web")` sigue publicando los archivos de `dist` con sus `_headers`. `apps/api` añade código al Worker `girazo`. Cloudflare [busca primero el archivo](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/). No activar `runWorkerFirst`. Las visitas a la web y a sus archivos siguen sin gastar peticiones de Worker. Las rutas sin archivo sí lo invocan, incluso las que devuelven 404. Solo se acepta `POST /api/games`. No hay lectura pública.
 
 ## Entrar en Cloudflare
 
-Alchemy da un enlace que se abre en cualquier dispositivo; no vuelve a `localhost`. En una terminal de este equipo:
+Alchemy da un enlace que se abre en cualquier dispositivo; no vuelve a `localhost`. En una terminal de este equipo, desde la raíz:
 
 ```sh
-cd apps/infra
 DO_NOT_TRACK=1 bun run alchemy profile edit --add Cloudflare
 ```
 
@@ -26,10 +25,17 @@ Un agente que lance esto necesita `ALCHEMY_TUI=1` y una terminal de verdad (pty)
 
 ## Publicar
 
-Desde el repositorio principal en el equipo que conserva el estado de producción, en `apps/infra`. Antes de desplegar, mirar el plan.
+Desde la raíz del repositorio principal, en el equipo que conserva el estado de producción. Antes de desplegar, mirar el plan.
+
+**Una sola vez:** `alchemy.run.ts` estaba en `apps/infra` y Alchemy busca el estado en la carpeta desde la que se lanza. Antes del primer plan desde la raíz, hacer una copia y mover la carpeta. No borrar `apps/infra` sin haberlo hecho. Sin el estado, `bun run deploy` se niega a empezar.
+
+```sh
+cp -Rp apps/infra/.alchemy ~/girazo-alchemy-copia
+mv apps/infra/.alchemy .alchemy
+```
 
 - Se espera actualizar `Web` y su build, sin sustituir el Worker ni cambiar `girazo`, su dirección, la cuenta o las cabeceras. En la primera instalación se crea una sola D1 `History` llamada `girazo-history`, con su migración y el enlace `HISTORY`. El código de la versión instalada de Alchemy no considera que añadir `main` exija sustituir el Worker. Falta confirmarlo con el estado real.
-- Parar si aparece una eliminación, una sustitución, una segunda web, un cambio de nombre o una nueva base cuando ya existe una. No aplicar el plan si falta el estado. Comprobar el acceso D1 y que el build usa `GIRAZO_OBSERVER`. Tras publicar comprobar los headers de la portada y un recurso, el 204 del POST y la exportación.
+- Parar si aparece una eliminación, una sustitución, una segunda web, un cambio de nombre o una nueva base cuando ya existe una. No aplicar el plan si falta el estado. Comprobar el acceso D1 y que el build usa `GIRAZO_RECORD_GAMES`. Tras publicar comprobar los headers de la portada y un recurso, el 204 del POST y la exportación.
 - Mantener desactivados Workers Logs, las trazas y Logpush. No añadir Tail Workers ni exportaciones de peticiones. El código no lee IP, cabeceras de identificación, país o idioma, ni escribe logs de petición. Revisar también los ajustes de la cuenta. El tráfico pasa por Cloudflare y el código no controla sus registros internos.
 
 ```sh
@@ -41,7 +47,7 @@ Publicada en https://girazo.cotel.workers.dev. Esa dirección está escrita en `
 
 Sin una persona delante, `deploy` se para a pedir confirmación: `bun run deploy --yes`, después de mirar `plan`.
 
-Publica siempre desde la carpeta principal del repositorio, no desde un worktree: el estado se guarda en `apps/infra/.alchemy/`, fuera de git, y se va con la carpeta.
+Publica siempre desde la carpeta principal del repositorio, no desde un worktree: el estado se guarda en `.alchemy/`, en la raíz, fuera de git, y se va con la carpeta.
 
 **Si se pierde el estado**, recuperar una copia antes de operar sobre D1. No confiar en que vuelva a vincular la base. En cuanto al sitio, la web sigue en pie. Al publicar de nuevo, Alchemy debería encontrarla por su nombre fijo (`girazo`) y sus etiquetas, y seguir con ella. Leído en su código, sin probar.
 
@@ -96,16 +102,16 @@ Después, verificar la adopción con `--adopt` antes de volver a Alchemy.
 
 ## Historial en local
 
-Desde la raíz, con Node 24 y Bun. Solo el build que pide el observador lleva envíos. No lo incluyen el desarrollo normal, las pruebas del juego ni el HTML único. El fichero de Wrangler tiene un ID ficticio para desarrollo. Nunca se usa para desplegar.
+Desde la raíz, con Node 24 y Bun. Solo envía el build con `GIRAZO_RECORD_GAMES=true`. No lo incluyen el desarrollo normal, las pruebas del juego ni el HTML único. El fichero de Wrangler tiene un ID ficticio para desarrollo. Nunca se usa para desplegar.
 
 ```sh
-GIRAZO_OBSERVER=../../packages/history/src/browser.ts bun run build
-cd packages/history
+GIRAZO_RECORD_GAMES=true bun run build
+cd apps/api
 WRANGLER_SEND_METRICS=false bunx wrangler@4.176.0 d1 migrations apply HISTORY --local
-WRANGLER_SEND_METRICS=false bunx wrangler@4.176.0 dev --local --assets ../../apps/web/dist
+WRANGLER_SEND_METRICS=false bunx wrangler@4.176.0 dev --local --assets ../web/dist
 ```
 
-Para desconectarlo, en `alchemy.run.ts` cambia únicamente la importación de `./history.ts` a `./history-off.ts`. Así se omiten D1, el manejador y el observador. Para borrar también el código, los pasos están en [`packages/history/README.md`](../../packages/history/README.md). En ese caso las órdenes de consulta también dejan de estar disponibles.
+Cómo apagarlo o quitarlo está en [`apps/api/README.md`](../apps/api/README.md). Si se quita, las órdenes de consulta también dejan de estar disponibles.
 
 ## Qué se guarda
 
@@ -145,7 +151,7 @@ Una partida cuenta en la edición de las reglas con las que se jugó, aunque se 
 (
   set -a
   . ~/.config/girazo/cloudflare.env
-  CLOUDFLARE_ACCOUNT_ID=$(jq -er .attr.accountId apps/infra/.alchemy/state/Girazo/prod/History.json) &&
+  CLOUDFLARE_ACCOUNT_ID=$(jq -er .attr.accountId .alchemy/state/Girazo/prod/History.json) &&
     bun run history --remote > girazo-history.jsonl
 )
 ```

@@ -1,0 +1,21 @@
+{
+  "name": "@girazo/api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Receives the recorded games and keeps them in D1.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./worker": "./src/worker.ts"
+  },
+  "dependencies": {
+    "@cloudflare/workers-types": "5.20261217.1",
+    "@girazo/history": "workspace:*",
+    "effect": "4.2.1"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.2.1",
+    "@types/node": "24.19.4",
+    "vitest": "5.1.2"
+  }
+}

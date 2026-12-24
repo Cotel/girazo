@@ -1,7 +1,7 @@
+import type * as Contract from "@girazo/history/contract";
 import { Context } from "effect";
 import type { Effect } from "effect";
 
-import type * as Contract from "./contract.ts";
 import type * as StorageError from "./storage-error.ts";
 
 export class History extends Context.Service<

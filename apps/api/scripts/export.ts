@@ -1,9 +1,9 @@
+import * as Contract from "@girazo/history/contract";
+import * as Replay from "@girazo/history/replay";
+import type * as Report from "@girazo/history/report";
 import { Effect, Option, Stream } from "effect";
 
 import * as Archive from "../src/archive.ts";
-import * as Contract from "../src/contract.ts";
-import * as Replay from "../src/replay.ts";
-import type * as Report from "../src/report.ts";
 import * as Wrangler from "./wrangler.ts";
 
 const rowOf = Effect.fnUntraced(function* rowOf({

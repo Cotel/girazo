@@ -8,9 +8,9 @@ import * as Run from "@girazo/rules/run";
 import { Array, Effect, Option, Result, Schema } from "effect";
 import { TestClock } from "effect/testing";
 
-import * as Browser from "../src/browser.ts";
 import * as Contract from "../src/contract.ts";
 import * as Outbox from "../src/outbox.ts";
+import * as Recorder from "../src/recorder.ts";
 import * as Replay from "../src/replay.ts";
 import * as Report from "../src/report.ts";
 
@@ -90,8 +90,8 @@ describe("game history", () => {
           Effect.succeed(new Response(null, { status: 204 }))
         );
 
-        Browser.applyMark(store, "#mark=1");
-        const { record } = Browser.recorder(store, queue);
+        Recorder.applyMark(store, "#mark=1");
+        const { record } = Recorder.recorder(store, queue);
         let game = Game.start(5);
         const fate = yield* Game.castFate(game);
         let run = Run.start(fate);
@@ -105,8 +105,8 @@ describe("game history", () => {
         }
 
         const before = snapshot(store);
-        Browser.applyMark(store, "#mark=0");
-        const reload = Browser.recorder(store, queue);
+        Recorder.applyMark(store, "#mark=0");
+        const reload = Recorder.recorder(store, queue);
         reload.record({ game }, { fate, run });
         reload.record({ game, hasGivenUp: true }, { fate, run });
         const saved = snapshot(store);
@@ -176,7 +176,7 @@ describe("game history", () => {
           })
         );
 
-        const { record } = Browser.recorder(store, failing);
+        const { record } = Recorder.recorder(store, failing);
         const game = Game.start(5);
         const fate = yield* Game.castFate(game);
         const run = Run.start(fate);
@@ -216,14 +216,14 @@ describe("game history", () => {
   it.effect("forks a stale tab and keeps both pending games when offline", () =>
     Effect.gen(function* tabs() {
       const store = storage();
-      const first = Browser.recorder(store, Outbox.make(store, unavailable));
+      const first = Recorder.recorder(store, Outbox.make(store, unavailable));
       const game = Game.start(5);
       const fate = yield* Game.castFate(game);
       const run = Run.start(fate);
       const board = { fate, run };
 
       first.record({ game }, board);
-      const second = Browser.recorder(store, Outbox.make(store, unavailable));
+      const second = Recorder.recorder(store, Outbox.make(store, unavailable));
       second.record({ game }, board);
       first.record({ game, hasGivenUp: true }, board);
       const finished = snapshot(store);
@@ -340,7 +340,7 @@ describe("game history", () => {
         const store = storage();
 
         const tab = () =>
-          Browser.recorder(store, Outbox.make(store, unavailable));
+          Recorder.recorder(store, Outbox.make(store, unavailable));
 
         const game = Game.start(5);
         const fate = yield* Game.castFate(game);
@@ -399,7 +399,7 @@ describe("game history", () => {
         const store = storage();
 
         const tab = () =>
-          Browser.recorder(store, Outbox.make(store, unavailable));
+          Recorder.recorder(store, Outbox.make(store, unavailable));
 
         const game = Game.start(5);
         const fate = yield* Game.castFate(game);
@@ -431,7 +431,7 @@ describe("game history", () => {
         const fate = yield* Game.castFate(save.game);
         const store = storage();
 
-        const { record } = Browser.recorder(
+        const { record } = Recorder.recorder(
           store,
           Outbox.make(store, accepted)
         );
@@ -535,7 +535,7 @@ describe("game history", () => {
 
       const store = storage();
       store.write("girazo:history", JSON.stringify(pending));
-      const { record } = Browser.recorder(store, Outbox.make(store, accepted));
+      const { record } = Recorder.recorder(store, Outbox.make(store, accepted));
       const fate = yield* Game.castFate(pending.game);
 
       const show = (moves: readonly Move.Move[]) => {
@@ -578,7 +578,7 @@ describe("game history", () => {
       const adopted = store.read("girazo:outbox");
       yield* queue.drain;
 
-      const { record } = Browser.recorder(
+      const { record } = Recorder.recorder(
         store,
         Outbox.make(store, unavailable)
       );

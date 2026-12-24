@@ -37,8 +37,9 @@ bun run dev
 | --- | --- |
 | `packages/rules` | The rules, as pure functions. The linter stops them from importing any screen, browser or Node code. |
 | `apps/web` | The game on screen. [Effect](https://effect.website) runs state, moves and saving; [PixiJS](https://pixijs.com) draws the table and [GSAP](https://gsap.com) moves it. |
-| `packages/history` | Records games without names, to study the balance of the cards. It comes out by changing one import. |
-| `apps/infra` | Publishes the static site to Cloudflare with [Alchemy](https://alchemy.run). |
+| `packages/history` | What a recorded game is, without names, to study the balance of the cards. Pure too. |
+| `apps/api` | Receives the recorded games and keeps them in a Cloudflare D1 database. |
+| `alchemy.run.ts` | Publishes the site and the API to Cloudflare with [Alchemy](https://alchemy.run). |
 
 A game stores `{ seed, moves, rewardCount }` and a separate flag for giving up. Games saved without `rewardCount` keep the original 12 rewards. New games draw from 15, including Flower. All the luck is cast from the seed at the start, and the table is what you get by replaying the moves. Saving, reloading and undoing all work that way.
 

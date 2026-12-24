@@ -1,17 +1,17 @@
 import type * as Fate from "@girazo/rules/fate";
 import * as Move from "@girazo/rules/move";
 import type * as Run from "@girazo/rules/run";
-import { Array, Effect, Equal, Function, Option } from "effect";
+import { Array, Effect, Equal, Option } from "effect";
 import { SecureRandom } from "effect/crypto";
 
 import * as Contract from "./contract.ts";
-import * as Outbox from "./outbox.ts";
+import type * as Outbox from "./outbox.ts";
 import * as Replay from "./replay.ts";
 
 const currentKey = "girazo:history";
 const markKey = "girazo:marked";
 
-interface Board {
+export interface Board {
   readonly fate: Fate.Fate;
   readonly run: Run.Run;
 }
@@ -72,18 +72,6 @@ export const applyMark = (store: Outbox.StoragePort, hash: string) => {
   params.delete("mark");
 
   return Option.some(params.size === 0 ? "" : `#${params.toString()}`);
-};
-
-const readMark = () => {
-  const maybeHash = applyMark(Outbox.storage, location.hash);
-
-  if (Option.isSome(maybeHash)) {
-    history.replaceState(
-      history.state,
-      "",
-      location.pathname + location.search + maybeHash.value
-    );
-  }
 };
 
 const identity = (
@@ -214,31 +202,4 @@ export const recorder = (
   };
 
   return { record, onStorage };
-};
-
-export const connect = () => {
-  try {
-    const queue = Outbox.make(Outbox.storage, Outbox.post);
-    readMark();
-    window.addEventListener("hashchange", readMark);
-    const { record, onStorage } = recorder(Outbox.storage, queue);
-    window.addEventListener("storage", onStorage);
-    Effect.runFork(queue.watch);
-    window.addEventListener("online", () => {
-      Effect.runFork(queue.resume);
-    });
-    window.addEventListener("pagehide", () => {
-      Effect.runFork(queue.drain);
-    });
-
-    return (save: Contract.Save, board: Board) => {
-      try {
-        record(save, board);
-      } catch {
-        // Recording must never interrupt the intent loop.
-      }
-    };
-  } catch {
-    return Function.constVoid;
-  }
 };

@@ -2,19 +2,15 @@
   "name": "@girazo/history",
   "version": "0.0.0",
   "private": true,
-  "description": "Records finished and unfinished games without names, and reads them back.",
+  "description": "What a recorded game is: how it is written down, checked and summed up.",
   "license": "MIT",
   "type": "module",
+  "sideEffects": false,
   "exports": {
-    "./browser": "./src/browser.ts",
-    "./database": "./src/d1/resource.ts",
-    "./worker": "./src/worker.ts"
+    "./*": "./src/*.ts"
   },
   "dependencies": {
-    "@alchemy.run/cloudflare": "2.0.0-beta.88",
-    "@cloudflare/workers-types": "5.20261217.1",
     "@girazo/rules": "workspace:*",
-    "alchemy": "2.0.0-beta.88",
     "effect": "4.2.1"
   },
   "devDependencies": {

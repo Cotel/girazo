@@ -10,5 +10,10 @@
       }
     ]
   },
-  "include": ["scripts", "tools/oxlint/workspace", "*.config.ts"]
+  "include": [
+    "alchemy.run.ts",
+    "scripts",
+    "tools/oxlint/workspace",
+    "*.config.ts"
+  ]
 }

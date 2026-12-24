@@ -13,47 +13,21 @@ export interface StoragePort {
   readonly write: (key: string, value: string) => void;
 }
 
-export const storage: StoragePort = {
-  read(name) {
-    try {
-      return localStorage.getItem(name);
-    } catch {
-      return null;
-    }
-  },
-  write(name, value) {
-    try {
-      localStorage.setItem(name, value);
-    } catch {
-      // The in-memory queue still works without local storage.
-    }
-  },
-};
-
 const decodeQueue = Schema.decodeUnknownOption(
   Schema.fromJsonString(
     Schema.Array(Contract.SnapshotSchema).check(Schema.isMaxLength(limit))
   )
 );
 
-export const post = (snapshot: Contract.Snapshot) =>
-  Effect.tryPromise((signal) =>
-    fetch(Contract.path, {
-      body: JSON.stringify(snapshot),
-      credentials: "omit",
-      headers: { "Content-Type": "application/json" },
-      keepalive: true,
-      method: "POST",
-      redirect: "error",
-      referrerPolicy: "no-referrer",
-      signal,
-    })
-  ).pipe(Effect.timeout("10 seconds"));
-
 const readQueue = (value: string | null) =>
   Option.getOrElse(decodeQueue(value), Array.empty<Contract.Snapshot>);
 
-export const make = (store: StoragePort, send: typeof post) => {
+export const make = <E>(
+  store: StoragePort,
+  send: (
+    snapshot: Contract.Snapshot
+  ) => Effect.Effect<Pick<Response, "status">, E>
+) => {
   let cached = store.read(key);
   let pending = readQueue(cached);
 

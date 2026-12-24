@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
+import * as Contract from "@girazo/history/contract";
 import { Effect, Schema } from "effect";
 
-import * as Contract from "../src/contract.ts";
 import * as D1 from "../src/d1/layer.ts";
 import * as Receive from "../src/receive.ts";
 import * as Sqlite from "./sqlite.ts";

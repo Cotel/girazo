@@ -16,8 +16,8 @@ const projects = [
     directory: "packages/history/src",
     tsconfig: "packages/history/tsconfig.json",
   },
+  { directory: "apps/api/src", tsconfig: "apps/api/tsconfig.json" },
   { directory: "apps/web/src", tsconfig: "apps/web/tsconfig.json" },
-  { directory: "apps/infra", tsconfig: "apps/infra/tsconfig.json" },
 ];
 
 const lintProbe = `import { Effect, Option } from "effect";
@@ -72,7 +72,13 @@ const boundaries = [
     ],
   },
   {
-    allowed: ["./main.ts", "@girazo/rules/round", "pixi.js", "gsap"],
+    allowed: [
+      "./main.ts",
+      "@girazo/rules/round",
+      "@girazo/history/recorder",
+      "pixi.js",
+      "gsap",
+    ],
     directory: "apps/web/src",
     refused: [
       { rule: restrictedImports, specifier: "react" },
@@ -84,14 +90,15 @@ const boundaries = [
     ],
   },
   {
-    allowed: ["./history.ts", "effect", "alchemy"],
-    directory: "apps/infra",
+    allowed: ["./contract.ts", "@girazo/rules/move", "effect/crypto"],
+    directory: "packages/history/src",
     refused: [
-      { rule: restrictedImports, specifier: "@girazo/history/database" },
-      {
-        rule: relativeImports,
-        specifier: "../../packages/history/src/worker.ts",
-      },
+      { rule: restrictedImports, specifier: "alchemy" },
+      { rule: restrictedImports, specifier: "@alchemy.run/cloudflare" },
+      { rule: restrictedImports, specifier: "@cloudflare/workers-types" },
+      { rule: restrictedImports, specifier: "node:fs" },
+      { rule: restrictedImports, specifier: "@girazo/api/worker" },
+      { rule: relativeImports, specifier: "../../../apps/web/src/main.ts" },
     ],
   },
 ];
@@ -219,16 +226,27 @@ try {
     }
   }
 
-  write("packages/rules/src/fence-probe.ts", globalsProbe);
+  const pure = ["packages/rules/src", "packages/history/src"];
 
-  const globalLines = await oxlint(["packages/rules/src/fence-probe.ts"]);
+  for (const directory of pure) {
+    write(`${directory}/fence-probe.ts`, globalsProbe);
+  }
 
-  if (
-    !Array.some(globalLines, (line) =>
-      line.includes("eslint(no-restricted-globals)")
-    )
-  ) {
-    failures.push("oxlint allowed document in the rules");
+  const globalLines = await oxlint(
+    Array.map(pure, (directory) => `${directory}/fence-probe.ts`)
+  );
+
+  for (const directory of pure) {
+    if (
+      !Array.some(
+        globalLines,
+        (line) =>
+          line.startsWith(`${directory}/fence-probe.ts:`) &&
+          line.includes("eslint(no-restricted-globals)")
+      )
+    ) {
+      failures.push(`oxlint allowed document in ${directory}`);
+    }
   }
 } finally {
   for (const path of written) {

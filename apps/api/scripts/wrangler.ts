@@ -16,12 +16,7 @@ const decode = Schema.decodeUnknownEffect(
   )
 );
 
-const local = [
-  "HISTORY",
-  "--local",
-  "--config",
-  "packages/history/wrangler.jsonc",
-];
+const local = ["HISTORY", "--local", "--config", "apps/api/wrangler.jsonc"];
 
 const published = ["girazo-history", "--remote"];
 

@@ -86,23 +86,13 @@ const published = (siteUrl: string | undefined): Plugin => ({
 export default defineConfig(({ command, mode }) => {
   const single = mode === "single";
 
-  const observer =
-    command === "build" && mode === "production"
-      ? process.env.GIRAZO_OBSERVER
-      : undefined;
+  const records =
+    command === "build" &&
+    mode === "production" &&
+    process.env.GIRAZO_RECORD_GAMES === "true";
 
   return {
-    resolve: {
-      alias:
-        observer === undefined
-          ? []
-          : [
-              {
-                find: "./observer.ts",
-                replacement: new URL(observer, import.meta.url).pathname,
-              },
-            ],
-    },
+    define: { "import.meta.env.GIRAZO_RECORDS": JSON.stringify(records) },
     base: "./",
     build: {
       license: { fileName: LIBRARY_LICENSES },
