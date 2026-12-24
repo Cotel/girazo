@@ -29,8 +29,8 @@ const DEAL_MS = 220;
 
 const DEAL_APART_MS = 60;
 
-/** Longer than a slow double click: leaving the shop cannot be undone. */
-const SKIP_REST_MS = 1000;
+/** Longer than a slow double click, for what cannot be undone. */
+const REST_MS = 1000;
 
 /** The marked card, offered or from the deck, by its place in the row. */
 type Pick = Data.TaggedEnum<{
@@ -59,20 +59,28 @@ const removalFrom = (
 ): ActionButton.Action => {
   const intent = cases.RemovesCard.make({ kind });
   const name = cards.names[kind];
+  const cost = shop.removalPrice;
+  const spoken = chooser.removeFor(name, cost);
 
   return Option.match(Run.removalObstacle(run, shop), {
     onNone: () => ({
-      cost: Shop.REMOVAL_PRICE,
+      cost,
       intent,
       isReady: true,
-      spoken: chooser.removeFor(name, Shop.REMOVAL_PRICE),
+      spoken,
       text: chooser.remove(name),
     }),
-    onSome: (obstacle) => ({
-      intent,
-      isReady: false,
-      text: chooser.explain(obstacle),
-    }),
+    onSome: (obstacle) => {
+      const text = chooser.explain(obstacle);
+      const isTooDear = Run.Obstructed.$is("TooDear")(obstacle);
+
+      return {
+        intent,
+        isReady: false,
+        text,
+        ...(isTooDear && { cost, spoken: `${spoken}. ${text}` }),
+      };
+    },
   });
 };
 
@@ -90,7 +98,7 @@ const actionWithoutPick = (fate: Fate.Fate): ActionButton.Action =>
     ? {
         intent: cases.SkipsCard.make({}),
         isReady: true,
-        restMs: SKIP_REST_MS,
+        restMs: REST_MS,
         text: chooser.skip,
       }
     : {
@@ -131,6 +139,7 @@ const renewalOf = (
     intent: cases.RenewsOffer.make({ price: cost }),
     isReady: Option.isNone(maybeObstacle),
     mark: "Again",
+    restMs: REST_MS,
     spoken: Array.join(
       [
         chooser.renewFor(cost),
@@ -358,7 +367,7 @@ export const make = ({
       onSome: (kind) => chooser.removed(cards.names[kind]),
     });
     ownedPrice.hidden = Option.isSome(shop.maybeRemoved);
-    ownedPrice.replaceChildren(price(Shop.REMOVAL_PRICE));
+    ownedPrice.replaceChildren(price(shop.removalPrice));
     ownedPrice.setAttribute(
       "aria-disabled",
       `${Option.isSome(Run.removalObstacle(run, shop))}`

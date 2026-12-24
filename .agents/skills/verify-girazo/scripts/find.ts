@@ -509,9 +509,13 @@ const roundsToTry = (wanted: Wanted) => {
 export const dealt = (seed: number, hasLocks: boolean): Game.Game => {
   const game = Game.start(seed);
 
-  return hasLocks
-    ? { ...game, rewardCount: Card.rewardsBeforePassives.length }
-    : game;
+  if (!hasLocks) {
+    return game;
+  }
+
+  const { removalPricing: _, ...older } = game;
+
+  return { ...older, rewardCount: Card.rewardsBeforePassives.length };
 };
 
 interface Candidate {

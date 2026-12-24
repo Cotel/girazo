@@ -171,6 +171,51 @@ describe("the shop in a real game", () => {
   );
 });
 
+/** Dealt at 20 a removal, and with two of them paid. */
+const readFixedPrice = Schema.decodeEffect(
+  Schema.fromJsonString(
+    Schema.Struct({
+      game: Session.SaveSchema.fields.game,
+      midShop: Schema.Struct({ moves: Schema.Int }),
+    })
+  )
+);
+
+/** What the removal just bought gives back. */
+const refundOf = (session: Session.Session) =>
+  moneyOf(undo(session)) - moneyOf(session);
+
+describe("the price of removing", () => {
+  it.effect("goes back with the card, in either kind of game", () =>
+    Effect.gen(function* undoneRemoval() {
+      const { game, midShop } = yield* readFixedPrice(
+        read("game-before-rising-price")
+      );
+
+      const moves = Array.take(game.moves, midShop.moves);
+
+      const second = (rising: Partial<typeof game>) =>
+        Session.resume(Option.some({ game: { ...game, moves, ...rising } }));
+
+      const fixed = yield* second({});
+      const rising = yield* second({ removalPricing: "Rising" });
+
+      for (const [session, price] of [
+        [fixed, 20],
+        [rising, 16],
+      ] as const) {
+        const undone = undo(session);
+        const reloaded = yield* reload(undone);
+
+        assert.strictEqual(refundOf(session), price);
+        assert.strictEqual(undone.run.removals, 1);
+        assert.deepStrictEqual(reloaded, undone);
+        assert.strictEqual(refundOf(buy(reloaded, remove("Eye"))), price);
+      }
+    })
+  );
+});
+
 /** A new game that gets to its first shop by tilting cards and little else. */
 const openNewShop = Effect.gen(function* openNewShop() {
   const save = yield* Schema.decodeEffect(stored)(read("new-shop-game"));

@@ -60,15 +60,26 @@ const seen = ({ run }: Session.Session): typeof SeenSchema.Type => ({
 
 describe.each([
   {
+    edition: "WithLocks",
     file: "game-before-passives",
     name: "the passive cards",
+    rewards: Card.rewardsBeforePassives,
   },
   // It locks cards and strikes with Lightning for 7 until its last round.
   {
+    edition: "WithLocks",
     file: "game-with-locks",
     name: "locks went away",
+    rewards: Card.rewardsBeforePassives,
   },
-])("a game saved before $name", ({ file }) => {
+  // It pays 20 twice to remove a card, and leaves three shops without one.
+  {
+    edition: "Current",
+    file: "game-before-rising-price",
+    name: "removing got dearer each time",
+    rewards: Card.RewardSchema.literals,
+  },
+])("a game saved before $name", ({ edition, file, rewards }) => {
   it.effect.each(["midTurn", "midShop"] as const)(
     "opens %s as it was and goes on the same to the end",
     (moment) =>
@@ -91,11 +102,9 @@ describe.each([
 
         assert.deepStrictEqual(seen(opened), expected);
         assert.deepStrictEqual(seen(finished.session), played.over.seen);
-        assert.strictEqual(
-          finished.session.game.rewardCount,
-          Card.rewardsBeforePassives.length
-        );
-        assert.strictEqual(finished.session.run.round.edition, "WithLocks");
+        assert.strictEqual(finished.session.game.rewardCount, rewards.length);
+        assert.strictEqual(finished.session.run.round.edition, edition);
+        assert.strictEqual(finished.session.fate.removalPricing, "Fixed");
       })
   );
 
@@ -113,7 +122,7 @@ describe.each([
       );
 
       for (const kinds of fate.rewardShuffles) {
-        assert.sameMembers([...kinds], [...Card.rewardsBeforePassives]);
+        assert.sameMembers([...kinds], [...rewards]);
       }
     })
   );

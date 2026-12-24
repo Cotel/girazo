@@ -29,6 +29,8 @@ export type Stage = typeof StageSchema.Type;
 export const RunSchema = Schema.Struct({
   deck: Schema.Array(Card.KindSchema),
   number: Schema.Int,
+  /** Cards paid to leave the deck in the whole game. */
+  removals: Schema.Int,
   /** Between rounds and at the end, the round just played. */
   round: Round.RoundSchema,
   stage: StageSchema,
@@ -57,13 +59,17 @@ const { cases, guards } = StageSchema;
 export const isBetweenRounds = StageSchema.isAnyOf(["Choosing", "Shopping"]);
 
 /** What a game brings between rounds and its rules, fixed when it is dealt. */
-export type Trade = Pick<Fate.Fate, "edition" | "hasShop"> & {
+export type Trade = Pick<
+  Fate.Fate,
+  "edition" | "hasShop" | "removalPricing"
+> & {
   readonly rewards: readonly Card.Reward[];
 };
 
 export const currentTrade: Trade = {
   edition: "Current",
   hasShop: true,
+  removalPricing: "Rising",
   rewards: Card.RewardSchema.literals,
 };
 
@@ -109,7 +115,7 @@ export const removalObstacle = (
   }
 
   return canRemove(run)
-    ? tooDear(moneyOf(run, shop), Shop.REMOVAL_PRICE)
+    ? tooDear(moneyOf(run, shop), shop.removalPrice)
     : Option.some(Obstructed.SmallestDeck());
 };
 
@@ -124,10 +130,11 @@ export const renewalObstacle = (
 
 const startRound = (
   fate: Fate.Fate,
-  { deck, number }: { readonly deck: readonly Card.Kind[]; number: number }
+  { deck, number, removals }: Pick<Run, "deck" | "number" | "removals">
 ): Run => ({
   deck,
   number,
+  removals,
   round: Round.deal(
     Fate.shuffle(deck, fate.shuffles[number - 1] ?? []),
     fate.edition
@@ -136,7 +143,7 @@ const startRound = (
 });
 
 export const start = (fate: Fate.Fate): Run =>
-  startRound(fate, { deck: Card.starterDeck, number: 1 });
+  startRound(fate, { deck: Card.starterDeck, number: 1, removals: 0 });
 
 const stageAfterRound = (fate: Fate.Fate, run: Run): Stage => {
   if (!reachedGoal(run)) {
@@ -150,7 +157,12 @@ const stageAfterRound = (fate: Fate.Fate, run: Run): Stage => {
   const shuffled = shuffledFor(fate, run);
 
   return fate.hasShop
-    ? cases.Shopping.make({ shop: Shop.open(shuffled) })
+    ? cases.Shopping.make({
+        shop: Shop.open(
+          shuffled,
+          Shop.removalPriceAfter(run.removals, fate.removalPricing)
+        ),
+      })
     : cases.Choosing.make({ offer: Shop.firstOffer(shuffled) });
 };
 
@@ -185,7 +197,11 @@ const nextRound = (
   deck: readonly Card.Kind[]
 ): Step => ({
   happenings: [],
-  run: startRound(fate, { deck, number: run.number + 1 }),
+  run: startRound(fate, {
+    deck,
+    number: run.number + 1,
+    removals: run.removals,
+  }),
 });
 
 /** The cards that can be taken now. */
@@ -244,6 +260,7 @@ const buyRemoval = (
       run: {
         ...run,
         deck,
+        removals: run.removals + 1,
         stage: cases.Shopping.make({
           shop: { ...shop, maybeRemoved: Option.some(kind) },
         }),

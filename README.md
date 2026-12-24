@@ -14,7 +14,7 @@ A card game for one player. Tap your cards to score, untap them to use them agai
 - Tap an untapped card to use it. Once tapped, it stays that way.
 - From the second turn on, a new card arrives and you untap one for free.
 - Some cards untap others, for a price: 1 the first time in a turn, 2 the second, 3 the third. Each card says what you pay with, such as points, other cards or freezing them. Bow does it for free.
-- Between rounds there is a shop. The points you scored above the goal are your money: pay to see three other cards or to remove one from your deck, then take one card for free.
+- Between rounds there is a shop. The points you scored above the goal are your money: pay to see three other cards or to remove one from your deck, then take one card for free. Removing costs 8, and 8 more for each card you have removed in the whole game.
 
 ![Between rounds: take Mouth, Cherry or Rain, or pay to see three other cards or to remove one](docs/between-rounds.jpg)
 
@@ -43,7 +43,7 @@ bun run dev
 | `apps/api` | Receives the recorded games and keeps them in a Cloudflare D1 database. |
 | `alchemy.run.ts` | Puts the site and the API together in one Cloudflare Worker and publishes it with Alchemy. |
 
-A game stores `{ seed, moves, rewardCount }` and a separate flag for giving up. Games saved without `rewardCount` keep the original 12 rewards. New games draw from 30: every card but Eye and Star. All the luck is cast from the seed at the start, and the table is what you get by replaying the moves. Saving, reloading and undoing all work that way.
+A game stores `{ seed, moves, rewardCount }` and a separate flag for giving up. Games saved without `rewardCount` keep the original 12 rewards. New games draw from 30: every card but Eye and Star. They also carry `removalPricing`, because removing a card used to cost 20 every time and the games dealt then keep that price. All the luck is cast from the seed at the start, and the table is what you get by replaying the moves. Saving, reloading and undoing all work that way.
 
 PixiJS only draws. Every card has a transparent HTML button on top, so mouse, touch, keyboard and screen readers share one way in.
 

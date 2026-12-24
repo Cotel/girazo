@@ -227,8 +227,12 @@ const changeDeck =
     });
   };
 
+/** What cannot be undone stays off for a second, against double presses. */
+const REST_MS = 1100;
+
 const renew: Act = (page) =>
   mustPlay(page, "renew", async () => {
+    await sleep(REST_MS);
     await page.pressIn("#choice .renew", "button for three other cards");
   });
 
@@ -581,8 +585,7 @@ export const steps: Readonly<
   "skip-card": {
     act: (page) =>
       mustPlay(page, "skip-card", async () => {
-        // The button stays off for a second, against double presses.
-        await sleep(1100);
+        await sleep(REST_MS);
         await page.press(page.words.chooser.skip);
       }),
     help: "skip-card: in the shop, go on to the next round without a card",

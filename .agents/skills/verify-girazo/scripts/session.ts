@@ -24,6 +24,7 @@ export interface Process {
 }
 
 export interface ViewFile {
+  readonly device: Device;
   readonly language: "en" | "es";
   readonly name: string;
   readonly phone: boolean;
@@ -35,7 +36,10 @@ export interface ViewFile {
 export const SIZES = {
   desktop: { deviceScaleFactor: 1, height: 800, mobile: false, width: 1280 },
   phone: { deviceScaleFactor: 2, height: 844, mobile: true, width: 390 },
+  small: { deviceScaleFactor: 2, height: 568, mobile: true, width: 320 },
 } as const;
+
+export type Device = keyof typeof SIZES;
 
 export interface SessionFile {
   readonly browser: Process;

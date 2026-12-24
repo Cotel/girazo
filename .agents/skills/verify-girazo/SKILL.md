@@ -35,7 +35,7 @@ What to open, with `--target`:
 
 With `web`, the games you play are not sent to the history of the site. `--send-games` lets them through, only for the check right after publishing: use one view, and note the `sentGame` that `log.jsonl` gives, to discard that game later. `--at URL` opens a local copy of the site instead (`docs/PUBLICAR.md` says how to serve one).
 
-How to see it, with `--views` (default `desktop,phone`): `desktop` is 1280 × 800 with a mouse, and `phone` is 390 × 844 with touch. Add `-en` for English (Spanish if not) and `-still` for reduced motion: `--views phone-en-still,desktop`. Every step runs in all the views, each with its own saved game. `--only VIEW` limits a command to one.
+How to see it, with `--views` (default `desktop,phone`): `desktop` is 1280 × 800 with a mouse, `phone` is 390 × 844 with touch, and `small` is 320 × 568, also with touch, for the narrowest screens. Add `-en` for English (Spanish if not) and `-still` for reduced motion: `--views phone-en-still,desktop`. Every step runs in all the views, each with its own saved game. `--only VIEW` limits a command to one.
 
 What to start from:
 

@@ -87,6 +87,29 @@ describe("help", () => {
     })
   );
 
+  it.effect("says what removing costs in the game being played", () =>
+    Effect.gen(function* priceOfRemoving() {
+      const today = yield* Game.castFate(Game.start(7));
+      const fixed = yield* fateWith(30);
+
+      const ofShop = (words: Catalog, fate: typeof today) =>
+        Array.join(
+          Array.filter(Help.of(words, fate).rules, (rule) =>
+            /tienda\.|a shop\./u.test(rule)
+          ),
+          " "
+        );
+
+      assert.match(ofShop(es, today), /cuesta 8, y 8 más por cada una que/u);
+      assert.match(ofShop(en, today), /costs 8, and 8 more for each one/u);
+
+      for (const words of [es, en]) {
+        assert.match(ofShop(words, fixed), /(?:cuesta|costs) 20, /u);
+        assert.notMatch(ofShop(words, today), /20/u);
+      }
+    })
+  );
+
   it.effect("reads well with the few cards of the oldest games", () =>
     Effect.gen(function* oldest() {
       const fate = yield* fateWith(15);

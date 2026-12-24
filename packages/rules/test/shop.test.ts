@@ -21,6 +21,7 @@ const remove = (kind: Card.Kind) => cases.RemoveCard.make({ kind });
 const inOrder: Fate.Fate = {
   edition: "Current",
   hasShop: true,
+  removalPricing: "Rising",
   rewardShuffles: Array.replicate(
     Array.take(Card.RewardSchema.literals, 10),
     Run.ROUNDS
@@ -41,19 +42,18 @@ const playAll = (run: Run.Run, moves: readonly Move.Move[]) =>
 const refuses = (run: Run.Run, move: Move.Move) =>
   Result.isFailure(Run.play(inOrder, run, move));
 
+const endingWith = (run: Run.Run, surplus: number): Run.Run => ({
+  ...run,
+  round: {
+    ...run.round,
+    points: Run.goalOf(run) + surplus,
+    table: [],
+    turn: Round.TURNS,
+  },
+});
+
 const finishWithSurplus = (run: Run.Run, surplus: number) =>
-  playAll(
-    {
-      ...run,
-      round: {
-        ...run.round,
-        points: Run.goalOf(run) + surplus,
-        table: [],
-        turn: Round.TURNS,
-      },
-    },
-    [cases.EndTurn.make({})]
-  );
+  playAll(endingWith(run, surplus), [cases.EndTurn.make({})]);
 
 const start = Run.start(inOrder);
 
@@ -78,8 +78,8 @@ describe("the shop", () => {
   it("sells nothing one point short", () => {
     assert.isTrue(refuses(shopWith(7), renew));
     assert.isFalse(refuses(shopWith(8), renew));
-    assert.isTrue(refuses(shopWith(19), remove("Star")));
-    assert.isFalse(refuses(shopWith(20), remove("Star")));
+    assert.isTrue(refuses(shopWith(7), remove("Star")));
+    assert.isFalse(refuses(shopWith(8), remove("Star")));
   });
 
   it("shows three unseen cards, for 8 and then for 16", () => {
@@ -109,11 +109,11 @@ describe("the shop", () => {
     assert.isTrue(refuses(seen, renew));
   });
 
-  it("removes one copy for 20, once, and stays open", () => {
+  it("removes one copy for 8, once, and stays open", () => {
     const removed = playAll(shopWith(60), [remove("Eye")]);
 
     assert.strictEqual(removed.number, 1);
-    assert.deepStrictEqual(moneyLeft(removed), Option.some(40));
+    assert.deepStrictEqual(moneyLeft(removed), Option.some(52));
     assert.deepStrictEqual(removed.deck, [
       "Star",
       "Star",
@@ -149,6 +149,61 @@ describe("the shop", () => {
 
     assert.deepStrictEqual(moneyLeft(shop), Option.some(8));
     assert.deepStrictEqual(moneyLeft(playAll(shop, [renew])), Option.some(0));
+  });
+
+  it("asks 8 more for each card removed in the whole game", () => {
+    const first = playAll(shopWith(60), [renew, remove("Star"), add("Cloud")]);
+    const second = finishWithSurplus(first, 16);
+
+    assert.deepStrictEqual(
+      moneyLeft(playAll(second, [remove("Star")])),
+      Option.some(0)
+    );
+
+    // Leaving a shop without removing anything does not make it dearer.
+    const third = finishWithSurplus(playAll(second, [skip]), 15);
+
+    assert.isTrue(refuses(third, remove("Star")));
+    assert.deepStrictEqual(moneyLeft(playAll(third, [renew])), Option.some(7));
+
+    const fourth = finishWithSurplus(
+      playAll(finishWithSurplus(playAll(third, [skip]), 16), [
+        remove("Star"),
+        skip,
+      ]),
+      24
+    );
+
+    assert.deepStrictEqual(
+      moneyLeft(playAll(fourth, [remove("Eye")])),
+      Option.some(0)
+    );
+  });
+
+  it("always asks 20 in the games dealt with that price", () => {
+    const older: Fate.Fate = { ...inOrder, removalPricing: "Fixed" };
+
+    const playOlder = (run: Run.Run, move: Move.Move) =>
+      Result.map(Run.play(older, run, move), (step) => step.run);
+
+    const shopAfter = (run: Run.Run, surplus: number) =>
+      Result.getOrThrow(
+        playOlder(endingWith(run, surplus), cases.EndTurn.make({}))
+      );
+
+    let run = Run.start(older);
+
+    for (const kind of ["Star", "Star"] as const) {
+      assert.isTrue(
+        Result.isFailure(playOlder(shopAfter(run, 19), remove(kind)))
+      );
+      const removed = playOlder(shopAfter(run, 20), remove(kind));
+      run = Result.getOrThrow(
+        Result.flatMap(removed, (r) => playOlder(r, skip))
+      );
+    }
+
+    assert.strictEqual(run.deck.length, Run.SMALLEST_DECK);
   });
 
   it("can be left without a card, with something bought or not", () => {

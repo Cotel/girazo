@@ -168,7 +168,7 @@ export const make = async (
   const screen = (): Promise<Screen> => evaluate(readScreen);
 
   const excess = ({ width }: Screen) =>
-    width - Session.SIZES[view.phone ? "phone" : "desktop"].width;
+    width - Session.SIZES[view.device].width;
 
   const seenOn = (it: Screen): Rules.Seen => ({
     goal: figure(it.goal),
