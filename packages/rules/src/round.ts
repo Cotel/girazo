@@ -79,6 +79,9 @@ const SPARK_POINTS = 2;
 
 const HERON_POINTS = 4;
 
+/** Heron scores this once if it ends upright and is not the only one. */
+const HERON_COMPANY_POINTS = 5;
+
 const BELL_POINTS = 3;
 
 const LANTERN_POINTS = 4;
@@ -147,7 +150,8 @@ const editions = [
   "WithLocks",
   /**
    * What Spring and Top score on standing up was neither doubled by Cherry nor
-   * spent it, and Top counted before Yoyo had followed it.
+   * spent it, and Top counted before Yoyo had followed it. Heron scored
+   * nothing extra for company.
    */
   "BeforeReturns",
   "Current",
@@ -189,6 +193,10 @@ export const hasLocks = (round: Pick<Round, "edition">) =>
 /** Whether Cherry also doubles what a card scores on being straightened. */
 export const doublesReturns = (round: Pick<Round, "edition">) =>
   !isFrom(round, "BeforeReturns");
+
+/** What Heron adds, once, for ending the turn upright beside another one. */
+export const companyPoints = (round: Pick<Round, "edition">) =>
+  isFrom(round, "BeforeReturns") ? 0 : HERON_COMPANY_POINTS;
 
 /** What a card does to another one: Spider used to lock it. */
 export const aimOf = (
@@ -542,8 +550,11 @@ const endPoints: Partial<Record<Card.Kind, EndBonus>> = {
   Cherry: (round, { upright }) =>
     upright || isFrom(round, "BeforeBubble") ? 0 : TURNED_CHERRY_POINTS,
   Eye: (_round, { upright }) => (upright ? UPRIGHT_EYE_POINTS : 0),
-  Heron: (round, { id, upright }) =>
-    upright ? uprightBesides(round, id).length : 0,
+  Heron: (round, { id, upright }) => {
+    const company = upright ? uprightBesides(round, id).length : 0;
+
+    return company > 0 ? company + companyPoints(round) : 0;
+  },
   Trident: ({ price }, { upright }) =>
     !upright && price === TRIDENT_PRICE ? TURNED_TRIDENT_POINTS : 0,
   Wind: (_round, { upright }) => (upright ? 0 : TURNED_WIND_POINTS),

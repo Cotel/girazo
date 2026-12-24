@@ -30,7 +30,7 @@ Los costes son los del principio del turno, con el precio en 1. «Inicial» dice
 | <img src="cartas/viento.svg" width="44" alt="Viento"> | [Viento](#viento) | <img src="cartas/girar.svg" width="24" alt="girar">: <img src="cartas/girar.svg" width="24" alt="girar"> 1, +6<br>Acaba girada +1 | [Sumar o multiplicar](#sumar-o-multiplicar) | Ofertas |
 | <img src="cartas/cereza.svg" width="44" alt="Cereza"> | [Cereza](#cereza) | <img src="cartas/girar.svg" width="24" alt="girar">: ×2, máx. ×4<br>Acaba girada +2 | [Sumar o multiplicar](#sumar-o-multiplicar) | Ofertas |
 | <img src="cartas/ojo.svg" width="44" alt="Ojo"> | [Ojo](#ojo) | <img src="cartas/girar.svg" width="24" alt="girar">: +2<br>Acaba <img src="cartas/de-pie.svg" width="24" alt="de pie"> +3 | [Sumar al acabar el turno](#sumar-al-acabar-el-turno) | Inicial ×2 |
-| <img src="cartas/garza.svg" width="44" alt="Garza"> | [Garza](#garza) | <img src="cartas/girar.svg" width="24" alt="girar">: +4<br>Acaba <img src="cartas/de-pie.svg" width="24" alt="de pie"> +1 por otra <img src="cartas/de-pie.svg" width="24" alt="de pie"> | [Sumar al acabar el turno](#sumar-al-acabar-el-turno) | Ofertas |
+| <img src="cartas/garza.svg" width="44" alt="Garza"> | [Garza](#garza) | <img src="cartas/girar.svg" width="24" alt="girar">: +4<br>Acaba <img src="cartas/de-pie.svg" width="24" alt="de pie"> +1 por otra <img src="cartas/de-pie.svg" width="24" alt="de pie"> +5 si hay alguna | [Sumar al acabar el turno](#sumar-al-acabar-el-turno) | Ofertas |
 | <img src="cartas/tridente.svg" width="44" alt="Tridente"> | [Tridente](#tridente) | <img src="cartas/girar.svg" width="24" alt="girar">: +3<br>Acaba girado a precio 3: +5 | [Sumar al acabar el turno](#sumar-al-acabar-el-turno) | Ofertas |
 | <img src="cartas/arco.svg" width="44" alt="Arco"> | [Arco](#arco) | <img src="cartas/girar.svg" width="24" alt="girar">: <img src="cartas/enderezar.svg" width="24" alt="enderezar"> 1<br>salvo Arco | [Enderezar otras](#enderezar-otras) | Inicial ×1 · Ofertas |
 | <img src="cartas/llama.svg" width="44" alt="Llama"> | [Llama](#llama) | <img src="cartas/girar.svg" width="24" alt="girar">, 1 <img src="cartas/moneda.svg" width="24" alt="puntos">: <img src="cartas/enderezar.svg" width="24" alt="enderezar"> 1<br><img src="cartas/girar.svg" width="24" alt="girar">, 3 <img src="cartas/moneda.svg" width="24" alt="puntos">: <img src="cartas/enderezar.svg" width="24" alt="enderezar"> 2 | [Enderezar otras](#enderezar-otras) | Inicial ×1 · Ofertas |
@@ -152,9 +152,9 @@ Lo que hacen es sumar, y casi todas dependen de cuándo las giras.
 
 <img src="cartas/cereza.svg" width="72" alt="Cereza">
 
-**Ofertas.** Al girarla: la próxima carta que puntúe al girarse o enderezarse suma el doble. Solo este turno. No dobla lo que suma una carta cuando le pasa algo a otra, ni lo del final del turno. Con otra Cereza, hasta ×4. Al final de cada turno, si Cereza está girada, suma 2 puntos.
+**Ofertas.** Al girarla: dobla la próxima carta que sume al girarse o enderezarse. Solo este turno. Más Cerezas: hasta ×4. Si acaba un turno girada, +2.
 
-- Girarla no suma ni gasta el ×2 que deja. Se lo lleva la primera carta que puntúe, aunque sean pocos puntos, y caduca al acabar el turno. Si Llave o Boca enderezan a Muelle o Peonza, se doblan las dos. Lo que suman las pasivas por otras cartas no se dobla ni lo gasta.
+- Girarla no suma ni gasta el ×2 que deja. Se lo lleva la primera carta que puntúe, aunque sean pocos puntos, y caduca al acabar el turno. Si Llave o Boca enderezan a Muelle o Peonza, se doblan las dos. Lo que suman las pasivas por otras cartas y lo del final del turno no se dobla ni lo gasta. Tres Cerezas tampoco pasan de ×4.
 - Combina con [Arco](#arco), [Flor](#flor) y [Montaña](#montaña): Arco la levanta para llegar a ×4; Flor y Montaña dan sumas grandes que doblar.
 
 ## Sumar al acabar el turno
@@ -174,9 +174,9 @@ Suman al terminar cada turno según cómo acaben. También lo hacen Viento y Cer
 
 <img src="cartas/garza.svg" width="72" alt="Garza">
 
-**Ofertas.** Al girarla: suma 4 puntos. Al final de cada turno, si está de pie, suma 1 punto por cada otra carta de pie.
+**Ofertas.** Al girarla: suma 4 puntos. Si acaba un turno de pie: +1 por cada otra de pie, y +5 si hay alguna.
 
-- Eliges entre 4 puntos ahora o dejarla de pie y cobrar cada turno. Cuenta también las congeladas y las efímeras.
+- Eliges entre 4 puntos ahora o dejarla de pie y cobrar cada turno: con una sola compañera ya son 6. Los 5 de compañía no crecen con más cartas. Cuenta también las congeladas y las efímeras.
 - Combina con [Ojo](#ojo), [Nube](#nube) y [Pompa](#pompa): son cartas que se quedan de pie, o que las traen.
 
 ### Tridente

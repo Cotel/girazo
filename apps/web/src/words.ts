@@ -82,6 +82,7 @@ export const tally = ({ tallies }: Catalog, reason: Tally.Reason) =>
   Tally.matchReason(reason, {
     OnTable: ({ amount }) => tallies.onTable(amount),
     AllTilted: ({ amount }) => tallies.allTilted(amount),
+    Accompanied: ({ amount, extra }) => tallies.accompanied(amount, extra),
     Price: ({ price }) => tallies.price(price),
     Freed: ({ amount }) => tallies.freed(amount),
     Thawed: ({ amount }) => tallies.thawed(amount),

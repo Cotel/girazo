@@ -133,7 +133,10 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
   }),
   Eye: () => plainFace("Eye", "+2"),
   Flower: () => plainFace("Flower", cards.flowerGain),
-  Heron: () => plainFace("Heron", "+4"),
+  Heron: (terms) => ({
+    ...plainFace("Heron", "+4"),
+    caption: captionOf("Heron", terms),
+  }),
   Igloo: (terms) => ({
     ...plainFace("Igloo", "+3"),
     caption: captionOf("Igloo", terms),

@@ -108,7 +108,7 @@ export const guides: Record<Card.Kind, Guide> = {
   },
   Cherry: {
     detail:
-      "Girarla no suma ni gasta el ×2 que deja. Se lo lleva la primera carta que puntúe, aunque sean pocos puntos, y caduca al acabar el turno. Si Llave o Boca enderezan a Muelle o Peonza, se doblan las dos. Lo que suman las pasivas por otras cartas no se dobla ni lo gasta.",
+      "Girarla no suma ni gasta el ×2 que deja. Se lo lleva la primera carta que puntúe, aunque sean pocos puntos, y caduca al acabar el turno. Si Llave o Boca enderezan a Muelle o Peonza, se doblan las dos. Lo que suman las pasivas por otras cartas y lo del final del turno no se dobla ni lo gasta. Tres Cerezas tampoco pasan de ×4.",
     group: "Scoring",
     partners: ["Arch", "Flower", "Mountain"],
     reason:
@@ -124,7 +124,7 @@ export const guides: Record<Card.Kind, Guide> = {
   },
   Heron: {
     detail:
-      "Eliges entre 4 puntos ahora o dejarla de pie y cobrar cada turno. Cuenta también las congeladas y las efímeras.",
+      "Eliges entre 4 puntos ahora o dejarla de pie y cobrar cada turno: con una sola compañera ya son 6. Los 5 de compañía no crecen con más cartas. Cuenta también las congeladas y las efímeras.",
     group: "TurnEnd",
     partners: ["Eye", "Cloud", "Bubble"],
     reason: "son cartas que se quedan de pie, o que las traen.",

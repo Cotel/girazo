@@ -120,7 +120,7 @@ La edición 3 trae Campana, Farol, Yoyó e Iglú. Hay cuatro cartas más en las 
 
 La edición 4 cambia el precio de quitar una carta: 8, 16, 24... en toda la partida, en vez de 20. El guardado lo dice con `removalPricing`, y `spent` suma lo que costó de verdad en cada tienda. Las partidas de la edición 3 no llevan esa marca y siguen pagando 20.
 
-La edición 5 quita Flor del mazo inicial, que pasa a 7 cartas, y cambia Cereza: dobla también lo que una carta suma al enderezarse. El guardado lo dice con `starterCount`. Las partidas de la edición 4 no llevan esa marca y acaban con su mazo de 8 y su Cereza.
+La edición 5 quita Flor del mazo inicial, que pasa a 7 cartas, y cambia Cereza: dobla también lo que una carta suma al enderezarse. Garza suma 5 más si acaba de pie y acompañada. El guardado lo dice con `starterCount`. Las partidas de la edición 4 no llevan esa marca y acaban con su mazo de 8, su Cereza y su Garza.
 
 Se envía el guardado con su edición y los resultados observados desde la primera jugada, al acabar turno, elegir, deshacer, rendirse y salir de la página. El navegador conserva la última revisión de hasta 12 partidas. Si falla la red o se agota el cupo, se espera al siguiente ciclo de dos minutos. Tras tres fallos consecutivos solo se vuelve a intentar al recargar o recuperar la conexión. Sin almacenamiento local solo hay cola en memoria. Si se cierra sin conexión y no se vuelve, pueden faltar las últimas jugadas.
 

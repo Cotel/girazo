@@ -28,7 +28,7 @@ describe("history edition", () => {
       {
         edition: 5,
         fingerprint:
-          "ee7e48bb551cb3d652abb449fee589d5ff382d554f68989b0c02a0272bc35422",
+          "a35e6e092d1c2c685f54bce6b085a2260549771958b0c55f6808782674f03b6c",
       },
       "Replay code changed. Bump edition in contract.ts if the rules changed, then update the edition and fingerprint here. For equivalent rules, update only the fingerprint."
     );

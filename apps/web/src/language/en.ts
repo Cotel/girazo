@@ -94,7 +94,10 @@ const captions: Record<Card.Kind, readonly (readonly Piece[])[]> = {
   Wave: [],
   Broom: [line`another tapped`],
   Bubble: [line`remove this`],
-  Heron: [line`ends ${sign("Upright")}`, line`+1 per other ${sign("Upright")}`],
+  Heron: [
+    line`ends ${sign("Upright")} +1 per other ${sign("Upright")}`,
+    line`+5 if any`,
+  ],
   Key: [line`+2, from 3: +5`],
   Scales: [line`+7 at price 2`],
   Spark: [line`+2 if no ${sign("Ephemeral")}`],
@@ -117,11 +120,7 @@ const captions: Record<Card.Kind, readonly (readonly Piece[])[]> = {
 
 /** What a card that only scores does when tapped, split where it reads best. */
 const gains: Partial<Record<Card.Kind, readonly string[]>> = {
-  Cherry: [
-    "The next card that scores",
-    "when tapped or untapped",
-    "scores double.",
-  ],
+  Cherry: ["Double the next card", "that scores when", "tapped or untapped."],
   Eye: ["Score 2 points."],
   Flower: ["Score 1 per tapped card,", "including this one."],
   Lightning: ["Score 3 plus 1 for each", "card already tapped", "this turn."],
@@ -152,7 +151,7 @@ const notes: Record<Card.Kind, string> = {
   Arch: "It neither pays nor raises the price.",
   Butterfly: "The clone enters untapped and leaves at the end of the turn.",
   Cherry:
-    "This turn only. It doesn’t double what a card scores when something happens to another card, or at the end of the turn. With another Cherry, up to ×4. At the end of each turn, if Cherry is tapped, score 2 points.",
+    "This turn only. More Cherries: up to ×4. If it ends a turn tapped, +2.",
   Cloud:
     "You can pay to draw as often as you like, even while it is tapped or frozen.",
   Eye: "At the end of each turn, if it is untapped, score 3 points.",
@@ -181,7 +180,7 @@ const notes: Record<Card.Kind, string> = {
   Bubble:
     "Bubble leaves first, so its space is free. It comes back next round. If only one card fits or is left, you draw one. The cards you draw leave at the end of the turn.",
   Heron:
-    "At the end of each turn, if it is untapped, score 1 point for each other untapped card.",
+    "If it ends a turn untapped: +1 per other untapped card, and +5 if there is any.",
   Key: "Score 2 points if you pay 1 or 2, or 5 if you pay 3 or more.",
   Scales: "",
   Spark:
@@ -197,11 +196,21 @@ const notes: Record<Card.Kind, string> = {
     "Whenever another card freezes, score 4 points. Freezing a frozen card doesn’t count.",
 };
 
-/** What changes in the games where Cherry did not double what untapping scores. */
+/**
+ * What changes in the games where Cherry did not double what untapping scores
+ * and Heron added nothing for company.
+ */
 const beforeReturns: Partial<Record<Card.Kind, Partial<CardWords>>> = {
   Cherry: {
     gain: ["Double the next score", "from a card this turn."],
     note: "Another Cherry doubles it again, up to ×4. At the end of each turn, if it is tapped, score 2 points.",
+  },
+  Heron: {
+    caption: [
+      line`ends ${sign("Upright")}`,
+      line`+1 per other ${sign("Upright")}`,
+    ],
+    note: "At the end of each turn, if it is untapped, score 1 point for each other untapped card.",
   },
 };
 
@@ -623,6 +632,8 @@ export const en = {
   tallies: {
     onTable: (amount: number) => `${amount} in play`,
     allTilted: (amount: number) => `${amount} · all +2`,
+    accompanied: (amount: number, extra: number) =>
+      `${amount} untapped · +${extra}`,
     /** By a Moon that also removes locks. */
     freed: (amount: number) => `${amount} freed`,
     thawed: (amount: number) => `${amount} thawed`,

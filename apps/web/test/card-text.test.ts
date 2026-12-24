@@ -27,6 +27,13 @@ const rowsOf = (kind: Card.Kind, edition: Round.Edition) => {
   );
 };
 
+const heronCaption = (edition: Round.Edition) =>
+  Array.map(
+    CardText.face("Heron", Activation.printedTerms("Heron", { edition }), false)
+      .caption,
+    written
+  );
+
 const meansOf = (edition: Round.Edition) =>
   Array.map(
     Activation.printedTerms("Spider", { edition }).choices,
@@ -59,6 +66,17 @@ describe("what is written on a card", () => {
     ]);
     assert.deepStrictEqual(rowsOf("Moon", "WithLocks"), [
       "[Turn] : +2, +2/ [Freeze] [Lock]",
+    ]);
+  });
+
+  it("tells Heron's five points for company only in new games", () => {
+    assert.deepStrictEqual(heronCaption("Current"), [
+      "ends [Upright] +1 per other [Upright]",
+      "+5 if any",
+    ]);
+    assert.deepStrictEqual(heronCaption("BeforeReturns"), [
+      "ends [Upright]",
+      "+1 per other [Upright]",
     ]);
   });
 

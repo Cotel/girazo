@@ -15,6 +15,8 @@ const ReasonSchema = Schema.TaggedUnion({
   Freed: { amount: Schema.Finite },
   Thawed: { amount: Schema.Finite },
   AllTilted: { amount: Schema.Finite },
+  /** Upright cards beside Heron, and what it adds once for them. */
+  Accompanied: { amount: Schema.Finite, extra: Schema.Finite },
   /** Cards tilted earlier this turn, for Lightning. */
   TiltedBefore: { amount: Schema.Finite },
   StillTapped: {},
@@ -151,7 +153,20 @@ const endTallies: Partial<
 > = {
   Cherry: () => because(Reasons.StillTapped.make({})),
   Eye: () => because(Reasons.StillUpright.make({})),
-  Heron: (round, card) => sumOfUpright(others(round, card, true), 1),
+  Heron: (round, card) => {
+    const company = others(round, card, true);
+    const counted = sumOfUpright(company, 1);
+    const extra = Round.companyPoints(round);
+
+    return extra === 0 || Array.isReadonlyArrayEmpty(company)
+      ? counted
+      : {
+          origins: [...counted.origins, { card, points: extra }],
+          maybeReason: Option.some(
+            Reasons.Accompanied.make({ amount: company.length, extra })
+          ),
+        };
+  },
   Trident: atPrice,
   Wind: () => because(Reasons.StillTapped.make({})),
 };

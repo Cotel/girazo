@@ -3,8 +3,9 @@ import * as FileSystem from "node:fs";
 import { assert, describe, it } from "@effect/vitest";
 import * as Card from "@girazo/rules/card";
 import * as Game from "@girazo/rules/game";
+import * as Move from "@girazo/rules/move";
 import * as Run from "@girazo/rules/run";
-import { Array, Effect, Option, Schema } from "effect";
+import { Array, Effect, Option, Schema, Struct } from "effect";
 
 import * as Session from "../src/session.ts";
 
@@ -123,6 +124,45 @@ describe.each([
 
       for (const kinds of fate.rewardShuffles) {
         assert.sameMembers([...kinds], [...rewards]);
+      }
+    })
+  );
+});
+
+/** A turn with Heron upright, as the published code left it. */
+const HeronTurnSchema = Schema.fromJsonString(
+  Schema.Struct({
+    after: SeenSchema.mapFields(Struct.pick(["points", "table"])),
+    before: SeenSchema.mapFields(Struct.pick(["points", "table"])),
+    game: Game.GameSchema,
+  })
+);
+
+describe("a game saved before Heron scored for company", () => {
+  it.effect("adds only a point for each other upright card", () =>
+    Effect.gen(function* oldHeron() {
+      const { after, before, game } = yield* Schema.decodeEffect(
+        HeronTurnSchema
+      )(
+        FileSystem.readFileSync(
+          new URL("fixtures/game-with-old-heron.json", import.meta.url),
+          "utf-8"
+        )
+      );
+
+      const opened = yield* Session.resume(Option.some({ game }));
+
+      const { session: ended } = yield* Effect.fromOption(
+        Session.playAll(opened, [Move.MoveSchema.cases.EndTurn.make({})])
+      );
+
+      for (const [session, expected] of [
+        [opened, before],
+        [ended, after],
+      ] as const) {
+        const { points, table } = seen(session);
+
+        assert.deepStrictEqual({ points, table }, expected);
       }
     })
   );

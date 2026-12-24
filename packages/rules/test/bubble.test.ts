@@ -343,13 +343,55 @@ describe("Key", () => {
   });
 });
 
-describe("Heron", () => {
-  it("scores 4, or 1 for each other upright card if it ends upright", () => {
-    const start = tableOf(["Heron", ...stars(8)], last);
+/** What Heron adds when a turn ends with those cards beside it. */
+const heronWith = (
+  others: readonly Card.Kind[],
+  {
+    changes = {},
+    edition = "Current",
+  }: { changes?: Partial<Card.Card>; edition?: Round.Edition } = {}
+) => {
+  const laid = tableOf(["Heron", ...others], { ...last, edition });
 
-    assert.strictEqual(playAll(start, [end]).points, 8);
-    assert.strictEqual(playAll(start, [turn(1), end]).points, 3 + 7);
+  return playAll(
+    {
+      ...laid,
+      table: Array.map(laid.table, (card, index) =>
+        index === 0 ? { ...card, ...changes } : card
+      ),
+    },
+    [end]
+  ).points;
+};
+
+describe("Heron", () => {
+  it("scores 5 once for ending beside others, and 1 for each", () => {
+    assert.strictEqual(heronWith([]), 0);
+    assert.deepStrictEqual(
+      Array.map([1, 2, 8], (count) => heronWith(stars(count))),
+      [1 + 5, 2 + 5, 8 + 5]
+    );
+  });
+
+  it("scores nothing for company that is tilted, or tilted itself", () => {
+    const start = tableOf(["Heron", "Star"], last);
+
+    assert.strictEqual(playAll(start, [turn(1), end]).points, 3);
     assert.strictEqual(playAll(start, [turn(0), end]).points, 4);
+    assert.strictEqual(heronWith(stars(2), { changes: { upright: false } }), 0);
+  });
+
+  it("scores the same while it is frozen, and beside a frozen card", () => {
+    const start = tableOf(["Heron", "Star", "Spider"], last);
+
+    assert.strictEqual(playAll(start, [turn(2), aim(0), end]).points, 6 + 6);
+    assert.strictEqual(playAll(start, [turn(2), aim(1), end]).points, 6 + 6);
+  });
+
+  it("keeps company with its clone, and both score", () => {
+    const start = tableOf(["Heron", "Butterfly"], last);
+
+    assert.strictEqual(playAll(start, [turn(1), aim(0), end]).points, 6 + 6);
   });
 
   it("counts ephemeral cards before they leave", () => {
@@ -358,7 +400,17 @@ describe("Heron", () => {
       drawPile: ["Star", "Heron"],
     });
 
-    assert.strictEqual(playAll(start, [turn(1), end]).points, 2 + 2);
+    assert.strictEqual(playAll(start, [turn(1), end]).points, 7 + 7);
+  });
+
+  it("adds nothing for company in the games dealt before", () => {
+    for (const edition of ["WithLocks", "BeforeReturns"] as const) {
+      assert.strictEqual(heronWith([], { edition }), 0);
+      assert.deepStrictEqual(
+        Array.map([1, 8], (count) => heronWith(stars(count), { edition })),
+        [1, 8]
+      );
+    }
   });
 });
 

@@ -763,6 +763,7 @@ describe("cards that come, go and count", () => {
           cardOf(3, "Trident", false),
           cardOf(4, "Top", true),
         ]),
+        edition: "Current",
         price: 3,
       };
 
@@ -777,10 +778,30 @@ describe("cards that come, go and count", () => {
           tally.maybeReason,
         ]),
         [
-          [id(0), 2, upright(2)],
+          [
+            id(0),
+            2 + 5,
+            Option.some(
+              Tally.Reasons.Accompanied.make({ amount: 2, extra: 5 })
+            ),
+          ],
           [id(3), 5, Option.some(Tally.Reasons.Price.make({ price: 3 }))],
         ]
       );
+
+      assert.strictEqual(
+        Tally.subtotal(bonuses[0]?.tally ?? Tally.fixed, 9),
+        bonuses[0]?.points
+      );
+
+      const older: Round.Round = { ...closing, edition: "BeforeReturns" };
+
+      const [alone] = scoresIn(
+        arrange(older, Round.endBonuses(older), [EndTurn.make({})])
+      );
+
+      assert.strictEqual(alone?.points, 2);
+      assert.deepStrictEqual(alone?.tally.maybeReason, upright(2));
 
       const spinning = {
         ...withTable(session, [

@@ -103,7 +103,10 @@ const captions: Record<Card.Kind, readonly (readonly Piece[])[]> = {
   Wave: [],
   Broom: [line`otra girada`],
   Bubble: [line`quita esta`],
-  Heron: [line`Acaba ${sign("Upright")}`, line`+1 por otra ${sign("Upright")}`],
+  Heron: [
+    line`Acaba ${sign("Upright")} +1 por otra ${sign("Upright")}`,
+    line`+5 si hay alguna`,
+  ],
   Key: [line`+2, desde 3: +5`],
   Scales: [line`+7 a precio 2`],
   Spark: [line`+2 si no había ${sign("Ephemeral")}`],
@@ -123,11 +126,7 @@ const captions: Record<Card.Kind, readonly (readonly Piece[])[]> = {
 
 /** What a card that only scores does when tilted, split where it reads best. */
 const gains: Partial<Record<Card.Kind, readonly string[]>> = {
-  Cherry: [
-    "La próxima carta que",
-    "puntúe al girarse o",
-    "enderezarse suma el doble.",
-  ],
+  Cherry: ["Dobla la próxima carta", "que sume al girarse", "o enderezarse."],
   Eye: ["Suma 2 puntos."],
   Flower: ["Suma 1 por carta girada,", "incluida esta."],
   Lightning: [
@@ -162,7 +161,7 @@ const notes: Record<Card.Kind, string> = {
   Arch: "No paga el precio ni lo sube.",
   Butterfly: "El clon entra de pie y se va al final del turno.",
   Cherry:
-    "Solo este turno. No dobla lo que suma una carta cuando le pasa algo a otra, ni lo del final del turno. Con otra Cereza, hasta ×4. Al final de cada turno, si Cereza está girada, suma 2 puntos.",
+    "Solo este turno. Más Cerezas: hasta ×4. Si acaba un turno girada, +2.",
   Cloud:
     "Puedes pagar para robar las veces que quieras, aunque esté girada o congelada.",
   Eye: "Al final de cada turno, si está de pie, suma 3 puntos.",
@@ -190,7 +189,7 @@ const notes: Record<Card.Kind, string> = {
   Bubble:
     "Pompa se va primero y deja libre su hueco. Vuelve en la ronda siguiente. Si solo cabe o queda una carta, robas una. Las que robas se van al final del turno.",
   Heron:
-    "Al final de cada turno, si está de pie, suma 1 punto por cada otra carta de pie.",
+    "Si acaba un turno de pie: +1 por cada otra de pie, y +5 si hay alguna.",
   Key: "Suma 2 puntos si pagas 1 o 2, y 5 si pagas 3 o más.",
   Scales: "",
   Spark:
@@ -206,11 +205,21 @@ const notes: Record<Card.Kind, string> = {
     "Cada vez que otra carta se congela, suma 4 puntos. Si ya estaba congelada, no cuenta.",
 };
 
-/** What changes in the games where Cherry did not double what untapping scores. */
+/**
+ * What changes in the games where Cherry did not double what untapping scores
+ * and Heron added nothing for company.
+ */
 const beforeReturns: Partial<Record<Card.Kind, Partial<CardWords>>> = {
   Cherry: {
     gain: ["Dobla la próxima suma", "de una activación este turno."],
     note: "Otra Cereza la dobla otra vez, hasta ×4. Al final de cada turno, si está girada, suma 2 puntos.",
+  },
+  Heron: {
+    caption: [
+      line`Acaba ${sign("Upright")}`,
+      line`+1 por otra ${sign("Upright")}`,
+    ],
+    note: "Al final de cada turno, si está de pie, suma 1 punto por cada otra carta de pie.",
   },
 };
 
@@ -584,6 +593,7 @@ export const es: Catalog = {
   tallies: {
     onTable: (amount) => `${amount} en mesa`,
     allTilted: (amount) => `${amount} · todas +2`,
+    accompanied: (amount, extra) => `${amount} de pie · +${extra}`,
     freed: (amount) =>
       plural(amount, { one: "1 liberada", other: `${amount} liberadas` }),
     thawed: (amount) =>
