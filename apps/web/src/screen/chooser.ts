@@ -12,7 +12,7 @@ import * as Session from "../session.ts";
 import * as View from "../view.ts";
 import * as ActionButton from "./action-button.ts";
 import { byId, dialogById, element, price } from "./element.ts";
-import { LONG_PRESS_MS } from "./hands.ts";
+import * as Gaze from "./gaze.ts";
 import * as Icons from "./icons.ts";
 import * as Motion from "./motion.ts";
 import * as Spoken from "./spoken.ts";
@@ -221,53 +221,20 @@ export const make = ({
     confirm.show(Option.some(actionFor(run, maybePick)));
   };
 
-  /** Shows the card as on the table: hover, focus or a long press. */
+  /** Shows the card as on the table. */
   const makeViewable = (button: HTMLButtonElement, kind: Card.Kind) => {
-    let pressTimer: ReturnType<typeof setTimeout> | undefined;
-    let isLongPress = false;
-
     const look = () => {
       viewer.passPrinted(Option.some({ beside: button, kind, under: heading }));
     };
 
-    const leave = () => {
-      globalThis.clearTimeout(pressTimer);
-      viewer.passPrinted(Option.none());
-    };
-
-    button.addEventListener("pointerenter", ({ pointerType }) => {
-      if (pointerType === "mouse") {
-        look();
-      }
+    return Gaze.watch(button, {
+      canHold: () => true,
+      hold: look,
+      leave: () => {
+        viewer.passPrinted(Option.none());
+      },
+      look,
     });
-    button.addEventListener("pointerdown", ({ pointerType }) => {
-      isLongPress = false;
-
-      if (pointerType !== "mouse") {
-        pressTimer = globalThis.setTimeout(() => {
-          isLongPress = true;
-          look();
-        }, LONG_PRESS_MS);
-      }
-    });
-    button.addEventListener("pointerup", ({ pointerType }) => {
-      if (pointerType !== "mouse") {
-        leave();
-      }
-    });
-    button.addEventListener("pointercancel", leave);
-    button.addEventListener("pointerleave", leave);
-    button.addEventListener("contextmenu", (event) => {
-      event.preventDefault();
-    });
-    button.addEventListener("focus", () => {
-      if (button.matches(":focus-visible")) {
-        look();
-      }
-    });
-    button.addEventListener("blur", leave);
-
-    return { wasLongPress: () => isLongPress };
   };
 
   const makeCard = (run: Run.Run, pick: Pick) => {

@@ -8,6 +8,7 @@ import * as Selection from "../selection.ts";
 import * as View from "../view.ts";
 import * as Words from "../words.ts";
 import { element } from "./element.ts";
+import * as Gaze from "./gaze.ts";
 import * as Spoken from "./spoken.ts";
 import type { Table } from "./table.ts";
 import type { Viewer } from "./viewer.ts";
@@ -23,8 +24,6 @@ const { cards, state } = words;
 const sameOrder = Array.makeEquivalence(Equivalence.strictEqual<Card.Id>());
 
 const UPRIGHT_WIDTH = 0.714;
-
-export const LONG_PRESS_MS = 380;
 
 const effectsOf = (round: Round.Round, card: Card.Card) => {
   const terms = Activation.terms(round, card);
@@ -101,24 +100,32 @@ export const make = ({
   const makeButton = (card: Card.Id) => {
     const button = element("button", "hand");
 
-    let pressTimer: ReturnType<typeof setTimeout> | undefined;
-    let isLongPress = false;
     let isTouch = false;
+
+    const { wasLongPress } = Gaze.watch(button, {
+      // While choosing cards, a tap chooses and a long press shows them.
+      canHold: () => isChoosing,
+      hold: () => {
+        viewer.pass(Option.some(card));
+      },
+      leave: () => {
+        table.viewOf(card)?.hover(false);
+        viewer.pass(Option.none());
+      },
+      look: () => {
+        onLook(card);
+        table.viewOf(card)?.hover(true);
+        viewer.pass(Option.some(card));
+      },
+    });
 
     const lift = () => {
       table.viewOf(card)?.press(false);
-      globalThis.clearTimeout(pressTimer);
-
-      if (isTouch) {
-        viewer.pass(Option.none());
-      }
     };
 
     button.type = "button";
     button.addEventListener("click", ({ detail }) => {
-      if (isLongPress) {
-        isLongPress = false;
-
+      if (detail > 0 && wasLongPress()) {
         return;
       }
 
@@ -133,53 +140,13 @@ export const make = ({
         })
       );
     });
-    button.addEventListener("pointerdown", (event) => {
-      isLongPress = false;
-      isTouch = event.pointerType !== "mouse";
+    button.addEventListener("pointerdown", ({ pointerType }) => {
+      isTouch = pointerType !== "mouse";
       table.viewOf(card)?.press(true);
-
-      // While choosing cards, a tap chooses and a long press shows them.
-      if (isTouch && isChoosing) {
-        pressTimer = globalThis.setTimeout(() => {
-          isLongPress = true;
-          viewer.pass(Option.some(card));
-        }, LONG_PRESS_MS);
-      }
     });
     button.addEventListener("pointerup", lift);
     button.addEventListener("pointercancel", lift);
     button.addEventListener("pointerleave", lift);
-    button.addEventListener("contextmenu", (event) => {
-      event.preventDefault();
-    });
-
-    const look = () => {
-      onLook(card);
-      table.viewOf(card)?.hover(true);
-      viewer.pass(Option.some(card));
-    };
-
-    const leave = () => {
-      table.viewOf(card)?.hover(false);
-      viewer.pass(Option.none());
-    };
-
-    button.addEventListener("pointerenter", (event) => {
-      if (event.pointerType === "mouse") {
-        look();
-      }
-    });
-    button.addEventListener("pointerleave", (event) => {
-      if (event.pointerType === "mouse") {
-        leave();
-      }
-    });
-    button.addEventListener("focus", () => {
-      if (button.matches(":focus-visible")) {
-        look();
-      }
-    });
-    button.addEventListener("blur", leave);
 
     return button;
   };
