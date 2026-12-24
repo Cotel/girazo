@@ -1,3 +1,4 @@
+import * as Card from "@girazo/rules/card";
 import { Array, Schema } from "effect";
 
 import * as Meter from "./meter.ts";
@@ -5,6 +6,11 @@ import * as Synth from "./synth.ts";
 import { pitch } from "./tuning.ts";
 
 const StepSchema = Schema.Int;
+
+/** The cards that act on what happens to others, each with its own voice. */
+const PassiveSchema = Schema.Literals([...Card.WatcherSchema.literals, "Yoyo"]);
+
+type Passive = typeof PassiveSchema.Type;
 
 /** Everything that can sound on the table. */
 export const CueSchema = Schema.TaggedUnion({
@@ -26,6 +32,7 @@ export const CueSchema = Schema.TaggedUnion({
   PassesRound: {},
   Picks: { step: StepSchema },
   ReachesGoal: {},
+  Reacts: { kind: PassiveSchema },
   Refuses: {},
   /** `price` is what is paid to straighten: 0 if it is free. */
   Rises: { price: Schema.Int },
@@ -146,6 +153,58 @@ const phrase = (
   Array.map(steps, (step, index) =>
     voice(pitch(step), { at: index * gap, lasts })
   );
+
+const voices: Record<Passive, Recipe> = {
+  /** A single clear ring. */
+  Bell: {
+    layers: [
+      bell(pitch(12), { lasts: 0.55 }),
+      bell(pitch(12) * 2.76, { lasts: 0.22, level: 0.25 }),
+    ],
+    loudness: -28,
+  },
+  /** Ice settling, low and hollow. */
+  Igloo: {
+    layers: [
+      paper({ lasts: 0.03, level: 0.5 }),
+      bell(pitch(4), { lasts: 0.35, level: 0.8 }),
+      bell(pitch(1), { at: 0.07, lasts: 0.45 }),
+    ],
+    loudness: -28,
+  },
+  /** The flame catches. */
+  Lantern: {
+    layers: [
+      Breath({
+        at: 0,
+        attack: 0.03,
+        from: 600,
+        lasts: 0.2,
+        level: 0.8,
+        to: 1500,
+        width: 0.8,
+      }),
+      marimba(pitch(7), { at: 0.05, lasts: 0.35 }),
+    ],
+    loudness: -28,
+  },
+  /** It winds up its string. */
+  Yoyo: {
+    layers: [
+      swish(500, 2400, 0.14),
+      Tone({
+        at: 0.02,
+        attack: 0.01,
+        from: pitch(1),
+        lasts: 0.24,
+        level: 0.9,
+        partials: felt,
+        to: pitch(8),
+      }),
+    ],
+    loudness: -29,
+  },
+};
 
 const recipeOf = CueSchema.match({
   Arrives: (): Recipe => ({
@@ -293,6 +352,7 @@ const recipeOf = CueSchema.match({
     ],
     loudness: -26,
   }),
+  Reacts: ({ kind }): Recipe => voices[kind],
   Refuses: (): Recipe => ({
     layers: [
       muted(pitch(-5), { lasts: 0.08 }),
@@ -400,6 +460,7 @@ export const all: readonly Cue[] = [
   Cued.Bites.make({}),
   Cued.Drops.make({}),
   Cued.Refuses.make({}),
+  ...Array.map(PassiveSchema.literals, (kind) => Cued.Reacts.make({ kind })),
   Cued.TurnsBack.make({}),
   Cued.DoublingWaits.make({}),
   ...Array.map(steps, (step) => Cued.Doubles.make({ step })),

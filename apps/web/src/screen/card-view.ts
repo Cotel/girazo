@@ -167,6 +167,13 @@ export const make = ({
 
   let shown = card;
   let role: Role = "Idle";
+  let isLying = !card.upright;
+
+  let maybeWritten: Option.Option<{
+    readonly face: CardText.Face;
+    readonly isHeld: boolean;
+  }> = Option.none();
+
   let hasIce = false;
   let hasLock = false;
   let badgeShift = 0;
@@ -254,6 +261,18 @@ export const make = ({
     });
   };
 
+  const paint = () => {
+    Option.map(maybeWritten, ({ face: written, isHeld }) => {
+      face.paint(written, { isHeld, isTilted: isLying });
+    });
+  };
+
+  /** Lantern goes out as it lands, not when it is asked to tilt. */
+  const settle = (isTilted: boolean) => {
+    isLying = isTilted;
+    paint();
+  };
+
   /** Where it rests among the other cards once it has landed. */
   let depth = 0;
 
@@ -268,6 +287,7 @@ export const make = ({
       flip = gsap
         .timeline({ delay, onUpdate: apply })
         .to(pose, { angle, duration: 0.12, ease: "none" })
+        .call(settle, [isTurn])
         .set(root, { zIndex: depth });
 
       return;
@@ -304,6 +324,7 @@ export const make = ({
         "<0.14"
       )
       .call(land, [isTurn ? "Turns" : "Straightens"])
+      .call(settle, [isTurn])
       .set(root, { zIndex: depth })
       .fromTo(
         pose,
@@ -646,7 +667,8 @@ export const make = ({
       root.zIndex = depth;
     },
     write: (next: CardText.Face, isHeld: boolean) => {
-      face.paint(next, isHeld);
+      maybeWritten = Option.some({ face: next, isHeld });
+      paint();
     },
   };
 };

@@ -1,5 +1,5 @@
 import type * as Card from "@girazo/rules/card";
-import { Array, Option, Record } from "effect";
+import { Array, Option, pipe, Record } from "effect";
 import { Texture } from "pixi.js";
 
 import type * as CardText from "./card-text.ts";
@@ -291,7 +291,11 @@ const paintFace = (
 
 /** What is drawn and written on a card: repainted when the price changes. */
 const faceMaker =
-  (pictures: ReadonlyMap<string, Picture>, glyphs: Glyphs) =>
+  (
+    pictures: ReadonlyMap<string, Picture>,
+    glyphs: Glyphs,
+    tiltedPictures: ReadonlyMap<string, Picture>
+  ) =>
   (kind: Card.Kind) => {
     const canvas = blankCanvas(WIDTH, HEIGHT);
     const context = canvas.getContext("2d");
@@ -303,8 +307,20 @@ const faceMaker =
       destroy: () => {
         texture.destroy(true);
       },
-      paint: (face: CardText.Face, isHeld: boolean) => {
-        const key = JSON.stringify({ face, isHeld });
+      paint: (
+        face: CardText.Face,
+        { isHeld, isTilted }: { isHeld: boolean; isTilted: boolean }
+      ) => {
+        const maybeTilted = pipe(
+          Option.fromUndefinedOr(tiltedPictures.get(kind)),
+          Option.filter(() => isTilted)
+        );
+
+        const key = JSON.stringify({
+          face,
+          isHeld,
+          isTilted: Option.isSome(maybeTilted),
+        });
 
         if (key === painted || context === null) {
           return;
@@ -315,7 +331,7 @@ const faceMaker =
           face,
           glyphs,
           isHeld,
-          picture: pictures.get(kind),
+          picture: Option.getOrElse(maybeTilted, () => pictures.get(kind)),
         });
         texture.source.update();
       },
@@ -361,6 +377,7 @@ const loadAll = () =>
   Promise.all([
     loadPictures(Drawings.pictures),
     loadPictures<Glyph>(Drawings.glyphs),
+    loadPictures(Drawings.tiltedPictures),
   ]);
 
 let loading: ReturnType<typeof loadAll> | undefined;
@@ -429,7 +446,7 @@ export const print = (
 };
 
 export const paintAll = async () => {
-  const [pictures, glyphs] = await loadOnce();
+  const [pictures, glyphs, tiltedPictures] = await loadOnce();
 
   return {
     badges: {
@@ -444,7 +461,7 @@ export const paintAll = async () => {
     edge: textureOf(silhouette(palette.ink, 10)),
     glow: textureOf(silhouette("#ffffff", 34)),
     lockVeil: textureOf(lockVeil()),
-    makeFace: faceMaker(pictures, glyphs),
+    makeFace: faceMaker(pictures, glyphs, tiltedPictures),
     seals: {
       Ephemeral: seal(glyphs.get("Ephemeral")),
       Ice: seal(glyphs.get("Freeze")),

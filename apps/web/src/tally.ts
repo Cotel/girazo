@@ -16,7 +16,12 @@ const ReasonSchema = Schema.TaggedUnion({
   StillTapped: {},
   Untapped: {},
   StillUpright: {},
+  /** Cards that have just stood up, for Bell. */
+  StoodUp: { amount: Schema.Finite },
   Tilted: { amount: Schema.Finite },
+  /** Cards that have just frozen, for Igloo. */
+  Froze: { amount: Schema.Finite },
+  GotLocked: {},
   Upright: { amount: Schema.Finite },
 });
 
@@ -154,3 +159,25 @@ export const onReturn = (round: Round.Round, card: Card.Id): Tally =>
         Round.TOP_POINTS
       )
     : because(Reasons.Untapped.make({}));
+
+const reactionReasons: Record<
+  Card.Watcher,
+  (amount: number, isLock: boolean) => Reason
+> = {
+  Bell: (amount) => Reasons.StoodUp.make({ amount }),
+  Igloo: (amount, isLock) =>
+    isLock ? Reasons.GotLocked.make({}) : Reasons.Froze.make({ amount }),
+  Lantern: (amount) => Reasons.Tilted.make({ amount }),
+};
+
+/** Why a card scores for what others went through. */
+export const onReaction = (
+  { kind, times }: { readonly kind: Card.Watcher; readonly times: number },
+  happenings: readonly Round.Happening[]
+): Tally =>
+  because(
+    reactionReasons[kind](
+      times,
+      Array.some(happenings, Round.Happened.$is("Locked"))
+    )
+  );

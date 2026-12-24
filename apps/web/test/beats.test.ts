@@ -2,7 +2,7 @@ import { assert, describe, it } from "@effect/vitest";
 import * as Card from "@girazo/rules/card";
 import * as Move from "@girazo/rules/move";
 import * as Round from "@girazo/rules/round";
-import { Array, Effect, Option } from "effect";
+import { Array, Effect, Option, Order, Predicate } from "effect";
 
 import * as Beats from "../src/beats.ts";
 import * as Selection from "../src/selection.ts";
@@ -683,6 +683,160 @@ describe("cards that come, go and count", () => {
       assert.strictEqual(
         Tally.subtotal(returned?.tally ?? Tally.fixed, 9),
         returned?.points
+      );
+    })
+  );
+});
+
+const reactionsIn = Array.filter(Beating.$is("Reacts"));
+
+describe("cards that react to others", () => {
+  const { Aim, Straighten, StraightenFree, Turn } = cases;
+
+  it.effect("react once to the whole activation, after it is seen", () =>
+    Effect.gen(function* reactsOnce() {
+      const session = yield* open;
+
+      const before: Round.Round = {
+        ...withTable(session, [
+          cardOf(0, "RedArrows", true),
+          cardOf(1, "Bell", false),
+          cardOf(2, "Lantern", true),
+          cardOf(3, "Star", false),
+          cardOf(4, "Eye", false),
+        ]),
+        points: 3,
+      };
+
+      const beats = played(session, before, [
+        Turn.make({ card: id(0) }),
+        Straighten.make({ payWith: [], target: id(3) }),
+        Straighten.make({ payWith: [], target: id(4) }),
+      ]);
+
+      const reacted = reactionsIn(beats);
+      const others = Array.filter(beats, Predicate.not(Beating.$is("Reacts")));
+
+      assert.deepStrictEqual(
+        Array.map(reacted, ({ card, points, tally }) => [
+          card,
+          points,
+          tally.maybeReason,
+        ]),
+        [
+          [id(2), 1, Option.some(Tally.Reasons.Tilted.make({ amount: 1 }))],
+          [id(1), 2, Option.some(Tally.Reasons.StoodUp.make({ amount: 2 }))],
+        ]
+      );
+      assert.isTrue(
+        Array.every(
+          reacted,
+          ({ at }) => at > Beats.lastAt(others) && at > Beats.LAND
+        )
+      );
+      assert.isAtLeast(
+        Beats.allPaidAt(beats, true),
+        Math.max(...Array.map(reacted, (beat) => Beats.paidAt(beat, true)))
+      );
+    })
+  );
+
+  it.effect("Yoyo stands up after the free card, and Bell counts both", () =>
+    Effect.gen(function* followsFree() {
+      const session = yield* open;
+
+      const before: Round.Round = {
+        ...withTable(session, [
+          cardOf(0, "Star", false),
+          cardOf(1, "Yoyo", false),
+          cardOf(2, "Bell", true),
+        ]),
+        phase: Round.PhaseSchema.cases.ChoosingFree.make({
+          maybeArrived: Option.none(),
+        }),
+      };
+
+      const beats = played(session, before, [
+        StraightenFree.make({ target: id(0) }),
+      ]);
+
+      assert.deepStrictEqual(
+        Array.map(beats, ({ _tag, card }) => [_tag, card]),
+        [
+          ["Straightens", id(0)],
+          ["Rebounds", id(1)],
+          ["Reacts", id(2)],
+        ]
+      );
+      assert.deepStrictEqual(
+        Array.map(beats, ({ at }) => at),
+        Array.sort(
+          Array.map(beats, ({ at }) => at),
+          Order.Number
+        )
+      );
+      assert.strictEqual(reactionsIn(beats)[0]?.points, 2);
+    })
+  );
+
+  it.effect("Igloo tells ice from a lock", () =>
+    Effect.gen(function* tellsHolds() {
+      const session = yield* open;
+
+      const cards = (kind: Card.Kind) =>
+        withTable(session, [
+          cardOf(0, kind, true),
+          cardOf(1, "Igloo", true),
+          cardOf(2, "Star", true),
+        ]);
+
+      const [struck] = reactionsIn(
+        played(session, cards("Lightning"), [Turn.make({ card: id(0) })])
+      );
+
+      const [locked] = reactionsIn(
+        played(session, cards("Spider"), [
+          Turn.make({ card: id(0) }),
+          Aim.make({ target: id(2) }),
+        ])
+      );
+
+      assert.deepStrictEqual(
+        Array.map([struck, locked], (beat) => beat?.tally.maybeReason),
+        [
+          Option.some(Tally.Reasons.Froze.make({ amount: 1 })),
+          Option.some(Tally.Reasons.GotLocked.make({})),
+        ]
+      );
+    })
+  );
+
+  it.effect("Top counts the Yoyo that stood up just before it", () =>
+    Effect.gen(function* countsYoyo() {
+      const session = yield* open;
+
+      const before: Round.Round = {
+        ...withTable(session, [
+          cardOf(0, "RedArrows", true),
+          cardOf(1, "Star", false),
+          cardOf(2, "Top", false),
+          cardOf(3, "Yoyo", false),
+        ]),
+        points: 9,
+      };
+
+      const [scored] = scoresIn(
+        played(session, before, [
+          Turn.make({ card: id(0) }),
+          Straighten.make({ payWith: [], target: id(1) }),
+          Straighten.make({ payWith: [], target: id(2) }),
+        ])
+      );
+
+      assert.strictEqual(scored?.points, 4);
+      assert.strictEqual(
+        Tally.subtotal(scored?.tally ?? Tally.fixed, 9),
+        scored?.points
       );
     })
   );

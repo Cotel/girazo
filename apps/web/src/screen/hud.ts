@@ -43,7 +43,10 @@ const dealOf = (
 
   const deal = words.choosing.deals[means]({
     amount,
-    left: round.points - total,
+    left:
+      round.points -
+      total +
+      (means === "Points" ? Activation.pointsFromOthers(round, plan) : 0),
     total,
   });
 

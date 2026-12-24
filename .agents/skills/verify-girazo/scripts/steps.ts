@@ -24,6 +24,9 @@ const tableOf = ({
 }: Awaited<ReturnType<Page["screen"]>>) =>
   JSON.stringify([cards, dialog, double, points, price, turn]);
 
+/** What to do as soon as the next play is under way, before it is over. */
+const watching = new WeakMap<Page, () => Promise<void>>();
+
 /** A press the game refuses changes nothing, and that is a failure here. */
 const mustPlay = async (
   page: Page,
@@ -33,6 +36,7 @@ const mustPlay = async (
   const before = await page.screen();
 
   await act();
+  await watching.get(page)?.();
 
   const after = await page.settle(before);
 
@@ -489,6 +493,28 @@ const shoot: Act = async (page, name) => {
   return page.capture(name);
 };
 
+const FILM = { apart: 0.08, frames: 10 };
+
+/** The page draws nothing while a picture is taken, so none is missed. */
+const film: Act = async (page, rest) => {
+  const [name = "", ...what] = rest.split(" ");
+
+  watching.set(page, async () => {
+    for (let frame = 0; frame < FILM.frames; frame += 1) {
+      await page.capture(`${name}-${`${frame}`.padStart(2, "0")}`);
+      await page.passTime(FILM.apart);
+    }
+  });
+
+  try {
+    await play(page, what.join(" "));
+  } finally {
+    watching.delete(page);
+  }
+
+  return `${FILM.frames} pictures, ${name}-00 to ${name}-${FILM.frames - 1}`;
+};
+
 const acting =
   (act: (page: Page) => Promise<void>): Act =>
   async (page) => {
@@ -514,6 +540,7 @@ export const steps: Readonly<
     help: "end-turn",
   },
   expect: { act: expect, help: "expect FACT=VALUE... CARD=POSE...: fails if the screen says otherwise.\n      Facts: points goal turn price multiplier round stage money cards deck pile dialog.\n      Poses: up tapped frozen locked ephemeral free gone" },
+  film: { act: film, help: "film NAME CARD [> CARD] [pay CARD]: like play, with ten pictures on the way" },
   "give-up": { act: giveUp, help: "give-up: with its warning" },
   key: {
     act: (page, name) => acting(() => page.key(name))(page, ""),

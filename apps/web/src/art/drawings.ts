@@ -16,6 +16,7 @@ import straighten from "./svg/enderezar.svg";
 import broom from "./svg/escoba.svg";
 import spiral from "./svg/espiral.svg";
 import star from "./svg/estrella.svg";
+import unlitLantern from "./svg/farol-apagado.svg";
 import lantern from "./svg/farol.svg";
 import flower from "./svg/flor.svg";
 import heron from "./svg/garza.svg";
@@ -79,6 +80,11 @@ export const pictures: Record<Card.Kind, string> = {
   Yoyo: yoyo,
   Igloo: igloo,
 };
+
+/** How it looks tilted, for a card that shows whether it is working. */
+export const tiltedPictures = {
+  Lantern: unlitLantern,
+} satisfies Partial<Record<Card.Kind, string>>;
 
 /** The small signs that costs and effects are written with. */
 export const glyphs = {

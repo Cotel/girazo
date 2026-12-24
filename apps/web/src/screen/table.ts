@@ -121,7 +121,10 @@ const { $is } = Beats.Beating;
 
 const isTilt = $is("Turns");
 
-const isTurning = Predicate.or(isTilt, $is("Straightens"));
+const isTurning = Predicate.or(
+  Predicate.or(isTilt, $is("Straightens")),
+  $is("Rebounds")
+);
 
 const momentOf =
   (isIt: (beat: Beats.Beat) => boolean) =>
@@ -465,6 +468,27 @@ export const make = async ({
 
         return [];
       },
+      Reacts: (reacted) => {
+        const { color, slot } = placeOf(reacted.card);
+
+        popups.score({
+          beat: Beats.Beating.Scores({ ...reacted, multiplier: 1 }),
+          color,
+          from: [],
+          slot,
+        });
+        views.get(reacted.card)?.hop(reacted.at);
+
+        return [
+          {
+            act: () => {
+              marks.cheer({ ...slot, color, force });
+            },
+            at: reacted.at,
+          },
+        ];
+      },
+      Rebounds: () => [],
       Scores: (scored) => {
         popups.score({
           beat: scored,
