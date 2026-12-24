@@ -512,16 +512,18 @@ button {
   white-space: nowrap;
 }
 
-/* The upright copy of a card. */
+/* The upright copy of a card. If it lacks room, the drawing is what shrinks. */
 #viewer {
+  --most: calc(var(--room) - max(8px, env(safe-area-inset-bottom)));
   position: fixed;
   z-index: 2;
   display: grid;
   width: 346px;
-  min-height: 460px;
+  min-height: min(460px, var(--most));
+  max-height: var(--most);
   padding: 14px 16px;
   text-align: center;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: minmax(40px, 170px) 1fr;
 }
 
 /* The same thick border and shadow as on the table. */
@@ -545,9 +547,8 @@ button {
 }
 
 #viewer > .icon {
-  width: 170px;
-  height: 170px;
-  margin: 0 auto;
+  width: 100%;
+  height: 100%;
 }
 
 #viewer .text {
@@ -1101,6 +1102,17 @@ body.choosing #game {
   }
 }
 
+/* On the shortest phones the longest rules still have to fit. */
+@media (max-width: 699px) and (max-height: 600px) {
+  #viewer {
+    padding-block: 10px;
+  }
+
+  #viewer .rules {
+    font-size: 1.15rem;
+  }
+}
+
 @media (max-width: 699px) {
   /* The title and the skip button do not both fit beside the three buttons. */
   h1:has(+ #tools > #skip:not([hidden])) {
@@ -1393,6 +1405,7 @@ body.choosing #game {
   #viewer {
     width: 520px;
     min-height: 0;
+    max-height: none;
     padding: 12px 14px;
     grid-template: auto / 150px 1fr;
   }

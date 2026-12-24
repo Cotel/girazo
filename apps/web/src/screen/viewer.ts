@@ -28,6 +28,8 @@ export interface Printed {
 interface Spot {
   /** From the middle of the card to the edge of its copy. */
   readonly reach: number;
+  /** How tall the copy can be, down to the edge of the window. */
+  readonly room: number;
   readonly top: number;
   readonly x: number;
   readonly y: number;
@@ -273,6 +275,7 @@ export const make = ({
 
     return {
       reach: (size * (card.upright ? UPRIGHT_WIDTH : 1)) / 2 + GAP,
+      room: globalThis.innerHeight,
       // The points and the price are above.
       top: byId("table").getBoundingClientRect().top,
       x,
@@ -283,21 +286,26 @@ export const make = ({
   const spotBeside = ({ beside, under }: Printed): Spot => {
     const { height, left, top, width } = beside.getBoundingClientRect();
 
+    const roof = under.getBoundingClientRect().bottom + EDGE;
+
     return {
       reach: width / 2 + GAP,
-      top: under.getBoundingClientRect().bottom + EDGE,
+      room: globalThis.innerHeight - roof,
+      top: roof,
       x: left + width / 2,
       y: top + height / 2,
     };
   };
 
-  const place = ({ reach, top, x, y }: Spot) => {
+  const place = ({ reach, room, top, x, y }: Spot) => {
     const isPhone = globalThis.innerWidth < PHONE_WIDTH;
 
     node.classList.toggle("sheet", isPhone);
+    node.style.setProperty("--room", `${room}px`);
 
     if (isPhone) {
-      node.removeAttribute("style");
+      node.style.removeProperty("left");
+      node.style.removeProperty("top");
 
       return;
     }
