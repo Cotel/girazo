@@ -1,8 +1,8 @@
 # The shop between rounds
 
-After a round is beaten, the points above its goal are money. The player can pay to see three other cards (8, then 16, then 24...) and to remove one card of the deck (20, once). Taking one of the three cards is free and starts the next round. So does going on without one, with the button that confirms while no card is marked. After the eighth, the game is won.
+After a round is beaten, the points above its goal are money. The player can pay to see three other cards (8, then 16, then 24...) and to remove one card of the deck (once per shop: 8, and 8 more for each one removed in the whole game). Taking one of the three cards is free and starts the next round. So does going on without one, with the button that confirms while no card is marked. After the eighth, the game is won.
 
-Games dealt before the passive cards have to take a card. Those dealt before the shop use the same screen without money: they add a card or remove one, for free.
+Games dealt while removing cost 20 every time keep that price: `$G launch --old fixed-price`. Those dealt before the passive cards have to take a card. Those dealt before the shop use the same screen without money: they add a card or remove one, for free.
 
 ## Sub-features
 
@@ -31,6 +31,7 @@ $G stop
 It works when `money` goes down by the price each time, the deck loses the card, `undo` gives both back, and `reload` finds the same three cards. Then `add` one of the three that `state` prints: the next round begins with 0 points and one more card in the deck.
 
 - Going on without a card: `"skip-card" "expect stage=playing points=0"`. To leave a card already marked, press it again: `"pick Eye" "pick Eye"`.
+- Paying twice by mistake: the button for three other cards also stays off for a second each time the shop changes, so `renew` waits for it. `"twice 480 Ver otras tres cartas por 8 puntos"` pays once.
 - Leaving by mistake: the button that goes on without a card stays off for a second each time it appears, because it takes the place of the one that removes. `"pick Eye" "twice 480 Quitar Ojo" "expect stage=shopping"`, and with the keyboard `"remove Eye" "press Devolverla" "key Enter 120" "expect stage=shopping"`. `"key Escape 120" "expect dialog=choice"` checks that Escape does not close the shop.
 - The large copy: `"look Eye" "shot large" "close"`. It must not cover the money nor the button that confirms.
 - With nothing to spend: `$G launch --stage shopping --money 0-7`, then `"pick Eye" "shot short"`. The button says what is missing.

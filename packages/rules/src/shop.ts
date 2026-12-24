@@ -6,13 +6,19 @@ const OFFERED = 3;
 
 export const RENEWAL_STEP = 8;
 
-export const REMOVAL_PRICE = 20;
+export const REMOVAL_STEP = 8;
+
+const FIXED_REMOVAL_PRICE = 20;
+
+/** Set when the game is dealt: "Fixed" is how it was before "Rising". */
+export type RemovalPricing = "Fixed" | "Rising";
 
 export const ShopSchema = Schema.Struct({
   /** The card paid to leave the deck: one per shop at most. */
   maybeRemoved: Schema.Option(Card.KindSchema),
   /** Every offer shown in this shop. Only the last one can be taken. */
   offers: Schema.NonEmptyArray(Schema.Array(Card.RewardSchema)),
+  removalPrice: Schema.Int,
 });
 
 export type Shop = typeof ShopSchema.Type;
@@ -21,9 +27,17 @@ export type Shop = typeof ShopSchema.Type;
 export const firstOffer = (shuffled: readonly Card.Reward[]) =>
   Array.take(shuffled, OFFERED);
 
-export const open = (shuffled: readonly Card.Reward[]): Shop => ({
+/** Unlike renewing, it never gets cheaper again in the next shop. */
+export const removalPriceAfter = (removals: number, pricing: RemovalPricing) =>
+  pricing === "Rising" ? REMOVAL_STEP * (removals + 1) : FIXED_REMOVAL_PRICE;
+
+export const open = (
+  shuffled: readonly Card.Reward[],
+  removalPrice: number
+): Shop => ({
   maybeRemoved: Option.none(),
   offers: [firstOffer(shuffled)],
+  removalPrice,
 });
 
 export const offer = ({ offers }: Shop) => Array.lastNonEmpty(offers);
@@ -36,7 +50,7 @@ const spentOnRenewals = ({ offers }: Shop) =>
 
 export const spent = (shop: Shop) =>
   spentOnRenewals(shop) +
-  (Option.isSome(shop.maybeRemoved) ? REMOVAL_PRICE : 0);
+  (Option.isSome(shop.maybeRemoved) ? shop.removalPrice : 0);
 
 /** The next three of the shuffle, while three are left. */
 export const nextOffer = (

@@ -465,6 +465,14 @@ const ice = ({ hasLocks }: HelpScope) =>
     ? "Una carta congelada no se gira ni se endereza hasta que acabe el turno siguiente. Una con candado no se endereza en toda la ronda, pero de pie aún se puede girar. Puede llevar las dos cosas: mientras dure el hielo, tampoco se gira. Luna quita hielos y candados."
     : "Una carta congelada no se gira ni se endereza hasta que acabe el turno siguiente. Luna quita el hielo.";
 
+const removal = ({ removalPricing }: HelpScope) => {
+  const price = `quitar una carta del mazo cuesta ${Shop.removalPriceAfter(0, removalPricing)}`;
+
+  return removalPricing === "Rising"
+    ? `${price}, y ${Shop.REMOVAL_STEP} más por cada una que hayas quitado en toda la partida, una vez por tienda`
+    : `${price}, una vez por tienda`;
+};
+
 export const es: Catalog = {
   cards: {
     flowerGain: "+1/girada",
@@ -620,7 +628,7 @@ export const es: Catalog = {
       "Antes de los dos puntos ves el coste. Después, el efecto.",
       "El precio empieza en 1 cada turno. Sube 1 por cada carta que enderezas pagando y cada vez que pagas con Nube. Arco no paga ni lo sube. Enderezar dos al principio cuesta 1 + 2 = 3. Ya ves el total en la carta.",
       ice(scope),
-      `Entre rondas hay una tienda. ${scope.canSkipCard ? "Puedes llevarte gratis una de tres cartas o seguir sin ninguna" : "Te llevas gratis una de tres cartas"}. Gastas los puntos que te han sobrado: ver otras tres cuesta ${Shop.RENEWAL_STEP}, y ${Shop.RENEWAL_STEP} más cada vez; quitar una carta del mazo cuesta ${Shop.REMOVAL_PRICE}, una vez por tienda. Lo que no gastas se pierde.`,
+      `Entre rondas hay una tienda. ${scope.canSkipCard ? "Puedes llevarte gratis una de tres cartas o seguir sin ninguna" : "Te llevas gratis una de tres cartas"}. Gastas los puntos que te han sobrado: ver otras tres cuesta ${Shop.RENEWAL_STEP}, y ${Shop.RENEWAL_STEP} más cada vez, pero en cada tienda vuelve a ${Shop.RENEWAL_STEP}; ${removal(scope)}. Lo que no gastas se pierde.`,
       "No puedes deshacer un robo, el fin de turno, ver otras tres ni el paso a la ronda siguiente.",
       "Puedes rendirte desde el menú «Ronda y mazo».",
       "Teclado: flechas o números del 1 al 9 para moverte, Esc para volver, Z para deshacer y T para terminar el turno.",

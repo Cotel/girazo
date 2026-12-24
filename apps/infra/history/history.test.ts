@@ -58,7 +58,8 @@ const decodeSave = Schema.decodeEffect(
 
 /**
  * Sent by the code of older editions. Edition 1: one choosing in round 3, and
- * one won. Edition 2: one game in the middle of a turn, of a shop, and lost.
+ * one won. Editions 2 and 3: one game in the middle of a turn, of a shop, and
+ * over.
  */
 const decodeSent = Schema.decodeEffect(
   Schema.fromJsonString(Schema.Array(Contract.SnapshotSchema))
@@ -81,6 +82,9 @@ const unavailable = () => Effect.succeed(new Response(null, { status: 503 }));
 
 const snapshot = (store: Outbox.StoragePort) =>
   Option.getOrThrow(Contract.decode(store.read("girazo:history")));
+
+const spentIn = ({ rounds }: Contract.Results) =>
+  Array.map(Array.take(rounds, 4), ({ shop }) => shop?.spent);
 
 describe("game history", () => {
   it.effect(
@@ -276,6 +280,10 @@ describe("game history", () => {
           verification: "Verified",
         } as const;
 
+        const { removalPricing: _, ...dealtAt20 } = game;
+
+        const beforeRising = { ...row, game: dealtAt20 } as const;
+
         const beforeShop = {
           ...row,
           game: { ...game, rewardCount: Card.rewardsBeforeShop.length },
@@ -288,6 +296,7 @@ describe("game history", () => {
 
         const rows = [
           row,
+          beforeRising,
           beforePassives,
           beforeShop,
           { ...row, game: { seed: game.seed, moves: [] } },
@@ -306,11 +315,15 @@ describe("game history", () => {
           },
         ] as const;
 
-        const others = { legacy: 5, invalid: 1, otherEdition: 3 };
+        const others = { legacy: 5, invalid: 1, otherEdition: 4 };
 
-        assert.deepStrictEqual(Report.classify(rows, 3), {
+        assert.deepStrictEqual(Report.classify(rows, 4), {
           ...others,
           verified: [row],
+        });
+        assert.deepStrictEqual(Report.classify(rows, 3), {
+          ...others,
+          verified: [beforeRising],
         });
         assert.deepStrictEqual(Report.classify(rows, 2), {
           ...others,
@@ -628,48 +641,79 @@ describe("game history", () => {
     })
   );
 
-  it.effect("verifies and continues what edition 2 sent", () =>
-    Effect.gen(function* secondEdition() {
-      const sent = yield* decodeSent(read("fixtures/edition-2.json"));
-      const over = Option.getOrThrow(Array.last(sent));
-
-      for (const old of sent) {
-        const { verification } = yield* Replay.verify(old);
-        const received = Contract.decode(JSON.stringify(old));
-
-        assert.strictEqual(old.edition, 2);
-        assert.strictEqual(verification, "Verified");
-        assert.deepStrictEqual(received, Option.some(old));
-
-        const store = storage();
-        store.write("girazo:history", JSON.stringify(old));
-
-        const { record } = Browser.recorder(
-          store,
-          Outbox.make(store, accepted)
+  it.effect.each([2, 3])(
+    "verifies and continues what edition %i sent",
+    (edition) =>
+      Effect.gen(function* laterEditions() {
+        const sent = yield* decodeSent(
+          read(`fixtures/edition-${edition}.json`)
         );
 
-        const fate = yield* Game.castFate(old.game);
+        const over = Option.getOrThrow(Array.last(sent));
 
-        for (const length of Array.range(
-          old.game.moves.length,
-          over.game.moves.length
-        )) {
-          const game = {
-            ...old.game,
-            moves: Array.take(over.game.moves, length),
-          };
+        for (const old of sent) {
+          const { verification } = yield* Replay.verify(old);
+          const received = Contract.decode(JSON.stringify(old));
 
-          const run = Result.getOrThrow(Game.replay(fate, game.moves, game));
-          record({ game }, { fate, run });
+          assert.strictEqual(old.edition, edition);
+          assert.strictEqual(verification, "Verified");
+          assert.deepStrictEqual(received, Option.some(old));
+
+          const store = storage();
+          store.write("girazo:history", JSON.stringify(old));
+
+          const { record } = Browser.recorder(
+            store,
+            Outbox.make(store, accepted)
+          );
+
+          const fate = yield* Game.castFate(old.game);
+
+          for (const length of Array.range(
+            old.game.moves.length,
+            over.game.moves.length
+          )) {
+            const game = {
+              ...old.game,
+              moves: Array.take(over.game.moves, length),
+            };
+
+            const run = Result.getOrThrow(Game.replay(fate, game.moves, game));
+            record({ game }, { fate, run });
+          }
+
+          const continued = snapshot(store);
+
+          assert.strictEqual(continued.id, old.id);
+          assert.strictEqual(continued.edition, edition);
+          assert.deepStrictEqual(continued.results, over.results);
         }
+      })
+  );
 
-        const continued = snapshot(store);
+  it.effect("counts what each removal cost, by the price of its game", () =>
+    Effect.gen(function* removalPrices() {
+      const sent = yield* decodeSent(read("fixtures/edition-3.json"));
+      const over = Option.getOrThrow(Array.last(sent));
+      const game = { ...over.game, removalPricing: "Rising" } as const;
+      const fate = yield* Game.castFate(game);
+      const results = Option.getOrThrow(Replay.reconstruct(fate, { game }));
 
-        assert.strictEqual(continued.id, old.id);
-        assert.strictEqual(continued.edition, 2);
-        assert.deepStrictEqual(continued.results, over.results);
-      }
+      const rising = { ...over, edition: Contract.edition, game, results };
+      const verified = yield* Replay.verify(rising);
+      const marked = yield* Replay.verify({ ...over, game });
+      const unmarked = yield* Replay.verify({ ...rising, game: over.game });
+
+      const mismatch = {
+        verification: "Invalid",
+        reason: "ResultMismatch",
+      } as const;
+
+      assert.deepStrictEqual(spentIn(over.results), [20, 20, 0, 8]);
+      assert.deepStrictEqual(spentIn(results), [8, 16, 0, 8]);
+      assert.strictEqual(verified.verification, "Verified");
+      assert.deepStrictEqual(marked, mismatch);
+      assert.deepStrictEqual(unmarked, mismatch);
     })
   );
 
@@ -677,9 +721,11 @@ describe("game history", () => {
     Effect.gen(function* olderTab() {
       const first = yield* decodeSent(read("fixtures/edition-1.json"));
       const second = yield* decodeSent(read("fixtures/edition-2.json"));
+      const third = yield* decodeSent(read("fixtures/edition-3.json"));
       const store = storage();
       store.write("girazo:outbox", JSON.stringify(first));
       store.write("girazo:outbox:2", JSON.stringify(second));
+      store.write("girazo:outbox:3", JSON.stringify(third));
       const sent: Contract.Snapshot[] = [];
 
       const queue = Outbox.make(store, (item) =>
@@ -693,6 +739,7 @@ describe("game history", () => {
       const adopted = [
         store.read("girazo:outbox"),
         store.read("girazo:outbox:2"),
+        store.read("girazo:outbox:3"),
       ];
 
       yield* queue.drain;
@@ -708,10 +755,11 @@ describe("game history", () => {
       record({ game }, { fate, run });
       record({ game, hasGivenUp: true }, { fate, run });
 
-      assert.deepStrictEqual(sent, [...first, ...second]);
-      assert.deepStrictEqual(adopted, ["[]", "[]"]);
+      assert.deepStrictEqual(sent, [...first, ...second, ...third]);
+      assert.deepStrictEqual(adopted, ["[]", "[]", "[]"]);
       assert.strictEqual(store.read("girazo:outbox"), "[]");
       assert.strictEqual(store.read("girazo:outbox:2"), "[]");
+      assert.strictEqual(store.read("girazo:outbox:3"), "[]");
     })
   );
 });

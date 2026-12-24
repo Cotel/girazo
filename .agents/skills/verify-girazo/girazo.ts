@@ -32,7 +32,7 @@ const HELP = `girazo.ts launch [--views desktop,phone] [--target single|file|dev
     --old NAME      a game saved under older rules (--old list)
     --seed N        a new game with that luck
     --locks         with --table or --seed, under the rules that had locks
-  views: desktop or phone, then -en for English and -still for reduced motion
+  views: desktop, phone or small (320 px), then -en for English and -still for reduced motion
 girazo.ts find   the options of a table, to save the game without opening it
 girazo.ts do "STEP" "STEP"...   [--only VIEW]
 girazo.ts state | doctor | stop   [--session NAME]
@@ -159,18 +159,19 @@ const viewOf = (name: string): Omit<Session.ViewFile, "targetId"> => {
   const [device, ...traits] = name.trim().split("-");
 
   if (
-    (device !== "desktop" && device !== "phone") ||
+    (device !== "desktop" && device !== "phone" && device !== "small") ||
     traits.some((trait) => !["en", "es", "still"].includes(trait))
   ) {
     throw new Error(
-      `"${name}" is not a view. For example: desktop, phone, desktop-en, phone-en-still`
+      `"${name}" is not a view. For example: desktop, phone, small, desktop-en, phone-en-still`
     );
   }
 
   return {
+    device,
     language: traits.includes("en") ? "en" : "es",
     name: name.trim(),
-    phone: device === "phone",
+    phone: device !== "desktop",
     still: traits.includes("still"),
   };
 };

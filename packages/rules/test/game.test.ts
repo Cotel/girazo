@@ -19,6 +19,7 @@ const first = Card.IdSchema.make(0);
 const inOrder: Fate.Fate = {
   edition: "Current",
   hasShop: false,
+  removalPricing: "Fixed",
   rewardShuffles: Array.replicate(["Wave", "Sun", "Moon"] as const, Run.ROUNDS),
   shuffles: Array.replicate(
     Array.makeBy(20, (index) => index),
@@ -249,6 +250,31 @@ describe("luck", () => {
         [...Card.RewardSchema.literals]
       );
     })
+  );
+
+  it.effect(
+    "raises the price of removing only in the games dealt with it",
+    () =>
+      Effect.gen(function* pricings() {
+        const game = Game.start(5);
+        const { removalPricing: _, ...unmarked } = game;
+
+        // Nobody was dealt this one: the mark alone changes no older game.
+        const forged = {
+          ...game,
+          rewardCount: Card.rewardsBeforePassives.length,
+        } as const;
+
+        const fates = yield* Effect.forEach(
+          [game, unmarked, forged],
+          Game.castFate
+        );
+
+        assert.deepStrictEqual(
+          Array.map(fates, (fate) => fate.removalPricing),
+          ["Rising", "Fixed", "Fixed"]
+        );
+      })
   );
 
   it.effect("gives the same game for the same seed", () =>

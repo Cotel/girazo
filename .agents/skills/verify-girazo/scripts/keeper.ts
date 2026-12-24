@@ -394,7 +394,7 @@ const openView = async (
       .value;
 
   const language = view.language === "es" ? "es-ES" : "en-US";
-  const size = Session.SIZES[view.phone ? "phone" : "desktop"];
+  const size = Session.SIZES[view.device];
 
   await send("Page.enable");
   await send("Emulation.setDeviceMetricsOverride", size);

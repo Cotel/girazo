@@ -71,6 +71,7 @@ describe("the languages of the game", () => {
           canBring: () => true,
           canSkipCard: true,
           hasLocks: false,
+          removalPricing: "Rising",
         }),
         Array.map(Record.values(others), (say) =>
           say({ amount: 1, prize: 0, total: 1 })
@@ -84,6 +85,7 @@ describe("the languages of the game", () => {
             canBring: () => true,
             canSkipCard: true,
             hasLocks: true,
+            removalPricing: "Fixed",
           }),
           " "
         ),

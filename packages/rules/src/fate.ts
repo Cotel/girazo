@@ -2,6 +2,7 @@ import { Array, Effect, Order, pipe, Random } from "effect";
 
 import type * as Card from "./card.ts";
 import type * as Round from "./round.ts";
+import type * as Shop from "./shop.ts";
 
 /**
  * All the luck of a game, cast at the start: what comes up never depends on
@@ -12,6 +13,7 @@ export interface Fate {
   readonly edition: Round.Edition;
   /** Games dealt before the shop add a card for free, or remove one instead. */
   readonly hasShop: boolean;
+  readonly removalPricing: Shop.RemovalPricing;
   /** Per round, every reward in the order it comes up. */
   readonly rewardShuffles: readonly (readonly Card.Reward[])[];
   /** Per round, one random number per card: the deck is sorted by them. */
@@ -24,12 +26,14 @@ export const cast = (
     deckSize,
     edition,
     hasShop,
+    removalPricing,
     rewards,
     rounds,
   }: {
     readonly deckSize: number;
     readonly edition: Round.Edition;
     readonly hasShop: boolean;
+    readonly removalPricing: Shop.RemovalPricing;
     readonly rewards: readonly Card.Reward[];
     readonly rounds: number;
   }
@@ -45,7 +49,7 @@ export const cast = (
       rounds
     );
 
-    return { edition, hasShop, rewardShuffles, shuffles };
+    return { edition, hasShop, removalPricing, rewardShuffles, shuffles };
   }).pipe(Random.withSeed(seed));
 
 export const shuffle = (

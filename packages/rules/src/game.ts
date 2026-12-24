@@ -21,6 +21,11 @@ export const GameSchema = Schema.Struct({
     Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
   ),
   /**
+   * Missing from the games dealt while removing a card always cost 20, which
+   * keep that price until they end.
+   */
+  removalPricing: Schema.optionalKey(Schema.Literal("Rising")),
+  /**
    * Saves without this field shuffled the original twelve rewards. The games
    * dealt from Flame, Bow and Sprout on have a shop. Locks went away as the
    * passive cards came in: the games dealt before keep them until they end.
@@ -42,6 +47,7 @@ export const start = (seed: number): Game => ({
   moves: [],
   movesBeforeBubble: 0,
   movesBeforeLocks: 0,
+  removalPricing: "Rising",
   rewardCount: Card.RewardSchema.literals.length,
   seed,
 });
@@ -49,6 +55,7 @@ export const start = (seed: number): Game => ({
 const oldTrade = (rewards: readonly Card.Reward[]): Run.Trade => ({
   edition: "WithLocks",
   hasShop: false,
+  removalPricing: "Fixed",
   rewards,
 });
 
@@ -56,7 +63,7 @@ const oldTrade = (rewards: readonly Card.Reward[]): Run.Trade => ({
  * A game keeps the rewards it was dealt with, the way to choose them and the
  * rules of its new moves.
  */
-const tradeOf = ({ rewardCount }: Game): Run.Trade => {
+const tradeOf = ({ removalPricing, rewardCount }: Game): Run.Trade => {
   if (rewardCount === undefined) {
     return oldTrade(Card.originalRewards);
   }
@@ -73,9 +80,10 @@ const tradeOf = ({ rewardCount }: Game): Run.Trade => {
     ? {
         edition: "WithLocks",
         hasShop: true,
+        removalPricing: "Fixed",
         rewards: Card.rewardsBeforePassives,
       }
-    : Run.currentTrade;
+    : { ...Run.currentTrade, removalPricing: removalPricing ?? "Fixed" };
 };
 
 export const castFate = (game: Game) => Run.castFate(game.seed, tradeOf(game));

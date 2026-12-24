@@ -24,7 +24,7 @@ export const RowSchema = Schema.Union([
 
 export type Row = typeof RowSchema.Type;
 
-export const EditionSchema = Schema.Literals([1, 2, 3]);
+export const EditionSchema = Schema.Literals([1, 2, 3, 4]);
 
 export type Edition = typeof EditionSchema.Type;
 
@@ -42,7 +42,7 @@ const editionOf = (game: Game.Game): Option.Option<Edition> => {
   }
 
   if (game.rewardCount === Card.RewardSchema.literals.length) {
-    return Option.some(3);
+    return Option.some(game.removalPricing === undefined ? 3 : 4);
   }
 
   if (game.rewardCount === Card.rewardsBeforePassives.length) {

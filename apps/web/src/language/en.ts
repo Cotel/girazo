@@ -447,6 +447,7 @@ export interface HelpScope {
   readonly canBring: (kind: Card.Kind) => boolean;
   readonly canSkipCard: boolean;
   readonly hasLocks: boolean;
+  readonly removalPricing: Shop.RemovalPricing;
 }
 
 const namesOf = ({ canBring }: HelpScope, kinds: readonly Card.Kind[]) =>
@@ -488,6 +489,14 @@ const ice = ({ hasLocks }: HelpScope) =>
   hasLocks
     ? "You can’t tap or untap a frozen card until the end of the next turn. A locked card can’t be untapped for the rest of the round, but if it is untapped you can still tap it. A card can be both: then it can’t be tapped or untapped until the ice melts. Moon removes ice and locks."
     : "You can’t tap or untap a frozen card until the end of the next turn. Moon removes the ice.";
+
+const removal = ({ removalPricing }: HelpScope) => {
+  const price = `removing a card from your deck costs ${Shop.removalPriceAfter(0, removalPricing)}`;
+
+  return removalPricing === "Rising"
+    ? `${price}, and ${Shop.REMOVAL_STEP} more for each one you have removed in the whole game, once per shop`
+    : `${price}, once per shop`;
+};
 
 export const en = {
   cards: {
@@ -661,7 +670,7 @@ export const en = {
       "Before the colon is the cost. After it, the effect.",
       "The price starts at 1 each turn. It goes up by 1 for each card you pay to untap and each time you pay with Cloud. Bow neither pays it nor raises it. Untapping two at the start costs 1 + 2 = 3. The card already shows the total.",
       ice(scope),
-      `Between rounds there is a shop. ${scope.canSkipCard ? "You can take one of three cards for free, or go on without one" : "You take one of three cards for free"}. You spend the points you scored over the goal: three new cards cost ${Shop.RENEWAL_STEP}, and ${Shop.RENEWAL_STEP} more each time; removing a card from your deck costs ${Shop.REMOVAL_PRICE}, once per shop. You lose what you don’t spend.`,
+      `Between rounds there is a shop. ${scope.canSkipCard ? "You can take one of three cards for free, or go on without one" : "You take one of three cards for free"}. You spend the points you scored over the goal: three new cards cost ${Shop.RENEWAL_STEP}, and ${Shop.RENEWAL_STEP} more each time, but every shop starts again at ${Shop.RENEWAL_STEP}; ${removal(scope)}. You lose what you don’t spend.`,
       "You can’t undo a draw, the end of a turn, the three new cards or going on to the next round.",
       "You can give up from the “Round and deck” menu.",
       "Keyboard: arrows or 1 to 9 to move, Esc to go back, Z to undo and T to end the turn.",

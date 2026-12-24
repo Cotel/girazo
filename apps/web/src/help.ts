@@ -31,6 +31,7 @@ const scopeOf = (fate: Fate.Fate): HelpScope => {
       Array.contains(Card.starterDeck, kind) || Array.contains(offered, kind),
     canSkipCard: Run.canSkipCard(fate),
     hasLocks: Round.hasLocks(fate),
+    removalPricing: fate.removalPricing,
   };
 };
 
