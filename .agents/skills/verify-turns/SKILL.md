@@ -71,4 +71,4 @@ Nothing to register: kinds come from `Card.KindSchema`. To see the check bite, r
 
 - Code: `packages/rules/src/round.ts`, `card.ts` and `move.ts`.
 - Check: `turn-steps.ts` (the rules), `turn-scenes.ts` (the tables), `turn-promises.ts` (what is checked) and the four `turn-ends*.test.ts`, one for each edition and part so that they run at once, in `packages/rules/test`. It uses `movesFrom` and `rankOf` from `best-score.ts`.
-- Last confirmed to describe the code at `352ce66`. Move this forward only after reading the change and running the check.
+- Last confirmed to describe the code at `261d5fa`. Move this forward only after reading the change and running the check.
