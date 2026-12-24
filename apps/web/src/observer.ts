@@ -92,7 +92,6 @@ const layerRecording = () =>
     Layer.catchCause(() => layerOff)
   );
 
-/** Only the published site records games: `vite.config.ts` decides. */
-export const layer = import.meta.env.GIRAZO_RECORDS
-  ? layerRecording()
-  : layerOff;
+/** Only the web that Alchemy serves records games: `website.ts` decides. */
+export const layer =
+  import.meta.env.VITE_RECORD_GAMES === "true" ? layerRecording() : layerOff;

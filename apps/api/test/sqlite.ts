@@ -24,14 +24,15 @@ export const open = Effect.acquireRelease(
     })
 );
 
-export const statements = (database: Sqlite.DatabaseSync): D1.Statements => ({
+export const client = (database: Sqlite.DatabaseSync): D1.Client => ({
   prepare: (sql) => ({
     bind: (...values) => ({
-      run: () => {
-        database.prepare(sql).run(...values);
+      run: () =>
+        Effect.sync(() => {
+          database.prepare(sql).run(...values);
 
-        return Promise.resolve({ success: true });
-      },
+          return { success: true };
+        }),
     }),
   }),
 });

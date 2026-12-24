@@ -4,8 +4,10 @@
   "private": true,
   "license": "MIT",
   "type": "module",
+  "exports": {
+    "./website": "./cloudflare/website.ts"
+  },
   "scripts": {
-    "dev": "vite",
     "build": "vite build",
     "build:single": "vite build --mode single"
   },
@@ -19,8 +21,11 @@
     "pixi.js": "8.24.0"
   },
   "devDependencies": {
+    "@alchemy.run/cloudflare": "2.0.0-beta.88",
+    "@cloudflare/workers-types": "5.20261217.1",
     "@effect/vitest": "4.2.1",
     "@types/node": "24.19.4",
+    "alchemy": "2.0.0-beta.88",
     "vite": "8.4.4",
     "vite-plugin-singlefile": "2.3.4",
     "vitest": "5.1.2"

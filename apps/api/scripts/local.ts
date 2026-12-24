@@ -33,7 +33,7 @@ const read = (sql: string) => {
   }
 };
 
-/** The games of `bun run preview`, on this computer. */
+/** The games of `bun run dev`, on this computer. */
 export const layer = D1Archive.layer((sql) =>
   Effect.try({
     catch: (cause) =>

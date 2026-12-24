@@ -15,7 +15,7 @@ const open = Effect.map(Sqlite.open, (database): StorageContract.Store => ({
       database.prepare("UPDATE games SET day = ?").run(day);
     }),
   layer: Layer.mergeAll(
-    D1.layer(Sqlite.statements(database)),
+    D1.layer(Sqlite.client(database)),
     D1Archive.layer((sql) =>
       Effect.sync(() => decodeRows(database.prepare(sql).all()))
     )
@@ -32,7 +32,7 @@ describe("the D1 store", () => {
       yield* Effect.gen(function* recordGame() {
         const history = yield* History.History;
         yield* history.record(StorageContract.snapshot(1, 1));
-      }).pipe(Effect.provide(D1.layer(Sqlite.statements(database))));
+      }).pipe(Effect.provide(D1.layer(Sqlite.client(database))));
 
       assert.deepStrictEqual(
         {

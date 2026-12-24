@@ -1,34 +1,32 @@
 import * as Contract from "@girazo/history/contract";
 import { Effect, Option } from "effect";
+import { Headers, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import * as History from "./history.ts";
 
 const statusOf = Effect.fn("History.receive")(function* receiveGame(
-  request: Request
+  request: HttpServerRequest.HttpServerRequest
 ) {
-  if (
-    new URL(request.url).pathname !== Contract.path ||
-    request.method !== "POST"
-  ) {
+  if (request.url !== Contract.path || request.method !== "POST") {
     return 404;
   }
 
-  const size = Number(request.headers.get("content-length"));
+  const size = Number(request.headers["content-length"]);
 
   if (
     !Number.isSafeInteger(size) ||
     size <= 0 ||
     size > Contract.maxBytes ||
-    request.headers.has("content-encoding")
+    Headers.has(request.headers, "content-encoding")
   ) {
     return 413;
   }
 
-  if (request.headers.get("content-type") !== "application/json") {
+  if (request.headers["content-type"] !== "application/json") {
     return 415;
   }
 
-  const body = yield* Effect.tryPromise(() => request.text());
+  const body = yield* request.text;
   const maybeSnapshot = Contract.decode(body);
 
   if (Option.isNone(maybeSnapshot)) {
@@ -41,8 +39,8 @@ const statusOf = Effect.fn("History.receive")(function* receiveGame(
   return 204;
 });
 
-export const receive = (request: Request) =>
-  statusOf(request).pipe(
-    Effect.orElseSucceed(() => 503),
-    Effect.map((status) => new Response(null, { status }))
-  );
+export const receive = HttpServerRequest.HttpServerRequest.pipe(
+  Effect.flatMap(statusOf),
+  Effect.orElseSucceed(() => 503),
+  Effect.map((status) => HttpServerResponse.empty({ status }))
+);

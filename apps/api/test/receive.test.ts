@@ -1,6 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import * as Contract from "@girazo/history/contract";
 import { Effect, Schema } from "effect";
+import { HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import * as D1 from "../src/d1/layer.ts";
 import * as Receive from "../src/receive.ts";
@@ -24,16 +25,25 @@ const post = (body: string, headers: Record<string, string> = {}) =>
     method: "POST",
   });
 
+const answerTo = (request: Request) =>
+  Receive.receive.pipe(
+    Effect.provideService(
+      HttpServerRequest.HttpServerRequest,
+      HttpServerRequest.fromWeb(request)
+    ),
+    Effect.map((response) => HttpServerResponse.toWeb(response))
+  );
+
 const statusOf = (request: Request) =>
-  Effect.map(Receive.receive(request), (response) => response.status);
+  Effect.map(answerTo(request), (response) => response.status);
 
 describe("the public endpoint", () => {
   it.effect("stores a valid game and answers without a body", () =>
     Effect.gen(function* store() {
       const database = yield* Sqlite.open;
 
-      const response = yield* Receive.receive(post(valid)).pipe(
-        Effect.provide(D1.layer(Sqlite.statements(database)))
+      const response = yield* answerTo(post(valid)).pipe(
+        Effect.provide(D1.layer(Sqlite.client(database)))
       );
 
       assert.strictEqual(response.status, 204);
@@ -60,7 +70,7 @@ describe("the public endpoint", () => {
         compressed: statusOf(post(valid, { "content-encoding": "gzip" })),
         otherType: statusOf(post(valid, { "content-type": "text/plain" })),
         malformed: statusOf(post("{}")),
-      }).pipe(Effect.provide(D1.layer(Sqlite.statements(database))));
+      }).pipe(Effect.provide(D1.layer(Sqlite.client(database))));
 
       assert.deepStrictEqual(answers, {
         otherPath: 404,
@@ -83,7 +93,7 @@ describe("the public endpoint", () => {
       database.exec("DROP TABLE games");
 
       const status = yield* statusOf(post(valid)).pipe(
-        Effect.provide(D1.layer(Sqlite.statements(database)))
+        Effect.provide(D1.layer(Sqlite.client(database)))
       );
 
       assert.strictEqual(status, 503);

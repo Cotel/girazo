@@ -1,3 +1,3 @@
 interface ImportMetaEnv {
-  readonly GIRAZO_RECORDS: boolean;
+  readonly VITE_RECORD_GAMES?: "true";
 }

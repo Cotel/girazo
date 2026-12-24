@@ -10,6 +10,7 @@
         "@effect/tsgo": "0.78.0",
         "@effect/vitest": "4.2.1",
         "@girazo/api": "workspace:*",
+        "@girazo/web": "workspace:*",
         "@oxlint/plugins": "1.97.0",
         "@types/node": "24.19.4",
         "alchemy": "2.0.0-beta.88",
@@ -29,9 +30,10 @@
       "name": "@girazo/api",
       "version": "0.0.0",
       "dependencies": {
-        "@cloudflare/workers-types": "5.20261217.1",
+        "@alchemy.run/cloudflare": "2.0.0-beta.88",
         "@distilled.cloud/cloudflare": "1.0.0-rc.23",
         "@girazo/history": "workspace:*",
+        "alchemy": "2.0.0-beta.88",
         "effect": "4.2.1",
       },
       "devDependencies": {
@@ -53,8 +55,11 @@
         "pixi.js": "8.24.0",
       },
       "devDependencies": {
+        "@alchemy.run/cloudflare": "2.0.0-beta.88",
+        "@cloudflare/workers-types": "5.20261217.1",
         "@effect/vitest": "4.2.1",
         "@types/node": "24.19.4",
+        "alchemy": "2.0.0-beta.88",
         "vite": "8.4.4",
         "vite-plugin-singlefile": "2.3.4",
         "vitest": "5.1.2",

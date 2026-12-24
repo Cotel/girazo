@@ -9,9 +9,10 @@
     "./worker": "./src/worker.ts"
   },
   "dependencies": {
-    "@cloudflare/workers-types": "5.20261217.1",
+    "@alchemy.run/cloudflare": "2.0.0-beta.88",
     "@distilled.cloud/cloudflare": "1.0.0-rc.23",
     "@girazo/history": "workspace:*",
+    "alchemy": "2.0.0-beta.88",
     "effect": "4.2.1"
   },
   "devDependencies": {
