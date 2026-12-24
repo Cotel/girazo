@@ -2,10 +2,11 @@ import { Array, Effect, Option, Schedule, Schema } from "effect";
 
 import * as Contract from "./contract.ts";
 
-const key = "girazo:outbox:2";
+const key = "girazo:outbox:3";
 
-// Tabs opened before the shop cannot read its games and would write over them.
-const oldKey = "girazo:outbox";
+// Tabs opened before the shop, or before the passive cards, cannot read what
+// came later and would write over it.
+const oldKeys = ["girazo:outbox", "girazo:outbox:2"];
 const limit = 12;
 
 export interface StoragePort {
@@ -82,12 +83,15 @@ export const make = (store: StoragePort, send: typeof post) => {
   };
 
   // An old tab still open may send the same games: the server keeps only one.
-  const left = readQueue(store.read(oldKey));
+  const left = Array.flatMap(oldKeys, (name) => readQueue(store.read(name)));
 
   if (Array.isReadonlyArrayNonEmpty(left)) {
     pending = Array.takeRight([...left, ...pending], limit);
     persist();
-    store.write(oldKey, "[]");
+
+    for (const name of oldKeys) {
+      store.write(name, "[]");
+    }
   }
 
   const enqueue = (snapshot: Contract.Snapshot) => {
