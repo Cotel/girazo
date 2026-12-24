@@ -96,9 +96,10 @@ const webBoundary = boundary(
 );
 
 // Browser globals need no import, so the boundaries above cannot catch them.
-const pureGlobals: OxlintOverride = {
+const pureCode: OxlintOverride = {
   files: ["packages/*/src/**"],
   rules: {
+    "workspace/pure-code-shows-its-effects": "error",
     "eslint/no-restricted-globals": [
       "error",
       "window",
@@ -144,7 +145,7 @@ export default defineConfig({
     scriptOverride,
     rulesBoundary,
     historyBoundary,
-    pureGlobals,
+    pureCode,
     webBoundary,
   ],
   rules: {

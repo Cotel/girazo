@@ -11,14 +11,13 @@ Qué es una partida apuntada, cómo se comprueba y cómo se resume está en `pac
 | `src/history.ts`, `src/archive.ts` | Los dos servicios, escribir y leer. Van separados para que el Worker público no pueda leer. |
 | `src/d1/` | Lo único que conoce D1: escribir (`layer.ts`) y leer (`archive.ts`). |
 | `migrations/` | Las tablas. |
-| `scripts/` | La consulta: exportar (`export.ts`) y resumir (`stats.ts`). |
-| `wrangler.jsonc` | Escrito a mano, solo para probar en local y consultar esa base. No publica nada: de eso se encarga Alchemy. |
+| `scripts/` | La consulta: exportar (`export.ts`), de la base local o de la publicada (`local.ts`, `published.ts`), y resumir (`stats.ts`). |
 
 La base y el Worker los crea [`alchemy.run.ts`](../../alchemy.run.ts), en la raíz. Este código solo los usa: Cloudflare llama a `fetch` en `worker.ts` y le pasa la base ya creada en `env.HISTORY`. Por eso de Cloudflare solo se importan tipos.
 
 ## Cambiar de base
 
-Escribe otra carpeta como `src/d1/` y cambia su importación en `src/worker.ts` y `scripts/wrangler.ts`. En `alchemy.run.ts`, crea la base nueva y cambia el tipo del enlace `HISTORY`. Tiene que pasar `test/storage-contract.ts`, que recoge lo que debe cumplir cualquiera: gana la revisión mayor, un empate no cambia nada y el día es el de la primera llegada.
+Escribe otra carpeta como `src/d1/` y cambia su importación en `src/worker.ts` y en `scripts/local.ts` y `scripts/published.ts`. En `alchemy.run.ts`, crea la base nueva y cambia el tipo del enlace `HISTORY`. Tiene que pasar `test/storage-contract.ts`, que recoge lo que debe cumplir cualquiera: gana la revisión mayor, un empate no cambia nada y el día es el de la primera llegada.
 
 Las partidas guardadas no se mudan solas.
 

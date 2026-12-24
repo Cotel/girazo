@@ -4,7 +4,8 @@ import type * as Report from "@girazo/history/report";
 import { Effect, Option, Stream } from "effect";
 
 import * as Archive from "../src/archive.ts";
-import * as Wrangler from "./wrangler.ts";
+import * as Local from "./local.ts";
+import * as Published from "./published.ts";
 
 const rowOf = Effect.fnUntraced(function* rowOf({
   day,
@@ -41,8 +42,6 @@ const program = Effect.gen(function* exportGames() {
 await Effect.runPromise(
   Effect.provide(
     program,
-    process.argv.includes("--remote")
-      ? Wrangler.layerPublished
-      : Wrangler.layerLocal
+    process.argv.includes("--remote") ? Published.layer : Local.layer
   )
 );

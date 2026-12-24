@@ -3,9 +3,10 @@ import {
   Boolean,
   Context,
   Effect,
-  Function,
+  Equal,
   Layer,
   Option,
+  pipe,
   Ref,
   Schedule,
   Schema,
@@ -32,25 +33,27 @@ const decodeQueue = Schema.decodeUnknownOption(
   )
 );
 
-const readQueue = (value: string | undefined) =>
-  Option.getOrElse(decodeQueue(value), Array.empty<Contract.Snapshot>);
+const readQueue = (maybeStored: Option.Option<string>) =>
+  pipe(
+    maybeStored,
+    Option.flatMap(decodeQueue),
+    Option.getOrElse(Array.empty<Contract.Snapshot>)
+  );
 
 interface Pending {
   readonly games: readonly Contract.Snapshot[];
   /** What this tab last saw stored: anything else came from another tab. */
-  readonly stored: string | undefined;
+  readonly maybeStored: Option.Option<string>;
 }
 
-/** Games wait here, in the browser, until the server has them. */
 export class Outbox extends Context.Service<
   Outbox,
   {
     readonly enqueue: (snapshot: Contract.Snapshot) => Effect.Effect<void>;
-    /** Sends what waits, unless the last attempt failed. */
+    /** Does nothing after a failure, until `resume`. */
     readonly drain: Effect.Effect<void>;
-    /** Tries again after a failure. */
     readonly resume: Effect.Effect<void>;
-    /** Tries again every two minutes, until it fails three times in a row. */
+    /** Gives up after three failures in a row. */
     readonly watch: Effect.Effect<void>;
   }
 >()("girazo/Outbox") {}
@@ -60,34 +63,43 @@ export const make = Effect.gen(function* makeOutbox() {
   const { send } = yield* Courier.Courier;
 
   const read = (name: string) =>
-    Effect.orElseSucceed(store.get(name), Function.constUndefined);
+    store
+      .get(name)
+      .pipe(
+        Effect.map(Option.fromNullishOr),
+        Effect.orElseSucceed(Option.none<string>)
+      );
 
   // Without storage the games still wait in memory.
   const persist = (pending: Pending, games: readonly Contract.Snapshot[]) => {
     const stored = JSON.stringify(games);
 
     return store.set(key, stored).pipe(
-      Effect.as({ games, stored }),
+      Effect.as({ games, maybeStored: Option.some(stored) }),
       Effect.orElseSucceed(() => ({ ...pending, games }))
     );
   };
 
   const refresh = Effect.fnUntraced(function* refresh(pending: Pending) {
-    const stored = yield* read(key);
+    const maybeStored = yield* read(key);
 
-    return stored === pending.stored
+    return Equal.equals(maybeStored, pending.maybeStored)
       ? pending
       : {
-          games: Option.getOrElse(decodeQueue(stored), () => pending.games),
-          stored,
+          games: pipe(
+            maybeStored,
+            Option.flatMap(decodeQueue),
+            Option.getOrElse(() => pending.games)
+          ),
+          maybeStored,
         };
   });
 
-  const stored = yield* read(key);
+  const maybeStored = yield* read(key);
 
   const pending = yield* SynchronizedRef.make<Pending>({
-    games: readQueue(stored),
-    stored,
+    games: readQueue(maybeStored),
+    maybeStored,
   });
 
   // An old tab still open may send the same games: the server keeps only one.

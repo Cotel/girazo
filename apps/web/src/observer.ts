@@ -1,11 +1,10 @@
-import * as Contract from "@girazo/history/contract";
-import * as Courier from "@girazo/history/courier";
 import * as Outbox from "@girazo/history/outbox";
 import * as Recorder from "@girazo/history/recorder";
 import { Context, Effect, Layer, Option } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { KeyValueStore } from "effect/persistence";
 
+import * as Courier from "./courier.ts";
 import type * as Session from "./session.ts";
 
 /** Is told of every game saved, to keep its history. */
@@ -21,29 +20,7 @@ export class Observer extends Context.Service<
 
 const layerOff = Layer.succeed(Observer, { observe: () => Effect.void });
 
-// From here on, functions: a layer made on loading would stay in the builds that
-// do not record.
-const courierFetch = () =>
-  Layer.succeed(Courier.Courier, {
-    send: (snapshot) =>
-      Effect.tryPromise((signal) =>
-        fetch(Contract.path, {
-          body: JSON.stringify(snapshot),
-          credentials: "omit",
-          headers: { "Content-Type": "application/json" },
-          keepalive: true,
-          method: "POST",
-          redirect: "error",
-          referrerPolicy: "no-referrer",
-          signal,
-        })
-      ).pipe(
-        Effect.map(({ status }) => status),
-        Effect.timeout("10 seconds"),
-        Effect.option
-      ),
-  });
-
+// Two functions, so the builds that do not record can leave them out.
 // A browser can refuse localStorage: the games are then kept in memory.
 const storage = () =>
   KeyValueStore.layerStorage(() => localStorage).pipe(
@@ -111,7 +88,7 @@ const layerRecording = () =>
   ).pipe(
     Layer.provide(Recorder.layer),
     Layer.provide(Outbox.layer),
-    Layer.provide([storage(), courierFetch(), SecureRandom.layerWebCrypto]),
+    Layer.provide([storage(), Courier.layerFetch, SecureRandom.layerWebCrypto]),
     Layer.catchCause(() => layerOff)
   );
 

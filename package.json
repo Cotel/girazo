@@ -27,6 +27,7 @@
     "test:fence": "bun scripts/fence-smoke.ts",
     "history": "bun apps/api/scripts/export.ts",
     "history:stats": "bun apps/api/scripts/stats.ts",
+    "preview": "DO_NOT_TRACK=1 alchemy dev --stage local",
     "plan": "DO_NOT_TRACK=1 alchemy plan --stage prod",
     "predeploy": "test -f .alchemy/state/Girazo/prod/History.json || (echo 'No production state in .alchemy: see docs/PUBLICAR.md' >&2; exit 1)",
     "deploy": "DO_NOT_TRACK=1 alchemy deploy --stage prod",

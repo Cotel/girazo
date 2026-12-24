@@ -106,6 +106,27 @@ const boundaries = [
 const globalsProbe = `export const width = () => document.body.clientWidth;
 `;
 
+const hiddenEffectsProbe = `import { Effect } from "effect";
+
+export interface Port {
+  readonly write: (value: string) => void;
+}
+
+export const load = (): Promise<number> => Effect.runPromise(Effect.succeed(1));
+
+export const counter = () => {
+  let count = 0;
+
+  return () => {
+    count += 1;
+
+    return count;
+  };
+};
+`;
+
+const hiddenEffects = ["`void`", "`Promise`", "runPromise", "`count`"];
+
 const run = async (command: string, args: readonly string[]) => {
   const child = spawn(`node_modules/.bin/${command}`, args);
 
@@ -246,6 +267,30 @@ try {
       )
     ) {
       failures.push(`oxlint allowed document in ${directory}`);
+    }
+  }
+
+  for (const directory of pure) {
+    write(`${directory}/fence-probe.ts`, hiddenEffectsProbe);
+  }
+
+  const hiddenLines = await oxlint(
+    Array.map(pure, (directory) => `${directory}/fence-probe.ts`)
+  );
+
+  for (const directory of pure) {
+    for (const hidden of hiddenEffects) {
+      const reported = Array.some(
+        hiddenLines,
+        (line) =>
+          line.startsWith(`${directory}/fence-probe.ts:`) &&
+          line.includes("workspace(pure-code-shows-its-effects)") &&
+          line.includes(hidden)
+      );
+
+      if (!reported) {
+        failures.push(`oxlint allowed a hidden ${hidden} in ${directory}`);
+      }
     }
   }
 } finally {

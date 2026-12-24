@@ -6,7 +6,6 @@ import {
   Context,
   Effect,
   Equal,
-  Function,
   Layer,
   Option,
   SynchronizedRef,
@@ -77,7 +76,6 @@ interface Tab {
 export class Recorder extends Context.Service<
   Recorder,
   {
-    /** Writes the game down, and sends it when a turn or a choice ends. */
     readonly record: (save: Contract.Save, board: Board) => Effect.Effect<void>;
     /** Another tab wrote in the storage they share. */
     readonly noticeChange: (
@@ -95,13 +93,21 @@ export const make = Effect.gen(function* makeRecorder() {
   const scope = yield* Effect.scope;
 
   const read = (name: string) =>
-    Effect.orElseSucceed(store.get(name), Function.constUndefined);
+    store
+      .get(name)
+      .pipe(
+        Effect.map(Option.fromNullishOr),
+        Effect.orElseSucceed(Option.none<string>)
+      );
 
   // Without storage the game is still recorded, until the tab closes.
   const write = (name: string, value: string) =>
     Effect.ignore(store.set(name, value));
 
-  const maybeStored = yield* Effect.map(read(currentKey), Contract.decode);
+  const maybeStored = yield* Effect.map(
+    read(currentKey),
+    Option.flatMap(Contract.decode)
+  );
 
   const tab = yield* SynchronizedRef.make<Tab>({
     hasChangedElsewhere: false,
@@ -110,9 +116,11 @@ export const make = Effect.gen(function* makeRecorder() {
   });
 
   const firstIdentity = Effect.gen(function* firstIdentity() {
+    const maybeMark = yield* read(markKey);
+
     return {
       id: yield* random.uuidV4(),
-      marked: (yield* read(markKey)) === "1",
+      marked: Option.contains(maybeMark, "1"),
       revision: 1,
     };
   });
@@ -123,7 +131,7 @@ export const make = Effect.gen(function* makeRecorder() {
   ) {
     const maybeSaved = yield* Effect.map(
       read(currentKey),
-      Contract.decodeIdentity
+      Option.flatMap(Contract.decodeIdentity)
     );
 
     const isFork =

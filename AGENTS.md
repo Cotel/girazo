@@ -21,7 +21,7 @@ Juego de cartas para navegador. Una partida son 8 rondas de 4 turnos.
 - `apps/web/src/tutorial.ts`: la semilla del tutorial y sus pasos. Añadir uno es añadir un elemento a `steps`: cuándo le toca y qué dice. Es una partida normal que no se guarda; lo pinta `screen/coach.ts`, que espera a que se entienda la jugada (`Beats.understoodAt`).
 - `apps/web/src/screen`: mesa, animación, marcador, visualizador (`viewer.ts`), tienda entre rondas (`chooser.ts`, también la elección de las partidas de antes), menú de ronda y mazo (`progress-dialog.ts`) y controles. Los números vuelan a donde diga `scoreboard.ts`. `marks.ts` es la tinta que salta, `popups.ts` las cifras y `agenda.ts` lo que falta por pasar: una jugada nueva le da prisa y deshacer lo corta. Las cartas se siguen por su `id`, no por su sitio: Boca y los clones quitan cartas.
 - `alchemy.run.ts`: crea la base D1 y publica la web y la API en Cloudflare, todo a la vista. Cada subida a `main` se publica también en la web con la sesión de Miguel, sin buscar credenciales. Cómo: `docs/PUBLICAR.md`.
-- `packages` es código puro y `apps` lo que se acopla a un navegador, a Cloudflare o a un framework. Lo vigila el lint.
+- `packages` es código puro y `apps` lo que se acopla a un navegador, a Cloudflare o a un framework. Lo vigila el lint, que en `packages` tampoco deja esconder efectos: ni `void`, ni `Promise`, ni `Effect.run*`, ni un `let` compartido entre funciones.
 - `packages/history`: el historial anónimo, puro: qué es una partida apuntada (`contract.ts`), cómo se apunta, se pone en cola y se envía (`recorder.ts`, `outbox.ts`, `courier.ts`, servicios de Effect), se comprueba (`replay.ts`) y se resume (`report.ts`). Al cambiar las reglas, sube `edition` en `contract.ts`, actualiza la huella de `test/edition.test.ts` y mantén la lectura de versiones anteriores.
 - `apps/web/src/observer.ts`: conecta el historial con el navegador. El juego solo lo llama tras guardar fuera del tutorial, y solo envía el build con `GIRAZO_RECORD_GAMES=true`.
 - `apps/api`: recibe las partidas y las guarda en D1; también la consulta privada. El Worker solo recibe. Al exportar se repiten las partidas y se apartan las de otra versión. D1 solo aparece en `src/d1`; otra base tiene que pasar `test/storage-contract.ts`. No registres datos de la petición ni añadas identificadores de navegador. Cómo cambiar de base o quitarlo, en `apps/api/README.md`; cómo probarlo y consultar, en `docs/PUBLICAR.md`.
@@ -42,12 +42,13 @@ PixiJS solo dibuja. Encima de cada carta hay un botón transparente (`hands.ts`)
 - `bun run test:simulator`: compara 1.249 turnos al azar con las 20 cartas de antes, y 1.075 con las 28 de hoy, con los del simulador en C++ (guardados en los mismos fixtures). Pásalo también si tocas las reglas. Indica los dos índices que quedan fuera.
 - `bun run test:simulator:heavy`: compara por separado los turnos 945 y 527 (índices desde cero). Pueden necesitar horas y varios GB de memoria.
 - `bun run test:turns`: comprueba en unos 20 segundos que ningún turno puede ser infinito, con todas las cartas de `KindSchema`. También va dentro de `check`. Si falla o cambias cómo se paga, se gira o se endereza, lee la skill `verify-turns`.
-- `bun run history > girazo-history.jsonl` consulta D1 local. `bun run history:stats girazo-history.jsonl` resume las partidas verificadas. Los datos no se añaden a git.
+- `bun run preview`: la web y la API juntas en este equipo, con una base D1 local, servidas por Alchemy. No necesita cuenta.
+- `bun run history > girazo-history.jsonl` consulta la base de `preview`. `bun run history:stats girazo-history.jsonl` resume las partidas verificadas. Los datos no se añaden a git.
 - `bun run build:single`: deja `apps/web/dist-single/index.html`, que se abre sin red ni servidor.
 
 ## Antes de escribir código
 
-- Lee la skill `effect` y las traits de `.agents/traits`.
+- Lee la skill `effect` y las traits de `.agents/traits`. Mover o copiar código cuenta como escribirlo: antes del commit, compara con ellas cada fichero que hayas tocado.
 - Los comentarios de código y los nombres de las pruebas, en inglés. Solo lo que el código no puede enseñar.
 - Esquemas: `const XSchema` y `type X = typeof XSchema.Type`. Módulos importados como espacio de nombres (`import * as Round`).
 - Un cambio de pantalla se mira en un navegador, en escritorio y a 390 px, también con «reducir movimiento». Para abrir el juego, jugar una mesa concreta y capturarla está la skill `verify-girazo`: no escribas otro guion.

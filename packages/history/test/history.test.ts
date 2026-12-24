@@ -73,7 +73,7 @@ const decodeFirstEdition = Schema.decodeEffect(
   Schema.fromJsonString(Schema.Array(Contract.SnapshotSchema))
 );
 
-type Send = (typeof Courier.Courier)["Service"]["send"];
+type Send = Courier.Courier["Service"]["send"];
 
 const answer =
   (status: number): Send =>
@@ -94,9 +94,10 @@ const openOutbox = (store: KeyValueStore.KeyValueStore, send: Send) =>
     Effect.provideService(Courier.Courier, { send })
   );
 
-type Queue = Effect.Success<ReturnType<typeof openOutbox>>;
-
-const openRecorder = (store: KeyValueStore.KeyValueStore, outbox: Queue) =>
+const openRecorder = (
+  store: KeyValueStore.KeyValueStore,
+  outbox: Outbox.Outbox["Service"]
+) =>
   Recorder.make.pipe(
     Effect.provideService(KeyValueStore.KeyValueStore, store),
     Effect.provideService(Outbox.Outbox, outbox),

@@ -102,14 +102,13 @@ Después, verificar la adopción con `--adopt` antes de volver a Alchemy.
 
 ## Historial en local
 
-Desde la raíz, con Node 24 y Bun. Solo envía el build con `GIRAZO_RECORD_GAMES=true`. No lo incluyen el desarrollo normal, las pruebas del juego ni el HTML único. El fichero de Wrangler tiene un ID ficticio para desarrollo. Nunca se usa para desplegar.
-
 ```sh
-GIRAZO_RECORD_GAMES=true bun run build
-cd apps/api
-WRANGLER_SEND_METRICS=false bunx wrangler@4.176.0 d1 migrations apply HISTORY --local
-WRANGLER_SEND_METRICS=false bunx wrangler@4.176.0 dev --local --assets ../web/dist
+bun run preview
 ```
+
+Alchemy compila la web, crea una base D1 local con sus migraciones y lo sirve todo junto en http://localhost:1337. Se recarga al cambiar el código. No necesita cuenta ni toca Cloudflare: usa la etapa `local`, aparte de la de producción, y lo guarda en `.alchemy/`. Las partidas que se jueguen ahí se leen con `bun run history`.
+
+Solo envía partidas este build, el que lleva `GIRAZO_RECORD_GAMES=true`. No lo incluyen `bun run dev`, las pruebas del juego ni el HTML único.
 
 Cómo apagarlo o quitarlo está en [`apps/api/README.md`](../apps/api/README.md). Si se quita, las órdenes de consulta también dejan de estar disponibles.
 
@@ -145,28 +144,17 @@ bun run history:stats girazo-history.jsonl all 2 > con-tienda.json
 
 Una partida cuenta en la edición de las reglas con las que se jugó, aunque se terminara después de publicar la siguiente.
 
-`bun run history --remote` necesita permiso para leer D1. No usa la sesión de Alchemy. La vía normal es un token de API de Cloudflare con un solo permiso, «D1 Read», limitado a esta cuenta. Lo crea Miguel y lo guarda como `CLOUDFLARE_API_TOKEN=…` en `~/.config/girazo/cloudflare.env`, legible solo por su usuario. No se enseña ni se copia. El id de la cuenta sale del estado de Alchemy, que solo está en la carpeta desde la que se publica. Desde la raíz de esa carpeta:
+`bun run history --remote` necesita permiso para leer D1. No usa la sesión de Alchemy, que también puede escribir, sino un token de API de Cloudflare con un solo permiso, «D1 Read», limitado a esta cuenta. Lo crea Miguel y lo guarda como `CLOUDFLARE_API_TOKEN=…` en `~/.config/girazo/cloudflare.env`, legible solo por su usuario. No se enseña ni se copia. La cuenta y la base salen del estado de Alchemy, que solo está en la carpeta desde la que se publica. Desde la raíz de esa carpeta:
 
 ```sh
 (
   set -a
   . ~/.config/girazo/cloudflare.env
-  CLOUDFLARE_ACCOUNT_ID=$(jq -er .attr.accountId .alchemy/state/Girazo/prod/History.json) &&
-    bun run history --remote > girazo-history.jsonl
+  bun run history --remote > girazo-history.jsonl
 )
 ```
 
 Los paréntesis evitan que el token se quede en la terminal. Para retirarlo, se anula en el panel de Cloudflare y se borra el fichero.
-
-Sin token, Miguel puede abrir una sesión de Wrangler y cerrarla al acabar:
-
-```sh
-WRANGLER_SEND_METRICS=false bunx wrangler@4.176.0 login --device --no-browser --scopes account:read d1:write
-bun run history --remote > girazo-history.jsonl
-bunx wrangler@4.176.0 logout
-```
-
-Enseña una dirección y un código para aprobar desde cualquier navegador. Si ofrece instalar skills de Cloudflare, responder que no. Wrangler no tiene un permiso de solo lectura para D1: `d1:write` también deja cambiar y borrar todas las D1 de la cuenta, aunque la exportación solo haga `SELECT`. `account:read` sirve para encontrar la cuenta. Si hay más de una, poner `CLOUDFLARE_ACCOUNT_ID=<id>` delante de `bun run history --remote`. Hasta el `logout`, la sesión queda en `~/.config/.wrangler/config/default.toml`, sin cifrar y solo legible por su usuario, y se renueva sola.
 
 La exportación pagina por fila y escribe una partida por línea. Si falla el comando, descarta el archivo parcial. No publicar los archivos.
 
