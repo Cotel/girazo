@@ -4,7 +4,7 @@ Solo se sube `main` a GitHub y solo cuando Miguel lo pide. Cada subida a `main` 
 
 El GIF y el vídeo del README se regraban únicamente cuando Miguel lo pide.
 
-Es un solo Worker, `girazo`, declarado en `alchemy.run.ts`: lleva los archivos de la web, con sus `_headers`, y la API con su base. Cómo se compila la web está en `apps/web/site.ts`, y qué contesta la API, en `apps/api/src/worker.ts`. Cloudflare [busca primero el archivo](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/). No activar `runWorkerFirst`. Las visitas a la web y a sus archivos siguen sin gastar peticiones de Worker. Las rutas sin archivo sí lo invocan, incluso las que devuelven 404. Solo se acepta `POST /api/games`. No hay lectura pública.
+Es un solo Worker, `girazo`, declarado en `alchemy.run.ts`: lleva los archivos de la web, con sus `_headers`, y la API con su base. Ahí está también cómo se compila la web. Qué contesta la API está en `apps/api/src/worker.ts`. Cloudflare [busca primero el archivo](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/). No activar `runWorkerFirst`. Las visitas a la web y a sus archivos siguen sin gastar peticiones de Worker. Las rutas sin archivo sí lo invocan, incluso las que devuelven 404. Solo se acepta `POST /api/games`. No hay lectura pública.
 
 ## Entrar en Cloudflare
 
@@ -34,8 +34,8 @@ cp -Rp apps/infra/.alchemy ~/girazo-alchemy-copia
 mv apps/infra/.alchemy .alchemy
 ```
 
-- **La primera vez desde la raíz** se espera actualizar `Web/Build`, `History` y `Web`. En los enlaces de `Web`, se quitan `HISTORY` y `GIRAZO_OBSERVER` y se crea `Web/History`, que es la misma base con otro nombre. Ninguna otra pieza que crear y nada que eliminar. Con el estado local de la versión anterior el plan sale así y conserva la base y sus partidas. Falta confirmarlo con el estado real. No cambian `girazo`, su dirección, la cuenta ni las cabeceras.
-- Parar si aparece una eliminación, una sustitución, una segunda web, un cambio de nombre o una nueva base cuando ya existe una. No aplicar el plan si falta el estado. Comprobar el acceso D1 y que la web se compila con `VITE_RECORD_GAMES` (`apps/web/site.ts`). Tras publicar comprobar los headers de la portada y un recurso, el 204 del POST y la exportación.
+- **La primera vez desde la raíz** se espera actualizar `Web/Build`, `History` y `Web`. En `Web`, se quita `GIRAZO_OBSERVER` y entran `VITE_RECORD_GAMES` y `VITE_SITE_URL`. `HISTORY` sigue igual, con la misma base. Ninguna otra pieza que crear y nada que eliminar. Con el estado local de la versión anterior el plan sale así y conserva la base y sus partidas. Falta confirmarlo con el estado real. No cambian `girazo`, su dirección, la cuenta ni las cabeceras.
+- Parar si aparece una eliminación, una sustitución, una segunda web, un cambio de nombre o una nueva base cuando ya existe una. No aplicar el plan si falta el estado. Comprobar el acceso D1 y que la web se compila con `VITE_RECORD_GAMES`. Tras publicar comprobar los headers de la portada y un recurso, el 204 del POST y la exportación.
 - Mantener desactivados Workers Logs, las trazas y Logpush. No añadir Tail Workers ni exportaciones de peticiones. El código no lee IP, cabeceras de identificación, país o idioma, ni escribe logs de petición. Revisar también los ajustes de la cuenta. El tráfico pasa por Cloudflare y el código no controla sus registros internos.
 
 ```sh
@@ -43,7 +43,7 @@ bun run plan     # enseña qué va a cambiar
 bun run deploy
 ```
 
-Publicada en https://girazo.cotel.workers.dev. Esa dirección está escrita en `VITE_SITE_URL`, en `apps/web/site.ts`; si cambia, se cambia ahí y se publica otra vez, para que salga la imagen al compartir.
+Publicada en https://girazo.cotel.workers.dev. Esa dirección está escrita en `VITE_SITE_URL`, en `alchemy.run.ts`; si cambia, se cambia ahí y se publica otra vez, para que salga la imagen al compartir.
 
 Sin una persona delante, `deploy` se para a pedir confirmación: `bun run deploy --yes`, después de mirar `plan`.
 
@@ -64,14 +64,14 @@ A mano: en el panel de Cloudflare, Workers & Pages, `girazo`, Settings, Delete.
 
 ## Poner un dominio
 
-En `alchemy.run.ts`, con los ajustes de `Api.worker`:
+En `alchemy.run.ts`, con los ajustes de `StaticSite`:
 
 ```ts
 domain: { name: "ejemplo.com", redirects: ["www.ejemplo.com"] },
 workersDev: false, // o déjalo, si la dirección gratuita debe seguir abierta
 ```
 
-y `VITE_SITE_URL`, en `apps/web/site.ts`, pasa a `"https://ejemplo.com"`.
+y `VITE_SITE_URL`, ahí mismo, pasa a `"https://ejemplo.com"`.
 
 - **Comprado en Cloudflare:** nada más. Cloudflare crea el DNS y el certificado.
 - **Comprado fuera:** primero se añade el dominio a la cuenta de Cloudflare (plan gratis) y se cambian los servidores de nombres donde se compró. Cuando salga como activo, igual que arriba. Si ya había un registro CNAME con ese nombre, se borra antes.
@@ -112,7 +112,7 @@ Alchemy arranca Vite con la web en http://localhost:1337 y detrás, en el puerto
 
 Solo envía partidas la web que arranca o compila Alchemy: le da `VITE_RECORD_GAMES`. No la llevan `bun run build` a mano, las pruebas del juego ni el HTML único.
 
-Aquí la web va sin compilar y sin las cabeceras de `_headers`. Tras cambiar esas cabeceras, comprobarlas en la web publicada.
+En el 1337 la web va sin compilar y sin las cabeceras de `_headers`. En http://localhost:1338 está la web compilada, con ellas, como se publica.
 
 Cómo apagarlo o quitarlo está en [`apps/api/README.md`](../apps/api/README.md). Si se quita, las órdenes de consulta también dejan de estar disponibles.
 

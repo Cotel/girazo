@@ -9,6 +9,7 @@
         "allowedUnstableApis": [
           "effect/http/FetchHttpClient",
           "effect/http/Headers",
+          "effect/http/HttpEffect",
           "effect/http/HttpServerRequest",
           "effect/http/HttpServerResponse",
           "@effect/vitest"

@@ -1,22 +1,18 @@
-import * as Cloudflare from "@alchemy.run/cloudflare";
-import type { InputProps } from "alchemy/Input";
 import { Effect } from "effect";
+import { HttpEffect } from "effect/http";
 
-import * as Database from "./d1/database.ts";
 import * as D1 from "./d1/layer.ts";
 import * as Receive from "./receive.ts";
 
-type Settings = InputProps<Omit<Cloudflare.WorkerProps, "main">>;
+/** What `alchemy.run.ts` binds to this Worker, by name. */
+interface Env {
+  readonly HISTORY: D1.Client;
+}
 
-const serveApi = Effect.gen(function* serveApi() {
-  const games = yield* Database.Games;
-  const client = yield* Cloudflare.D1.QueryDatabase(games);
+export default {
+  fetch: (request: Request, env: Env) => {
+    const api = Effect.provide(Receive.receive, D1.layer(env.HISTORY));
 
-  return { fetch: Effect.provide(Receive.receive, D1.layer(client)) };
-}).pipe(Effect.provide(Cloudflare.D1.QueryDatabaseBinding));
-
-export const worker = (settings: Settings) =>
-  Cloudflare.Worker("Web", { ...settings, main: import.meta.url }, serveApi);
-
-// Alchemy runs this export inside the Worker, where the settings do nothing.
-export default worker({});
+    return HttpEffect.toWebHandler(api)(request);
+  },
+};

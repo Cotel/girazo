@@ -15,5 +15,5 @@
       }
     ]
   },
-  "include": ["src", "test", "site.ts", "*.config.ts"]
+  "include": ["src", "test", "*.config.ts"]
 }

@@ -92,6 +92,6 @@ const layerRecording = () =>
     Layer.catchCause(() => layerOff)
   );
 
-/** Only the web that Alchemy serves records games: `site.ts` decides. */
+/** Only the web that Alchemy serves records games: `alchemy.run.ts` decides. */
 export const layer =
   import.meta.env.VITE_RECORD_GAMES === "true" ? layerRecording() : layerOff;
