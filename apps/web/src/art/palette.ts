@@ -43,4 +43,8 @@ export const colorOf: Record<Card.Kind, string> = {
   Spark: palette.pink,
   Top: palette.violet,
   Trident: palette.coral,
+  Bell: palette.gold,
+  Lantern: palette.coral,
+  Yoyo: palette.blue,
+  Igloo: palette.teal,
 };

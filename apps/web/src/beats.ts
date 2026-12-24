@@ -1,7 +1,7 @@
 import * as Card from "@girazo/rules/card";
 import * as Move from "@girazo/rules/move";
 import * as Round from "@girazo/rules/round";
-import { Array, Data, Option, pipe, Predicate } from "effect";
+import { Array, Data, Match, Option, pipe, Predicate } from "effect";
 
 import * as Tally from "./tally.ts";
 
@@ -139,13 +139,24 @@ const modelOf = (moves: readonly Move.Move[], otherwise: Card.Id) =>
     Option.match({ onNone: () => otherwise, onSome: ({ target }) => target })
   );
 
+type OwnHappening = Exclude<
+  Round.Happening,
+  { readonly _tag: "Reacted" | "Rebounded" }
+>;
+
+const isOwn = (happening: Round.Happening): happening is OwnHappening =>
+  !Round.Happened.$is("Reacted")(happening) &&
+  !Round.Happened.$is("Rebounded")(happening);
+
 /** A card being used: it tilts, gets paid for, does its thing and scores. */
 const activation = ({
   before,
-  happenings,
+  happenings: all,
   land,
   moves,
 }: Played): readonly Beat[] => {
+  const happenings = Array.filter(all, isOwn);
+
   const maybeSource = pipe(
     Array.head(happenings),
     Option.filter(isTurned),
@@ -229,7 +240,7 @@ const activation = ({
   );
 
   return Array.map(happenings, (happening, index) =>
-    Round.Happened.$match(happening, {
+    Match.valueTags(happening, {
       Arrived: ({ card }): Beat => Beating.Arrives({ at: payAt(index), card }),
       Cloned: ({ card, from }): Beat =>
         Beating.Clones({

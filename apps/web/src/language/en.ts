@@ -59,6 +59,10 @@ const names: Record<Card.Kind, string> = {
   Spark: "Spark",
   Top: "Top",
   Trident: "Trident",
+  Bell: "Bell",
+  Lantern: "Lantern",
+  Yoyo: "Yo-yo",
+  Igloo: "Igloo",
 };
 
 /** What is written under the drawing, in one line or two. */
@@ -77,7 +81,7 @@ const captions: Record<Card.Kind, readonly (readonly Piece[])[]> = {
   Rain: [line`from the deck`],
   RedArrows: [],
   Wind: [line`ends tapped +1`],
-  Spring: [line`when untapped +4`],
+  Spring: [line`on ${sign("Straighten")} +4`],
   Spider: [line`this round`],
   Spiral: [line`max. 8`],
   Star: [line`points`],
@@ -94,6 +98,16 @@ const captions: Record<Card.Kind, readonly (readonly Piece[])[]> = {
     line`other ${sign("Upright")}, max. 6`,
   ],
   Trident: [line`ends tapped`, line`at price 3: +5`],
+  Bell: [line`on ${sign("Straighten")} another +1`],
+  Lantern: [
+    line`on ${sign("Turn")} another +1`,
+    line`if this is ${sign("Upright")}`,
+  ],
+  Yoyo: [
+    line`on ${sign("Straighten")} another`,
+    line`${sign("Straighten")} this`,
+  ],
+  Igloo: [line`on ${sign("Freeze")} or ${sign("Lock")}`, line`another +3`],
 };
 
 /** What a card that only scores does when tapped, split where it reads best. */
@@ -117,6 +131,10 @@ const gains: Partial<Record<Card.Kind, readonly string[]>> = {
   Scales: ["Score 3 points, or 7", "if the price is 2."],
   Top: ["Score 2 points."],
   Trident: ["Score 3 points."],
+  Bell: ["Score 3 points."],
+  Lantern: ["Score 4 points."],
+  Yoyo: ["Score 2 points."],
+  Igloo: ["Score 3 points."],
 };
 
 /** The small print under the rules of a card. */
@@ -160,6 +178,12 @@ const notes: Record<Card.Kind, string> = {
   Top: "Whenever you untap Top, even for free, score 2 points for each other untapped card, up to 6.",
   Trident:
     "At the end of each turn, if it is tapped and the price is exactly 3, score 5 points.",
+  Bell: "Whenever another card untaps, even for free, score 1 point. Bell can be tapped or untapped.",
+  Lantern:
+    "While Lantern is untapped, score 1 point whenever another card is tapped.",
+  Yoyo: "When another card untaps, Yo-yo untaps too, for free. Not while frozen or locked.",
+  Igloo:
+    "Whenever another card is frozen or locked, score 3 points. It doesn’t count if it already was.",
 };
 
 const signs: Record<Glyph, string> = {
@@ -469,6 +493,9 @@ export const en = {
     allTilted: (amount: number) => `${amount} · all +2`,
     freed: (amount: number) => `${amount} freed`,
     price: (price: number) => `price ${price}`,
+    froze: (amount: number) => `${amount} frozen`,
+    gotLocked: "1 locked",
+    stoodUp: (amount: number) => `${amount} just untapped`,
     stillTapped: "still tapped",
     untapped: "untapped",
     stillUpright: "still untapped",
@@ -520,7 +547,7 @@ export const en = {
       "You start each round with 3 cards and 0 points. Use as many cards as you like, in any order. You can only tap untapped cards. End the turn whenever you want.",
       "To draw, put the top card of the deck on the table. From turn 2 on, you draw one untapped if there is a card and a space for it. Then, if you can, untap one for free.",
       "Wind taps another untapped card without activating it if possible. It can’t tap frozen cards. It scores 6 either way.",
-      "Some cards score on their own: Eye, Heron, Wind, Trident and Cherry at the end of the turn, and Spring and Top whenever you untap them, even for free. Cherry doesn’t double these points.",
+      "Some cards score on their own: Eye, Heron, Wind, Trident and Cherry at the end of the turn, and Spring and Top whenever you untap them, even for free. Bell, Lantern and Igloo score when something happens to another card. Cherry doesn’t double these points.",
       "Fleeting cards leave at the end of the turn, once they have scored: Butterfly’s clones, Spark’s Star and the cards Bubble draws. They take up space while they are on the table.",
       "Before the colon is the cost. After it, the effect.",
       "The price starts at 1 each turn. It goes up by 1 for each card you pay to untap and each time you pay with Cloud. Bow neither pays it nor raises it. Untapping two at the start costs 1 + 2 = 3. The card already shows the total.",

@@ -203,9 +203,13 @@ describe("luck", () => {
       "RedArrows",
       "Arch",
       "GreenArrows",
+      "Bell",
+      "Lantern",
+      "Yoyo",
+      "Igloo",
     ]);
-    assert.strictEqual(Card.KindSchema.literals.length, 28);
-    assert.strictEqual(Array.dedupe(Card.KindSchema.literals).length, 28);
+    assert.strictEqual(Card.KindSchema.literals.length, 32);
+    assert.strictEqual(Array.dedupe(Card.KindSchema.literals).length, 32);
   });
 
   it.effect("keeps the rewards a game was dealt with", () =>
@@ -237,6 +241,10 @@ describe("luck", () => {
       );
       assert.sameMembers(
         [...(yield* kindsWith(26))],
+        [...Card.rewardsBeforePassives]
+      );
+      assert.sameMembers(
+        [...(yield* kindsWith(30))],
         [...Card.RewardSchema.literals]
       );
     })

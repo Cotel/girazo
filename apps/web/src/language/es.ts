@@ -67,6 +67,10 @@ const names: Record<Card.Kind, string> = {
   Spark: "Chispa",
   Top: "Peonza",
   Trident: "Tridente",
+  Bell: "Campana",
+  Lantern: "Farol",
+  Yoyo: "Yoyó",
+  Igloo: "Iglú",
 };
 
 /** What is written under the drawing. */
@@ -85,7 +89,7 @@ const captions: Record<Card.Kind, readonly (readonly Piece[])[]> = {
   Rain: [line`del mazo`],
   RedArrows: [],
   Wind: [line`Acaba girada +1`],
-  Spring: [line`Al enderezarse +4`],
+  Spring: [line`Al ${sign("Straighten")} +4`],
   Spider: [line`hasta fin de ronda`],
   Spiral: [line`máx. 8`],
   Star: [line`puntos`],
@@ -102,6 +106,13 @@ const captions: Record<Card.Kind, readonly (readonly Piece[])[]> = {
     line`otra ${sign("Upright")}, máx. 6`,
   ],
   Trident: [line`Acaba girado`, line`a precio 3: +5`],
+  Bell: [line`Al ${sign("Straighten")} otra +1`],
+  Lantern: [
+    line`Al ${sign("Turn")} otra +1`,
+    line`con esta ${sign("Upright")}`,
+  ],
+  Yoyo: [line`Al ${sign("Straighten")} otra`, line`${sign("Straighten")} esta`],
+  Igloo: [line`Al ${sign("Freeze")} o ${sign("Lock")}`, line`otra +3`],
 };
 
 /** What a card that only scores does when tilted, split where it reads best. */
@@ -125,6 +136,10 @@ const gains: Partial<Record<Card.Kind, readonly string[]>> = {
   Scales: ["Suma 3 puntos, o 7", "si el precio es 2."],
   Top: ["Suma 2 puntos."],
   Trident: ["Suma 3 puntos."],
+  Bell: ["Suma 3 puntos."],
+  Lantern: ["Suma 4 puntos."],
+  Yoyo: ["Suma 2 puntos."],
+  Igloo: ["Suma 3 puntos."],
 };
 
 /** The small print under the rules of a card. */
@@ -168,6 +183,12 @@ const notes: Record<Card.Kind, string> = {
   Top: "Cada vez que se endereza, también gratis, suma 2 puntos por cada otra carta de pie, hasta 6.",
   Trident:
     "Al final de cada turno, si está girado y el precio es justo 3, suma 5 puntos.",
+  Bell: "Cada vez que se endereza otra carta, también gratis, suma 1 punto. Da igual si Campana está de pie o girada.",
+  Lantern:
+    "Mientras Farol está de pie, cada vez que se gira otra carta suma 1 punto.",
+  Yoyo: "Cuando se endereza otra carta, Yoyó también se endereza, gratis. Congelado o con candado, no.",
+  Igloo:
+    "Cada vez que otra carta se congela o recibe un candado, suma 3 puntos. Si ya lo tenía, no cuenta.",
 };
 
 const signs: Record<Glyph, string> = {
@@ -445,6 +466,11 @@ export const es: Catalog = {
     freed: (amount) =>
       plural(amount, { one: "1 liberada", other: `${amount} liberadas` }),
     price: (price) => `precio ${price}`,
+    froze: (amount) =>
+      plural(amount, { one: "1 congelada", other: `${amount} congeladas` }),
+    gotLocked: "1 con candado",
+    stoodUp: (amount) =>
+      plural(amount, { one: "1 enderezada", other: `${amount} enderezadas` }),
     stillTapped: "sigue girada",
     untapped: "se endereza",
     stillUpright: "sigue de pie",
@@ -480,7 +506,7 @@ export const es: Catalog = {
       "Empiezas cada ronda con 3 cartas y 0 puntos. Activa las cartas que quieras en cualquier orden. Solo puedes girar cartas de pie. Termina el turno cuando quieras.",
       "Robar es poner la primera carta del mazo en la mesa. Desde el turno 2, roba una de pie si queda alguna y hay sitio. Después, si puedes, endereza una gratis.",
       "Viento gira otra carta de pie sin activarla si puede. No puede girar una congelada. Suma 6 igualmente.",
-      "Algunas cartas suman aparte: Ojo, Garza, Viento, Tridente y Cereza al final del turno, y Muelle y Peonza cada vez que se enderezan, también gratis. Cereza no duplica estos puntos.",
+      "Algunas cartas suman aparte: Ojo, Garza, Viento, Tridente y Cereza al final del turno, y Muelle y Peonza cada vez que se enderezan, también gratis. Campana, Farol e Iglú suman cuando le pasa algo a otra carta. Cereza no duplica estos puntos.",
       "Las cartas efímeras se van al final del turno, después de sumar: los clones de Mariposa, la Estrella de Chispa y las que roba Pompa. Mientras están, ocupan sitio.",
       "Antes de los dos puntos ves el coste. Después, el efecto.",
       "El precio empieza en 1 cada turno. Sube 1 por cada carta que enderezas pagando y cada vez que pagas con Nube. Arco no paga ni lo sube. Enderezar dos al principio cuesta 1 + 2 = 3. Ya ves el total en la carta.",

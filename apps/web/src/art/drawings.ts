@@ -5,6 +5,7 @@ import arch from "./svg/arco.svg";
 import scales from "./svg/balanza.svg";
 import mouth from "./svg/boca.svg";
 import greenArrows from "./svg/brote.svg";
+import bell from "./svg/campana.svg";
 import lock from "./svg/candado.svg";
 import cherry from "./svg/cereza.svg";
 import spark from "./svg/chispa.svg";
@@ -15,9 +16,11 @@ import straighten from "./svg/enderezar.svg";
 import broom from "./svg/escoba.svg";
 import spiral from "./svg/espiral.svg";
 import star from "./svg/estrella.svg";
+import lantern from "./svg/farol.svg";
 import flower from "./svg/flor.svg";
 import heron from "./svg/garza.svg";
 import turn from "./svg/girar.svg";
+import igloo from "./svg/iglu.svg";
 import redArrows from "./svg/llama.svg";
 import key from "./svg/llave.svg";
 import rain from "./svg/lluvia.svg";
@@ -40,6 +43,7 @@ import hourglass from "./svg/reloj.svg";
 import sun from "./svg/sol.svg";
 import trident from "./svg/tridente.svg";
 import wind from "./svg/viento.svg";
+import yoyo from "./svg/yoyo.svg";
 
 export const pictures: Record<Card.Kind, string> = {
   Arch: arch,
@@ -70,6 +74,10 @@ export const pictures: Record<Card.Kind, string> = {
   Spark: spark,
   Top: top,
   Trident: trident,
+  Bell: bell,
+  Lantern: lantern,
+  Yoyo: yoyo,
+  Igloo: igloo,
 };
 
 /** The small signs that costs and effects are written with. */

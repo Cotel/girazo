@@ -46,7 +46,7 @@ const firstRound = [
   turn(1),
   turn(5),
   end,
-  cases.AddCard.make({ kind: "Lightning" }),
+  cases.AddCard.make({ kind: "Igloo" }),
 ];
 
 const read = (path: string) =>
@@ -117,9 +117,9 @@ describe("game history", () => {
         assert.isTrue(saved.marked);
         assert.strictEqual(saved.results.ending, "GaveUp");
         assert.deepStrictEqual(saved.results.rounds[0], {
-          added: "Lightning",
+          added: "Igloo",
           goal: 22,
-          offer: ["Heron", "Spring", "Lightning"],
+          offer: ["Rain", "Moon", "Igloo"],
           shop: { discarded: [], spent: 0 },
           surplus: 7,
           turns: Array.map([11, 14, 21, 29], (points) => ({

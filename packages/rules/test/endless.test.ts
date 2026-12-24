@@ -30,6 +30,8 @@ describe("Bow, Flame and Cherry", () => {
     { company: ["GreenArrows", "Flower"], points: 40 },
     { company: ["Cherry", "Flower", "Star"], points: 40 },
     { company: ["Mountain", "Eye", "Wave"], points: 60 },
+    { company: ["Yoyo", "Yoyo", "Bell"], points: 30 },
+    { company: ["Yoyo", "Lantern", "Igloo"], points: 30 },
   ])(
     "always end their turn with $company and $points points",
     ({ company, points }) => {

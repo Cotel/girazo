@@ -49,8 +49,42 @@ export const looksOf = (kind: Card.Kind): readonly Look[] =>
 const stars = (amount: number, look: Look) =>
   amount === 0 ? [] : Array.replicate(look, amount);
 
-/** Up to eight more cards: how many are upright, and whether they are held. */
-export const companies = Array.flatMap(
+/**
+ * They act on what happens to others, so a Star cannot stand for them. Between
+ * them they see every happening, and Yoyo makes the most of them.
+ */
+const watchers = Array.map(
+  ["Bell", "Igloo", "Lantern", "Yoyo"] as const,
+  (kind) => ({ ...upright, kind })
+);
+
+const watcherCompanies = Array.flatMap(watchers, (watcher) => {
+  const tiltedWatcher = { ...watcher, upright: false };
+
+  return [
+    [watcher],
+    [tiltedWatcher],
+    stars(Round.CAPACITY - 2, watcher),
+    stars(Round.CAPACITY - 2, tiltedWatcher),
+  ];
+});
+
+/** As much as one move can set off: every Yoyo follows, and the Bells ring. */
+const chain = [
+  ...stars(3, { ...tilted, kind: "Yoyo" }),
+  ...stars(2, { ...tilted, kind: "Bell" }),
+  { ...tilted, kind: "Igloo" as const },
+  { ...upright, kind: "Lantern" as const },
+];
+
+const oneOfEach: readonly Look[] = [
+  { ...tilted, kind: "Yoyo" },
+  { ...tilted, kind: "Bell" },
+  { ...tilted, kind: "Igloo" },
+  { ...upright, kind: "Lantern" },
+];
+
+const starCompanies = Array.flatMap(
   Array.range(0, Round.CAPACITY - 1),
   (size) =>
     Array.flatMap(Array.range(0, size), (standing) => {
@@ -66,8 +100,13 @@ export const companies = Array.flatMap(
     })
 );
 
+export const companies = [...starCompanies, ...watcherCompanies, chain];
+
 /** From no more cards to a full table, once the card and its target are in. */
 export const fewCompanies = [
+  // A whole chain has too many ways to pay Sprout with it.
+  oneOfEach,
+  stars(Round.CAPACITY - 2, { ...tilted, kind: "Yoyo" }),
   [],
   stars(1, upright),
   stars(3, tilted),

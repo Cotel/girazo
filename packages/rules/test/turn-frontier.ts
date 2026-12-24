@@ -3,6 +3,7 @@ import { Array, Option, Order } from "effect";
 import * as Card from "../src/card.ts";
 import * as Round from "../src/round.ts";
 import { isMidway, rankOf } from "./best-score.ts";
+import { rankQueue } from "./rank-queue.ts";
 
 const read = (key: string, index: number) => {
   const code = key.codePointAt(index);
@@ -17,7 +18,7 @@ const read = (key: string, index: number) => {
 // A single Moon turn reaches 34 million tables. Keep one character per card
 // and rebuild the round only when its rank comes up. IDs are local to a table.
 export const turnFrontier = (start: Round.Round) => {
-  const ranks: (Map<string, number> | undefined)[] = [];
+  const queue = rankQueue<Map<string, number>>();
   const poses = new Map<string, number>();
   const templates: Card.Card[][] = [];
 
@@ -77,14 +78,11 @@ export const turnFrontier = (start: Round.Round) => {
       ...Array.sort(codes, Order.Number)
     );
 
-    const rank = rankOf(round);
-    const layer = ranks[rank] ?? new Map<string, number>();
+    const layer = queue.layerAt(rankOf(round), () => new Map());
 
     if ((layer.get(key) ?? -1) < points) {
       layer.set(key, points);
     }
-
-    ranks[rank] = layer;
   };
 
   const restore = (key: string, points: number): Round.Round => {
@@ -139,13 +137,9 @@ export const turnFrontier = (start: Round.Round) => {
   return {
     keep,
     *visit() {
-      for (const [rank, layer] of ranks.entries()) {
-        if (layer) {
-          for (const [key, points] of layer) {
-            yield restore(key, points);
-          }
-
-          ranks[rank] = undefined;
+      for (const layer of queue.visit()) {
+        for (const [key, points] of layer) {
+          yield restore(key, points);
         }
       }
     },

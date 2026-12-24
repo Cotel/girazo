@@ -19,7 +19,7 @@ About 20 seconds. `bun run check` runs it too, so every commit does.
 It does not play whole turns. It plays single moves with `Round.play` and checks the steps of an argument that holds for a turn of any length:
 
 1. The price never falls, and paying raises it by one.
-2. Between two payments, every move raises `rankOf`, which has a top at each price. Only so many moves fit.
+2. Between two payments, every move raises `rankOf`, which has a top at each price. Only so many moves fit. A Yoyo stands up for free, but only behind another card: it comes last in the rank, so what stood the other one up has to raise it by more. Bow does, because it leaves less weight or fewer Bows.
 3. What a move scores has a maximum that does not grow with the price or the points, and the multiplier takes a few values only.
 4. From price 11 on (`POINTS_ONLY`), no table has enough cards to pay with, so each payment takes the price in points.
 
@@ -30,12 +30,12 @@ What is scored between two payments has a fixed ceiling and the price keeps risi
 | Part | Scope |
 | --- | --- |
 | One card | Every kind in every pose, with 0 to 8 more cards, all the mixes of upright and tilted, held or not |
-| A card and its target | Every kind with `Card.hasTargets`, plain, aimed at every kind in every pose, in 5 companies |
+| A card and its target | Every kind with `Card.hasTargets`, plain, aimed at every kind in every pose, in 7 companies |
 | Any mix | 3,000 random tables with a fixed seed, up to 9 cards |
 
 Prices 1, 2, 3, 9, 10, 11 and 1000, and random ones from 1 to 14.
 
-In the first two parts the other cards are Stars. The random part checks that this is enough: it swaps the cards that take no part for Stars and asks for the same score and price.
+In the first two parts the other cards are Stars, and the cards that act on what happens to others: alone, filling the table, and all of them in one chain. The random part checks that this is enough: it swaps the cards that take no part for Stars and asks for the same score and price. Bell, Igloo, Lantern and Yoyo always take part.
 
 ## What it leaves out
 

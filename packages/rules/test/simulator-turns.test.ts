@@ -48,7 +48,7 @@ describe("random turns with all 20 cards", () => {
   }, 120_000);
 });
 
-describe("random turns with all 28 cards", () => {
+describe("random turns with 28 cards", () => {
   it("give the same best score and tables as the simulator", () => {
     for (const { expected, index, round } of Array.take(simulatedToday, 120)) {
       assert.deepStrictEqual(bestTurn(round), expected, `turn ${index}`);

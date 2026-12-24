@@ -68,6 +68,7 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
       },
     ],
   }),
+  Bell: () => plainFace("Bell", "+3"),
   Broom: (terms) => ({
     caption: cards.captions.Broom,
     hasCorner: false,
@@ -128,6 +129,8 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
   Eye: () => plainFace("Eye", "+2"),
   Flower: () => plainFace("Flower", cards.flowerGain),
   Heron: () => plainFace("Heron", "+4"),
+  Igloo: () => plainFace("Igloo", "+3"),
+  Lantern: () => plainFace("Lantern", "+4"),
   Lightning: () => ({
     caption: cards.captions.Lightning,
     hasCorner: false,
@@ -223,6 +226,7 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
       },
     ],
   }),
+  Yoyo: () => plainFace("Yoyo", "+2"),
 };
 
 const paidWith: Record<Card.Payment, Glyph> = {

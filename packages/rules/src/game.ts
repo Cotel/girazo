@@ -21,13 +21,14 @@ export const GameSchema = Schema.Struct({
     Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
   ),
   /**
-   * Saves without this field shuffled the original twelve rewards. Only the
-   * games with all of them have a shop.
+   * Saves without this field shuffled the original twelve rewards. The games
+   * dealt from Flame, Bow and Sprout on have a shop.
    */
   rewardCount: Schema.optionalKey(
     Schema.Literals([
       Card.rewardsBeforeBubble.length,
       Card.rewardsBeforeShop.length,
+      Card.rewardsBeforePassives.length,
       Card.RewardSchema.literals.length,
     ])
   ),
@@ -59,8 +60,12 @@ const tradeOf = ({ rewardCount }: Game): Run.Trade => {
     return oldTrade(Card.rewardsBeforeBubble);
   }
 
-  return rewardCount === Card.rewardsBeforeShop.length
-    ? oldTrade(Card.rewardsBeforeShop)
+  if (rewardCount === Card.rewardsBeforeShop.length) {
+    return oldTrade(Card.rewardsBeforeShop);
+  }
+
+  return rewardCount === Card.rewardsBeforePassives.length
+    ? { hasShop: true, rewards: Card.rewardsBeforePassives }
     : Run.currentTrade;
 };
 

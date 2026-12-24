@@ -151,7 +151,13 @@ const actorsOf = ({ before, move }: Played): readonly Card.Id[] => [
   ...(isMidway(before.phase) ? [before.phase.source] : []),
 ];
 
-/** The same move, with a Star in place of every card that takes no part. */
+const isPassive = ({ kind }: Card.Card) =>
+  kind === "Yoyo" || Card.isWatcher(kind);
+
+/**
+ * The same move, with a Star in place of every card that takes no part. Those
+ * that act on what happens to others always take part.
+ */
 export const isSameAmongStars = (played: Played) => {
   const { before, move, step } = played;
   const actors = actorsOf(played);
@@ -159,7 +165,9 @@ export const isSameAmongStars = (played: Played) => {
   const among: Round.Round = {
     ...before,
     table: Array.map(before.table, (card) =>
-      Array.contains(actors, card.id) ? card : { ...card, kind: "Star" }
+      Array.contains(actors, card.id) || isPassive(card)
+        ? card
+        : { ...card, kind: "Star" }
     ),
   };
 

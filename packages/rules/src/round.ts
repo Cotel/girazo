@@ -1,4 +1,4 @@
-import { Array, Data, Option, pipe, Result, Schema } from "effect";
+import { Array, Data, Option, pipe, Predicate, Result, Schema } from "effect";
 
 import * as Card from "./card.ts";
 import * as Move from "./move.ts";
@@ -72,6 +72,14 @@ const LARGE_KEY_POINTS = 5;
 const SPARK_POINTS = 2;
 
 const HERON_POINTS = 4;
+
+const BELL_POINTS = 3;
+
+const LANTERN_POINTS = 4;
+
+const YOYO_POINTS = 2;
+
+const IGLOO_POINTS = 3;
 
 const BROOM_POINTS = 7;
 
@@ -155,6 +163,16 @@ export type Happening = Data.TaggedEnum<{
   Frozen: { readonly card: Card.Id };
   Locked: { readonly card: Card.Id };
   Cloned: { readonly card: Card.Id; readonly from: Card.Id };
+  /** What a card scores for what happened to others, all of it together. */
+  Reacted: {
+    readonly card: Card.Id;
+    readonly kind: Card.Watcher;
+    readonly points: number;
+    /** How many happenings it scored for. */
+    readonly times: number;
+  };
+  /** Yoyo, straightened behind another card. */
+  Rebounded: { readonly card: Card.Id };
   Removed: { readonly card: Card.Id };
   Scored: { readonly card: Card.Id; readonly points: number };
   Spent: { readonly card: Card.Id; readonly points: number };
@@ -469,6 +487,7 @@ type TurningScore = (round: Round, source: Card.Id) => number;
 /** Points a card gives when tilted, not counting what Cherry multiplies. */
 const basePoints: Record<Card.Kind, TurningScore> = {
   Arch: () => 0,
+  Bell: () => BELL_POINTS,
   Broom: () => 0,
   Bubble: () => 0,
   Butterfly: () => 0,
@@ -482,7 +501,9 @@ const basePoints: Record<Card.Kind, TurningScore> = {
   },
   GreenArrows: () => 0,
   Heron: () => HERON_POINTS,
+  Igloo: () => IGLOO_POINTS,
   Key: () => 0,
+  Lantern: () => LANTERN_POINTS,
   Lightning: () => LIGHTNING_POINTS,
   Moon: (round) => 2 + 2 * heldCards(round).length,
   // The one being tilted is upright until now: it does not count.
@@ -507,6 +528,7 @@ const basePoints: Record<Card.Kind, TurningScore> = {
   Wave: () => WAVE_POINTS,
   Wind: (round, source) =>
     Array.isReadonlyArrayEmpty(aimTargets(round, source)) ? WIND_POINTS : 0,
+  Yoyo: () => YOYO_POINTS,
 };
 
 /** Points a card would give if tilted now, counting the table as it is. */
@@ -710,7 +732,7 @@ const turnCard = (round: Round, id: Card.Id): Result.Result<Step, Refusal> => {
           ...scored.happenings,
           ...followed.happenings,
         ],
-        round: settle(followed.round),
+        round: followed.round,
       };
     })
   );
@@ -1011,7 +1033,7 @@ const straighten = (
       ...standing.happenings,
       ...scored.happenings,
     ],
-    round: settle({
+    round: {
       ...scored.round,
       phase: PhaseSchema.cases.Straightening.make({
         left: phase.left - 1,
@@ -1019,7 +1041,7 @@ const straighten = (
         source: phase.source,
       }),
       price: round.price + 1,
-    }),
+    },
   });
 };
 
@@ -1084,7 +1106,125 @@ const endTurn = (round: Round): Result.Result<Step, Refusal> => {
   });
 };
 
-export const play = (
+/** Yoyo follows any other card up, unless something holds it down. */
+export const rebounds = (round: Round, card: Card.Card) =>
+  card.kind === "Yoyo" && canBeStraightened(round, card);
+
+/**
+ * One Yoyo standing up behind a card finds every other Yoyo already up, so a
+ * single pass is enough.
+ */
+const rebound = ({ happenings, round }: Step): Step => {
+  const followers = Array.some(happenings, Happened.$is("Straightened"))
+    ? Array.filter(round.table, (card) => rebounds(round, card))
+    : [];
+
+  const ids = Array.map(followers, ({ id }) => id);
+
+  return {
+    happenings: [
+      ...happenings,
+      ...Array.map(ids, (card) => Happened.Rebounded({ card })),
+    ],
+    round: {
+      ...round,
+      table: updateCards(round, ids, (card) => ({ ...card, upright: true })),
+    },
+  };
+};
+
+const isStraightening = Predicate.or(
+  Happened.$is("Straightened"),
+  Happened.$is("Rebounded")
+);
+
+interface Watch {
+  readonly points: number;
+  /** `before` is the table as the move found it. */
+  readonly sees: (before: Round, happening: Happening) => boolean;
+  readonly worksTilted: boolean;
+}
+
+const watches: Record<Card.Watcher, Watch> = {
+  Bell: {
+    points: 1,
+    sees: (_before, happening) => isStraightening(happening),
+    worksTilted: true,
+  },
+  // Paying with ice or locking may take a card already held: that is no news.
+  Igloo: {
+    points: 3,
+    sees: (before, happening) =>
+      Option.exists(
+        findCard(before, happening.card),
+        (card) =>
+          (Happened.$is("Frozen")(happening) &&
+            !Card.isFrozen(card, before.turn)) ||
+          (Happened.$is("Locked")(happening) && !card.isLocked)
+      ),
+    worksTilted: true,
+  },
+  Lantern: {
+    points: 1,
+    sees: (_before, happening) => Happened.$is("Turned")(happening),
+    worksTilted: false,
+  },
+};
+
+/** What a card scores for what others went through, if it scores at all. */
+const reaction = (
+  before: Round,
+  { happenings }: Step,
+  { id, kind, upright }: Card.Card
+) =>
+  pipe(
+    Option.liftPredicate(kind, Card.isWatcher),
+    Option.filter((watcher) => upright || watches[watcher].worksTilted),
+    Option.map((watcher) => {
+      const { points, sees } = watches[watcher];
+
+      const seen = Array.filter(
+        happenings,
+        (happening) => happening.card !== id && sees(before, happening)
+      );
+
+      return Happened.Reacted({
+        card: id,
+        kind: watcher,
+        points: points * seen.length,
+        times: seen.length,
+      });
+    }),
+    Option.filter(({ times }) => times > 0)
+  );
+
+/** What the other cards do about a move. Cherry has no part in it. */
+const react = (before: Round, step: Step): Step => {
+  const rebounded = rebound(step);
+  const { happenings, round } = rebounded;
+
+  const reactions = pipe(
+    round.table,
+    // What the move itself brought was not there to see it.
+    Array.filter(({ id }) => Option.isSome(findCard(before, id))),
+    Array.map((card) => reaction(before, rebounded, card)),
+    Array.getSomes
+  );
+
+  return {
+    happenings: [...happenings, ...reactions],
+    round: {
+      ...round,
+      points: Array.reduce(
+        reactions,
+        round.points,
+        (sum, { points }) => sum + points
+      ),
+    },
+  };
+};
+
+const playAlone = (
   round: Round,
   move: Move.Move
 ): Result.Result<Step, Refusal> =>
@@ -1100,4 +1240,15 @@ export const play = (
     StraightenFree: ({ target }) => straightenFree(round, target),
     StraightenItself: ({ card }) => straightenItself(round, card),
     Turn: ({ card }) => turnCard(round, card),
+  });
+
+/** The points of the reactions come in time to pay for the next card. */
+export const play = (
+  round: Round,
+  move: Move.Move
+): Result.Result<Step, Refusal> =>
+  Result.map(playAlone(round, move), (step) => {
+    const reacted = react(round, step);
+
+    return { ...reacted, round: settle(reacted.round) };
   });

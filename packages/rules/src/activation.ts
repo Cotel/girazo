@@ -112,58 +112,187 @@ export const targets = (
         )
       );
 
-/** What the points in hand leave to pay for, if points are what pays. */
-const missingPoints = (
-  round: Round.Round,
-  { amount, source }: Pick<Plan, "amount" | "source">
-) => {
-  const { points, price } = round;
+interface Played {
+  readonly after: Round.Round;
+  readonly happenings: readonly Round.Happening[];
+  readonly planned: readonly Move.Move[];
+}
 
-  return Option.contains(paymentOf(round, source), "Points")
-    ? Math.max(0, totalFor("Points", { amount, price }) - points)
-    : 0;
+const playMoves = (
+  round: Round.Round,
+  planned: readonly Move.Move[]
+): Option.Option<Played> => {
+  const played = Array.reduce(
+    planned,
+    Option.some<Round.Step>({ happenings: [], round }),
+    (current: Option.Option<Round.Step>, move) =>
+      Option.gen(function* playNext() {
+        const before = yield* current;
+        const step = yield* Result.getSuccess(Round.play(before.round, move));
+
+        return {
+          happenings: [...before.happenings, ...step.happenings],
+          round: step.round,
+        };
+      })
+  );
+
+  return Option.map(played, ({ happenings, round: after }) => ({
+    after,
+    happenings,
+    planned,
+  }));
 };
 
-/** Spring and Top score when straightened, and that can pay for the next one. */
-const funders = (
+/** Its options are also written while it cannot be used. */
+const readyToTurn = (round: Round.Round, source: Card.Id): Round.Round => ({
+  ...round,
+  phase: Round.PhaseSchema.cases.Playing.make({}),
+  table: Array.map(round.table, (card) =>
+    card.id === source
+      ? { ...card, maybeFreeze: Option.none(), upright: true }
+      : card
+  ),
+});
+
+const straightenWithPoints = (
   round: Round.Round,
-  plan: Pick<Plan, "amount" | "source">
-): readonly Card.Id[] => {
-  const turned = { ...round, table: tableAfterTurning(round, plan.source) };
-  const missing = missingPoints(round, plan);
-
-  return plan.amount === 2 && round.points >= round.price
-    ? Array.filter(targets(round, plan.source), (id) =>
-        Option.exists(
-          Round.findCard(turned, id),
-          (card) => Round.returnPoints(turned, card) >= missing
-        )
-      )
-    : [];
-};
-
-/** Flame can pay for its second target with what the first one scores. */
-export const requiresFunder = (round: Round.Round, plan: Plan) =>
-  plan.amount === 2 && missingPoints(round, plan) > 0;
-
-const hasFunder = (
-  round: Round.Round,
-  plan: Plan,
+  source: Card.Id,
   chosen: readonly Card.Id[]
 ) =>
-  Array.isReadonlyArrayNonEmpty(
-    Array.intersection(chosen, funders(round, plan))
+  playMoves(readyToTurn(round, source), [
+    cases.Turn.make({ card: source }),
+    ...Array.map(chosen, (target) =>
+      cases.Straighten.make({ payWith: [], target })
+    ),
+  ]);
+
+/**
+ * Whether points pay for these, in this order. Tilting the card and each one
+ * that stands up may score, and that pays for the next one.
+ */
+const pointsReach = (
+  round: Round.Round,
+  source: Card.Id,
+  chosen: readonly Card.Id[]
+) => Option.isSome(straightenWithPoints(round, source, chosen));
+
+const isYoyo = (round: Round.Round, id: Card.Id) =>
+  Option.exists(Round.findCard(round, id), ({ kind }) => kind === "Yoyo");
+
+/**
+ * Whether the first can be straightened and then the second. A Yoyo stands up
+ * behind the first, so it can only go before.
+ */
+const goesBefore = (
+  round: Round.Round,
+  source: Card.Id,
+  [first, second]: readonly [Card.Id, Card.Id]
+) => {
+  if (Option.contains(paymentOf(round, source), "Points")) {
+    return pointsReach(round, source, [first, second]);
+  }
+
+  return !isYoyo(round, second);
+};
+
+const goTogether = (
+  round: Round.Round,
+  source: Card.Id,
+  [one, other]: readonly [Card.Id, Card.Id]
+) =>
+  one !== other &&
+  (goesBefore(round, source, [one, other]) ||
+    goesBefore(round, source, [other, one]));
+
+const partnersOf = (round: Round.Round, source: Card.Id, id: Card.Id) =>
+  Array.filter(targets(round, source), (other) =>
+    goTogether(round, source, [id, other])
+  );
+
+/** Targets that can go first, with another one left to go second. */
+const openers = (round: Round.Round, source: Card.Id): readonly Card.Id[] => {
+  const all = targets(round, source);
+
+  return Array.filter(all, (id) =>
+    Array.some(
+      all,
+      (other) => other !== id && goesBefore(round, source, [id, other])
+    )
+  );
+};
+
+/** Targets that points can start with, and still pay for the rest. */
+const affordable = (
+  round: Round.Round,
+  { amount, source }: Pick<Plan, "amount" | "source">
+) =>
+  amount === 2
+    ? openers(round, source)
+    : Array.filter(targets(round, source), (id) =>
+        pointsReach(round, source, [id])
+      );
+
+/** Whether there are points for a second target after straightening this one. */
+const funds = (round: Round.Round, source: Card.Id, first: Card.Id) =>
+  Option.exists(
+    straightenWithPoints(round, source, [first]),
+    ({ after }) => after.points >= after.price
+  );
+
+/**
+ * Flame can pay for its second target with what the first one scores, but not
+ * with any first one.
+ */
+export const requiresFunder = (round: Round.Round, { amount, source }: Plan) =>
+  amount === 2 &&
+  Option.contains(paymentOf(round, source), "Points") &&
+  !Array.every(targets(round, source), (id) => funds(round, source, id));
+
+/**
+ * What other cards score while this plan is carried out: it helps to pay for
+ * it. Unlike the prize, no card says so.
+ */
+export const pointsFromOthers = (
+  round: Round.Round,
+  { source, targets: chosen }: Plan
+) =>
+  pipe(
+    [chosen, Array.reverse(chosen), []],
+    Array.findFirst((order) => straightenWithPoints(round, source, order)),
+    Option.match({
+      onNone: () => 0,
+      onSome: ({ happenings }) =>
+        Array.reduce(
+          Array.filter(happenings, Round.Happened.$is("Reacted")),
+          0,
+          (sum, { points }) => sum + points
+        ),
+    })
   );
 
 /** With both chosen the next pick replaces the first, so only the last stays. */
-export const targetOptions = (round: Round.Round, plan: Plan) => {
-  const last = Array.takeRight(plan.targets, 1);
+export const targetOptions = (
+  round: Round.Round,
+  { amount, source, targets: chosen }: Plan
+) => {
+  const all = targets(round, source);
 
-  return requiresFunder(round, plan) &&
-    Array.isReadonlyArrayNonEmpty(last) &&
-    !hasFunder(round, plan, last)
-    ? funders(round, plan)
-    : targets(round, plan.source);
+  if (amount !== 2) {
+    return all;
+  }
+
+  return Option.match(Array.last(chosen), {
+    onNone: () =>
+      Array.filter(all, (id) =>
+        Array.isReadonlyArrayNonEmpty(partnersOf(round, source, id))
+      ),
+    onSome: (last) => {
+      const partners = partnersOf(round, source, last);
+
+      return partners.length === all.length - 1 ? all : partners;
+    },
+  });
 };
 
 /** Cards that can pay once these targets are chosen. */
@@ -196,13 +325,21 @@ export const cardsToPay = (round: Round.Round, { amount, source }: Plan) =>
     })
   );
 
+const fitTogether = (
+  round: Round.Round,
+  { source, targets: [one, other] }: Plan
+) =>
+  one === undefined ||
+  other === undefined ||
+  goTogether(round, source, [one, other]);
+
 export const isComplete = (round: Round.Round, plan: Plan) =>
   plan.targets.length === plan.amount &&
   plan.payWith.length === cardsToPay(round, plan) &&
   (plan.amount !== 0 ||
     !Option.contains(aimOf(round, plan.source), "Turning") ||
     Array.isReadonlyArrayEmpty(targets(round, plan.source))) &&
-  (!requiresFunder(round, plan) || hasFunder(round, plan, plan.targets));
+  fitTogether(round, plan);
 
 type FindObstacle = (
   round: Round.Round,
@@ -246,9 +383,12 @@ const paymentObstacle: Record<Means, FindObstacle> = {
   Cloning: () => Option.none(),
   Locking: () => Option.none(),
   Points: (round, source, { amount, total }) =>
-    Array.isReadonlyArrayEmpty(funders(round, { amount, source }))
-      ? fewPoints(round, total)
-      : Option.none(),
+    pipe(
+      Obstructed.FewPoints({ points: round.points, total }),
+      Option.liftPredicate(() =>
+        Array.isReadonlyArrayEmpty(affordable(round, { amount, source }))
+      )
+    ),
   Removing: (round, source, { amount, total }) =>
     Option.map(missingCards(round, source, total + amount), (missing) =>
       Obstructed.FewRemovable({ amount, missing, total })
@@ -259,6 +399,14 @@ const paymentObstacle: Record<Means, FindObstacle> = {
 };
 
 type Unchecked = Omit<Choice, "maybeObstacle">;
+
+/** Straightening one Yoyo brings up the rest: they count as a single target. */
+const countTogether = (round: Round.Round, source: Card.Id) => {
+  const found = targets(round, source);
+  const yoyos = Array.filter(found, (id) => isYoyo(round, id)).length;
+
+  return found.length - Math.max(0, yoyos - 1);
+};
 
 const obstacle = (
   round: Round.Round,
@@ -273,7 +421,7 @@ const obstacle = (
     return fullTable(round);
   }
 
-  const found = targets(round, source).length;
+  const found = countTogether(round, source);
 
   return found < amount
     ? Option.some(Obstructed.FewTargets({ found }))
@@ -374,10 +522,13 @@ export const fill = (round: Round.Round, plan: Plan): Plan => {
 
   const chosen = possible.length === plan.amount ? possible : plan.targets;
 
-  if (requiresFunder(round, plan) && !hasFunder(round, plan, chosen)) {
-    const able = funders(round, plan);
+  if (requiresFunder(round, plan)) {
+    const able = openers(round, plan.source);
 
-    if (able.length === 1) {
+    if (
+      able.length === 1 &&
+      Array.isReadonlyArrayEmpty(Array.intersection(able, chosen))
+    ) {
       return { ...plan, targets: [...able, ...chosen] };
     }
   }
@@ -404,44 +555,28 @@ const costOf = (round: Round.Round, source: Card.Id, index: number) =>
 
 /**
  * What pays for each target. One that pays has to do it for itself: frozen by
- * an earlier payment, it could no longer be straightened.
+ * an earlier payment, it could no longer be straightened. A Yoyo pays last, to
+ * stand up behind the first target before the ice holds it.
  */
 const payments = (
   round: Round.Round,
   { payWith, source, targets: chosen }: Plan
 ): readonly (readonly Card.Id[])[] => {
-  const others = Array.difference(payWith, chosen);
+  const [yoyos, others] = Array.partition(
+    Array.difference(payWith, chosen),
+    (id) => (isYoyo(round, id) ? Result.succeed(id) : Result.fail(id))
+  );
+
+  const ordered = [...others, ...yoyos];
 
   const [, shares] = Array.mapAccum(chosen, 0, (used, target, index) => {
     const own = Array.contains(payWith, target) ? [target] : [];
     const next = used + costOf(round, source, index) - own.length;
 
-    return [next, [...own, ...others.slice(used, next)]];
+    return [next, [...own, ...ordered.slice(used, next)]];
   });
 
   return shares;
-};
-
-interface Played {
-  readonly after: Round.Round;
-  readonly planned: readonly Move.Move[];
-}
-
-const playMoves = (
-  round: Round.Round,
-  planned: readonly Move.Move[]
-): Option.Option<Played> => {
-  const played: Result.Result<Round.Round, Round.Refusal> = Array.reduce(
-    planned,
-    Result.succeed(round),
-    (current: Result.Result<Round.Round, Round.Refusal>, move) =>
-      Result.map(
-        Result.flatMap(current, (before) => Round.play(before, move)),
-        (step) => step.round
-      )
-  );
-
-  return Option.map(Result.getSuccess(played), (after) => ({ after, planned }));
 };
 
 const byMostPoints = Order.mapInput(

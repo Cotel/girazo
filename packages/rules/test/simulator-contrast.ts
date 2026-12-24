@@ -9,7 +9,7 @@ const runsHeavy = process.argv[2] === "heavy";
 const isToday = process.argv[4] === "today";
 
 // The normal check runs even and odd turns in parallel. "today" as the third
-// argument checks the turns with all 28 cards instead of the older ones.
+// argument checks the turns with 28 cards instead of the older ones.
 const [part = 0, parts = 1] = runsHeavy
   ? []
   : Array.map(process.argv.slice(2), Number);

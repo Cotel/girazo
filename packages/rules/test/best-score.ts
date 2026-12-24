@@ -3,6 +3,7 @@ import { Array, Option, Order, pipe, Result } from "effect";
 import * as Card from "../src/card.ts";
 import * as Move from "../src/move.ts";
 import * as Round from "../src/round.ts";
+import { rankQueue } from "./rank-queue.ts";
 
 const { cases } = Move.MoveSchema;
 
@@ -146,9 +147,11 @@ const keyOf = (round: Round.Round) => {
 
 const upTo = (limit: number) => limit + 1;
 
-const UPRIGHT_STEP = 2;
+const YOYO_STEP = 2;
 
-const SIZE_STEP = UPRIGHT_STEP * upTo(Round.CAPACITY);
+const BOW_STEP = YOYO_STEP * upTo(Round.CAPACITY);
+
+const SIZE_STEP = BOW_STEP * upTo(Round.CAPACITY);
 
 const WEIGHT_STEP = SIZE_STEP * upTo(Round.CAPACITY);
 
@@ -159,8 +162,15 @@ const LEVEL_STEP = WEIGHT_STEP * upTo(HEAVIEST * Round.CAPACITY);
 /** More cards than any deck has left. */
 const LARGEST_PILE = 20;
 
-/** An upright card weighs more than the upright cards it can give way to. */
+/**
+ * An upright card weighs more than the upright cards it can give way to. Yoyo
+ * weighs nothing: any number of them may stand up behind another card.
+ */
 const weightOf = ({ kind }: Card.Card) => {
+  if (kind === "Yoyo") {
+    return 0;
+  }
+
   if (kind === "Arch" || kind === "Butterfly") {
     return HEAVIEST;
   }
@@ -174,6 +184,10 @@ const weightOf = ({ kind }: Card.Card) => {
  * upright cards weigh less and less, except when Bow straightens Butterfly or
  * Butterfly clones Bow, which adds a card. Choosing, the source counts as
  * upright until its effect is over.
+ *
+ * Upright Yoyos come last. They only stand up behind a card that was
+ * straightened, which already raised the rank by more: paying raises the price,
+ * and Bow leaves less weight or fewer Bows. Until the next one, they only tilt.
  */
 export const rankOf = (round: Round.Round) => {
   const { drawPile, phase, price, table } = round;
@@ -185,12 +199,14 @@ export const rankOf = (round: Round.Round) => {
 
   const weight = Array.reduce(pending, 0, (sum, card) => sum + weightOf(card));
   const bows = Array.filter(pending, ({ kind }) => kind === "Arch").length;
+  const yoyos = Array.filter(pending, ({ kind }) => kind === "Yoyo").length;
 
   return (
     (price + LARGEST_PILE - drawPile.length) * LEVEL_STEP +
     (HEAVIEST * Round.CAPACITY - weight) * WEIGHT_STEP +
     table.length * SIZE_STEP +
-    (Round.CAPACITY - bows) * UPRIGHT_STEP +
+    (Round.CAPACITY - bows) * BOW_STEP +
+    (Round.CAPACITY - yoyos) * YOYO_STEP +
     (isMidway(phase) ? 1 : 0)
   );
 };
@@ -200,25 +216,21 @@ export const rankOf = (round: Round.Round) => {
  * rank, also those added on the way.
  */
 export const emptyFrontier = () => {
-  const ranks: (Map<string, Round.Round> | undefined)[] = [];
+  const queue = rankQueue<Map<string, Round.Round>>();
 
   return {
     keep: (round: Round.Round, rank: number) => {
-      const tables = ranks[rank] ?? new Map<string, Round.Round>();
+      const tables = queue.layerAt(rank, () => new Map());
       const key = keyOf(round);
       const known = tables.get(key)?.points ?? Number.NEGATIVE_INFINITY;
 
       if (known < round.points) {
         tables.set(key, round);
       }
-
-      ranks[rank] = tables;
     },
     *visit() {
-      // Later moves only increase the rank. Large turns need this memory back.
-      for (const [rank, tables] of ranks.entries()) {
-        yield* tables?.values() ?? [];
-        ranks[rank] = undefined;
+      for (const tables of queue.visit()) {
+        yield* tables.values();
       }
     },
   };
