@@ -1,4 +1,6 @@
 /** What a person can do in the game, one sentence each. */
+import { setTimeout as sleep } from "node:timers/promises";
+
 import * as Rules from "./rules.ts";
 import type { Page } from "./page.ts";
 
@@ -543,8 +545,14 @@ export const steps: Readonly<
   film: { act: film, help: "film NAME CARD [> CARD] [pay CARD]: like play, with ten pictures on the way" },
   "give-up": { act: giveUp, help: "give-up: with its warning" },
   key: {
-    act: (page, name) => acting(() => page.key(name))(page, ""),
-    help: "key NAME: Tab, Enter, Escape, ArrowRight, 1-9, z, t",
+    act: (page, rest) => {
+      const [name = "", again] = rest.split(" ");
+
+      return acting(() =>
+        page.key(name, again === undefined ? undefined : Number(again))
+      )(page, "");
+    },
+    help: "key NAME [MS]: Tab, Enter, Escape, ArrowRight, 1-9, z, t. With MS, twice, that far apart",
   },
   look: { act: (page, card) => page.look(card), help: "look CARD: open its large copy without playing" },
   "new-game": {
@@ -572,7 +580,11 @@ export const steps: Readonly<
   shot: { act: shoot, help: "shot NAME: save a picture of each view" },
   "skip-card": {
     act: (page) =>
-      mustPlay(page, "skip-card", () => page.press(page.words.chooser.skip)),
+      mustPlay(page, "skip-card", async () => {
+        // The button stays off for a second, against double presses.
+        await sleep(1100);
+        await page.press(page.words.chooser.skip);
+      }),
     help: "skip-card: in the shop, go on to the next round without a card",
   },
   "skip-tutorial": {
@@ -580,5 +592,13 @@ export const steps: Readonly<
     help: "skip-tutorial",
   },
   tilt: { act: tilt, help: "tilt CARD: only tap it, without its choice" },
+  twice: {
+    act: (page, rest) => {
+      const [apart = "", ...name] = rest.split(" ");
+
+      return acting(() => page.pressTwice(name.join(" "), Number(apart)))(page, "");
+    },
+    help: "twice MS NAME: like press, and again on the same spot that many milliseconds later",
+  },
   undo: { act: undo, help: "undo: the last play, or the card just removed in the shop" },
 };

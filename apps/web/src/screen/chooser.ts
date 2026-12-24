@@ -29,6 +29,9 @@ const DEAL_MS = 220;
 
 const DEAL_APART_MS = 60;
 
+/** Longer than a slow double click: leaving the shop cannot be undone. */
+const SKIP_REST_MS = 1000;
+
 /** The marked card, offered or from the deck, by its place in the row. */
 type Pick = Data.TaggedEnum<{
   Offered: { readonly index: number; readonly kind: Card.Reward };
@@ -87,6 +90,7 @@ const actionWithoutPick = (fate: Fate.Fate): ActionButton.Action =>
     ? {
         intent: cases.SkipsCard.make({}),
         isReady: true,
+        restMs: SKIP_REST_MS,
         text: chooser.skip,
       }
     : {
@@ -212,7 +216,8 @@ export const make = ({
     element("p", "hold", chooser.hold)
   );
 
-  // You have to choose to go on: Escape cannot leave the game halfway.
+  // You have to choose to go on: Escape cannot leave the game halfway. Where
+  // this event cannot always be cancelled, `closedby` in index.html stops it.
   node.addEventListener("cancel", (event) => {
     event.preventDefault();
   });
@@ -455,9 +460,10 @@ export const make = ({
 
       if (!node.open) {
         open();
-      } else if (hadFocus && !node.contains(document.activeElement)) {
-        // What was pressed is no longer there.
-        confirm.node.focus();
+      } else if (hadFocus) {
+        // What was pressed is gone or says something else: a second Enter must
+        // not press it.
+        title.focus({ preventScroll: true });
       }
     },
   };

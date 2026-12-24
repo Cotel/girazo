@@ -31,6 +31,7 @@ $G stop
 It works when `money` goes down by the price each time, the deck loses the card, `undo` gives both back, and `reload` finds the same three cards. Then `add` one of the three that `state` prints: the next round begins with 0 points and one more card in the deck.
 
 - Going on without a card: `"skip-card" "expect stage=playing points=0"`. To leave a card already marked, press it again: `"pick Eye" "pick Eye"`.
+- Leaving by mistake: the button that goes on without a card stays off for a second each time it appears, because it takes the place of the one that removes. `"pick Eye" "twice 480 Quitar Ojo" "expect stage=shopping"`, and with the keyboard `"remove Eye" "press Devolverla" "key Enter 120" "expect stage=shopping"`. `"key Escape 120" "expect dialog=choice"` checks that Escape does not close the shop.
 - The large copy: `"look Eye" "shot large" "close"`. It must not cover the money nor the button that confirms.
 - With nothing to spend: `$G launch --stage shopping --money 0-7`, then `"pick Eye" "shot short"`. The button says what is missing.
 - From the table itself: `$G launch --turn 4 --points 22-40 --round 1`, then `"end-turn" "expect stage=shopping dialog=choice"`.

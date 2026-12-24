@@ -320,6 +320,49 @@ export const make = async (
     return 0;
   };
 
+  /**
+   * Presses the same spot again that many milliseconds later, whatever is there
+   * by then. Neither press waits for an answer: that would add to the time.
+   */
+  const pressTwice = async (name: string, apart: number) => {
+    const { node } = await named(name);
+    const at = await pointOf(node, name);
+
+    const tap = (clickCount: number) => {
+      const button = { button: "left", clickCount };
+
+      return view.phone
+        ? [
+            send("Input.dispatchTouchEvent", {
+              touchPoints: [at],
+              type: "touchStart",
+            }),
+            send("Input.dispatchTouchEvent", {
+              touchPoints: [],
+              type: "touchEnd",
+            }),
+          ]
+        : [
+            mouse("mousePressed", at, button),
+            mouse("mouseReleased", at, button),
+          ];
+    };
+
+    if (!view.phone) {
+      await mouse("mouseMoved", at);
+    }
+
+    const first = tap(1);
+
+    await sleep(apart);
+    // Half a second is what computers take for a double click.
+    await Promise.all([...first, ...tap(apart < 500 ? 2 : 1)]);
+
+    if (!view.phone) {
+      await mouse("mouseMoved", AWAY);
+    }
+  };
+
   const nodeOf = async (selector: string) => {
     const { root } = await send("DOM.getDocument", { depth: 0 });
 
@@ -500,7 +543,8 @@ export const make = async (
     return path;
   };
 
-  const key = async (name: string) => {
+  /** With `again`, pressed a second time that many milliseconds later. */
+  const key = async (name: string, again?: number) => {
     const codes: Readonly<Record<string, number>> = {
       ArrowDown: 40,
       ArrowLeft: 37,
@@ -521,8 +565,19 @@ export const make = async (
       ...(text === undefined ? {} : { text }),
     };
 
-    await send("Input.dispatchKeyEvent", { ...event, type: "keyDown" });
-    await send("Input.dispatchKeyEvent", { ...event, type: "keyUp" });
+    const strike = () =>
+      ["keyDown", "keyUp"].map((type) =>
+        send("Input.dispatchKeyEvent", { ...event, type })
+      );
+
+    const first = strike();
+
+    if (again !== undefined) {
+      await sleep(again);
+      await Promise.all(strike());
+    }
+
+    await Promise.all(first);
   };
 
   const reload = async () => {
@@ -566,6 +621,7 @@ export const make = async (
     pressAction,
     pressCard,
     pressIn,
+    pressTwice,
     reload,
     rest,
     saved,
