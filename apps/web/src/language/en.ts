@@ -3,7 +3,7 @@ import type * as Card from "@girazo/rules/card";
 import * as Round from "@girazo/rules/round";
 import * as Run from "@girazo/rules/run";
 import * as Shop from "@girazo/rules/shop";
-import { Array } from "effect";
+import { Array, Option } from "effect";
 
 import type { Glyph } from "../art/drawings.ts";
 import { line, sign, text } from "../art/piece.ts";
@@ -11,6 +11,8 @@ import type { Piece } from "../art/piece.ts";
 import * as Plural from "./plural.ts";
 
 const plural = Plural.make("en");
+
+const either = Plural.either("en");
 
 const cards = (amount: number) =>
   plural(amount, { one: `${amount} card`, other: `${amount} cards` });
@@ -183,7 +185,7 @@ const notes: Record<Card.Kind, string> = {
     "While Lantern is untapped, score 1 point whenever another card is tapped.",
   Yoyo: "When another card untaps, Yo-yo untaps too, for free. Not while frozen or locked.",
   Igloo:
-    "Whenever another card is frozen or locked, score 3 points. It doesn’t count if it already was.",
+    "Whenever another card is frozen or locked, score 3 points. Freezing a frozen card or locking a locked one doesn’t count.",
 };
 
 const signs: Record<Glyph, string> = {
@@ -320,8 +322,8 @@ const explainObstacle = Activation.Obstructed.$match({
     found === 0
       ? "The deck is empty"
       : `The deck has ${cards(found)}. You need ${needed}`,
-  FewPoints: ({ points: owned, total }) =>
-    `You have ${points(owned)}. You need ${total}`,
+  FewPoints: ({ needed, points: owned }) =>
+    `You have ${points(owned)}. You need ${needed}`,
   FewRemovable: ({ amount, missing, total }) =>
     `You remove ${total} and untap ${others(amount)}. Counting Mouth, you need ${moreCards(missing)}`,
   FewSpaces: ({ found, needed }) =>
@@ -347,8 +349,8 @@ const nothingToAim: Record<NeedyAim, string> = {
 };
 
 export interface Purchase extends Activation.Bill {
-  /** Points left after paying, if paid in points. */
-  readonly left: number;
+  /** Points left after paying, unless it takes some still to be scored. */
+  readonly maybeLeft: Option.Option<number>;
 }
 
 export interface Deal {
@@ -374,9 +376,12 @@ const deals: Record<Activation.Means, (purchase: Purchase) => Deal> = {
     confirm: "Lock and score",
     cost: "You can’t untap it for the rest of the round.",
   }),
-  Points: ({ amount, left, total }) => ({
+  Points: ({ amount, maybeLeft, total }) => ({
     confirm: `Pay ${total} and untap ${amount}`,
-    cost: `You pay ${points(total)} and have ${left} left.`,
+    cost: Option.match(maybeLeft, {
+      onNone: () => `You pay ${points(total)}.`,
+      onSome: (left) => `You pay ${points(total)} and have ${left} left.`,
+    }),
   }),
   Removing: ({ amount, total }) => ({
     confirm: `Remove ${total} and untap ${amount}`,
@@ -462,7 +467,9 @@ export const en = {
       Straightening: "Choose a card to untap.",
       Sweeping: "Choose another tapped card to remove.",
     } satisfies Record<Card.Aim, string>,
-    funderPayment: "Untap Spring or Top first to pay for the second card.",
+    /** What these score helps to pay for the other one. */
+    startWith: (cardNames: readonly string[]) =>
+      `Start with ${either(cardNames)}.`,
     confirmOrChange: "Confirm or change.",
     deals,
     freeze: (done: number, needed: number) =>

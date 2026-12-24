@@ -3,7 +3,7 @@ import type * as Card from "@girazo/rules/card";
 import * as Round from "@girazo/rules/round";
 import * as Run from "@girazo/rules/run";
 import * as Shop from "@girazo/rules/shop";
-import { Array } from "effect";
+import { Array, Option } from "effect";
 
 import type { Glyph } from "../art/drawings.ts";
 import { line, sign, text } from "../art/piece.ts";
@@ -19,6 +19,8 @@ import type {
 import * as Plural from "./plural.ts";
 
 const plural = Plural.make("es");
+
+const either = Plural.either("es");
 
 const cards = (amount: number) =>
   plural(amount, { one: `${amount} carta`, other: `${amount} cartas` });
@@ -313,8 +315,8 @@ const explainObstacle = Activation.Obstructed.$match({
     found === 0
       ? "No quedan cartas en el mazo"
       : `${plural(found, { one: "Queda", other: "Quedan" })} ${cards(found)} en el mazo. Necesitas ${needed}`,
-  FewPoints: ({ points: owned, total }) =>
-    `Tienes ${points(owned)}. Necesitas ${total}`,
+  FewPoints: ({ needed, points: owned }) =>
+    `Tienes ${points(owned)}. Necesitas ${needed}`,
   FewRemovable: ({ amount, missing, total }) =>
     `Quitas ${total} y enderezas ${others(amount)}. Contando Boca, ${plural(missing, { one: "te falta", other: "te faltan" })} ${cards(missing)}`,
   FewSpaces: ({ found, needed }) =>
@@ -353,9 +355,12 @@ const deals: Record<Activation.Means, (purchase: Purchase) => Deal> = {
     confirm: "Poner candado y sumar",
     cost: "No se podrá enderezar en esta ronda.",
   }),
-  Points: ({ amount, left, total }) => ({
+  Points: ({ amount, maybeLeft, total }) => ({
     confirm: `Pagar ${total} y enderezar ${amount}`,
-    cost: `Pagas ${points(total)}. Te quedarán ${left}.`,
+    cost: Option.match(maybeLeft, {
+      onNone: () => `Pagas ${points(total)}.`,
+      onSome: (left) => `Pagas ${points(total)}. Te quedarán ${left}.`,
+    }),
   }),
   Removing: ({ amount, total }) => ({
     confirm: `Quitar ${total} y enderezar ${amount}`,
@@ -437,7 +442,7 @@ export const es: Catalog = {
       Straightening: "Elige cuál enderezas.",
       Sweeping: "Elige qué otra girada quitas.",
     },
-    funderPayment: "Endereza primero Muelle o Peonza para pagar la segunda.",
+    startWith: (cardNames) => `Empieza por ${either(cardNames)}.`,
     confirmOrChange: "Confirma o cambia.",
     deals,
     freeze: (done, needed) =>

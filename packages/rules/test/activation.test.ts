@@ -428,6 +428,11 @@ describe("Wind and Spring plans", () => {
       [5, null],
     ]);
     assert.deepStrictEqual(Activation.fill(round, plan).targets, [spring]);
+    assert.deepStrictEqual(Activation.requiredFirsts(round, plan), [spring]);
+    assert.deepStrictEqual(
+      Activation.requiredFirsts(round, { ...plan, targets: [spring] }),
+      []
+    );
     assert.deepStrictEqual(
       Activation.targetOptions(round, { ...plan, targets: [star] }),
       [spring]

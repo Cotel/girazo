@@ -27,7 +27,8 @@ export interface Bill {
 /** Why an option cannot be paid for. */
 export type Obstacle = Data.TaggedEnum<{
   FewInPile: { readonly found: number; readonly needed: number };
-  FewPoints: { readonly points: number; readonly total: number };
+  /** `needed`: what is scored on the way counts, so it may be under the cost. */
+  FewPoints: { readonly needed: number; readonly points: number };
   /** The card straightened stays, so it is needed besides the ones removed. */
   FewRemovable: Bill & { readonly missing: number };
   FewSpaces: { readonly found: number; readonly needed: number };
@@ -222,16 +223,52 @@ const openers = (round: Round.Round, source: Card.Id): readonly Card.Id[] => {
   );
 };
 
-/** Targets that points can start with, and still pay for the rest. */
-const affordable = (
+/** The points to start with so that none of these payments falls short. */
+const pointsToStart = (happenings: readonly Round.Happening[]) => {
+  const { lowest } = Array.reduce(
+    happenings,
+    { balance: 0, lowest: 0 },
+    ({ balance, lowest: before }, happening) => {
+      if (!("points" in happening)) {
+        return { balance, lowest: before };
+      }
+
+      const after = Round.Happened.$is("Spent")(happening)
+        ? balance - happening.points
+        : balance + happening.points;
+
+      return { balance: after, lowest: Math.min(before, after) };
+    }
+  );
+
+  return -lowest;
+};
+
+/** The fewest points that pay for that many targets, chosen at best. */
+const fewestPoints = (
   round: Round.Round,
   { amount, source }: Pick<Plan, "amount" | "source">
-) =>
-  amount === 2
-    ? openers(round, source)
-    : Array.filter(targets(round, source), (id) =>
-        pointsReach(round, source, [id])
-      );
+): Option.Option<number> => {
+  const { price } = round;
+  const rich = { ...round, points: totalFor("Points", { amount, price }) };
+  const all = targets(round, source);
+
+  const orders =
+    amount === 2
+      ? Array.flatMap(all, (first) =>
+          Array.map(Array.difference(all, [first]), (second) => [first, second])
+        )
+      : Array.map(all, (id) => [id]);
+
+  return pipe(
+    orders,
+    Array.map((order) => straightenWithPoints(rich, source, order)),
+    Array.getSomes,
+    Array.map(({ happenings }) => pointsToStart(happenings)),
+    Option.liftPredicate(Array.isReadonlyArrayNonEmpty),
+    Option.map((needed) => Math.min(...needed))
+  );
+};
 
 /** Whether there are points for a second target after straightening this one. */
 const funds = (round: Round.Round, source: Card.Id, first: Card.Id) =>
@@ -241,13 +278,29 @@ const funds = (round: Round.Round, source: Card.Id, first: Card.Id) =>
   );
 
 /**
- * Flame can pay for its second target with what the first one scores, but not
- * with any first one.
+ * Flame may need what its first target scores to pay for the second one. These
+ * are the ones to choose from until one of them is chosen. Empty if any two go
+ * together, since they are played in the order that pays.
  */
-export const requiresFunder = (round: Round.Round, { amount, source }: Plan) =>
-  amount === 2 &&
-  Option.contains(paymentOf(round, source), "Points") &&
-  !Array.every(targets(round, source), (id) => funds(round, source, id));
+export const requiredFirsts = (
+  round: Round.Round,
+  { amount, source, targets: chosen }: Plan
+): readonly Card.Id[] => {
+  if (
+    amount !== 2 ||
+    !Option.contains(paymentOf(round, source), "Points") ||
+    Array.some(chosen, (id) => funds(round, source, id))
+  ) {
+    return [];
+  }
+
+  const short = Array.filter(
+    targets(round, source),
+    (id) => !funds(round, source, id)
+  );
+
+  return short.length > 1 ? openers(round, source) : [];
+};
 
 /**
  * What other cards score while this plan is carried out: it helps to pay for
@@ -349,10 +402,10 @@ type FindObstacle = (
 
 const fewPoints = (
   { points }: Round.Round,
-  total: number
+  needed: number
 ): Option.Option<Obstacle> =>
-  points < total
-    ? Option.some(Obstructed.FewPoints({ points, total }))
+  points < needed
+    ? Option.some(Obstructed.FewPoints({ needed, points }))
     : Option.none();
 
 const emptyPile = ({ drawPile }: Round.Round): Option.Option<Obstacle> =>
@@ -382,12 +435,9 @@ const paymentObstacle: Record<Means, FindObstacle> = {
     ),
   Cloning: () => Option.none(),
   Locking: () => Option.none(),
-  Points: (round, source, { amount, total }) =>
-    pipe(
-      Obstructed.FewPoints({ points: round.points, total }),
-      Option.liftPredicate(() =>
-        Array.isReadonlyArrayEmpty(affordable(round, { amount, source }))
-      )
+  Points: (round, source, { amount }) =>
+    Option.flatMap(fewestPoints(round, { amount, source }), (needed) =>
+      fewPoints(round, needed)
     ),
   Removing: (round, source, { amount, total }) =>
     Option.map(missingCards(round, source, total + amount), (missing) =>
@@ -522,15 +572,10 @@ export const fill = (round: Round.Round, plan: Plan): Plan => {
 
   const chosen = possible.length === plan.amount ? possible : plan.targets;
 
-  if (requiresFunder(round, plan)) {
-    const able = openers(round, plan.source);
+  const firsts = requiredFirsts(round, { ...plan, targets: chosen });
 
-    if (
-      able.length === 1 &&
-      Array.isReadonlyArrayEmpty(Array.intersection(able, chosen))
-    ) {
-      return { ...plan, targets: [...able, ...chosen] };
-    }
+  if (firsts.length === 1) {
+    return { ...plan, targets: [...firsts, ...chosen] };
   }
 
   if (chosen.length < plan.amount) {

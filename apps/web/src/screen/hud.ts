@@ -11,6 +11,7 @@ import * as Catalogs from "../language/catalogs.ts";
 import * as Selection from "../selection.ts";
 import * as Session from "../session.ts";
 import * as View from "../view.ts";
+import * as Words from "../words.ts";
 import * as ActionButton from "./action-button.ts";
 import * as Chooser from "./chooser.ts";
 import { byId, dialogById, element, glyph, picture } from "./element.ts";
@@ -27,34 +28,6 @@ const { cases } = View.IntentSchema;
 
 const { words } = Catalogs;
 
-/** What the choice under way takes, and what its button says. */
-const dealOf = (
-  round: Round.Round,
-  plan: Activation.Plan,
-  means: Activation.Means
-) => {
-  const { amount } = plan;
-
-  const total = Option.match(Activation.paymentOf(round, plan.source), {
-    onNone: () => 0,
-    onSome: (payment) =>
-      Activation.totalFor(payment, { amount, price: round.price }),
-  });
-
-  const deal = words.choosing.deals[means]({
-    amount,
-    left:
-      round.points -
-      total +
-      (means === "Points" ? Activation.pointsFromOthers(round, plan) : 0),
-    total,
-  });
-
-  return Activation.requiresFunder(round, plan)
-    ? { ...deal, cost: words.choosing.funderPayment }
-    : deal;
-};
-
 /** What is being chosen, with the words for its payment. */
 const choosing = ({ attention, session }: View.View) =>
   Option.gen(function* choosingWords() {
@@ -68,7 +41,7 @@ const choosing = ({ attention, session }: View.View) =>
     const { kind } = yield* Round.findCard(round, plan.source);
     const means = yield* Activation.meansOf(round, plan.source);
 
-    return { deal: dealOf(round, plan, means), kind, plan };
+    return { deal: Words.deal(words, round, { means, plan }), kind, plan };
   });
 
 /** What can be done once the game is over, main action first. */

@@ -137,3 +137,50 @@ export const explainCloning = (
     )
   );
 };
+
+/** What the choice under way takes, and what its button says. */
+export const deal = (
+  { cards, choosing }: Catalog,
+  round: Round.Round,
+  {
+    means,
+    plan,
+  }: { readonly means: Activation.Means; readonly plan: Activation.Plan }
+) => {
+  const { amount } = plan;
+
+  const total = Option.match(Activation.paymentOf(round, plan.source), {
+    onNone: () => 0,
+    onSome: (payment) =>
+      Activation.totalFor(payment, { amount, price: round.price }),
+  });
+
+  const left =
+    round.points -
+    total +
+    (means === "Points" ? Activation.pointsFromOthers(round, plan) : 0);
+
+  const agreed = choosing.deals[means]({
+    amount,
+    maybeLeft: Option.liftPredicate(left, (points) => points >= 0),
+    total,
+  });
+
+  // Flame picks the only one that can go first: it is told why until both are.
+  const isAiming = plan.targets.length < amount;
+
+  const firsts = pipe(
+    Activation.requiredFirsts(
+      round,
+      isAiming ? { ...plan, targets: [] } : plan
+    ),
+    Array.map((id) => Round.findCard(round, id)),
+    Array.getSomes,
+    Array.map(({ kind }) => cards.names[kind]),
+    Array.dedupe
+  );
+
+  return Array.isReadonlyArrayEmpty(firsts)
+    ? agreed
+    : { ...agreed, cost: choosing.startWith(firsts) };
+};

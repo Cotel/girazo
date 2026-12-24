@@ -12,3 +12,10 @@ export const make = (locale: Locale.Locale) => {
   return (amount: number, { one, other }: Forms) =>
     rules.select(amount) === "one" ? one : other;
 };
+
+/** "A or B", as the language writes it: Spanish says "o" or "u". */
+export const either = (locale: Locale.Locale) => {
+  const list = new Intl.ListFormat(locale, { type: "disjunction" });
+
+  return (names: readonly string[]) => list.format(names);
+};

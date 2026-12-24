@@ -374,6 +374,19 @@ const choicesOf = (round: Round.Round) =>
     )
   );
 
+/** What stops the first card from straightening two. */
+const pairObstacles = (round: Round.Round) =>
+  pipe(
+    Array.take(round.table, 1),
+    Array.flatMap((card) => Activation.choices(round, card)),
+    Array.drop(1),
+    Array.map(({ maybeObstacle }) => maybeObstacle)
+  );
+
+const short = (needed: number, points: number) => [
+  Option.some(Activation.Obstructed.FewPoints({ needed, points })),
+];
+
 describe("choosing with passive cards on the table", () => {
   it("counts the point Lantern gives for tilting Flame", () => {
     const start = tableOf(["RedArrows", "Lantern", ["Star", "tilted"]]);
@@ -403,7 +416,7 @@ describe("choosing with passive cards on the table", () => {
     const plan = Activation.start(id(0), 2);
 
     assert.deepStrictEqual(choicesOf(start), [null, null]);
-    assert.isFalse(Activation.requiresFunder(start, plan));
+    assert.deepStrictEqual(Activation.requiredFirsts(start, plan), []);
     assert.strictEqual(Activation.pointsFromOthers(start, plan), 1);
     assert.strictEqual(
       Activation.pointsFromOthers(start, {
@@ -413,6 +426,62 @@ describe("choosing with passive cards on the table", () => {
       3
     );
   });
+
+  it("asks for no first card when Bell pays for any two", () => {
+    const start = tableOf(
+      ["RedArrows", ["Bell", "tilted"], ["Star", "tilted"]],
+      { points: 2 }
+    );
+
+    const plan = Activation.fill(start, Activation.start(id(0), 2));
+
+    assert.deepStrictEqual(Activation.requiredFirsts(start, plan), []);
+    assert.isTrue(Activation.isComplete(start, plan));
+    assert.deepStrictEqual(Option.getOrThrow(Activation.moves(start, plan)), [
+      turn(0),
+      straighten(2),
+      straighten(1),
+    ]);
+  });
+
+  it.each([
+    { cards: ["Star", "Eye"], needed: 3 },
+    { cards: ["Star", "Eye", "Bell"], needed: 2 },
+    { cards: ["Star", "Spring"], needed: 1 },
+  ] as const)(
+    "says how many points are really needed with $cards tilted",
+    ({ cards, needed }) => {
+      const withLantern = (lantern: Pose, points: number) =>
+        tableOf(
+          [
+            "RedArrows",
+            ["Lantern", lantern],
+            ...Array.map(cards, (kind) => [kind, "tilted"] as const),
+          ],
+          { points }
+        );
+
+      // Lantern scores for Flame, and frozen on its side it does nothing.
+      assert.deepStrictEqual(
+        pairObstacles(withLantern("frozen", needed - 1)),
+        short(needed, needed - 1)
+      );
+      assert.deepStrictEqual(pairObstacles(withLantern("frozen", needed)), [
+        Option.none(),
+      ]);
+      assert.deepStrictEqual(
+        pairObstacles(withLantern("upright", needed - 1)),
+        [Option.none()]
+      );
+
+      if (needed > 1) {
+        assert.deepStrictEqual(
+          pairObstacles(withLantern("upright", needed - 2)),
+          short(needed - 1, needed - 2)
+        );
+      }
+    }
+  );
 
   it("does not take two Yoyos: one brings the other up", () => {
     const yoyos = [
