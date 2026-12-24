@@ -87,10 +87,10 @@ const boundaries = [
     allowed: ["./history.ts", "effect", "alchemy"],
     directory: "apps/infra",
     refused: [
-      { rule: restrictedImports, specifier: "@girazo/history/site" },
+      { rule: restrictedImports, specifier: "@girazo/history/database" },
       {
         rule: relativeImports,
-        specifier: "../../packages/history/src/site.ts",
+        specifier: "../../packages/history/src/worker.ts",
       },
     ],
   },

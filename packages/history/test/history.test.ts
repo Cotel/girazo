@@ -426,9 +426,7 @@ describe("game history", () => {
     "records every purchase, and an undone removal leaves no trace",
     () =>
       Effect.gen(function* purchases() {
-        const save = yield* decodeSave(
-          read("../../../apps/web/test/fixtures/shop-game.json")
-        );
+        const save = yield* decodeSave(read("fixtures/shop-game.json"));
 
         const fate = yield* Game.castFate(save.game);
         const store = storage();

@@ -1,6 +1,6 @@
 # Historial
 
-Guarda las partidas sin nombres y las devuelve para estudiarlas. Es un módulo que se quita sin tocar el juego. Sigue la idea de cartucho de [rat-stack](https://ratstack.sh/lore/cartridges).
+Guarda las partidas sin nombres y las devuelve para estudiarlas. Es un módulo que se quita sin tocar el juego y que no sabe nada de la web: solo conoce las reglas, porque comprueba y repite las partidas. Sigue la idea de cartucho de [rat-stack](https://ratstack.sh/lore/cartridges).
 
 Qué se guarda y cómo se consulta está en [`PUBLICAR.md`](../../apps/infra/PUBLICAR.md).
 
@@ -13,12 +13,11 @@ Qué se guarda y cómo se consulta está en [`PUBLICAR.md`](../../apps/infra/PUB
 | `src/receive.ts` | Atiende `POST /api/games`. No sabe qué base hay detrás. |
 | `src/history.ts`, `src/archive.ts` | Los dos servicios, escribir y leer. Van separados para que el Worker público no pueda leer. |
 | `src/d1/` | Lo único que conoce D1: escribir (`layer.ts`), leer (`archive.ts`) y crear la base (`resource.ts`). |
-| `src/worker.ts` | Junta `receive.ts` con D1. |
-| `src/site.ts` | Lo que se añade a la web al publicarla. |
+| `src/worker.ts` | El endpoint: junta `receive.ts` con D1. Funciona solo, sin la web. |
 
 ## Conectar
 
-`apps/infra/history.ts` es el único fichero que nombra este paquete; lo vigila el lint. `apps/infra/alchemy.run.ts` lo importa:
+El paquete ofrece tres piezas: `database`, `worker` y `browser`. `apps/infra/history.ts` las une a la web, y es el único fichero que nombra este paquete; lo vigila el lint. `apps/infra/alchemy.run.ts` lo importa:
 
 ```ts
 import * as History from "./history.ts";
@@ -40,7 +39,7 @@ Para borrar también el código:
 
 ## Cambiar de base
 
-Escribe otra carpeta como `src/d1/` y cambia su importación en `src/worker.ts`, `src/site.ts` y `scripts/wrangler.ts`. En `src/site.ts` cambia también el tipo del enlace `HISTORY`. La base nueva tiene que pasar `test/storage-contract.ts`, que recoge lo que debe cumplir cualquiera: gana la revisión mayor, un empate no cambia nada y el día es el de la primera llegada.
+Escribe otra carpeta como `src/d1/` y cambia su importación en `src/worker.ts` y `scripts/wrangler.ts`, y la ruta de `./database` en `package.json`. En `apps/infra/history.ts` cambia el tipo del enlace `HISTORY`. La base nueva tiene que pasar `test/storage-contract.ts`, que recoge lo que debe cumplir cualquiera: gana la revisión mayor, un empate no cambia nada y el día es el de la primera llegada.
 
 Las partidas guardadas no se mudan solas.
 

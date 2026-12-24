@@ -7,7 +7,8 @@
   "type": "module",
   "exports": {
     "./browser": "./src/browser.ts",
-    "./site": "./src/site.ts"
+    "./database": "./src/d1/resource.ts",
+    "./worker": "./src/worker.ts"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "2.0.0-beta.88",

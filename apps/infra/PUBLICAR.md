@@ -102,7 +102,7 @@ Desde la raíz, con Node 24 y Bun. Solo el build que pide el observador lleva en
 GIRAZO_OBSERVER=../../packages/history/src/browser.ts bun run build
 cd packages/history
 WRANGLER_SEND_METRICS=false bunx wrangler@4.176.0 d1 migrations apply HISTORY --local
-WRANGLER_SEND_METRICS=false bunx wrangler@4.176.0 dev --local
+WRANGLER_SEND_METRICS=false bunx wrangler@4.176.0 dev --local --assets ../../apps/web/dist
 ```
 
 Para desconectarlo, en `alchemy.run.ts` cambia únicamente la importación de `./history.ts` a `./history-off.ts`. Así se omiten D1, el manejador y el observador. Para borrar también el código, los pasos están en [`packages/history/README.md`](../../packages/history/README.md). En ese caso las órdenes de consulta también dejan de estar disponibles.
