@@ -28,7 +28,7 @@ export const client = (database: Sqlite.DatabaseSync): D1.Client => ({
   prepare: (sql) => ({
     bind: (...values) => ({
       run: () =>
-        Promise.resolve().then(() => {
+        Effect.sync(() => {
           database.prepare(sql).run(...values);
 
           return { success: true };

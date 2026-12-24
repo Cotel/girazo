@@ -1,9 +1,10 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
-import * as Database from "@girazo/api/database";
+import * as Api from "@girazo/api/worker";
 import * as Alchemy from "alchemy";
 import { AlchemyContext } from "alchemy/AlchemyContext";
 import * as Command from "alchemy/Command";
-import { Effect } from "effect";
+import * as Namespace from "alchemy/Namespace";
+import { cast, Effect } from "effect";
 
 const web = {
   cwd: `${import.meta.dirname}/apps/web`,
@@ -21,27 +22,34 @@ export default Alchemy.Stack(
     state: Alchemy.localState(),
   },
   Effect.gen(function* deployGirazo() {
-    const games = yield* Database.Games;
-
-    const girazo = yield* Cloudflare.Website.StaticSite("Web", {
+    const { hash, outdir } = yield* Command.Build("Build", {
+      ...web,
       command: "bun run build",
-      compatibility: { date: "2026-11-24" },
-      cwd: web.cwd,
-      dev: { port: 1338, strictPort: true },
-      env: { ...web.env, HISTORY: games },
-      logpush: false,
-      main: `${import.meta.dirname}/apps/api/src/worker.ts`,
       memo: {
         include: ["**/*", "../../packages/*/src/**", "../../favicon.svg"],
         lockfile: true,
       },
-      // Fixed: if `.alchemy/` is lost, this finds the same site again instead of
-      // creating another one at a new address.
-      name: "girazo",
-      observability: { enabled: false },
       outdir: "dist",
-      workersDev: { enabled: true, previewsEnabled: false },
-    });
+      // The published state already knows this build as `Web/Build`.
+    }).pipe(Namespace.push("Web"));
+
+    const girazo = yield* Cloudflare.Worker(
+      "Web",
+      {
+        // The hash is only missing with `memo: false`.
+        assets: { directory: outdir, hash: cast(hash.output) },
+        compatibility: { date: "2026-11-24" },
+        dev: { port: 1338, strictPort: true },
+        logpush: false,
+        main: `${import.meta.dirname}/apps/api/src/worker.ts`,
+        // Fixed: if `.alchemy/` is lost, this finds the same site again instead
+        // of creating another one at a new address.
+        name: "girazo",
+        observability: { enabled: false },
+        workersDev: { enabled: true, previewsEnabled: false },
+      },
+      Api.serveApi
+    );
 
     const { dev } = yield* AlchemyContext;
 

@@ -6,7 +6,7 @@ Qué es una partida apuntada, cómo se comprueba y cómo se resume está en `pac
 
 | Fichero | Qué hace |
 | --- | --- |
-| `src/worker.ts` | Lo que ejecuta Cloudflare con cada petición. La base se la da `alchemy.run.ts` con el nombre `HISTORY`: si cambia en un sitio, cambia en los dos. |
+| `src/worker.ts` | Lo que hace el Worker con cada petición, y con qué base. Cloudflare ejecuta su `export default`; los ajustes y la web se los da `alchemy.run.ts`. |
 | `src/receive.ts` | Comprueba la petición y pide guardarla. No sabe qué base hay detrás. |
 | `src/history.ts`, `src/archive.ts` | Los dos servicios, escribir y leer. Van separados para que el Worker público no pueda leer. |
 | `src/d1/` | Lo único que conoce D1: la base (`database.ts`), escribir (`layer.ts`) y leer (`archive.ts`). |
@@ -17,7 +17,7 @@ Se publica un solo Worker, `girazo`, con la API y los archivos de la web. La API
 
 ## Cambiar de base
 
-Escribe otra carpeta como `src/d1/` y cambia sus importaciones en `src/worker.ts`, `scripts/local.ts` y `scripts/published.ts`, y la base que declara `alchemy.run.ts`. Fuera de ahí no cambia nada. Tiene que pasar `test/storage-contract.ts`, que recoge lo que debe cumplir cualquiera: gana la revisión mayor, un empate no cambia nada y el día es el de la primera llegada.
+Escribe otra carpeta como `src/d1/` y cambia sus importaciones en `src/worker.ts`, `scripts/local.ts` y `scripts/published.ts`. Fuera de `apps/api` no cambia nada. Tiene que pasar `test/storage-contract.ts`, que recoge lo que debe cumplir cualquiera: gana la revisión mayor, un empate no cambia nada y el día es el de la primera llegada.
 
 Las partidas guardadas no se mudan solas.
 
@@ -25,6 +25,6 @@ Las partidas guardadas no se mudan solas.
 
 Para que el juego deje de enviar, quita `VITE_RECORD_GAMES` en `alchemy.run.ts` y publica. Quien tenga la web abierta sigue intentándolo hasta que recargue.
 
-Para quitarlo del todo, quita en `alchemy.run.ts` la base, `main` y `HISTORY`: sin código, el Worker solo sirve los archivos de la web. Después borra `apps/api`, `packages/history` y `apps/web/src/observer.ts`, y lo que los nombra: `apps/web/src/main.ts`, los `package.json`, `oxlint.config.ts` y `scripts/fence-smoke.ts`. El compilador, el lint y la valla dicen qué falta.
+Para quitarlo del todo, quita en `alchemy.run.ts` `main` y `Api.serveApi`: sin código, el Worker solo sirve los archivos de la web. Después borra `apps/api`, `packages/history` y `apps/web/src/observer.ts`, y lo que los nombra: `apps/web/src/main.ts`, los `package.json`, `oxlint.config.ts` y `scripts/fence-smoke.ts`. El compilador, el lint y la valla dicen qué falta.
 
 La base `girazo-history` se queda en Cloudflare con sus partidas: Alchemy la olvida, pero no la borra (`RemovalPolicy.retain()`).
