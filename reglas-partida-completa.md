@@ -231,15 +231,17 @@ Al superar una ronda, menos la octava, se abre la tienda. El dinero es el excede
 
 | Qué | Cuánto cuesta | Cuántas veces |
 | --- | --- | --- |
-| Llevarse una de las tres cartas | Gratis | Una, obligatoria: cierra la tienda y empieza la ronda siguiente |
+| Llevarse una de las tres cartas | Gratis | Una como mucho: cierra la tienda y empieza la ronda siguiente |
+| Seguir sin carta | Gratis | Cierra la tienda y empieza la ronda siguiente |
 | Ver otras tres | 8, y 8 más cada vez: 8, 16, 24... En la tienda siguiente vuelve a 8 | Las que se puedan pagar, mientras queden tres sin ver |
 | Quitar una carta del mazo | 20 | Una por tienda |
 
 - Se ofrecen todas las cartas menos Ojo y Estrella, 30, con la misma probabilidad y sin rarezas. Arco, Llama y Semilla entraron en las ofertas con la tienda, y las cuatro pasivas, después: las partidas de antes de ellas siguen con sus 26.
 - Ver otras tres trae siempre cartas que no han salido en esa tienda: las siguientes del barajado de esa ronda, echado al empezar la partida. Las que se dejan atrás ya no se pueden coger. Con 30 cartas salen diez tandas como mucho, y ocho con 26.
-- Quitar y ver otras tres se hace antes de llevarse la carta, en cualquier orden y sin que cambien los precios.
+- Se puede seguir sin carta siempre, se haya comprado algo o no. Lo decidió Miguel el 24 de diciembre de 2026: antes era obligatorio llevarse una. Las partidas empezadas antes de las pasivas siguen obligando hasta el final. El mazo puede encoger, pero nunca baja de 6 cartas, que son las que se reparten en una ronda.
+- Quitar y ver otras tres se hace antes de llevarse la carta o de seguir sin ella, en cualquier orden y sin que cambien los precios.
 - Cada compra es una jugada, así que recargar y repetir el reparto dan lo mismo.
-- Una carta quitada se puede devolver, y se recupera lo pagado, si fue la última jugada. Ver otras tres y llevarse una carta no se deshacen, porque enseñan cartas nuevas.
+- Una carta quitada se puede devolver, y se recupera lo pagado, si fue la última jugada. Ver otras tres, llevarse una carta y seguir sin ella no se deshacen, porque enseñan cartas nuevas.
 
 ### Qué se ofrecía antes de la tienda
 

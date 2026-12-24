@@ -1,5 +1,6 @@
 import * as Activation from "@girazo/rules/activation";
 import type * as Card from "@girazo/rules/card";
+import type * as Fate from "@girazo/rules/fate";
 import * as Run from "@girazo/rules/run";
 import * as Shop from "@girazo/rules/shop";
 import { Array, Data, Option, pipe } from "effect";
@@ -80,16 +81,26 @@ const freeRemoval = (run: Run.Run, kind: Card.Kind): ActionButton.Action => ({
     : chooser.chooseOneToAdd,
 });
 
+/** With no card marked: a new game goes on, an older one has to choose. */
+const actionWithoutPick = (fate: Fate.Fate): ActionButton.Action =>
+  Run.canSkipCard(fate)
+    ? {
+        intent: cases.SkipsCard.make({}),
+        isReady: true,
+        text: chooser.skip,
+      }
+    : {
+        intent: cases.StepsBack.make({}),
+        isReady: false,
+        text: chooser.chooseCard,
+      };
+
 const actionFor = (
-  run: Run.Run,
+  { fate, run }: Session.Session,
   maybePick: Option.Option<Pick>
 ): ActionButton.Action =>
   Option.match(maybePick, {
-    onNone: () => ({
-      intent: cases.StepsBack.make({}),
-      isReady: false,
-      text: chooser.chooseCard,
-    }),
+    onNone: () => actionWithoutPick(fate),
     onSome: Picked.$match({
       Offered: ({ kind }): ActionButton.Action => ({
         intent: cases.AddsCard.make({ kind }),
@@ -212,13 +223,22 @@ export const make = ({
   });
 
   let buttons: readonly (readonly [Pick, HTMLButtonElement])[] = [];
+  let maybeMarked: Option.Option<Pick> = Option.none();
 
-  const mark = (run: Run.Run, maybePick: Option.Option<Pick>) => {
+  const mark = (session: Session.Session, maybePick: Option.Option<Pick>) => {
+    const action = actionFor(session, maybePick);
+
+    maybeMarked = maybePick;
+
     for (const [pick, button] of buttons) {
       button.setAttribute("aria-pressed", `${isPicked(maybePick, pick)}`);
     }
 
-    confirm.show(Option.some(actionFor(run, maybePick)));
+    // Going on without a card must not look like taking one.
+    confirm.node.className = View.IntentSchema.guards.SkipsCard(action.intent)
+      ? "plain"
+      : "primary";
+    confirm.show(Option.some(action));
   };
 
   /** Shows the card as on the table. */
@@ -243,7 +263,8 @@ export const make = ({
     });
   };
 
-  const makeCard = (run: Run.Run, pick: Pick) => {
+  const makeCard = (session: Session.Session, pick: Pick) => {
+    const { fate, run } = session;
     const isOffered = Picked.$is("Offered")(pick);
 
     const button = element(
@@ -277,10 +298,14 @@ export const make = ({
         return;
       }
 
-      mark(run, Option.some(pick));
+      // Pressing it again leaves it, unless it is the end of a double click.
+      const isLeft =
+        Run.canSkipCard(fate) && detail < 2 && isPicked(maybeMarked, pick);
+
+      mark(session, isLeft ? Option.none() : Option.some(pick));
 
       // With the keyboard (detail 0), on to confirm, as on the table.
-      if (detail === 0) {
+      if (detail === 0 && !isLeft) {
         confirm.node.focus();
       }
     });
@@ -359,11 +384,11 @@ export const make = ({
     const { deck, number, round, stage } = run;
 
     const toAdd = Array.map(Run.offerOf(stage), (kind, index) =>
-      makeCard(run, Picked.Offered({ index, kind }))
+      makeCard(session, Picked.Offered({ index, kind }))
     );
 
     const toRemove = Array.map(deck, (kind, index) =>
-      makeCard(run, Picked.Owned({ index, kind }))
+      makeCard(session, Picked.Owned({ index, kind }))
     );
 
     // The card it was showing may be gone.
@@ -384,7 +409,7 @@ export const make = ({
         fillShop(session, shop);
       },
     });
-    mark(run, Option.none());
+    mark(session, Option.none());
   };
 
   const open = () => {

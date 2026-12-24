@@ -620,8 +620,8 @@ export const es: Catalog = {
       "Antes de los dos puntos ves el coste. Después, el efecto.",
       "El precio empieza en 1 cada turno. Sube 1 por cada carta que enderezas pagando y cada vez que pagas con Nube. Arco no paga ni lo sube. Enderezar dos al principio cuesta 1 + 2 = 3. Ya ves el total en la carta.",
       ice(scope),
-      `Entre rondas hay una tienda. Te llevas gratis una de tres cartas y gastas los puntos que te han sobrado: ver otras tres cuesta ${Shop.RENEWAL_STEP}, y ${Shop.RENEWAL_STEP} más cada vez; quitar una carta del mazo cuesta ${Shop.REMOVAL_PRICE}, una vez por tienda. Lo que no gastas se pierde.`,
-      "No puedes deshacer un robo, el fin de turno, ver otras tres ni la carta que te llevas.",
+      `Entre rondas hay una tienda. ${scope.canSkipCard ? "Puedes llevarte gratis una de tres cartas o seguir sin ninguna" : "Te llevas gratis una de tres cartas"}. Gastas los puntos que te han sobrado: ver otras tres cuesta ${Shop.RENEWAL_STEP}, y ${Shop.RENEWAL_STEP} más cada vez; quitar una carta del mazo cuesta ${Shop.REMOVAL_PRICE}, una vez por tienda. Lo que no gastas se pierde.`,
+      "No puedes deshacer un robo, el fin de turno, ver otras tres ni el paso a la ronda siguiente.",
       "Puedes rendirte desde el menú «Ronda y mazo».",
       "Teclado: flechas o números del 1 al 9 para moverte, Esc para volver, Z para deshacer y T para terminar el turno.",
     ],
@@ -643,7 +643,7 @@ export const es: Catalog = {
     explain: Run.Obstructed.$match({
       AlreadyRemoved: () => "Solo una por tienda",
       NoCardsLeft: () => "No quedan más cartas",
-      SmallestDeck: () => "Elige una carta para añadir",
+      SmallestDeck: () => `Mínimo: ${cards(Run.SMALLEST_DECK)}`,
       TooDear: ({ missing }) =>
         `${plural(missing, { one: "Te falta", other: "Te faltan" })} ${missing}`,
     }),
@@ -658,6 +658,7 @@ export const es: Catalog = {
     removeTitle: "O quita una del mazo",
     renew: "Otras tres",
     renewFor: (price) => `Ver otras tres cartas por ${points(price)}`,
+    skip: "Seguir sin carta",
     smallestDeck: (size) => `Tu mazo debe tener al menos ${cards(size)}`,
     spokenMoney: (amount) =>
       `${plural(amount, { one: "Te sobra", other: "Te sobran" })} ${points(amount)}.`,

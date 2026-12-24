@@ -445,6 +445,7 @@ const throughTurn = (turn: number) => `until the end of turn ${turn}`;
 /** What the game being played can have: help says nothing of the rest. */
 export interface HelpScope {
   readonly canBring: (kind: Card.Kind) => boolean;
+  readonly canSkipCard: boolean;
   readonly hasLocks: boolean;
 }
 
@@ -660,8 +661,8 @@ export const en = {
       "Before the colon is the cost. After it, the effect.",
       "The price starts at 1 each turn. It goes up by 1 for each card you pay to untap and each time you pay with Cloud. Bow neither pays it nor raises it. Untapping two at the start costs 1 + 2 = 3. The card already shows the total.",
       ice(scope),
-      `Between rounds there is a shop. You take one of three cards for free, and you spend the points you scored over the goal: three new cards cost ${Shop.RENEWAL_STEP}, and ${Shop.RENEWAL_STEP} more each time; removing a card from your deck costs ${Shop.REMOVAL_PRICE}, once per shop. You lose what you don’t spend.`,
-      "You can’t undo a draw, the end of a turn, the three new cards or the card you take.",
+      `Between rounds there is a shop. ${scope.canSkipCard ? "You can take one of three cards for free, or go on without one" : "You take one of three cards for free"}. You spend the points you scored over the goal: three new cards cost ${Shop.RENEWAL_STEP}, and ${Shop.RENEWAL_STEP} more each time; removing a card from your deck costs ${Shop.REMOVAL_PRICE}, once per shop. You lose what you don’t spend.`,
+      "You can’t undo a draw, the end of a turn, the three new cards or going on to the next round.",
       "You can give up from the “Round and deck” menu.",
       "Keyboard: arrows or 1 to 9 to move, Esc to go back, Z to undo and T to end the turn.",
     ],
@@ -684,7 +685,7 @@ export const en = {
     explain: Run.Obstructed.$match({
       AlreadyRemoved: () => "Only one per shop",
       NoCardsLeft: () => "No new cards left",
-      SmallestDeck: () => "Choose a card to add",
+      SmallestDeck: () => `Minimum: ${cards(Run.SMALLEST_DECK)}`,
       TooDear: ({ missing }) => `You need ${missing} more`,
     }),
     hold: "Touch and hold a card to see it up close.",
@@ -706,6 +707,7 @@ export const en = {
     removeTitle: "Or remove one from your deck",
     renew: "Three new cards",
     renewFor: (price: number) => `See three new cards for ${points(price)}`,
+    skip: "Continue without a card",
     smallestDeck: (size: number) => `Your deck needs at least ${cards(size)}`,
     spokenMoney: (amount: number) => `You have ${points(amount)} to spend.`,
     takeTitle: "Take a card",

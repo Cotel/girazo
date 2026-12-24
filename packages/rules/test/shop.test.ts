@@ -11,6 +11,8 @@ const { cases } = Move.MoveSchema;
 
 const renew = cases.RenewOffer.make({});
 
+const skip = cases.SkipCard.make({});
+
 const add = (kind: Card.Reward) => cases.AddCard.make({ kind });
 
 const remove = (kind: Card.Kind) => cases.RemoveCard.make({ kind });
@@ -149,7 +151,49 @@ describe("the shop", () => {
     assert.deepStrictEqual(moneyLeft(playAll(shop, [renew])), Option.some(0));
   });
 
+  it("can be left without a card, with something bought or not", () => {
+    const untouched = playAll(shopWith(60), [skip]);
+    const removed = playAll(shopWith(60), [remove("Eye"), renew, skip]);
+
+    assert.strictEqual(untouched.number, 2);
+    assert.deepStrictEqual(untouched.deck, Card.starterDeck);
+    assert.strictEqual(untouched.round.points, 0);
+    assert.strictEqual(removed.number, 2);
+    assert.strictEqual(removed.deck.length, Card.starterDeck.length - 1);
+  });
+
+  it("asks for a card in the games dealt before the passive cards", () => {
+    const older: Fate.Fate = { ...inOrder, edition: "WithLocks" };
+
+    assert.isTrue(Result.isFailure(Run.play(older, shopWith(60), skip)));
+    assert.isTrue(Result.isSuccess(Run.play(inOrder, shopWith(60), skip)));
+  });
+
+  it("never leaves fewer cards than a round deals, however often it is left", () => {
+    let run = shopWith(20);
+
+    for (const kind of ["Star", "Star"] as const) {
+      run = finishWithSurplus(playAll(run, [remove(kind), skip]), 20);
+    }
+
+    assert.strictEqual(run.deck.length, Run.SMALLEST_DECK);
+    assert.isTrue(refuses(run, remove("Eye")));
+
+    // The last card comes in the last turn, and the pile runs out.
+    const dealt = playAll(run, [skip]);
+
+    const lastTurn = Array.reduce(
+      Array.range(2, Round.TURNS),
+      dealt,
+      (current) => playAll(current, [cases.EndTurn.make({})])
+    );
+
+    assert.strictEqual(lastTurn.round.table.length, Round.DEALT);
+    assert.deepStrictEqual(lastTurn.round.drawPile, []);
+  });
+
   it("is closed during the round", () => {
+    assert.isTrue(refuses(start, skip));
     assert.isTrue(refuses(start, renew));
     assert.isTrue(refuses(start, remove("Star")));
   });

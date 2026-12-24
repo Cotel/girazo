@@ -38,6 +38,8 @@ const RoundSchema = Schema.Struct({
   offer: Schema.Array(Card.RewardSchema).check(Schema.isMaxLength(3)),
   removed: Schema.optionalKey(Card.KindSchema),
   shop: Schema.optionalKey(ShopSchema),
+  /** It went on without taking a card. */
+  skipped: Schema.optionalKey(Schema.Literal(true)),
   surplus: Schema.Int,
   turns: Schema.Array(TurnSchema).check(Schema.isMaxLength(4)),
 });

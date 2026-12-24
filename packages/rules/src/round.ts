@@ -1291,6 +1291,7 @@ const playAlone = (
     EndTurn: () => endTurn(round),
     RemoveCard: () => Result.fail(Refused.WrongPhase({ phase: round.phase })),
     RenewOffer: () => Result.fail(Refused.WrongPhase({ phase: round.phase })),
+    SkipCard: () => Result.fail(Refused.WrongPhase({ phase: round.phase })),
     StopStraightening: () => stopStraightening(round),
     Straighten: (straightening) => straighten(round, straightening),
     StraightenFree: ({ target }) => straightenFree(round, target),

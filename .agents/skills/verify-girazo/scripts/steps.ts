@@ -570,6 +570,11 @@ export const steps: Readonly<
   renew: { act: renew, help: "renew: in the shop, pay to see three other cards" },
   set: { act: set, help: "set music|effects 0-100, set motion full|reduced|system (settings open)" },
   shot: { act: shoot, help: "shot NAME: save a picture of each view" },
+  "skip-card": {
+    act: (page) =>
+      mustPlay(page, "skip-card", () => page.press(page.words.chooser.skip)),
+    help: "skip-card: in the shop, go on to the next round without a card",
+  },
   "skip-tutorial": {
     act: acting((page) => page.press(page.words.tutorial.skip)),
     help: "skip-tutorial",

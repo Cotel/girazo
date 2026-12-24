@@ -67,7 +67,11 @@ describe("the languages of the game", () => {
         captions,
         gains,
         notes,
-        help.rules({ canBring: () => true, hasLocks: false }),
+        help.rules({
+          canBring: () => true,
+          canSkipCard: true,
+          hasLocks: false,
+        }),
         Array.map(Record.values(others), (say) =>
           say({ amount: 1, prize: 0, total: 1 })
         ),
@@ -75,7 +79,14 @@ describe("the languages of the game", () => {
 
       assert.notMatch(written, /\block|candado/iu);
       assert.match(
-        Array.join(help.rules({ canBring: () => true, hasLocks: true }), " "),
+        Array.join(
+          help.rules({
+            canBring: () => true,
+            canSkipCard: true,
+            hasLocks: true,
+          }),
+          " "
+        ),
         /\block|candado/iu
       );
     }

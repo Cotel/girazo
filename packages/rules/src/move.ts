@@ -14,6 +14,8 @@ export const MoveSchema = Schema.TaggedUnion({
   RemoveCard: { kind: Card.KindSchema },
   /** In the shop: pays to see three other cards. */
   RenewOffer: {},
+  /** In the shop: goes on to the next round without taking a card. */
+  SkipCard: {},
   StopStraightening: {},
   Straighten: { payWith: Schema.Array(Card.IdSchema), target: Card.IdSchema },
   StraightenFree: { target: Card.IdSchema },

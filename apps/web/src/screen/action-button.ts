@@ -54,6 +54,13 @@ export const make = (className: string, ask: Ask) => {
     }
   });
 
+  // Held down, Enter would press again whatever the button says next.
+  node.addEventListener("keydown", (event) => {
+    if (event.repeat && event.key === "Enter") {
+      event.preventDefault();
+    }
+  });
+
   return {
     node,
     show: (maybeAction: Option.Option<Action>) => {

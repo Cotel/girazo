@@ -1,0 +1,37 @@
+{
+  "game": {
+    "moves": [
+      { "_tag": "Turn", "card": 1 },
+      { "_tag": "EndTurn" },
+      { "_tag": "StraightenFree", "target": 1 },
+      { "_tag": "Turn", "card": 1 },
+      { "_tag": "Turn", "card": 3 },
+      { "_tag": "Aim", "target": 1 },
+      { "_tag": "Turn", "card": 1 },
+      { "_tag": "EndTurn" },
+      { "_tag": "StraightenFree", "target": 3 },
+      { "_tag": "Turn", "card": 3 },
+      { "_tag": "Aim", "target": 1 },
+      { "_tag": "Turn", "card": 1 },
+      { "_tag": "Turn", "card": 0 },
+      { "_tag": "EndTurn" },
+      { "_tag": "StraightenFree", "target": 0 },
+      { "_tag": "Turn", "card": 2 },
+      { "_tag": "Turn", "card": 4 },
+      { "_tag": "Turn", "card": 0 },
+      { "_tag": "Turn", "card": 5 },
+      { "_tag": "Straighten", "payWith": [], "target": 0 },
+      { "_tag": "Straighten", "payWith": [], "target": 3 },
+      { "_tag": "Turn", "card": 0 },
+      { "_tag": "Turn", "card": 3 },
+      { "_tag": "Aim", "target": 0 },
+      { "_tag": "Turn", "card": 0 },
+      { "_tag": "EndTurn" }
+    ],
+    "movesBeforeBubble": 0,
+    "movesBeforeLocks": 0,
+    "rewardCount": 30,
+    "seed": 1
+  },
+  "hasGivenUp": false
+}

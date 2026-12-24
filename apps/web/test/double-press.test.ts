@@ -113,6 +113,24 @@ describe("pressing twice in a row", () => {
     })
   );
 
+  it("does nothing more while Enter is held down", () => {
+    const { button } = makeButton();
+
+    const enter = (repeat: boolean) => {
+      const event = Object.assign(new Event("keydown", { cancelable: true }), {
+        key: "Enter",
+        repeat,
+      });
+
+      button.node.dispatchEvent(event);
+
+      return event.defaultPrevented;
+    };
+
+    assert.isFalse(enter(false));
+    assert.isTrue(enter(true));
+  });
+
   it.effect("buys once however slow the page: even much later", () =>
     Effect.gen(function* longFrozen() {
       const session = yield* openShop;

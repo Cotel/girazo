@@ -115,7 +115,7 @@ Abrir `/#mark=1` una vez en cada navegador para marcar las partidas nuevas y `/#
 
 La edición 2 trae la tienda. Cada ronda que llega a ella añade `shop`: `discarded`, las tandas que se pagó por cambiar, en orden, y `spent`, lo gastado. `offer` es la última tanda enseñada, `added` la carta que se llevó, `removed` la que pagó por quitar y `surplus` el dinero con el que entró. Las rondas de las partidas de antes no llevan `shop` y conservan la forma de la edición 1. Una partida empezada con la edición 1 la mantiene hasta el final.
 
-La edición 3 trae Campana, Farol, Yoyó e Iglú. La forma de los envíos no cambia: solo hay cuatro cartas más en las ofertas. Las partidas de la edición 2 siguen con sus 26.
+La edición 3 trae Campana, Farol, Yoyó e Iglú. Hay cuatro cartas más en las ofertas y se puede salir de la tienda sin carta: esa ronda lleva `skipped` en vez de `added`. Las partidas de la edición 2 siguen con sus 26.
 
 Se envía el guardado con su edición y los resultados observados desde la primera jugada, al acabar turno, elegir, deshacer, rendirse y salir de la página. El navegador conserva la última revisión de hasta 12 partidas. Si falla la red o se agota el cupo, se espera al siguiente ciclo de dos minutos. Tras tres fallos consecutivos solo se vuelve a intentar al recargar o recuperar la conexión. Sin almacenamiento local solo hay cola en memoria. Si se cierra sin conexión y no se vuelve, pueden faltar las últimas jugadas.
 
@@ -180,4 +180,4 @@ Si un cambio hace que una pestaña antigua no pueda leer los envíos nuevos, cam
 
 Cada turno guarda los puntos acumulados y el precio antes de reiniciarlo. La vista calcula la ganancia media por turno completo y el excedente medio de rondas terminadas, negativo si faltaron puntos. Cuenta ofertas, elecciones y retiradas por carta. `offeredByBatch` separa las ofertas por tanda: la primera cifra es la que se ve al entrar, la segunda tras cambiar una vez, y así.
 
-`shop` resume las tiendas, en total y por ronda. `visits` son las tiendas abiertas y `visitsByChanges` cuántas acabaron sin cambiar las tres, con un cambio, con dos... `removals` son las cartas quitadas pagando. `meanMoney`, `meanSpent` y `meanUnspent` son las medias del dinero al entrar, lo gastado y lo perdido. Es `null` en la edición 1, que no tenía tienda. Distingue derrotas, victorias, rendiciones y partidas a medias. Una partida a medias aún puede continuar.
+`shop` resume las tiendas, en total y por ronda. `visits` son las tiendas abiertas y `visitsByChanges` cuántas acabaron sin cambiar las tres, con un cambio, con dos... `removals` son las cartas quitadas pagando y `skips` las tiendas de las que se salió sin carta. `meanMoney`, `meanSpent` y `meanUnspent` son las medias del dinero al entrar, lo gastado y lo perdido. Es `null` en la edición 1, que no tenía tienda. Distingue derrotas, victorias, rendiciones y partidas a medias. Una partida a medias aún puede continuar.

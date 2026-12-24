@@ -73,6 +73,7 @@ export const checkEveryCard = (edition: Round.Edition) => {
           "EndTurn",
           "RemoveCard",
           "RenewOffer",
+          "SkipCard",
           "StraightenFree",
         ],
         Object.keys(Move.MoveSchema.cases),

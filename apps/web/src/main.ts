@@ -162,6 +162,10 @@ const respond = (
       ),
     RenewsOffer: ({ price }) =>
       Effect.succeed(follow(view, Session.renewOffer(session, price))),
+    SkipsCard: () =>
+      Effect.succeed(
+        playMoves(view, [Move.MoveSchema.cases.SkipCard.make({})])
+      ),
     StartsNew: () => Effect.map(Session.startNew, quiet),
     StartsTutorial: () => startTutorial(view),
     StepsBack: () => Effect.succeed(attend(view, Selection.idle)),

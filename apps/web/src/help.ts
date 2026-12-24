@@ -1,6 +1,7 @@
 import * as Card from "@girazo/rules/card";
 import type * as Fate from "@girazo/rules/fate";
 import * as Round from "@girazo/rules/round";
+import * as Run from "@girazo/rules/run";
 import { Array } from "effect";
 
 import type { Catalog, HelpScope } from "./language/en.ts";
@@ -28,6 +29,7 @@ const scopeOf = (fate: Fate.Fate): HelpScope => {
   return {
     canBring: (kind) =>
       Array.contains(Card.starterDeck, kind) || Array.contains(offered, kind),
+    canSkipCard: Run.canSkipCard(fate),
     hasLocks: Round.hasLocks(fate),
   };
 };

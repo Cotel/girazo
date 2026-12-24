@@ -20,6 +20,7 @@ const checkpoint = Move.MoveSchema.isAnyOf([
   "EndTurn",
   "AddCard",
   "RemoveCard",
+  "SkipCard",
 ]);
 
 const observed = (

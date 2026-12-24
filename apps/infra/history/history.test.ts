@@ -493,6 +493,7 @@ describe("game history", () => {
           visits: 3,
           visitsByChanges: [2, 1],
           removals: 1,
+          skips: 0,
           meanMoney: 18.33,
           meanSpent: 9.33,
           meanUnspent: 9,
@@ -529,6 +530,58 @@ describe("game history", () => {
           })
         );
       })
+  );
+
+  it.effect("records and counts a round left without a card", () =>
+    Effect.gen(function* leftWithout() {
+      const store = storage();
+
+      const save = yield* decodeSave(
+        read("../../web/test/fixtures/new-shop-game.json")
+      );
+
+      const { record } = Browser.recorder(store, Outbox.make(store, accepted));
+
+      const fate = yield* Game.castFate(save.game);
+
+      const moves = [
+        ...save.game.moves,
+        cases.RemoveCard.make({ kind: "Star" }),
+        cases.SkipCard.make({}),
+      ];
+
+      for (const length of Array.range(save.game.moves.length, moves.length)) {
+        const game = { ...save.game, moves: Array.take(moves, length) };
+        const run = Result.getOrThrow(Game.replay(fate, game.moves, game));
+        record({ game }, { fate, run });
+      }
+
+      const sent = snapshot(store);
+      const { verification } = yield* Replay.verify(sent);
+      const [first] = sent.results.rounds;
+
+      assert.strictEqual(verification, "Verified");
+      assert.deepStrictEqual(
+        Contract.decode(JSON.stringify(sent)),
+        Option.some(sent)
+      );
+      assert.strictEqual(sent.results.rounds.length, 2);
+      assert.isTrue(first?.skipped);
+      assert.strictEqual(first?.removed, "Star");
+      assert.isUndefined(first?.added);
+
+      const shop = Report.shopping(Array.take(sent.results.rounds, 1));
+
+      const picked = Array.filter(
+        Report.cards(sent.results.rounds),
+        (card) => card.picked > 0
+      );
+
+      assert.strictEqual(shop?.visits, 1);
+      assert.strictEqual(shop?.skips, 1);
+      assert.strictEqual(shop?.removals, 1);
+      assert.deepStrictEqual(picked, []);
+    })
   );
 
   it.effect("verifies, continues and counts what edition 1 sent", () =>

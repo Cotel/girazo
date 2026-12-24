@@ -215,7 +215,12 @@ export const replay = (
 };
 
 /** These moves reveal cards, so they cannot be undone. */
-const isFinal = Move.MoveSchema.isAnyOf(["AddCard", "EndTurn", "RenewOffer"]);
+const isFinal = Move.MoveSchema.isAnyOf([
+  "AddCard",
+  "EndTurn",
+  "RenewOffer",
+  "SkipCard",
+]);
 
 /**
  * Takes back the whole last activation, or the card just paid to leave the

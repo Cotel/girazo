@@ -72,6 +72,21 @@ describe("help", () => {
     })
   );
 
+  it.effect("offers to go on without a card only where it can be done", () =>
+    Effect.gen(function* leavesShop() {
+      const today = yield* fateWith(30);
+      const published = yield* fateWith(26);
+
+      const ofShop = (fate: typeof today) =>
+        Array.filter(Help.of(es, fate).rules, (rule) =>
+          rule.startsWith("Entre rondas hay una tienda.")
+        );
+
+      assert.match(ofShop(today)[0] ?? "", /o seguir sin ninguna/u);
+      assert.match(ofShop(published)[0] ?? "", /Te llevas gratis una/u);
+    })
+  );
+
   it.effect("reads well with the few cards of the oldest games", () =>
     Effect.gen(function* oldest() {
       const fate = yield* fateWith(15);

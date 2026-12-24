@@ -482,7 +482,12 @@ export const arming = (
 export const armsAt = (beats: readonly Beat[], land: number) =>
   Math.max(land, lastAt(beats)) + ARM;
 
-const opensTurn = Move.MoveSchema.isAnyOf(["AddCard", "EndTurn", "RemoveCard"]);
+const opensTurn = Move.MoveSchema.isAnyOf([
+  "AddCard",
+  "EndTurn",
+  "RemoveCard",
+  "SkipCard",
+]);
 
 const isActivation = Move.MoveSchema.isAnyOf([
   "DrawCard",

@@ -13,6 +13,7 @@ const choice = (round: Contract.Round, move: Move.Move): Contract.Round =>
     {
       AddCard: ({ kind }) => ({ ...round, added: kind }),
       RemoveCard: ({ kind }) => ({ ...round, removed: kind }),
+      SkipCard: (): Contract.Round => ({ ...round, skipped: true }),
     },
     () => round
   );
