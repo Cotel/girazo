@@ -18,6 +18,7 @@
     "typecheck": "tsrs --noEmit -p tsconfig.json && tsrs --noEmit -p packages/rules/tsconfig.json && tsrs --noEmit -p packages/history/tsconfig.json && tsrs --noEmit -p apps/api/tsconfig.json && tsrs --noEmit -p apps/web/tsconfig.json && tsrs --noEmit -p .agents/skills/verify-girazo/tsconfig.json",
     "lint": "ultracite check --deny-warnings && oxfmt --check .",
     "fix": "ultracite fix && oxfmt .",
+    "cards": "vitest run apps/web/test/card-catalog.test.ts --update",
     "test": "vitest run && bun run test:rules",
     "test:rules": "node --test \"oxlint/**/*.test.ts\"",
     "test:python": "bun packages/rules/test/python-contrast.ts 0 2 & a=$!; bun packages/rules/test/python-contrast.ts 1 2 & b=$!; wait $a && wait $b",

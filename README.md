@@ -18,7 +18,7 @@ A card game for one player. Tap your cards to score, untap them to use them agai
 
 ![Between rounds: take Mouth, Cherry or Rain, or pay to see three other cards or to remove one](docs/between-rounds.jpg)
 
-The order matters: Flower scores a point per tapped card, plus 2 if every card is tapped, so it is worth more at the end of a turn. The game has a playable tutorial.
+The order matters: Flower scores a point per tapped card, plus 2 if every card is tapped, so it is worth more at the end of a turn. The game has a playable tutorial, and [every card is explained here](docs/CARTAS.md), in Spanish.
 
 ## Run it
 
