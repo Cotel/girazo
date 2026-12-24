@@ -26,6 +26,8 @@ Estado: aprobada por Miguel el 22 de diciembre de 2026. Falta construirla.
 
 **Entre rondas hay una tienda.** Lo decidió Miguel el 23 de diciembre de 2026: antes se añadía una carta o se quitaba una, gratis las dos cosas. Las reglas están en «La tienda». Las partidas ya empezadas conservan hasta el final su elección y sus ofertas de entonces. La curva no cambia. Las cifras medidas de este documento son de antes de este cambio.
 
+**Hay cuatro cartas pasivas.** Las eligió Miguel el 24 de diciembre de 2026: Campana, Farol, Yoyó e Iglú. Además de lo que hacen al girarlas, reaccionan solas a lo que les pasa a otras cartas. Se ofrecen desde la siguiente partida; las ya empezadas siguen hasta el final con sus cartas. Ninguna otra carta cambia y la curva tampoco. Las cifras medidas de este documento son de antes de estas cartas.
+
 **Cómo leerlo.** «Medido» sale del simulador. «Supongo» es opinión mía. Un jugador simulado no dice si el juego divierte.
 
 ## 1. Las cartas nuevas
@@ -68,6 +70,15 @@ Las cinco ideas de Miguel están y las cinco funcionan. Un cambio y un aviso:
 | **Peonza** | ↷: +2. Cada vez que se endereza, +2 por cada otra carta de pie, máximo +6 |
 | **Pompa** | ↷, quita esta: pon hasta 2 cartas del mazo, de pie y ⧗ |
 | **Tridente** | ↷: +3. Si acaba el turno girado y el precio es 3, +5 |
+
+### Las cuatro pasivas del 24 de diciembre
+
+| Carta | Al girarla | Reacciona |
+| --- | --- | --- |
+| **Campana** | +3 | +1 cada vez que se endereza otra carta. Da igual si Campana está de pie o girada |
+| **Farol** | +4 | Mientras está de pie, +1 cada vez que se gira otra carta |
+| **Yoyó** | +2 | Cuando se endereza otra carta, se endereza también, gratis |
+| **Iglú** | +3 | +3 cada vez que otra carta se congela o recibe un candado |
 
 ### Reglas que hacen falta
 
@@ -130,6 +141,16 @@ Las cinco ideas de Miguel están y las cinco funcionan. Un cambio y un aviso:
 **Garza y Peonza.** Cuentan las cartas de pie aunque estén congeladas, lleven candado o sean efímeras. Peonza suma también al enderezarla gratis; llegar de pie no cuenta.
 
 **Balanza y Tridente.** El precio tiene que ser justo 2 o justo 3. Tridente mira el precio al acabar el turno.
+
+**Las pasivas, en general.** Primero termina la jugada y después reaccionan. Sus puntos llegan al momento y sirven para pagar lo siguiente, incluso dentro de la misma activación: con Farol de pie, girar Llama ya da el punto que paga la primera carta. Cereza no los dobla ni se gasta con ellos. Una pasiva congelada o con candado sigue reaccionando. Ninguna reacciona a sí misma; dos copias reaccionan la una a la otra. Una carta que se va antes, como la que quita Boca para pagar, no reacciona, y una que llega con la propia jugada tampoco.
+
+**Campana.** Cuenta cualquier forma de enderezar: pagando, con Arco, Ola, la gratuita del principio del turno y un Yoyó que se levanta. Llegar de pie a la mesa no cuenta.
+
+**Farol.** Cuenta también la carta que gira Viento. Las que llegan giradas con Lluvia no cuentan, porque no se giran.
+
+**Yoyó.** Se levanta si está girado y no lleva hielo ni candado. No paga ni sube el precio. Si se endereza un Yoyó, los demás se levantan detrás una sola vez: ya de pie, no hay nada más que levantar. Por eso Llama y Semilla no pueden elegir dos Yoyós a la vez. Con otra carta y un Yoyó, el Yoyó va primero. Si Semilla endereza dos y un Yoyó paga con hielo, paga el último: se levanta con la primera carta y luego se congela.
+
+**Iglú.** El hielo y el candado cuentan por separado. Congelar una carta ya congelada no suma, aunque alargue el hielo, y poner candado a la que ya lo tiene tampoco. Poner candado a una carta congelada, o congelar una con candado, sí. Rayo suma, porque se congela. Semilla suma por cada carta que congela de nuevo.
 
 ## 2. Cuánto pide cada ronda
 
@@ -205,8 +226,8 @@ Al superar una ronda, menos la octava, se abre la tienda. El dinero es el excede
 | Ver otras tres | 8, y 8 más cada vez: 8, 16, 24... En la tienda siguiente vuelve a 8 | Las que se puedan pagar, mientras queden tres sin ver |
 | Quitar una carta del mazo | 20 | Una por tienda |
 
-- Se ofrecen todas las cartas menos Ojo y Estrella, 26, con la misma probabilidad y sin rarezas. Arco, Llama y Semilla entran ahora en las ofertas.
-- Ver otras tres trae siempre cartas que no han salido en esa tienda: las siguientes del barajado de esa ronda, echado al empezar la partida. Las que se dejan atrás ya no se pueden coger. Con 26 cartas salen ocho tandas como mucho.
+- Se ofrecen todas las cartas menos Ojo y Estrella, 30, con la misma probabilidad y sin rarezas. Arco, Llama y Semilla entraron en las ofertas con la tienda, y las cuatro pasivas, después: las partidas de antes de ellas siguen con sus 26.
+- Ver otras tres trae siempre cartas que no han salido en esa tienda: las siguientes del barajado de esa ronda, echado al empezar la partida. Las que se dejan atrás ya no se pueden coger. Con 30 cartas salen diez tandas como mucho, y ocho con 26.
 - Quitar y ver otras tres se hace antes de llevarse la carta, en cualquier orden y sin que cambien los precios.
 - Cada compra es una jugada, así que recargar y repetir el reparto dan lo mismo.
 - Una carta quitada se puede devolver, y se recupera lo pagado, si fue la última jugada. Ver otras tres y llevarse una carta no se deshacen, porque enseñan cartas nuevas.
@@ -290,7 +311,8 @@ Eso era con la Cereza y la Montaña de antes. Con las reglas de hoy el máximo e
 2. Pagar con cartas exige tantas cartas como el precio. Con 9 sitios en la mesa, a partir del precio 10 solo se puede pagar con puntos.
 3. Una activación da como mucho 80 puntos: Luna con las nueve cartas de la mesa con hielo o candado (ella, con candado) y un x4. Sin ese máximo de Cereza no habría tope: Arco endereza a Llama, Llama a Arco y a Cereza, y cada vuelta pagaría la siguiente.
 4. Girar gasta una carta de pie. Solo vuelve a haber otra pagando el precio, con un clon o con un Arco. El Arco gasta un Arco de pie y nunca levanta otro. Cada clon gasta una Mariposa, que no se puede clonar, y ocupa un hueco hasta que acaba el turno: entre dos pagos, no caben más clones que huecos.
-5. Por eso los puntos ganados crecen al ritmo de las veces que pagas, y lo pagado crece al ritmo de su cuadrado. Siempre llega un momento en que no alcanza.
+5. Yoyó se endereza gratis, pero solo detrás de otra carta, y otro Yoyó no vale para empezar. Entre dos pagos, solo Arco levanta otra carta, y el punto 4 ya dice que Arco se acaba. Cada vez que levanta una, todos los Yoyós se ponen de pie como mucho una vez. Hasta la siguiente solo pueden girarse, y no hay más de nueve. Lo que suman Campana, Farol e Iglú en una jugada tampoco crece con el precio ni con los puntos: como mucho reaccionan a las nueve cartas de la mesa.
+6. Por eso los puntos ganados crecen al ritmo de las veces que pagas, y lo pagado crece al ritmo de su cuadrado. Siempre llega un momento en que no alcanza.
 
 **Lo que probé (medido).**
 
@@ -304,6 +326,7 @@ Eso era con la Cereza y la Montaña de antes. Con las reglas de hoy el máximo e
 
 - **Si divierte.** Supongo que Cereza, Montaña y Araña crean las mejores dudas de orden y de renuncia. Hay que jugarlo.
 - **Cuánto ganará una persona.** El jugador medio simulado ya encuentra el mejor orden de cada turno, cosa que una persona no siempre hará. La curva puede salir difícil. Lo primero que tocaría es la subida: de 4 a 3 por ronda.
+- **Cuánto cambian la dificultad las cuatro pasivas.** No está medido en este documento.
 - **Si 9 cartas con las nuevas se leen bien en el móvil.** No lo he dibujado.
 - **Si hay mazos rotos.** La ronda más alta que vi llegó a 131 puntos en pruebas de ajuste, y la mitad de las octavas rondas se quedan en 57 o menos. Puede haber combinaciones que el simulador no encuentra.
 - **El techo es aproximado.** El jugador que conoce el orden revisa muchas opciones, no todas. Las «rondas imposibles» reales pueden ser algo menos.
@@ -313,7 +336,7 @@ Eso era con la Cereza y la Montaña de antes. Con las reglas de hoy el máximo e
 ## 7. Cómo se ha comprobado
 
 - La comprobación original comparó 300 repartos con Python. Ahora se contrastan 426 con el hielo y el candado de hoy: 40 llevan Flor, Luna, Montaña, Sol y Semilla, y 26, Araña y Semilla. Otros 14 con Araña quedaron fuera porque el simulador en Python no pudo terminarlos.
-- Escribí las reglas de un turno por segunda vez, aparte y en otro lenguaje. El máximo coincide en 400 de 400 turnos al azar con las 18 cartas. Eso fue antes del hielo y el candado de hoy. Con ellos se guardan 1.251 turnos con las 20 cartas para comparar el juego con el simulador, y otros 1.075 con las 28 cartas y las reglas de hoy: 193 llevan siempre una Cereza y otra carta que la acompaña, y 35 de ellos, además Arco y Llama.
+- Escribí las reglas de un turno por segunda vez, aparte y en otro lenguaje. El máximo coincide en 400 de 400 turnos al azar con las 18 cartas. Eso fue antes del hielo y el candado de hoy. Con ellos se guardan 1.251 turnos con las 20 cartas para comparar el juego con el simulador, y otros 1.075 con las 28 cartas y las reglas de hoy: 193 llevan siempre una Cereza y otra carta que la acompaña, y 35 de ellos, además Arco y Llama. Las cuatro pasivas no están en esas comparaciones: tienen sus propias pruebas en `packages/rules/test/passives.test.ts`.
 - El jugador bueno elige cartas con una estimación aprendida del valor de cada mazo. Comparado con probar cada opción jugándola 80 veces (50 partidas, en una versión anterior de las cifras), los puntos salen parecidos.
 - Las cifras de las cartas se ajustaron en varias vueltas. Tres de ellas las descarté porque los parámetros no se leían bien. Los resultados de victorias, elecciones y mazos de este documento son de la versión final.
 

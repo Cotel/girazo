@@ -115,6 +115,8 @@ Abrir `/#mark=1` una vez en cada navegador para marcar las partidas nuevas y `/#
 
 La edición 2 trae la tienda. Cada ronda que llega a ella añade `shop`: `discarded`, las tandas que se pagó por cambiar, en orden, y `spent`, lo gastado. `offer` es la última tanda enseñada, `added` la carta que se llevó, `removed` la que pagó por quitar y `surplus` el dinero con el que entró. Las rondas de las partidas de antes no llevan `shop` y conservan la forma de la edición 1. Una partida empezada con la edición 1 la mantiene hasta el final.
 
+La edición 3 trae Campana, Farol, Yoyó e Iglú. La forma de los envíos no cambia: solo hay cuatro cartas más en las ofertas. Las partidas de la edición 2 siguen con sus 26.
+
 Se envía el guardado con su edición y los resultados observados desde la primera jugada, al acabar turno, elegir, deshacer, rendirse y salir de la página. El navegador conserva la última revisión de hasta 12 partidas. Si falla la red o se agota el cupo, se espera al siguiente ciclo de dos minutos. Tras tres fallos consecutivos solo se vuelve a intentar al recargar o recuperar la conexión. Sin almacenamiento local solo hay cola en memoria. Si se cierra sin conexión y no se vuelve, pueden faltar las últimas jugadas.
 
 El Worker comprueba esquema y tamaño (48 KiB), sin límite por IP. No autentica a quien juega. Una partida inventada pero legal puede pasar y se puede agotar el cupo de escritura. Para validar al consultar se usa `@girazo/rules`. En cuatro partidas legales de ocho rondas (157, 180, 197 y 214 jugadas), decodificar el guardado, generar la suerte y repetirlo con Node 24 en un Mac tardó entre 0,66 y 1,64 ms de mediana en 101 repeticiones por partida. La primera llegó a 11,2 ms, sin contar la comparación de resultados. Son tiempos locales de reloj. No garantizan margen frente a los [10 ms de CPU de Workers Free](https://developers.cloudflare.com/workers/platform/limits/).
@@ -130,11 +132,12 @@ bun run history:stats girazo-history.jsonl unmarked
 bun run history:stats girazo-history.jsonl all 1
 ```
 
-La última saca las estadísticas de la edición anterior, la de antes de la tienda. El último número es la edición: 2 si no se pone. Las dos salen del mismo archivo, así que para comparar basta con lanzarla una vez con cada una:
+La última saca las estadísticas de la primera edición, la de antes de la tienda. El último número es la edición: 3 si no se pone. Todas salen del mismo archivo, así que para comparar basta con lanzarla una vez con cada una:
 
 ```sh
 bun run history:stats girazo-history.jsonl all 1 > antes-de-la-tienda.json
 bun run history:stats girazo-history.jsonl all 2 > con-tienda.json
+bun run history:stats girazo-history.jsonl all 3 > con-pasivas.json
 ```
 
 Una partida cuenta en la edición de las reglas con las que se jugó, aunque se terminara después de publicar la siguiente.
@@ -168,12 +171,12 @@ La exportación conserva las partidas con su veredicto. Las estadísticas separa
 
 - `verified` cuenta las partidas verificadas con las reglas de la edición pedida. Solo estas alimentan las medias y los recuentos por carta.
 - `legacy` cuenta las verificadas con recompensas anteriores a la edición 1 o alguna jugada con reglas antiguas.
-- `otherEdition` cuenta las verificadas de la otra edición y las `OtherEdition`, que son de una posterior a este código y necesitan el de su versión.
+- `otherEdition` cuenta las verificadas de las otras ediciones y las `OtherEdition`, que son de una posterior a este código y necesitan el de su versión.
 - `invalid` cuenta las `Invalid`. El campo `reason` distingue una jugada o rendición imposible (`IllegalPlay`), un resultado distinto al repetir (`ResultMismatch`) y una fila ilegible (`MalformedSnapshot`). En este último caso solo se exportan día, veredicto y motivo.
 
-La prueba `history/scripts/edition.test.ts` compara la edición y la huella del código ejecutable que importa `@girazo/rules/game`. Si cambian las reglas, incrementa `edition` en `history/contract.ts` y actualiza ambos valores en la prueba. Para una refactorización equivalente basta actualizar la huella. Conserva los esquemas anteriores al cambiar el contrato. Las pestañas antiguas siguen enviando la versión con la que se abrieron. La prueba guarda dos partidas que envió la edición 1 (`history/fixtures/edition-1.json`) y comprueba que se aceptan, se verifican y se pueden seguir.
+La prueba `history/scripts/edition.test.ts` compara la edición y la huella del código ejecutable que importa `@girazo/rules/game`. Si cambian las reglas, incrementa `edition` en `history/contract.ts` y actualiza ambos valores en la prueba. Para una refactorización equivalente basta actualizar la huella. Conserva los esquemas anteriores al cambiar el contrato. Las pestañas antiguas siguen enviando la versión con la que se abrieron. La prueba guarda dos partidas que envió la edición 1 (`history/fixtures/edition-1.json`) y comprueba que se aceptan, se verifican y se pueden seguir. También una partida que envió la edición 2, a mitad de un turno, a mitad de la tienda y terminada (`history/fixtures/edition-2.json`).
 
-Si un cambio hace que una pestaña antigua no pueda leer los envíos nuevos, cambia también la clave de la cola en `outbox.ts`: si no, la pestaña antigua los borraría al escribir los suyos. La edición 2 usa `girazo:outbox:2` y recoge al abrirse lo que quedara en `girazo:outbox`.
+Si un cambio hace que una pestaña antigua no pueda leer los envíos nuevos, cambia también la clave de la cola en `outbox.ts`: si no, la pestaña antigua los borraría al escribir los suyos. La edición 3 usa `girazo:outbox:3` y recoge al abrirse lo que quedara en `girazo:outbox` y `girazo:outbox:2`.
 
 Cada turno guarda los puntos acumulados y el precio antes de reiniciarlo. La vista calcula la ganancia media por turno completo y el excedente medio de rondas terminadas, negativo si faltaron puntos. Cuenta ofertas, elecciones y retiradas por carta. `offeredByBatch` separa las ofertas por tanda: la primera cifra es la que se ve al entrar, la segunda tras cambiar una vez, y así.
 
