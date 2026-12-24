@@ -43,8 +43,8 @@ body {
   -webkit-touch-callout: none;
 }
 
-/* The browser lets the text of an open dialog be selected again. */
-dialog {
+/* An open dialog can be selected again: not here, where clicks come quickly. */
+#choice {
   user-select: none;
   -webkit-user-select: none;
 }
