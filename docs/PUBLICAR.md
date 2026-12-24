@@ -4,7 +4,7 @@ Solo se sube `main` a GitHub y solo cuando Miguel lo pide. Cada subida a `main` 
 
 El GIF y el vídeo del README se regraban únicamente cuando Miguel lo pide.
 
-Es un solo Worker, `girazo`, declarado en `alchemy.run.ts`: lleva los archivos de la web, con sus `_headers`, y la API con su base. Ahí está también cómo se compila la web. Qué contesta la API está en `apps/api/src/worker.ts`. Cloudflare [busca primero el archivo](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/). No activar `runWorkerFirst`. Las visitas a la web y a sus archivos siguen sin gastar peticiones de Worker. Las rutas sin archivo sí lo invocan, incluso las que devuelven 404. Solo se acepta `POST /api/games`. No hay lectura pública.
+Es un solo Worker, `girazo`, declarado en `apps/api/src/worker.ts`: lleva los archivos de la web, con sus `_headers`, y la API con su base. Cómo se compila la web está en `alchemy.run.ts`. Cloudflare [busca primero el archivo](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/). No activar `runWorkerFirst`. Las visitas a la web y a sus archivos siguen sin gastar peticiones de Worker. Las rutas sin archivo sí lo invocan, incluso las que devuelven 404. Solo se acepta `POST /api/games`. No hay lectura pública.
 
 ## Entrar en Cloudflare
 
@@ -64,7 +64,7 @@ A mano: en el panel de Cloudflare, Workers & Pages, `girazo`, Settings, Delete.
 
 ## Poner un dominio
 
-En `alchemy.run.ts`, con los ajustes del Worker:
+En `apps/api/src/worker.ts`, con los ajustes del Worker:
 
 ```ts
 domain: { name: "ejemplo.com", redirects: ["www.ejemplo.com"] },

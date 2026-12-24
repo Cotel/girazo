@@ -1,10 +1,10 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
-import * as Api from "@girazo/api/worker";
+import Web, { Assets } from "@girazo/api/worker";
 import * as Alchemy from "alchemy";
 import { AlchemyContext } from "alchemy/AlchemyContext";
 import * as Command from "alchemy/Command";
 import * as Namespace from "alchemy/Namespace";
-import { cast, Effect } from "effect";
+import { cast, Effect, Option } from "effect";
 
 const web = {
   cwd: `${import.meta.dirname}/apps/web`,
@@ -33,22 +33,15 @@ export default Alchemy.Stack(
       // The published state already knows this build as `Web/Build`.
     }).pipe(Namespace.push("Web"));
 
-    const girazo = yield* Cloudflare.Worker(
-      "Web",
-      {
-        // The hash is only missing with `memo: false`.
-        assets: { directory: outdir, hash: cast(hash.output) },
-        compatibility: { date: "2026-11-24" },
-        dev: { port: 1338, strictPort: true },
-        logpush: false,
-        main: `${import.meta.dirname}/apps/api/src/worker.ts`,
-        // Fixed: if `.alchemy/` is lost, this finds the same site again instead
-        // of creating another one at a new address.
-        name: "girazo",
-        observability: { enabled: false },
-        workersDev: { enabled: true, previewsEnabled: false },
-      },
-      Api.serveApi
+    const girazo = yield* Web.pipe(
+      Effect.provideService(
+        Assets,
+        Option.some({
+          directory: outdir,
+          // The hash is only missing with `memo: false`.
+          hash: cast<typeof hash.output, Alchemy.Output<string>>(hash.output),
+        })
+      )
     );
 
     const { dev } = yield* AlchemyContext;

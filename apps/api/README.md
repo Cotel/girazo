@@ -6,7 +6,7 @@ Qué es una partida apuntada, cómo se comprueba y cómo se resume está en `pac
 
 | Fichero | Qué hace |
 | --- | --- |
-| `src/worker.ts` | Lo que hace el Worker con cada petición, y con qué base. Cloudflare ejecuta su `export default`; los ajustes y la web se los da `alchemy.run.ts`. |
+| `src/worker.ts` | El Worker entero: su nombre, sus ajustes, con qué base va y qué contesta. La web compilada se la da `alchemy.run.ts` con `Assets`. |
 | `src/receive.ts` | Comprueba la petición y pide guardarla. No sabe qué base hay detrás. |
 | `src/history.ts`, `src/archive.ts` | Los dos servicios, escribir y leer. Van separados para que el Worker público no pueda leer. |
 | `src/d1/` | Lo único que conoce D1: la base (`database.ts`), escribir (`layer.ts`) y leer (`archive.ts`). |
@@ -25,6 +25,6 @@ Las partidas guardadas no se mudan solas.
 
 Para que el juego deje de enviar, quita `VITE_RECORD_GAMES` en `alchemy.run.ts` y publica. Quien tenga la web abierta sigue intentándolo hasta que recargue.
 
-Para quitarlo del todo, quita en `alchemy.run.ts` `main` y `Api.serveApi`: sin código, el Worker solo sirve los archivos de la web. Después borra `apps/api`, `packages/history` y `apps/web/src/observer.ts`, y lo que los nombra: `apps/web/src/main.ts`, los `package.json`, `oxlint.config.ts` y `scripts/fence-smoke.ts`. El compilador, el lint y la valla dicen qué falta.
+Para quitarlo del todo, declara en `alchemy.run.ts` un `Cloudflare.Worker("Web", …)` con los mismos ajustes y la web en `assets`, sin `main` ni programa: así solo sirve los archivos. Después borra `apps/api`, `packages/history` y `apps/web/src/observer.ts`, y lo que los nombra: `apps/web/src/main.ts`, los `package.json`, `oxlint.config.ts` y `scripts/fence-smoke.ts`. El compilador, el lint y la valla dicen qué falta.
 
 La base `girazo-history` se queda en Cloudflare con sus partidas: Alchemy la olvida, pero no la borra (`RemovalPolicy.retain()`).
