@@ -74,7 +74,7 @@ describe.each([
   },
   // It pays 20 twice to remove a card, and leaves three shops without one.
   {
-    edition: "Current",
+    edition: "BeforeReturns",
     file: "game-before-rising-price",
     name: "removing got dearer each time",
     rewards: Card.RewardSchema.literals,

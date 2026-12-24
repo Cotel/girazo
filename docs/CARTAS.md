@@ -2,7 +2,7 @@
 
 # Cartas de Girazo
 
-Son 32. El mazo inicial tiene 8 cartas y en la tienda se ofrecen 30: todas menos Ojo y Estrella.
+Son 32. El mazo inicial tiene 7 cartas y en la tienda se ofrecen 30: todas menos Ojo y Estrella.
 
 - [Todas las cartas](#todas-las-cartas)
 - [Iconos y palabras](#iconos-y-palabras)
@@ -21,7 +21,7 @@ Los costes son los del principio del turno, con el precio en 1. «Inicial» dice
 | Dibujo | Carta | Lo que lleva escrito | Grupo | Dónde sale |
 | --- | --- | --- | --- | --- |
 | <img src="cartas/estrella.svg" width="44" alt="Estrella"> | [Estrella](#estrella) | <img src="cartas/girar.svg" width="24" alt="girar">: +3<br>puntos | [Sumar o multiplicar](#sumar-o-multiplicar) | Inicial ×2 |
-| <img src="cartas/flor.svg" width="44" alt="Flor"> | [Flor](#flor) | <img src="cartas/girar.svg" width="24" alt="girar">: +1/girada<br>+2 si todas | [Sumar o multiplicar](#sumar-o-multiplicar) | Inicial ×1 · Ofertas |
+| <img src="cartas/flor.svg" width="44" alt="Flor"> | [Flor](#flor) | <img src="cartas/girar.svg" width="24" alt="girar">: +1/girada<br>+2 si todas | [Sumar o multiplicar](#sumar-o-multiplicar) | Ofertas |
 | <img src="cartas/sol.svg" width="44" alt="Sol"> | [Sol](#sol) | <img src="cartas/girar.svg" width="24" alt="girar">: +1<br>por carta en mesa | [Sumar o multiplicar](#sumar-o-multiplicar) | Ofertas |
 | <img src="cartas/montana.svg" width="44" alt="Montaña"> | [Montaña](#montaña) | <img src="cartas/girar.svg" width="24" alt="girar">: +1, +2<br>por otra <img src="cartas/de-pie.svg" width="24" alt="de pie"> | [Sumar o multiplicar](#sumar-o-multiplicar) | Ofertas |
 | <img src="cartas/rayo.svg" width="44" alt="Rayo"> | [Rayo](#rayo) | <img src="cartas/girar.svg" width="24" alt="girar">: +3, +1/carta<br>ya girada este turno | [Sumar o multiplicar](#sumar-o-multiplicar) | Ofertas |
@@ -89,7 +89,7 @@ Lo que hacen es sumar, y casi todas dependen de cuándo las giras.
 
 <img src="cartas/flor.svg" width="72" alt="Flor">
 
-**Inicial ×1 · Ofertas.** Al girarla: suma 1 por carta girada, incluida esta. Si todas quedan giradas, suma 2 puntos más en total.
+**Ofertas.** Al girarla: suma 1 por carta girada, incluida esta. Si todas quedan giradas, suma 2 puntos más en total.
 
 - Gírala la última. Una sola carta de pie, aunque esté congelada, ya quita el +2.
 - Combina con [Lluvia](#lluvia), [Viento](#viento) y [Cereza](#cereza): Lluvia y Viento dejan más cartas giradas, y Cereza dobla la suma entera.
@@ -152,9 +152,9 @@ Lo que hacen es sumar, y casi todas dependen de cuándo las giras.
 
 <img src="cartas/cereza.svg" width="72" alt="Cereza">
 
-**Ofertas.** Al girarla: dobla la próxima suma de una activación este turno. Otra Cereza la dobla otra vez, hasta ×4. Al final de cada turno, si está girada, suma 2 puntos.
+**Ofertas.** Al girarla: la próxima carta que puntúe al girarse o enderezarse suma el doble. Solo este turno. No dobla lo que suma una carta cuando le pasa algo a otra, ni lo del final del turno. Con otra Cereza, hasta ×4. Al final de cada turno, si Cereza está girada, suma 2 puntos.
 
-- Girarla no suma. El ×2 se gasta en la siguiente activación que dé puntos, aunque sean pocos, y caduca al acabar el turno. No dobla lo que se suma al final del turno, ni lo que dan Muelle y Peonza al enderezarse, ni las pasivas.
+- Girarla no suma ni gasta el ×2 que deja. Se lo lleva la primera carta que puntúe, aunque sean pocos puntos, y caduca al acabar el turno. Si Llave o Boca enderezan a Muelle o Peonza, se doblan las dos. Lo que suman las pasivas por otras cartas no se dobla ni lo gasta.
 - Combina con [Arco](#arco), [Flor](#flor) y [Montaña](#montaña): Arco la levanta para llegar a ×4; Flor y Montaña dan sumas grandes que doblar.
 
 ## Sumar al acabar el turno
@@ -239,7 +239,7 @@ Levantan otras cartas para volver a usarlas. Menos Arco, todas pagan el precio y
 
 ## Sumar al enderezarse
 
-Dan puntos al enderezarse ellas mismas.
+Dan puntos al enderezarse ellas mismas, y Cereza los dobla si está esperando.
 
 ### Ola
 
@@ -256,7 +256,7 @@ Dan puntos al enderezarse ellas mismas.
 
 **Ofertas.** Al girarla: suma 2 puntos. Cada vez que se endereza, suma 4 puntos, incluso al hacerlo gratis. Llegar de pie no cuenta.
 
-- Los 4 llegan al levantarlo, aunque después no lo gires. Cereza no los dobla.
+- Los 4 llegan al levantarlo, aunque después no lo gires. Con Cereza esperando son 8, y el ×2 se gasta ahí.
 - Combina con [Arco](#arco), [Llama](#llama) y [Llave](#llave): cada vez que lo levantan son 4 puntos, y 2 más si lo giras.
 
 ### Peonza
@@ -265,7 +265,7 @@ Dan puntos al enderezarse ellas mismas.
 
 **Ofertas.** Al girarla: suma 2 puntos. Cada vez que se endereza, también gratis, suma 2 puntos por cada otra carta de pie, hasta 6.
 
-- Levántala antes de girar las demás: cuenta las que están de pie en ese momento, también congeladas o efímeras. Con tres llega al máximo.
+- Levántala antes de girar las demás: cuenta las que están de pie en ese momento, también congeladas o efímeras, y el Yoyó que se levanta detrás de ella. Con tres llega al máximo.
 - Combina con [Llama](#llama), [Ojo](#ojo) y [Garza](#garza): Llama la levanta mientras Ojo y Garza, que quieren seguir de pie, la hacen valer más.
 
 ## Traer y quitar cartas
@@ -376,7 +376,7 @@ Además de sumar al girarlas, reaccionan solas a lo que les pasa a otras cartas,
 
 **Ofertas.** Al girarla: suma 2 puntos. Cuando se endereza otra carta, Yoyó también se endereza, gratis. Congelado, no.
 
-- Tampoco sube el precio. Gíralo antes de enderezar otra carta, o no habrá nada que levantar.
+- Tampoco sube el precio. Gíralo antes de enderezar otra carta, o no habrá nada que levantar. Se pone de pie antes de que la otra sume, así que Peonza lo cuenta.
 - Combina con [Arco](#arco), [Ola](#ola) y [Campana](#campana): cada carta que levantan Arco u Ola levanta también a Yoyó, y Campana suma por las dos.
 
 ### Iglú

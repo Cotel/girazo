@@ -13,7 +13,12 @@ export const ROUNDS = goals.length;
 /** A round deals this many cards: a smaller deck would run out. */
 export const SMALLEST_DECK = Round.DEALT;
 
-const LARGEST_DECK = Card.starterDeck.length + ROUNDS - 1;
+/**
+ * How many random numbers each round takes from the seed, before the offers.
+ * It does not follow the first deck: another figure would change the luck of
+ * every saved game.
+ */
+const LARGEST_DECK = 15;
 
 export const StageSchema = Schema.TaggedUnion({
   /** Between rounds, in the games dealt before the shop. */
@@ -61,7 +66,7 @@ export const isBetweenRounds = StageSchema.isAnyOf(["Choosing", "Shopping"]);
 /** What a game brings between rounds and its rules, fixed when it is dealt. */
 export type Trade = Pick<
   Fate.Fate,
-  "edition" | "hasShop" | "removalPricing"
+  "edition" | "hasShop" | "removalPricing" | "starterDeck"
 > & {
   readonly rewards: readonly Card.Reward[];
 };
@@ -71,6 +76,7 @@ export const currentTrade: Trade = {
   hasShop: true,
   removalPricing: "Rising",
   rewards: Card.RewardSchema.literals,
+  starterDeck: Card.starterDeck,
 };
 
 export const castFate = (seed: number, trade: Trade = currentTrade) =>
@@ -143,7 +149,7 @@ const startRound = (
 });
 
 export const start = (fate: Fate.Fate): Run =>
-  startRound(fate, { deck: Card.starterDeck, number: 1, removals: 0 });
+  startRound(fate, { deck: fate.starterDeck, number: 1, removals: 0 });
 
 const stageAfterRound = (fate: Fate.Fate, run: Run): Stage => {
   if (!reachedGoal(run)) {

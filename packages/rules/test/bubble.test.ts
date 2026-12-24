@@ -222,6 +222,14 @@ describe("Spark", () => {
   });
 });
 
+const topIn = (edition: Round.Edition) =>
+  playAll(tableOf(["Top", "Yoyo", "Arch"], { edition }), [
+    turn(0),
+    turn(1),
+    turn(2),
+    aim(0),
+  ]).points;
+
 describe("Top", () => {
   it("scores 2 for each other upright card when straightened, up to 6", () => {
     const freed = (others: number) =>
@@ -238,7 +246,7 @@ describe("Top", () => {
     );
   });
 
-  it("does not give those points to Cherry, nor spend it", () => {
+  it("scores double after Cherry, and spends it", () => {
     const round = playAll(tableOf(["Top", "Cherry", "Arch", "Star"]), [
       turn(0),
       turn(1),
@@ -246,8 +254,13 @@ describe("Top", () => {
       aim(0),
     ]);
 
-    assert.strictEqual(round.points, 2 + 2);
-    assert.strictEqual(round.multiplier, 2);
+    assert.strictEqual(round.points, 2 + 2 * 2);
+    assert.strictEqual(round.multiplier, 1);
+  });
+
+  it("counts the Yoyo that has just followed it", () => {
+    assert.strictEqual(topIn("Current"), 2 + 2 + 2);
+    assert.strictEqual(topIn("BeforeReturns"), 2 + 2);
   });
 
   it("counts frozen and ephemeral cards, but does not score by arriving", () => {

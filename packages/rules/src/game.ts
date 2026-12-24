@@ -39,17 +39,32 @@ export const GameSchema = Schema.Struct({
     ])
   ),
   seed: Schema.Int,
+  /**
+   * How many cards the first deck had: with 8, Flower is one of them. The games
+   * dealt before Cherry doubled what a card scores on being straightened do not
+   * say it: they had 8, and keep the rules of then until they end.
+   */
+  starterCount: Schema.optionalKey(
+    Schema.Literals([
+      Card.starterDeck.length,
+      Card.starterDeckWithFlower.length,
+    ])
+  ),
 });
 
 export type Game = typeof GameSchema.Type;
 
-export const start = (seed: number): Game => ({
+export const start = (
+  seed: number,
+  starterCount: NonNullable<Game["starterCount"]> = Card.starterDeck.length
+): Game => ({
   moves: [],
   movesBeforeBubble: 0,
   movesBeforeLocks: 0,
   removalPricing: "Rising",
   rewardCount: Card.RewardSchema.literals.length,
   seed,
+  starterCount,
 });
 
 const oldTrade = (rewards: readonly Card.Reward[]): Run.Trade => ({
@@ -57,13 +72,35 @@ const oldTrade = (rewards: readonly Card.Reward[]): Run.Trade => ({
   hasShop: false,
   removalPricing: "Fixed",
   rewards,
+  starterDeck: Card.starterDeckWithFlower,
 });
+
+const starterOf = ({
+  starterCount,
+}: Game): Pick<Run.Trade, "edition" | "starterDeck"> => {
+  if (starterCount === undefined) {
+    return {
+      edition: "BeforeReturns",
+      starterDeck: Card.starterDeckWithFlower,
+    };
+  }
+
+  return {
+    edition: "Current",
+    starterDeck:
+      starterCount === Card.starterDeck.length
+        ? Card.starterDeck
+        : Card.starterDeckWithFlower,
+  };
+};
 
 /**
  * A game keeps the rewards it was dealt with, the way to choose them and the
  * rules of its new moves.
  */
-const tradeOf = ({ removalPricing, rewardCount }: Game): Run.Trade => {
+const tradeOf = (game: Game): Run.Trade => {
+  const { removalPricing, rewardCount } = game;
+
   if (rewardCount === undefined) {
     return oldTrade(Card.originalRewards);
   }
@@ -82,8 +119,13 @@ const tradeOf = ({ removalPricing, rewardCount }: Game): Run.Trade => {
         hasShop: true,
         removalPricing: "Fixed",
         rewards: Card.rewardsBeforePassives,
+        starterDeck: Card.starterDeckWithFlower,
       }
-    : { ...Run.currentTrade, removalPricing: removalPricing ?? "Fixed" };
+    : {
+        ...Run.currentTrade,
+        ...starterOf(game),
+        removalPricing: removalPricing ?? "Fixed",
+      };
 };
 
 export const castFate = (game: Game) => Run.castFate(game.seed, tradeOf(game));

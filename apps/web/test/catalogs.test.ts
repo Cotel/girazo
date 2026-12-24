@@ -20,19 +20,23 @@ const isBare = (caption: Catalog["cards"]["captions"][Card.Kind]) =>
 
 /** Which texts are written, whatever they say. Functions are left out. */
 const outline = ({ cards, ...rest }: Catalog) => {
-  const { captions, gains, withLocks, ...others } = cards;
+  const { beforeReturns, captions, gains, withLocks, ...others } = cards;
+
+  const partsIn = (older: typeof withLocks) =>
+    Array.map(Card.KindSchema.literals, (kind) =>
+      Array.filter(
+        ["caption", "gain", "note"],
+        (part) => part in (older[kind] ?? {})
+      )
+    );
 
   const texts = JSON.stringify({
     ...rest,
+    beforeReturns: partsIn(beforeReturns),
     captions: Record.map(captions, isBare),
     gains: Array.map(Card.KindSchema.literals, (kind) => kind in gains),
     others,
-    withLocks: Array.map(Card.KindSchema.literals, (kind) =>
-      Array.filter(
-        ["caption", "gain", "note"],
-        (part) => part in (withLocks[kind] ?? {})
-      )
-    ),
+    withLocks: partsIn(withLocks),
   });
 
   return texts.replaceAll(QUOTED, (quoted) =>
@@ -70,6 +74,7 @@ describe("the languages of the game", () => {
         help.rules({
           canBring: () => true,
           canSkipCard: true,
+          doublesReturns: true,
           hasLocks: false,
           removalPricing: "Rising",
         }),
@@ -84,6 +89,7 @@ describe("the languages of the game", () => {
           help.rules({
             canBring: () => true,
             canSkipCard: true,
+            doublesReturns: false,
             hasLocks: true,
             removalPricing: "Fixed",
           }),

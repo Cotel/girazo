@@ -259,7 +259,7 @@ describe("the game in progress", () => {
 
       assert.strictEqual(offer.length, 3);
       assert.strictEqual(next.run.number, 2);
-      assert.strictEqual(next.run.deck.length, 9);
+      assert.strictEqual(next.run.deck.length, 8);
       assert.deepStrictEqual(Session.pointsByTurn(next), []);
       assert.isTrue(Option.isNone(Session.undo(next)));
     })

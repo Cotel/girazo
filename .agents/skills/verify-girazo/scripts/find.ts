@@ -403,8 +403,8 @@ const offerIn = (fate: Fate.Fate, round: number) =>
 
 /** What a player who wants these cards takes in each round. */
 const planPicks = (fate: Fate.Fate, rounds: number, needed: readonly Card.Kind[]) => {
-  let missing = missingFrom(Card.starterDeck, needed);
-  let deck: readonly Card.Kind[] = Card.starterDeck;
+  let missing = missingFrom(fate.starterDeck, needed);
+  let deck = fate.starterDeck;
   const picks: Card.Reward[] = [];
 
   for (let round = 1; round < rounds; round += 1) {
@@ -513,7 +513,7 @@ export const dealt = (seed: number, hasLocks: boolean): Game.Game => {
     return game;
   }
 
-  const { removalPricing: _, ...older } = game;
+  const { removalPricing: _, starterCount: __, ...older } = game;
 
   return { ...older, rewardCount: Card.rewardsBeforePassives.length };
 };

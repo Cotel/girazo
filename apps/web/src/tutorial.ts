@@ -205,7 +205,12 @@ export const begin = (maybePaused: Lesson["maybePaused"]): Lesson => ({
   maybePaused,
 });
 
-export const deal = Session.resume(Option.some({ game: Game.start(SEED) }));
+/** Its lessons are about Flower, which games no longer start with. */
+export const deal = Session.resume(
+  Option.some({
+    game: Game.start(SEED, Card.starterDeckWithFlower.length),
+  })
+);
 
 export const follow = (lesson: Lesson, { run }: Session.Session): Lesson => ({
   ...lesson,

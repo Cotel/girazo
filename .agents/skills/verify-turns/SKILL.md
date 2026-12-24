@@ -20,7 +20,7 @@ It does not play whole turns. It plays single moves with `Round.play` and checks
 
 1. The price never falls, and paying raises it by one.
 2. Between two payments, every move raises `rankOf`, which has a top at each price. Only so many moves fit. A Yoyo stands up for free, but only behind another card: it comes last in the rank, so what stood the other one up has to raise it by more. Bow does, because it leaves less weight or fewer Bows.
-3. What a move scores has a maximum that does not grow with the price, the points or the cards of the turn, and the multiplier takes a few values only. Lightning is the exception, and step 5 is about it.
+3. What a move scores has a maximum that does not grow with the price, the points or the cards of the turn, and the multiplier takes a few values only. That includes what a card scores on standing up, which Cherry doubles too: one move can score twice, as Key with Top, and both are doubled. Lightning is the exception, and step 5 is about it.
 4. From price 11 on (`POINTS_ONLY`), no table has enough cards to pay with, so each payment takes the price in points.
 
 5. Lightning scores one more for each card already tilted this turn. There is no limit to them: Broom makes room on the table for new ones, so nine is not the most. But they are different cards, so for more of them some have to be created, and that takes the same payments as standing Lightning up again: creating a card takes a tilt of Butterfly or Spark, or a payment of Cloud, and a place, and in the long run a place takes a tilt of Broom. From price 11 on, using a Lightning or a Cherry and creating a card take a payment each. With n payments and d cards created, Lightning scores at most 4/3 × (n − d) × d, give or take what does not grow as fast: under n² / 3. The payments take n² / 2. The comment on `rules` in `turn-steps.ts` has the whole of it.
@@ -46,6 +46,7 @@ In the first two parts the other cards are Stars, and the cards that act on what
 - The random part is a sample, not every table. So "the other cards only count by number and pose" is tested, not proved.
 - A card with an effect at one price between 4 and 8 is only seen by the random part. Add that price to `near` in `turn-scenes.ts`.
 - Editions older than `WithLocks`. No game plays new moves under them.
+- `BeforeReturns`, which the games dealt before `Current` still play. It passed as `Current` while it was, and what is its own, `scoreOldReturn`, also runs under `WithLocks`. To check it again, add it to `turn-ends.test.ts` for one run.
 - It says that a turn ends, not that it is short.
 
 ## When it fails

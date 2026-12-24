@@ -18,6 +18,7 @@ export interface Fate {
   readonly rewardShuffles: readonly (readonly Card.Reward[])[];
   /** Per round, one random number per card: the deck is sorted by them. */
   readonly shuffles: readonly (readonly number[])[];
+  readonly starterDeck: readonly Card.Kind[];
 }
 
 export const cast = (
@@ -29,6 +30,7 @@ export const cast = (
     removalPricing,
     rewards,
     rounds,
+    starterDeck,
   }: {
     readonly deckSize: number;
     readonly edition: Round.Edition;
@@ -36,6 +38,7 @@ export const cast = (
     readonly removalPricing: Shop.RemovalPricing;
     readonly rewards: readonly Card.Reward[];
     readonly rounds: number;
+    readonly starterDeck: readonly Card.Kind[];
   }
 ): Effect.Effect<Fate> =>
   Effect.gen(function* castFate() {
@@ -49,7 +52,14 @@ export const cast = (
       rounds
     );
 
-    return { edition, hasShop, removalPricing, rewardShuffles, shuffles };
+    return {
+      edition,
+      hasShop,
+      removalPricing,
+      rewardShuffles,
+      shuffles,
+      starterDeck,
+    };
   }).pipe(Random.withSeed(seed));
 
 export const shuffle = (

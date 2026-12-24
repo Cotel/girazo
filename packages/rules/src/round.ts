@@ -145,6 +145,11 @@ const editions = [
    * this to the end.
    */
   "WithLocks",
+  /**
+   * What Spring and Top score on standing up was neither doubled by Cherry nor
+   * spent it, and Top counted before Yoyo had followed it.
+   */
+  "BeforeReturns",
   "Current",
 ] as const;
 
@@ -157,7 +162,7 @@ export const RoundSchema = Schema.Struct({
   arrivals: Schema.Int,
   drawPile: Schema.Array(Card.KindSchema),
   edition: EditionSchema,
-  /** Cherry: how many times the next activation that scores counts. */
+  /** Cherry: how many times the next card that scores counts. */
   multiplier: Schema.Int,
   phase: PhaseSchema,
   points: Schema.Int,
@@ -180,6 +185,10 @@ const isFrom = ({ edition }: Pick<Round, "edition">, reference: Edition) =>
 /** Whether Spider locks, Lightning freezes itself and Moon removes both. */
 export const hasLocks = (round: Pick<Round, "edition">) =>
   isFrom(round, "WithLocks");
+
+/** Whether Cherry also doubles what a card scores on being straightened. */
+export const doublesReturns = (round: Pick<Round, "edition">) =>
+  !isFrom(round, "BeforeReturns");
 
 /** What a card does to another one: Spider used to lock it. */
 export const aimOf = (
@@ -286,32 +295,7 @@ export const returnPoints = (round: Round, { id, kind }: Card.Card) => {
     : 0;
 };
 
-/** These points are for the change of pose, independently of Cherry. */
-const stand = (round: Round, id: Card.Id): Step => {
-  const points = Option.match(findCard(round, id), {
-    onNone: () => 0,
-    onSome: (card) => returnPoints(round, card),
-  });
-
-  const table = updateCards(round, [id], (card) => ({
-    ...card,
-    upright: true,
-  }));
-
-  return {
-    happenings: [
-      Happened.Straightened({ card: id }),
-      ...(points > 0 ? [Happened.Scored({ card: id, points })] : []),
-    ],
-    round: {
-      ...round,
-      points: round.points + points,
-      table,
-    },
-  };
-};
-
-/** Adds the points of an activation, as many times as Cherry was waiting for. */
+/** Adds the points of a card, as many times as Cherry was waiting for. */
 const score = (round: Round, card: Card.Id, points: number): Step => {
   if (points <= 0) {
     return { happenings: [], round };
@@ -322,6 +306,74 @@ const score = (round: Round, card: Card.Id, points: number): Step => {
   return {
     happenings: [Happened.Scored({ card, points: gained })],
     round: { ...round, multiplier: 1, points: round.points + gained },
+  };
+};
+
+export const canBeStraightened = (round: Round, card: Card.Card) =>
+  !card.upright && !Card.isHeld(card, round.turn);
+
+/** Yoyo follows any other card up, unless something holds it down. */
+export const rebounds = (round: Round, card: Card.Card) =>
+  card.kind === "Yoyo" && canBeStraightened(round, card);
+
+/**
+ * One Yoyo standing up behind a card finds every other Yoyo already up, so a
+ * single pass is enough.
+ */
+const rebound = ({ happenings, round }: Step): Step => {
+  const followers = Array.some(happenings, Happened.$is("Straightened"))
+    ? Array.filter(round.table, (card) => rebounds(round, card))
+    : [];
+
+  const ids = Array.map(followers, ({ id }) => id);
+
+  return {
+    happenings: [
+      ...happenings,
+      ...Array.map(ids, (card) => Happened.Rebounded({ card })),
+    ],
+    round: {
+      ...round,
+      table: updateCards(round, ids, (card) => ({ ...card, upright: true })),
+    },
+  };
+};
+
+/** Before, these points were apart from Cherry and came ahead of Yoyo. */
+const scoreOldReturn = (round: Round, card: Card.Id, points: number): Step => ({
+  happenings: points > 0 ? [Happened.Scored({ card, points })] : [],
+  round: { ...round, points: round.points + points },
+});
+
+/**
+ * A card stands up, every Yoyo follows it, and only then it scores: it counts
+ * the table as they leave it.
+ */
+const stand = (round: Round, id: Card.Id): Step => {
+  const risen: Step = {
+    happenings: [Happened.Straightened({ card: id })],
+    round: {
+      ...round,
+      table: updateCards(round, [id], (card) => ({ ...card, upright: true })),
+    },
+  };
+
+  const { happenings, round: settled } = doublesReturns(round)
+    ? rebound(risen)
+    : risen;
+
+  const points = Option.match(findCard(settled, id), {
+    onNone: () => 0,
+    onSome: (card) => returnPoints(settled, card),
+  });
+
+  const scored = doublesReturns(round)
+    ? score(settled, id, points)
+    : scoreOldReturn(settled, id, points);
+
+  return {
+    happenings: [...happenings, ...scored.happenings],
+    round: scored.round,
   };
 };
 
@@ -355,9 +407,6 @@ const saidArrived = (cards: readonly Card.Card[]) =>
   Array.map(cards, ({ id }) => Happened.Arrived({ card: id }));
 
 export const freeSpaces = (round: Round) => CAPACITY - round.table.length;
-
-export const canBeStraightened = (round: Round, card: Card.Card) =>
-  !card.upright && !Card.isHeld(card, round.turn);
 
 /** Rain used to pay for straightening with cards from the deck. */
 type Payment = Card.Payment | "Drawing";
@@ -652,6 +701,7 @@ const publishedPoints: Record<Card.Kind, TurningScore> = {
 const pointsIn: Record<Edition, Record<Card.Kind, TurningScore>> = {
   BeforeBubble: pointsBeforeBubble,
   BeforeLocks: pointsBeforeBubble,
+  BeforeReturns: basePoints,
   BeforeScoring: publishedPoints,
   Current: basePoints,
   WithLocks: pointsWithLocks,
@@ -1045,6 +1095,19 @@ const prizeOf = (round: Round, source: Card.Id) =>
     onSome: ({ kind }) => prizeAt(kind, round.price),
   });
 
+/**
+ * Key and Mouth score in the same move as the card they straighten, so what
+ * Cherry left waiting counts for both.
+ */
+const scorePrize = (
+  round: Round,
+  source: Card.Id,
+  { points, waiting }: { readonly points: number; readonly waiting: number }
+): Step =>
+  points > 0
+    ? score({ ...round, multiplier: waiting }, source, points)
+    : { happenings: [], round };
+
 const straighten = (
   round: Round,
   move: { payWith: readonly Card.Id[]; target: Card.Id }
@@ -1078,11 +1141,10 @@ const straighten = (
       )
     : standing.round.table;
 
-  const scored = score(
-    { ...standing.round, table },
-    phase.source,
-    prizeOf(round, phase.source)
-  );
+  const scored = scorePrize({ ...standing.round, table }, phase.source, {
+    points: prizeOf(round, phase.source),
+    waiting: round.multiplier,
+  });
 
   return Result.succeed({
     happenings: [
@@ -1164,33 +1226,6 @@ const endTurn = (round: Round): Result.Result<Step, Refusal> => {
   });
 };
 
-/** Yoyo follows any other card up, unless something holds it down. */
-export const rebounds = (round: Round, card: Card.Card) =>
-  card.kind === "Yoyo" && canBeStraightened(round, card);
-
-/**
- * One Yoyo standing up behind a card finds every other Yoyo already up, so a
- * single pass is enough.
- */
-const rebound = ({ happenings, round }: Step): Step => {
-  const followers = Array.some(happenings, Happened.$is("Straightened"))
-    ? Array.filter(round.table, (card) => rebounds(round, card))
-    : [];
-
-  const ids = Array.map(followers, ({ id }) => id);
-
-  return {
-    happenings: [
-      ...happenings,
-      ...Array.map(ids, (card) => Happened.Rebounded({ card })),
-    ],
-    round: {
-      ...round,
-      table: updateCards(round, ids, (card) => ({ ...card, upright: true })),
-    },
-  };
-};
-
 const isStraightening = Predicate.or(
   Happened.$is("Straightened"),
   Happened.$is("Rebounded")
@@ -1256,6 +1291,7 @@ const reaction = (
 
 /** What the other cards do about a move. Cherry has no part in it. */
 const react = (before: Round, step: Step): Step => {
+  // Only the older games still have a Yoyo to bring up here.
   const rebounded = rebound(step);
   const { happenings, round } = rebounded;
 

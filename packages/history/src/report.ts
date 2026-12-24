@@ -24,9 +24,20 @@ export const RowSchema = Schema.Union([
 
 export type Row = typeof RowSchema.Type;
 
-export const EditionSchema = Schema.Literals([1, 2, 3, 4]);
+export const EditionSchema = Schema.Literals([1, 2, 3, 4, 5]);
 
 export type Edition = typeof EditionSchema.Type;
+
+const latestEditionOf = ({
+  removalPricing,
+  starterCount,
+}: Game.Game): Edition => {
+  if (starterCount !== undefined) {
+    return 5;
+  }
+
+  return removalPricing === undefined ? 3 : 4;
+};
 
 /**
  * The rules a game was played with, whatever edition sent it: a tab that
@@ -42,7 +53,7 @@ const editionOf = (game: Game.Game): Option.Option<Edition> => {
   }
 
   if (game.rewardCount === Card.RewardSchema.literals.length) {
-    return Option.some(game.removalPricing === undefined ? 3 : 4);
+    return Option.some(latestEditionOf(game));
   }
 
   if (game.rewardCount === Card.rewardsBeforePassives.length) {

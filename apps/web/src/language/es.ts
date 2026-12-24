@@ -123,7 +123,11 @@ const captions: Record<Card.Kind, readonly (readonly Piece[])[]> = {
 
 /** What a card that only scores does when tilted, split where it reads best. */
 const gains: Partial<Record<Card.Kind, readonly string[]>> = {
-  Cherry: ["Dobla la próxima suma", "de una activación este turno."],
+  Cherry: [
+    "La próxima carta que",
+    "puntúe al girarse o",
+    "enderezarse suma el doble.",
+  ],
   Eye: ["Suma 2 puntos."],
   Flower: ["Suma 1 por carta girada,", "incluida esta."],
   Lightning: [
@@ -158,7 +162,7 @@ const notes: Record<Card.Kind, string> = {
   Arch: "No paga el precio ni lo sube.",
   Butterfly: "El clon entra de pie y se va al final del turno.",
   Cherry:
-    "Otra Cereza la dobla otra vez, hasta ×4. Al final de cada turno, si está girada, suma 2 puntos.",
+    "Solo este turno. No dobla lo que suma una carta cuando le pasa algo a otra, ni lo del final del turno. Con otra Cereza, hasta ×4. Al final de cada turno, si Cereza está girada, suma 2 puntos.",
   Cloud:
     "Puedes pagar para robar las veces que quieras, aunque esté girada o congelada.",
   Eye: "Al final de cada turno, si está de pie, suma 3 puntos.",
@@ -200,6 +204,14 @@ const notes: Record<Card.Kind, string> = {
   Yoyo: "Cuando se endereza otra carta, Yoyó también se endereza, gratis. Congelado, no.",
   Igloo:
     "Cada vez que otra carta se congela, suma 4 puntos. Si ya estaba congelada, no cuenta.",
+};
+
+/** What changes in the games where Cherry did not double what untapping scores. */
+const beforeReturns: Partial<Record<Card.Kind, Partial<CardWords>>> = {
+  Cherry: {
+    gain: ["Dobla la próxima suma", "de una activación este turno."],
+    note: "Otra Cereza la dobla otra vez, hasta ×4. Al final de cada turno, si está girada, suma 2 puntos.",
+  },
 };
 
 /**
@@ -433,6 +445,10 @@ const ownScores = (scope: HelpScope) => {
   const returning = namesOf(scope, ["Spring", "Top"]);
   const watching = namesOf(scope, ["Bell", "Lantern", "Igloo"]);
 
+  const cherry = scope.doublesReturns
+    ? `Cereza dobla la próxima carta que puntúe al girarse o enderezarse: de estos puntos, solo los de ${every(returning)}.`
+    : "Cereza no duplica estos puntos.";
+
   const onReturn = plural(returning.length, {
     one: `, y ${every(returning)} cada vez que se endereza, también gratis`,
     other: `, y ${every(returning)} cada vez que se enderezan, también gratis`,
@@ -444,7 +460,7 @@ const ownScores = (scope: HelpScope) => {
       ...(Array.isReadonlyArrayEmpty(watching)
         ? []
         : [`${every(watching)} suman cuando le pasa algo a otra carta.`]),
-      "Cereza no duplica estos puntos.",
+      cherry,
     ],
     " "
   );
@@ -476,6 +492,7 @@ const removal = ({ removalPricing }: HelpScope) => {
 export const es: Catalog = {
   cards: {
     flowerGain: "+1/girada",
+    beforeReturns,
     bubble: burst,
     captions,
     cherryGain: "×2, máx. ×4",
@@ -528,7 +545,7 @@ export const es: Catalog = {
     removeAndDraw: (amount) => `Quitar y robar ${amount}`,
     straightenFree: "Enderezar gratis",
     tiltAndDraw: (amount, gain) => `Girar y robar ${amount} (+${gain})`,
-    tiltAndMultiply: (multiplier) => `Girar: próxima suma ×${multiplier}`,
+    tiltAndMultiply: (multiplier) => `Girar: deja ×${multiplier} esperando`,
     tiltAndScore: (gain) => `Girar y sumar ${gain}`,
   },
   choosing: {
@@ -591,8 +608,7 @@ export const es: Catalog = {
     upright: (amount) => `${amount} de pie`,
   },
   scoreboard: {
-    multiplying: (multiplier) =>
-      `La próxima suma de este turno vale ×${multiplier}.`,
+    multiplying: (multiplier) => `El ×${multiplier} de Cereza está esperando.`,
     free: "Gratis",
     of: (goal) => `de ${goal}`,
     spoken: ({ goal, isFree, owned, price, round, turn }) =>

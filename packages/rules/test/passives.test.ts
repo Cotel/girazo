@@ -305,7 +305,7 @@ describe("Igloo", () => {
 });
 
 describe("reactions", () => {
-  it("come after everything else, and leave Cherry waiting", () => {
+  it("come after everything else, without Cherry", () => {
     const start = tableOf(
       ["Bell", "Arch", ["Spring", "tilted"], ["Yoyo", "tilted"]],
       { multiplier: 2 }
@@ -315,12 +315,23 @@ describe("reactions", () => {
 
     assert.deepStrictEqual(step.happenings, [
       Happened.Straightened({ card: id(2) }),
-      Happened.Scored({ card: id(2), points: 4 }),
       Happened.Rebounded({ card: id(3) }),
+      Happened.Scored({ card: id(2), points: 2 * 4 }),
       Happened.Reacted({ card: id(0), kind: "Bell", points: 2, times: 2 }),
     ]);
-    assert.strictEqual(step.round.points, 4 + 2);
-    assert.strictEqual(step.round.multiplier, 2);
+    assert.strictEqual(step.round.points, 2 * 4 + 2);
+    assert.strictEqual(step.round.multiplier, 1);
+  });
+
+  it("leave Cherry waiting when nothing else scores", () => {
+    const start = tableOf(["Bell", "Arch", ["Star", "tilted"]], {
+      multiplier: 2,
+    });
+
+    const round = playAll(start, [turn(1), aim(2)]);
+
+    assert.strictEqual(round.points, 1);
+    assert.strictEqual(round.multiplier, 2);
   });
 
   it("of two copies count each other", () => {

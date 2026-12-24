@@ -117,7 +117,11 @@ const captions: Record<Card.Kind, readonly (readonly Piece[])[]> = {
 
 /** What a card that only scores does when tapped, split where it reads best. */
 const gains: Partial<Record<Card.Kind, readonly string[]>> = {
-  Cherry: ["Double the next score", "from a card this turn."],
+  Cherry: [
+    "The next card that scores",
+    "when tapped or untapped",
+    "scores double.",
+  ],
   Eye: ["Score 2 points."],
   Flower: ["Score 1 per tapped card,", "including this one."],
   Lightning: ["Score 3 plus 1 for each", "card already tapped", "this turn."],
@@ -148,7 +152,7 @@ const notes: Record<Card.Kind, string> = {
   Arch: "It neither pays nor raises the price.",
   Butterfly: "The clone enters untapped and leaves at the end of the turn.",
   Cherry:
-    "Another Cherry doubles it again, up to ×4. At the end of each turn, if it is tapped, score 2 points.",
+    "This turn only. It doesn’t double what a card scores when something happens to another card, or at the end of the turn. With another Cherry, up to ×4. At the end of each turn, if Cherry is tapped, score 2 points.",
   Cloud:
     "You can pay to draw as often as you like, even while it is tapped or frozen.",
   Eye: "At the end of each turn, if it is untapped, score 3 points.",
@@ -191,6 +195,14 @@ const notes: Record<Card.Kind, string> = {
   Yoyo: "When another card untaps, Yo-yo untaps too, for free. Not while frozen.",
   Igloo:
     "Whenever another card freezes, score 4 points. Freezing a frozen card doesn’t count.",
+};
+
+/** What changes in the games where Cherry did not double what untapping scores. */
+const beforeReturns: Partial<Record<Card.Kind, Partial<CardWords>>> = {
+  Cherry: {
+    gain: ["Double the next score", "from a card this turn."],
+    note: "Another Cherry doubles it again, up to ×4. At the end of each turn, if it is tapped, score 2 points.",
+  },
 };
 
 /**
@@ -446,6 +458,8 @@ const throughTurn = (turn: number) => `until the end of turn ${turn}`;
 export interface HelpScope {
   readonly canBring: (kind: Card.Kind) => boolean;
   readonly canSkipCard: boolean;
+  /** Whether Cherry doubles what a card scores on being untapped. */
+  readonly doublesReturns: boolean;
   readonly hasLocks: boolean;
   readonly removalPricing: Shop.RemovalPricing;
 }
@@ -458,6 +472,10 @@ const ownScores = (scope: HelpScope) => {
   const returning = namesOf(scope, ["Spring", "Top"]);
   const watching = namesOf(scope, ["Bell", "Lantern", "Igloo"]);
 
+  const cherry = scope.doublesReturns
+    ? `Cherry doubles the next card that scores when tapped or untapped: of these points, only those of ${every(returning)}.`
+    : "Cherry doesn’t double these points.";
+
   const onReturn = plural(returning.length, {
     one: `, and ${every(returning)} whenever you untap it, even for free`,
     other: `, and ${every(returning)} whenever you untap them, even for free`,
@@ -469,7 +487,7 @@ const ownScores = (scope: HelpScope) => {
       ...(Array.isReadonlyArrayEmpty(watching)
         ? []
         : [`${every(watching)} score when something happens to another card.`]),
-      "Cherry doesn’t double these points.",
+      cherry,
     ],
     " "
   );
@@ -501,6 +519,7 @@ const removal = ({ removalPricing }: HelpScope) => {
 export const en = {
   cards: {
     flowerGain: "+1/tapped",
+    beforeReturns,
     bubble: burst,
     captions,
     cherryGain: "×2, max. ×4",
@@ -557,7 +576,8 @@ export const en = {
     straightenFree: "Untap for free",
     tiltAndDraw: (amount: number, gain: number) =>
       `Tap and draw ${amount} (+${gain})`,
-    tiltAndMultiply: (multiplier: number) => `Tap: next score ×${multiplier}`,
+    tiltAndMultiply: (multiplier: number) =>
+      `Tap: leaves ×${multiplier} waiting`,
     tiltAndScore: (gain: number) => `Tap and score ${gain}`,
   },
   choosing: {
@@ -617,8 +637,7 @@ export const en = {
     upright: (amount: number) => `${amount} untapped`,
   },
   scoreboard: {
-    multiplying: (multiplier: number) =>
-      `The next score this turn counts ×${multiplier}.`,
+    multiplying: (multiplier: number) => `Cherry’s ×${multiplier} is waiting.`,
     free: "Free",
     of: (goal: number) => `of ${goal}`,
     spoken: ({

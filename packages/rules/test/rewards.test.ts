@@ -925,6 +925,17 @@ describe("Wind", () => {
   });
 });
 
+const springIn = (edition: Round.Edition) =>
+  playAll(tableOf(["Spring", "Arch", "Cherry", "RedArrows"], { edition }), [
+    turn(0),
+    turn(2),
+    turn(1),
+    aim(0),
+    turn(0),
+    turn(3),
+    straighten(0),
+  ]).points;
+
 describe("Spring", () => {
   it("scores when straightened for free but not on arrival or cloning", () => {
     const next = playAll(
@@ -943,18 +954,19 @@ describe("Spring", () => {
     assert.strictEqual(restored.round.points, 6);
   });
 
-  it("scores on every return without consuming Cherry", () => {
-    const round = playAll(tableOf(["Spring", "Arch", "Cherry", "RedArrows"]), [
-      turn(0),
-      turn(2),
-      turn(1),
-      aim(0),
-      turn(0),
-      turn(3),
-      straighten(0),
-    ]);
+  it("scores on every return, and the first one after Cherry is double", () => {
+    assert.strictEqual(springIn("Current"), 2 + 2 * 4 + 2 - 1 + 4);
+    assert.strictEqual(springIn("BeforeReturns"), 2 + 4 + 2 * 2 - 1 + 4);
+  });
 
-    assert.strictEqual(round.points, 2 + 4 + 4 - 1 + 4);
+  it("scores double only with the first of the two Flame straightens", () => {
+    const round = playAll(
+      tableOf(["RedArrows", "Spring", "Spring", "Cherry"]),
+      [turn(1), turn(2), turn(3), turn(0), straighten(1), straighten(2)]
+    );
+
+    assert.strictEqual(round.points, 2 + 2 - 1 + 2 * 4 - 2 + 4);
+    assert.strictEqual(round.multiplier, 1);
   });
 
   it("scores when Sprout freezes it as it stands", () => {
@@ -968,14 +980,14 @@ describe("Spring", () => {
     assert.strictEqual(refusal(round, turn(0)), "CannotTurn");
   });
 
-  it("leaves Cherry to double Mouth even when straightened by it", () => {
-    const round = playAll(tableOf(["Spring", "Cherry", "Mouth"]), [
-      turn(0),
-      turn(1),
-      turn(2),
-      straighten(0, [1]),
-    ]);
+  it("scores double together with the card that straightens it", () => {
+    const cards = ["Spring", "Cherry", "Mouth"] as const;
+    const moves = [turn(0), turn(1), turn(2), straighten(0, [1])];
 
-    assert.strictEqual(round.points, 2 + 4 + 2 * 4);
+    const pointsIn = (edition: Round.Edition) =>
+      playAll(tableOf(cards, { edition }), moves).points;
+
+    assert.strictEqual(pointsIn("Current"), 2 + 2 * 4 + 2 * 4);
+    assert.strictEqual(pointsIn("BeforeReturns"), 2 + 4 + 2 * 4);
   });
 });

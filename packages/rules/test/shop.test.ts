@@ -30,6 +30,7 @@ const inOrder: Fate.Fate = {
     Array.makeBy(20, (index) => index),
     Run.ROUNDS
   ),
+  starterDeck: Card.starterDeckWithFlower,
 };
 
 const playAll = (run: Run.Run, moves: readonly Move.Move[]) =>
@@ -72,7 +73,7 @@ describe("the shop", () => {
     assert.deepStrictEqual(moneyLeft(broke), Option.some(0));
     assert.strictEqual(next.number, 2);
     assert.strictEqual(next.round.points, 0);
-    assert.deepStrictEqual(next.deck, [...Card.starterDeck, "Lightning"]);
+    assert.deepStrictEqual(next.deck, [...inOrder.starterDeck, "Lightning"]);
   });
 
   it("sells nothing one point short", () => {
@@ -211,10 +212,10 @@ describe("the shop", () => {
     const removed = playAll(shopWith(60), [remove("Eye"), renew, skip]);
 
     assert.strictEqual(untouched.number, 2);
-    assert.deepStrictEqual(untouched.deck, Card.starterDeck);
+    assert.deepStrictEqual(untouched.deck, inOrder.starterDeck);
     assert.strictEqual(untouched.round.points, 0);
     assert.strictEqual(removed.number, 2);
-    assert.strictEqual(removed.deck.length, Card.starterDeck.length - 1);
+    assert.strictEqual(removed.deck.length, inOrder.starterDeck.length - 1);
   });
 
   it("asks for a card in the games dealt before the passive cards", () => {

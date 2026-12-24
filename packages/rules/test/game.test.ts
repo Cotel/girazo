@@ -25,6 +25,7 @@ const inOrder: Fate.Fate = {
     Array.makeBy(20, (index) => index),
     Run.ROUNDS
   ),
+  starterDeck: Card.starterDeckWithFlower,
 };
 
 const play = (run: Run.Run, move: Move.Move) =>
@@ -136,7 +137,7 @@ describe("the eight rounds", () => {
         ...Array.map(second.round.table, ({ kind }) => kind),
         ...second.round.drawPile,
       ],
-      [...Card.starterDeck, "Sun"]
+      [...inOrder.starterDeck, "Sun"]
     );
   });
 });
@@ -327,9 +328,9 @@ describe("luck", () => {
         (fate) => Run.start(fate).round.table[0]?.kind
       );
 
-      const flowers = Array.filter(opening, (kind) => kind === "Flower").length;
+      const bows = Array.filter(opening, (kind) => kind === "Arch").length;
 
-      assert.closeTo(flowers, 500, 90);
+      assert.closeTo(bows, 4000 / 7, 90);
     })
   );
 });
@@ -527,6 +528,33 @@ describe("a saved game", () => {
     assert.isTrue(lockedIn("WithLocks"));
     assert.isFalse(lockedIn("Current"));
   });
+
+  it.effect("a game that does not say its first deck keeps its 8 cards", () =>
+    Effect.gen(function* firstDecks() {
+      const { starterCount: _, ...older } = Game.start(7);
+
+      const seen = yield* Effect.forEach(
+        [
+          older,
+          Game.start(7),
+          Game.start(7, Card.starterDeckWithFlower.length),
+        ],
+        Effect.fnUntraced(function* decks(game) {
+          const fate = yield* Game.castFate(game);
+
+          return [fate.edition, Run.start(fate).deck, fate.shuffles];
+        })
+      );
+
+      const { shuffles } = yield* Game.castFate(older);
+
+      assert.deepStrictEqual(seen, [
+        ["BeforeReturns", Card.starterDeckWithFlower, shuffles],
+        ["Current", Card.starterDeck, shuffles],
+        ["Current", Card.starterDeckWithFlower, shuffles],
+      ]);
+    })
+  );
 
   it.effect.each([
     { edition: "Current", rewardCount: 30 },

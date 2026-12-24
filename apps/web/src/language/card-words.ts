@@ -14,7 +14,7 @@ export interface CardWords {
   readonly note: string;
 }
 
-/** A game with locks keeps the words of its rules until it ends. */
+/** A game keeps the words of its rules until it ends. */
 export const of = (
   { cards }: Catalog,
   kind: Card.Kind,
@@ -26,5 +26,11 @@ export const of = (
     note: cards.notes[kind],
   };
 
-  return Round.hasLocks(rules) ? { ...today, ...cards.withLocks[kind] } : today;
+  const beforeReturns = Round.doublesReturns(rules)
+    ? undefined
+    : cards.beforeReturns[kind];
+
+  const withLocks = Round.hasLocks(rules) ? cards.withLocks[kind] : undefined;
+
+  return { ...today, ...beforeReturns, ...withLocks };
 };

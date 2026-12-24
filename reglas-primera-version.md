@@ -8,7 +8,7 @@ Si la mesa que crece crea tensión de un turno a otro. Funciona si, al acabar un
 
 ## La ronda
 
-1. Barajas las 8 cartas y pones 3 en la mesa, enderezadas.
+1. Barajas las 7 cartas y pones 3 en la mesa, enderezadas.
 2. Juegas 4 turnos. Ganas si al final tienes 32 puntos o más.
 3. En cada turno a partir del segundo:
    - llega a la mesa la carta de arriba del mazo, enderezada;
@@ -16,7 +16,7 @@ Si la mesa que crece crea tensión de un turno a otro. Funciona si, al acabar un
 4. Durante el turno giras las cartas que quieras, en el orden que quieras. Solo se puede girar una carta enderezada.
 5. Terminas el turno cuando quieras. Las cartas se quedan como están.
 
-Por ronda ves 6 de las 8 cartas. Sabes cuáles quedan en el mazo, pero no su orden.
+Por ronda ves 6 de las 7 cartas. Sabes cuáles quedan en el mazo, pero no su orden.
 
 ## Enderezar con cartas
 
@@ -32,10 +32,11 @@ Por ronda ves 6 de las 8 cartas. Sabes cuáles quedan en el mazo, pero no su ord
 |---|---|---|
 | Estrella | 2 | +3 puntos |
 | Ojo | 2 | +2 puntos. Si acaba el turno enderezado, +3 |
-| Flor | 1 | +1 punto por cada carta girada en la mesa, contándose a sí misma. Si todas quedan giradas, +2 más en total |
 | Flechas rojas | 1 | Endereza hasta otras dos cartas. Pagas con puntos de la ronda |
 | Arco | 1 | Endereza otra carta que no sea un Arco. No paga nada ni sube el precio |
 | Flechas verdes | 1 | Endereza hasta otras dos cartas. Pagas congelando cartas de la mesa, las que quieras |
+
+Flor ya no está en el mazo inicial: solo se ofrece en la tienda. Lo decidió Miguel el 24 de diciembre de 2026; antes eran 8 cartas. Las partidas ya empezadas siguen con las 8, y el tutorial también, porque su lección del orden es con Flor. Las cifras de abajo son de antes de este cambio.
 
 Una carta congelada no se mueve: ni se gira ni se endereza hasta que acabe el turno siguiente, salvo si Luna la descongela antes. Lo decidió Miguel el 23 de diciembre de 2026; antes solo se congelaban cartas giradas. En el turno 4 congelar no tiene coste: no resta puntos. Lo decidió Miguel el 22 de diciembre de 2026; antes restaba 2 por carta.
 
@@ -43,7 +44,7 @@ Las Flechas verdes pueden congelar cualquier carta: girada, de pie o ya congelad
 
 El Arco solo se gira, y endereza otra carta que no sea un Arco. No paga con cartas ni con el precio común, y tampoco lo sube. Una carta congelada sigue sin poder enderezarse. Si no hay a quién enderezar, se puede girar igual. Lo decidió Miguel el 22 de diciembre de 2026; antes pagaba girando otras cartas enderezadas. Las cifras de abajo son de antes de este cambio.
 
-Las tres dudas que pediste están así: Ojo es la renuncia, Flor es el orden, y el uso aparece al elegir qué endereza cada carta.
+Las tres dudas que pediste están así: Ojo es la renuncia, Flor era el orden mientras estuvo en el mazo inicial, y el uso aparece al elegir qué endereza cada carta.
 
 ## Por qué 32 puntos
 

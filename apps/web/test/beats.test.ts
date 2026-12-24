@@ -470,7 +470,7 @@ describe("Wind and Spring payouts", () => {
       })
   );
 
-  it.effect("Spring leaves Cherry for Mouth and never arms a new double", () =>
+  it.effect("in the older games Spring leaves Cherry for Mouth", () =>
     Effect.gen(function* springPayout() {
       const session = yield* open;
 
@@ -519,6 +519,125 @@ const played = (
 
   return arrange(before, happenings, moves);
 };
+
+/** Cherry waiting to double what comes next, and the first card up. */
+const waiting = (
+  session: Session.Session,
+  kinds: readonly [Card.Kind, ...Card.Kind[]]
+): Round.Round => ({
+  ...withTable(
+    session,
+    Array.map(kinds, (kind, index) => cardOf(index, kind, index === 0)),
+    2
+  ),
+  arrivals: kinds.length,
+  edition: "Current",
+  points: 9,
+});
+
+describe("points for standing up, with Cherry waiting", () => {
+  const { Aim, Straighten, Turn } = cases;
+
+  it.effect("Yoyo is seen standing up before Top counts it", () =>
+    Effect.gen(function* countsFollower() {
+      const session = yield* open;
+      const before = waiting(session, ["Arch", "Top", "Yoyo"]);
+
+      const beats = played(session, before, [
+        Turn.make({ card: id(0) }),
+        Aim.make({ target: id(1) }),
+      ]);
+
+      assert.deepStrictEqual(
+        Array.map(beats, ({ _tag, card }) => [_tag, card]),
+        [
+          ["Turns", id(0)],
+          ["Straightens", id(1)],
+          ["Rebounds", id(2)],
+          ["Scores", id(1)],
+        ]
+      );
+      assert.deepStrictEqual(
+        Array.map(beats, ({ at }) => at),
+        Array.sort(
+          Array.map(beats, ({ at }) => at),
+          Order.Number
+        )
+      );
+
+      const [scored] = scoresIn(beats);
+
+      assert.deepStrictEqual(scored?.tally.origins, [
+        { card: id(2), points: Round.TOP_POINTS },
+      ]);
+      assert.strictEqual(scored?.multiplier, 2);
+      assert.strictEqual(scored?.points, 2 * Round.TOP_POINTS);
+    })
+  );
+
+  it.effect("Key and the card it straightens show the same x2", () =>
+    Effect.gen(function* doublesBoth() {
+      const session = yield* open;
+      const before = waiting(session, ["Key", "Spring"]);
+
+      const scores = scoresIn(
+        played(session, before, [
+          Turn.make({ card: id(0) }),
+          Straighten.make({ payWith: [], target: id(1) }),
+        ])
+      );
+
+      assert.deepStrictEqual(
+        Array.map(scores, ({ card, multiplier, points }) => [
+          card,
+          multiplier,
+          points,
+        ]),
+        [
+          [id(1), 2, 2 * 4],
+          [id(0), 2, 2 * 2],
+        ]
+      );
+    })
+  );
+
+  it.effect("Flame shows it on the first card, paid before the second", () =>
+    Effect.gen(function* doublesFirst() {
+      const session = yield* open;
+
+      const before = waiting(session, [
+        "RedArrows",
+        "Spring",
+        "Spring",
+        "Yoyo",
+      ]);
+
+      const beats = played(session, before, [
+        Turn.make({ card: id(0) }),
+        Straighten.make({ payWith: [], target: id(1) }),
+        Straighten.make({ payWith: [], target: id(2) }),
+      ]);
+
+      assert.deepStrictEqual(
+        Array.map(scoresIn(beats), ({ multiplier, points }) => [
+          multiplier,
+          points,
+        ]),
+        [
+          [2, 2 * 4],
+          [1, 4],
+        ]
+      );
+      assert.deepStrictEqual(
+        Array.map(beats, ({ at }) => at),
+        Array.sort(
+          Array.map(beats, ({ at }) => at),
+          Order.Number
+        )
+      );
+    })
+  );
+});
 
 const eatersIn = (beats: readonly Beats.Beat[]) =>
   Array.map(Array.filter(beats, Beating.$is("Leaves")), ({ card, eater }) => [

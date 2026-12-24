@@ -30,6 +30,10 @@ Estado: aprobada por Miguel el 22 de diciembre de 2026. Falta construirla.
 
 **Quitar una carta empieza en 8 y se encarece.** Lo decidió Miguel el 24 de diciembre de 2026: antes costaba siempre 20. Ahora cuesta 8, 16, 24..., según las que ya se hayan quitado en la partida. Vale para las partidas nuevas; las ya empezadas pagan 20 hasta el final. La curva no cambia. Las cifras medidas de este documento son de antes de este cambio.
 
+**Cereza dobla también lo que una carta suma al enderezarse.** Lo decidió Miguel el 24 de diciembre de 2026: antes, lo que daban Muelle y Peonza al levantarse ni se doblaba ni gastaba el x2. Vale para las partidas nuevas. La curva no cambia. Las cifras medidas de este documento son de antes de este cambio.
+
+**El mazo inicial es de 7 cartas, sin Flor.** Lo decidió Miguel el 24 de diciembre de 2026: antes eran 8. Flor sigue en las ofertas. Vale para las partidas nuevas; las ya empezadas acaban con su mazo. La curva no cambia. Las cifras medidas de este documento son con el mazo de 8.
+
 **Cómo leerlo.** «Medido» sale del simulador. «Supongo» es opinión mía. Un jugador simulado no dice si el juego divierte.
 
 ## 1. Las cartas nuevas
@@ -40,7 +44,7 @@ Símbolos del formato A3: ↷ girar esta carta, ↶ enderezar, 💰 puntos, ❄�
 | --- | --- | --- | --- |
 | **Ola** (idea de Miguel: enderezarse como coste) | ↷: +2 / ↶ esta, N💰: +1 | ¿Gastas el precio barato en ella o en otra? | Cereza, Araña, Espiral |
 | **Rayo** (idea de Miguel) | ↷: +3, y +1 por cada carta ya girada este turno | Dejarlo para el final, o usarlo dos veces | Cereza, Arco, Llama, Chispa |
-| **Cereza** (idea de Miguel: x2) | ↷: tu próxima puntuación de este turno, x2. Otra Cereza la dobla otra vez, máximo x4. Si acaba el turno girada, +2 | Qué carta doblas y qué dejas para antes | Montaña, Araña, Sol, Rayo |
+| **Cereza** (idea de Miguel: x2) | ↷: la próxima carta que puntúe al girarse o enderezarse este turno, x2. Otra Cereza la dobla otra vez, máximo x4. Si acaba el turno girada, +2 | Qué carta doblas y qué dejas para antes | Montaña, Araña, Sol, Rayo |
 | **Mariposa** (idea de Miguel: clonar un turno) | ↷: pon de pie un clon de otra carta. Desaparece al acabar el turno | Qué carta merece repetirse hoy | Rayo, Araña, Llama |
 | **Araña** (idea de Miguel: inutilizar otra carta) | ↷: ❄️ otra carta, si hay alguna, y +6 | De qué carta prescindes hasta que acabe el turno siguiente | Cartas flojas, clones, Luna, Iglú |
 | **Nube** (girar, y pagar puntos aparte) | ↷: +1 / N💰: pon en la mesa la carta de arriba del mazo, de pie | Pagar seguro por algo que no ves | Montaña, Flor, Sol |
@@ -116,7 +120,13 @@ Las cinco ideas de Miguel están y las cinco funcionan. Un cambio y un aviso:
 
 **Arco.** No paga con cartas ni con el precio común, y tampoco lo sube. Un clon de Arco es un Arco: ni lo endereza otro Arco ni endereza a otro. Una carta congelada sigue sin poder enderezarse. Si no hay a quién enderezar, se puede girar igual.
 
-**Cereza.** Dobla todo lo que suma la siguiente activación que dé puntos: la Flor entera, por ejemplo. Girarla no suma nada. Si ya había un x2 esperando, lo sube a x4, y de ahí no pasa: da igual que sea otra Cereza, un clon o la misma, enderezada y girada otra vez. No dobla pagos ni lo que suma al acabar el turno, tampoco sus propios 2 puntos. Lo que no se gasta caduca al acabar el turno.
+**Cereza.** Dobla la próxima carta que puntúe al girarse o enderezarse: la Flor entera, por ejemplo, los 4 de Muelle o el punto de Ola. Girar la propia Cereza no suma nada ni gasta el x2 que acaba de dejar.
+
+- El x2 vale para la jugada entera. Si Llave o Boca enderezan a Muelle o Peonza, se dobla lo que suman las dos.
+- Llama y Semilla enderezan de una en una: el x2 es para la primera que puntúe, y la segunda suma lo normal.
+- Una jugada que no suma no lo gasta.
+
+Si ya había un x2 esperando, lo sube a x4, y de ahí no pasa: da igual que sea otra Cereza, un clon o la misma, enderezada y girada otra vez. No dobla pagos, ni lo que suman las pasivas por lo que les pasa a otras cartas, ni lo que se suma al acabar el turno, tampoco sus propios 2 puntos. Nada de eso lo gasta. Lo que no se gasta caduca al acabar el turno.
 
 **Mariposa.** El clon entra de pie y es una carta más: ocupa hueco, cuenta para Flor, Sol y Montaña, y sirve para pagar y congelarse. Desaparece al acabar el turno, también si estaba congelado. Un clon de Ojo de pie sí da su +3. No se puede clonar una Mariposa, así que no hay cadenas de clones.
 
@@ -124,7 +134,7 @@ Las cinco ideas de Miguel están y las cinco funcionan. Un cambio y un aviso:
 
 **Viento.** Si hay otra carta de pie sin congelar, tienes que girar una. Si no hay ninguna, suma los 6 igualmente. Cada Viento girado al acabar el turno suma 1, incluso si ya estaba girado al empezar el turno, está congelado o es un clon que va a desaparecer.
 
-**Muelle.** Suma 4 cada vez que pasa de girado a enderezado, incluso al enderezarlo gratis al principio del turno o si Semilla lo congela a la vez. Llegar de pie a la mesa no cuenta, tampoco para un clon. Cereza puede doblar los puntos de la activación, pero no lo que dan Ojo, Garza, Viento y Tridente al acabar el turno, ni Muelle y Peonza al enderezarse.
+**Muelle.** Suma 4 cada vez que pasa de girado a enderezado, incluso al enderezarlo gratis al principio del turno o si Semilla lo congela a la vez. Llegar de pie a la mesa no cuenta, tampoco para un clon. Cereza dobla esos 4 si está esperando, y se gasta con ellos.
 
 **Nube.** Son dos cosas aparte. Girarla da 1 punto, como cualquier carta: congelada no se puede, y Cereza lo dobla. Pagar para sacar una carta se puede hacer esté como esté, también girada o congelada, y varias veces, mientras haya puntos, cartas en el mazo y sitio. Con 0 puntos, girarla ya paga la primera carta.
 
@@ -140,7 +150,7 @@ Las cinco ideas de Miguel están y las cinco funcionan. Un cambio y un aviso:
 
 **Llave.** Paga el precio común y lo sube. No puede pagar con los puntos que va a dar. Como Llama, se puede girar sola: ni endereza ni suma.
 
-**Garza y Peonza.** Cuentan las cartas de pie aunque estén congeladas o sean efímeras. Peonza suma también al enderezarla gratis; llegar de pie no cuenta.
+**Garza y Peonza.** Cuentan las cartas de pie aunque estén congeladas o sean efímeras. Peonza suma también al enderezarla gratis; llegar de pie no cuenta. Un Yoyó que se levanta detrás de Peonza ya está de pie cuando ella cuenta.
 
 **Balanza y Tridente.** El precio tiene que ser justo 2 o justo 3. Tridente mira el precio al acabar el turno.
 
@@ -150,7 +160,7 @@ Las cinco ideas de Miguel están y las cinco funcionan. Un cambio y un aviso:
 
 **Farol.** Cuenta también la carta que gira Viento. Las que llegan giradas con Lluvia no cuentan, porque no se giran.
 
-**Yoyó.** Se levanta si está girado y sin hielo. No paga ni sube el precio. Si se endereza un Yoyó, los demás se levantan detrás una sola vez: ya de pie, no hay nada más que levantar. Por eso Llama y Semilla no pueden elegir dos Yoyós a la vez. Con otra carta y un Yoyó, el Yoyó va primero. Si Semilla endereza dos y un Yoyó paga con hielo, paga el último: se levanta con la primera carta y luego se congela.
+**Yoyó.** Se levanta si está girado y sin hielo, justo detrás de la otra carta y antes de que esa carta sume. No paga ni sube el precio. Si se endereza un Yoyó, los demás se levantan detrás una sola vez: ya de pie, no hay nada más que levantar. Por eso Llama y Semilla no pueden elegir dos Yoyós a la vez. Con otra carta y un Yoyó, el Yoyó va primero. Si Semilla endereza dos y un Yoyó paga con hielo, paga el último: se levanta con la primera carta y luego se congela.
 
 **Iglú.** Congelar una carta ya congelada no suma, aunque alargue el hielo. Semilla suma por cada carta que pasa de libre a congelada, y Araña también si la suya no lo estaba.
 
@@ -163,9 +173,17 @@ Las empezadas antes del cambio del 24 de diciembre siguen así hasta el final, y
 - **Rayo.** Suma 7 y se congela.
 - **Luna.** Quita también los candados. Cada carta cuenta una vez, aunque lleve los dos.
 
+### Las partidas con el mazo de 8
+
+Las empezadas antes de quitar Flor del mazo inicial siguen así hasta el final. Todo lo demás es como arriba.
+
+- **Mazo inicial.** Lleva también una Flor.
+- **Cereza.** Lo que dan Muelle y Peonza al enderezarse ni se dobla ni gasta el x2.
+- **Yoyó.** Se levanta cuando la otra carta ya ha sumado: Peonza no cuenta el que la sigue.
+
 ## 2. Cuánto pide cada ronda
 
-Empieza en 22 y sube 4 cada vez. Son 8 rondas de 4 turnos con el mazo inicial de hoy.
+Empieza en 22 y sube 4 cada vez. Son 8 rondas de 4 turnos. Las cifras se midieron con el mazo inicial de 8 cartas.
 
 | Ronda | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -322,7 +340,7 @@ Eso era con la Cereza y la Montaña de antes. Con las reglas de hoy el máximo e
 
 1. Cada vez que se paga el precio, sube 1 y no baja en todo el turno. Cada precio se paga una sola vez.
 2. Pagar con cartas exige tantas cartas como el precio. Con 9 sitios en la mesa, a partir del precio 10 solo se puede pagar con puntos.
-3. Menos Rayo, una carta da como mucho 72 puntos al girarla: Luna con las otras ocho congeladas y un x4. Sin ese máximo de Cereza no habría tope: Arco endereza a Llama, Llama a Arco y a Cereza, y cada vuelta pagaría la siguiente.
+3. Menos Rayo, una carta da como mucho 72 puntos al girarla: Luna con las otras ocho congeladas y un x4. Al enderezarla da menos, también con el x4: 24 Peonza, y 20 más si la endereza Llave. Sin ese máximo de Cereza no habría tope: Arco endereza a Llama, Llama a Arco y a Cereza, y cada vuelta pagaría la siguiente.
 4. Girar gasta una carta de pie. Solo vuelve a haber otra pagando el precio, con un clon o con un Arco. El Arco gasta un Arco de pie y nunca levanta otro. Cada clon gasta una Mariposa, que no se puede clonar, y ocupa un hueco hasta que acaba el turno: entre dos pagos, no caben más clones que huecos.
 5. Yoyó se endereza gratis, pero solo detrás de otra carta, y otro Yoyó no vale para empezar. Entre dos pagos, solo Arco levanta otra carta, y el punto 4 ya dice que Arco se acaba. Cada vez que levanta una, todos los Yoyós se ponen de pie como mucho una vez. Hasta la siguiente solo pueden girarse, y no hay más de nueve. Lo que suman Campana, Farol e Iglú en una jugada tampoco crece con el precio ni con los puntos: como mucho reaccionan a las nueve cartas de la mesa.
 6. Rayo no tiene ese techo: crece con las cartas distintas giradas en el turno, y no se queda en las nueve de la mesa, porque Escoba hace sitio para otras. Pero cada carta nueva gasta un giro de Mariposa o de Chispa, o un pago de Nube, y ocupa un hueco. Cuando se acaban los huecos y el mazo, cada una pide además un giro de Escoba, y a la larga cada giro sale de un pago. Boca deja de hacer sitio en el precio 11 y Pompa gasta mazo. Así, usar Rayo o Cereza y crear una carta gastan un pago cada uno. Si pagas n veces y creas d cartas, Rayo y Cereza se giran como mucho n − d veces, y cada Rayo da como mucho d antes de Cereza, siempre con alguna de más que no depende de n. Para tener un x4 hacen falta dos Cerezas, así que cada giro gastado rinde como mucho 4/3. En total, menos de n²/3, y pagar n veces cuesta n²/2. Contar todos los giros, y no las cartas distintas, sí daría turnos sin fin con dos Arcos, Llama y Rayo.

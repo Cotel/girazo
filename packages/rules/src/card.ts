@@ -79,7 +79,19 @@ export const KindSchema = Schema.Literals([
 
 export type Kind = typeof KindSchema.Type;
 
-export const starterDeck: readonly Kind[] = [
+/** What games start with. Flower is only offered later. */
+export const starterDeck = [
+  "Star",
+  "Star",
+  "Eye",
+  "Eye",
+  "RedArrows",
+  "Arch",
+  "GreenArrows",
+] as const;
+
+/** What games used to start with, and the tutorial still does. */
+export const starterDeckWithFlower = [
   "Star",
   "Star",
   "Eye",
@@ -88,7 +100,7 @@ export const starterDeck: readonly Kind[] = [
   "RedArrows",
   "Arch",
   "GreenArrows",
-];
+] as const;
 
 export const IdSchema = Schema.Int.pipe(Schema.brand("CardId"));
 

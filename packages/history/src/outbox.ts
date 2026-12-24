@@ -18,11 +18,17 @@ import { KeyValueStore } from "effect/persistence";
 import * as Contract from "./contract.ts";
 import * as Courier from "./courier.ts";
 
-const key = "girazo:outbox:4";
+const key = "girazo:outbox:5";
 
-// Tabs opened before the shop, the passive cards or the rising price of
-// removing cannot read what came later and would write over it.
-const oldKeys = ["girazo:outbox", "girazo:outbox:2", "girazo:outbox:3"];
+// Tabs opened before the shop, the passive cards, the rising price of removing
+// or the first deck of 7 cannot read what came later and would write over it.
+const oldKeys = [
+  "girazo:outbox",
+  "girazo:outbox:2",
+  "girazo:outbox:3",
+  "girazo:outbox:4",
+];
+
 const limit = 12;
 
 // The server has it, or will never take it: sending it again changes nothing.

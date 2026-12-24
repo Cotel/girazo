@@ -1,4 +1,3 @@
-import * as Card from "@girazo/rules/card";
 import type * as Fate from "@girazo/rules/fate";
 import * as Round from "@girazo/rules/round";
 import * as Run from "@girazo/rules/run";
@@ -28,8 +27,9 @@ const scopeOf = (fate: Fate.Fate): HelpScope => {
 
   return {
     canBring: (kind) =>
-      Array.contains(Card.starterDeck, kind) || Array.contains(offered, kind),
+      Array.contains(fate.starterDeck, kind) || Array.contains(offered, kind),
     canSkipCard: Run.canSkipCard(fate),
+    doublesReturns: Round.doublesReturns(fate),
     hasLocks: Round.hasLocks(fate),
     removalPricing: fate.removalPricing,
   };
