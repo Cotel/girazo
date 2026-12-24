@@ -1,6 +1,5 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
-import * as Files from "@girazo/api/files";
-import * as Worker from "@girazo/api/worker";
+import * as Api from "@girazo/api/worker";
 import * as Web from "@girazo/web/site";
 import * as Alchemy from "alchemy";
 import { Effect, Option } from "effect";
@@ -14,9 +13,18 @@ export default Alchemy.Stack(
   Effect.gen(function* deployGirazo() {
     const { files, maybeUrl } = yield* Web.site;
 
-    const girazo = yield* Worker.Girazo.pipe(
-      Effect.provideService(Files.Files, files)
-    );
+    // Cloudflare serves a path that is a file by itself; the API answers the rest.
+    const girazo = yield* Api.worker({
+      ...files,
+      compatibility: { date: "2026-11-24" },
+      dev: { port: 1338, strictPort: true },
+      logpush: false,
+      // Fixed: if `.alchemy/` is lost, this finds the same site again instead of
+      // creating another one at a new address.
+      name: "girazo",
+      observability: { enabled: false },
+      workersDev: { enabled: true, previewsEnabled: false },
+    });
 
     return { url: Option.getOrElse(maybeUrl, () => girazo.url) };
   })
