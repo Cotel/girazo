@@ -44,12 +44,28 @@ const latest = [
 /** What was offered before the shop: none of the first deck but Flower. */
 export const rewardsBeforeShop = [...rewardsBeforeBubble, ...latest] as const;
 
-/** Every kind but Eye and Star. */
-export const RewardSchema = Schema.Literals([
+/** What the first shops sold: every kind there was but Eye and Star. */
+export const rewardsBeforePassives = [
   ...rewardsBeforeShop,
   "RedArrows",
   "Arch",
   "GreenArrows",
+] as const;
+
+/** These also act on their own when something happens to another card. */
+const passives = ["Bell", "Lantern", "Yoyo", "Igloo"] as const;
+
+/** Those that score for it. Yoyo stands up instead. */
+export const WatcherSchema = Schema.Literals(["Bell", "Igloo", "Lantern"]);
+
+export type Watcher = typeof WatcherSchema.Type;
+
+export const isWatcher = Schema.is(WatcherSchema);
+
+/** Every kind but Eye and Star. */
+export const RewardSchema = Schema.Literals([
+  ...rewardsBeforePassives,
+  ...passives,
 ]);
 
 export type Reward = typeof RewardSchema.Type;
@@ -58,6 +74,7 @@ export const KindSchema = Schema.Literals([
   ...StarterSchema.literals,
   ...additions,
   ...latest,
+  ...passives,
 ]);
 
 export type Kind = typeof KindSchema.Type;
@@ -90,7 +107,7 @@ export const CardSchema = Schema.Struct({
   isEphemeral: Schema.Boolean,
   /**
    * It cannot be straightened for the rest of the round. While upright it can
-   * still be tilted.
+   * still be tilted. Only the games dealt while there were locks have them.
    */
   isLocked: Schema.Boolean,
   kind: KindSchema,
@@ -105,6 +122,7 @@ export type Payment = "Freezing" | "Points" | "Removing";
 
 /** What is done to another card without paying the shared price. */
 export type Aim =
+  | "Chilling"
   | "Cloning"
   | "Locking"
   | "Straightening"
@@ -127,7 +145,7 @@ const aims: Partial<Record<Kind, Aim>> = {
   Arch: "Straightening",
   Broom: "Sweeping",
   Butterfly: "Cloning",
-  Spider: "Locking",
+  Spider: "Chilling",
   Wind: "Turning",
 };
 

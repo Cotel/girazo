@@ -58,6 +58,9 @@ const kindsOf = (round: Round.Round) =>
 
 const last = { turn: Round.TURNS };
 
+/** The rules of the games dealt while Spider locked. */
+const withLocks = { edition: "WithLocks" } as const;
+
 describe("Wave and Cloud pay the shared price with points", () => {
   it("Wave straightens by paying, scores 1 and raises the price each time", () => {
     const round = playAll(tableOf(["Wave"], { points: 5 }), [
@@ -266,9 +269,9 @@ describe("Cherry", () => {
   });
 });
 
-describe("Lightning freezes and Spider locks", () => {
+describe("in a game with locks, Lightning freezes and Spider locks", () => {
   it("Lightning stays frozen until the next turn ends", () => {
-    const second = playAll(tableOf(["Lightning", "Star"]), [
+    const second = playAll(tableOf(["Lightning", "Star"], withLocks), [
       turn(0),
       turn(1),
       end,
@@ -280,7 +283,7 @@ describe("Lightning freezes and Spider locks", () => {
   });
 
   it("what Spider locks does not come back all round", () => {
-    const fourth = playAll(tableOf(["Star", "Spider"]), [
+    const fourth = playAll(tableOf(["Star", "Spider"], withLocks), [
       turn(0),
       turn(1),
       aim(0),
@@ -298,19 +301,16 @@ describe("Lightning freezes and Spider locks", () => {
   });
 
   it("holding cards on the last turn costs no points either", () => {
-    const round = playAll(tableOf(["Star", "Spider", "Lightning"], last), [
-      turn(0),
-      turn(1),
-      aim(0),
-      turn(2),
-      end,
-    ]);
+    const round = playAll(
+      tableOf(["Star", "Spider", "Lightning"], { ...last, ...withLocks }),
+      [turn(0), turn(1), aim(0), turn(2), end]
+    );
 
     assert.strictEqual(round.points, 3 + 6 + 7);
   });
 
   it("Spider takes any other card, tilted or upright", () => {
-    const round = playAll(tableOf(["Star", "Eye", "Spider"]), [
+    const round = playAll(tableOf(["Star", "Eye", "Spider"], withLocks), [
       turn(0),
       turn(2),
     ]);
@@ -321,7 +321,7 @@ describe("Lightning freezes and Spider locks", () => {
   });
 
   it("an upright locked card can be tilted, and then stays that way", () => {
-    const locked = playAll(tableOf(["Star", "Spider", "Arch"]), [
+    const locked = playAll(tableOf(["Star", "Spider", "Arch"], withLocks), [
       turn(1),
       aim(0),
       turn(0),
@@ -336,7 +336,7 @@ describe("Lightning freezes and Spider locks", () => {
   });
 
   it("Wind can tilt an upright locked card", () => {
-    const round = playAll(tableOf(["Star", "Spider", "Wind"]), [
+    const round = playAll(tableOf(["Star", "Spider", "Wind"], withLocks), [
       turn(1),
       aim(0),
       turn(2),
@@ -347,12 +347,10 @@ describe("Lightning freezes and Spider locks", () => {
   });
 
   it("a lock leaves the ice, and the card obeys both", () => {
-    const frozen = playAll(tableOf(["Eye", "GreenArrows", "Spider"]), [
-      turn(0),
-      turn(1),
-      straighten(0, [0]),
-      turn(2),
-    ]);
+    const frozen = playAll(
+      tableOf(["Eye", "GreenArrows", "Spider"], withLocks),
+      [turn(0), turn(1), straighten(0, [0]), turn(2)]
+    );
 
     const locked = playAll(frozen, [aim(0)]);
 
@@ -376,7 +374,7 @@ describe("Lightning freezes and Spider locks", () => {
   });
 
   it("Lightning tilts while locked and freezes as well", () => {
-    const round = playAll(tableOf(["Lightning", "Spider"]), [
+    const round = playAll(tableOf(["Lightning", "Spider"], withLocks), [
       turn(1),
       aim(0),
       turn(0),
@@ -392,7 +390,7 @@ describe("Lightning freezes and Spider locks", () => {
   });
 
   it("Spider takes a frozen or locked card and keeps it down all round", () => {
-    const third = playAll(tableOf(["Lightning", "Spider"]), [
+    const third = playAll(tableOf(["Lightning", "Spider"], withLocks), [
       turn(0),
       turn(1),
       aim(0),
@@ -408,12 +406,10 @@ describe("Lightning freezes and Spider locks", () => {
   });
 
   it("Spider takes a frozen clone", () => {
-    const round = playAll(tableOf(["Lightning", "Butterfly", "Spider"]), [
-      turn(1),
-      aim(0),
-      turn(3),
-      turn(2),
-    ]);
+    const round = playAll(
+      tableOf(["Lightning", "Butterfly", "Spider"], withLocks),
+      [turn(1), aim(0), turn(3), turn(2)]
+    );
 
     assert.isTrue(Array.contains(Round.targets(round), id(3)));
 
@@ -423,18 +419,24 @@ describe("Lightning freezes and Spider locks", () => {
   });
 
   it("Spider scores with no other card on the table, and Cherry doubles it", () => {
-    const alone = playAll(tableOf(["Spider"]), [turn(0)]);
+    const alone = playAll(tableOf(["Spider"], withLocks), [turn(0)]);
 
     assert.strictEqual(alone.points, 6);
     assert.isTrue(Round.PhaseSchema.guards.Playing(alone.phase));
 
-    const doubled = playAll(tableOf(["Spider"], { multiplier: 2 }), [turn(0)]);
+    const doubled = playAll(
+      tableOf(["Spider"], { multiplier: 2, ...withLocks }),
+      [turn(0)]
+    );
 
     assert.strictEqual(doubled.points, 12);
   });
 
   it("Spider does not score until the card to lock is chosen", () => {
-    const round = playAll(tableOf(["Star", "Spider"]), [turn(0), turn(1)]);
+    const round = playAll(tableOf(["Star", "Spider"], withLocks), [
+      turn(0),
+      turn(1),
+    ]);
 
     assert.strictEqual(round.points, 3);
     assert.strictEqual(playAll(round, [aim(0)]).points, 3 + 6);
@@ -470,7 +472,7 @@ describe("Butterfly", () => {
     assert.isTrue(Round.PhaseSchema.guards.Playing(full.phase));
   });
 
-  it("an upright clone of Eye gives 3, and one of Lightning its 7", () => {
+  it("an upright clone of Eye gives 3, and one of Lightning its own points", () => {
     const eye = playAll(tableOf(["Eye", "Butterfly"]), [
       turn(0),
       turn(1),
@@ -487,7 +489,7 @@ describe("Butterfly", () => {
       end,
     ]);
 
-    assert.strictEqual(lightning.points, 7);
+    assert.strictEqual(lightning.points, 3 + 1);
   });
 
   it("the next card to arrive does not inherit the identity of the clone", () => {
@@ -577,7 +579,7 @@ describe("Rain and Mouth", () => {
 
     const eaten = playAll(chosen, [straighten(0, [1])]);
 
-    assert.strictEqual(eaten.points, 3 + 7 + 4);
+    assert.strictEqual(eaten.points, 3 + (3 + 1) + 4);
     assert.deepStrictEqual(kindsOf(eaten), ["Star", "Mouth"]);
     assert.deepStrictEqual(eaten.drawPile, []);
   });
@@ -639,15 +641,10 @@ describe("cards that count the table or the deck", () => {
   });
 
   it("Moon releases locked and frozen cards without changing poses", () => {
-    const start = tableOf([
-      "Star",
-      "Spider",
-      "Lightning",
-      "GreenArrows",
-      "Eye",
-      "Cherry",
-      "Moon",
-    ]);
+    const start = tableOf(
+      ["Star", "Spider", "Lightning", "GreenArrows", "Eye", "Cherry", "Moon"],
+      withLocks
+    );
 
     const frozen = playAll(start, [
       turn(0),
@@ -789,7 +786,7 @@ describe("what Sprout can freeze", () => {
   });
 
   it("takes a frozen card and keeps it frozen a whole turn more", () => {
-    const second = playAll(paying("Lightning"), [
+    const second = playAll({ ...paying("Lightning"), ...withLocks }, [
       turn(1),
       end,
       turn(0),
@@ -814,13 +811,17 @@ describe("what Sprout can freeze", () => {
     assert.strictEqual(refusal(start, straighten(1, [2, 0])), "WrongPayment");
     assert.isNull(refusal(start, straighten(1, [3, 0])));
 
-    const frozen = playAll(paying("Lightning"), [turn(0), turn(1), turn(2)]);
+    const frozen = playAll({ ...paying("Lightning"), ...withLocks }, [
+      turn(0),
+      turn(1),
+      turn(2),
+    ]);
 
     assert.deepStrictEqual(Round.targets(frozen), [id(0)]);
   });
 
   it("takes a locked card too, which stays locked", () => {
-    const round = playAll(paying("Eye", "Spider"), [
+    const round = playAll({ ...paying("Eye", "Spider"), ...withLocks }, [
       turn(0),
       turn(2),
       aim(1),
@@ -880,8 +881,8 @@ describe("Wind", () => {
     assert.strictEqual(round.points, 3 + 6);
   });
 
-  it("keeps scoring while frozen and tilted, through the last turn", () => {
-    const round = playAll(tableOf(["Wind", "Spider", "Star"]), [
+  it("keeps scoring while held and tilted, through the last turn", () => {
+    const round = playAll(tableOf(["Wind", "Spider", "Star"], withLocks), [
       turn(0),
       aim(2),
       turn(1),

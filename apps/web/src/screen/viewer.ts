@@ -5,6 +5,7 @@ import { Array, Option, pipe } from "effect";
 
 import * as CardText from "../art/card-text.ts";
 import { line, sign } from "../art/piece.ts";
+import * as CardWords from "../language/card-words.ts";
 import * as Catalogs from "../language/catalogs.ts";
 import * as Selection from "../selection.ts";
 import * as View from "../view.ts";
@@ -20,6 +21,8 @@ type Hold = "Passing" | "Pinned";
 /** A card outside the table, with its terms as printed. */
 export interface Printed {
   readonly beside: HTMLElement;
+  /** The rules of the game it is offered in. */
+  readonly edition: Round.Edition;
   readonly kind: Card.Kind;
   /** What the copy leaves in view. */
   readonly under: HTMLElement;
@@ -64,8 +67,7 @@ const clamp = (value: number, low: number, high: number) =>
 /**
  * A card that only scores when tilted, told in one sentence split into lines.
  */
-const gainNodes = (kind: Card.Kind): readonly Node[] => {
-  const lines = words.cards.gains[kind] ?? [];
+const gainNodes = (lines: readonly string[]): readonly Node[] => {
   const [first = "", ...rest] = lines;
 
   return ruled(
@@ -200,7 +202,7 @@ export const make = ({
     const clauses = CardText.clauses(kind, terms);
 
     if (Array.isReadonlyArrayEmpty(clauses)) {
-      return gainNodes(kind);
+      return gainNodes(CardWords.of(words, kind, terms).gain);
     }
 
     return Array.flatMap(clauses, (clause, index) => [
@@ -376,8 +378,12 @@ export const make = ({
       foot: [],
       hold: "Passing",
       kind,
-      note: words.cards.notes[kind],
-      rules: rulesOf(kind, Activation.printedTerms(kind), Option.none()),
+      note: CardWords.of(words, kind, printed).note,
+      rules: rulesOf(
+        kind,
+        Activation.printedTerms(kind, printed),
+        Option.none()
+      ),
     });
     maybeShown = Option.none();
     place(spotBeside(printed));
@@ -426,7 +432,7 @@ export const make = ({
 
     const note = Array.join(
       [
-        words.cards.notes[card.kind],
+        CardWords.of(words, card.kind, round).note,
         card.isEphemeral ? words.cards.ephemeral : "",
         choosingClone ? words.state.cannotCloneButterfly : "",
       ],

@@ -7,10 +7,12 @@ import { gsap } from "gsap";
 
 import * as Beats from "../beats.ts";
 import * as Ending from "../ending.ts";
+import * as Help from "../help.ts";
 import * as Catalogs from "../language/catalogs.ts";
 import * as Selection from "../selection.ts";
 import * as Session from "../session.ts";
 import * as View from "../view.ts";
+import * as Words from "../words.ts";
 import * as ActionButton from "./action-button.ts";
 import * as Chooser from "./chooser.ts";
 import { byId, dialogById, element, glyph, picture } from "./element.ts";
@@ -27,31 +29,6 @@ const { cases } = View.IntentSchema;
 
 const { words } = Catalogs;
 
-/** What the choice under way takes, and what its button says. */
-const dealOf = (
-  round: Round.Round,
-  plan: Activation.Plan,
-  means: Activation.Means
-) => {
-  const { amount } = plan;
-
-  const total = Option.match(Activation.paymentOf(round, plan.source), {
-    onNone: () => 0,
-    onSome: (payment) =>
-      Activation.totalFor(payment, { amount, price: round.price }),
-  });
-
-  const deal = words.choosing.deals[means]({
-    amount,
-    left: round.points - total,
-    total,
-  });
-
-  return Activation.requiresFunder(round, plan)
-    ? { ...deal, cost: words.choosing.funderPayment }
-    : deal;
-};
-
 /** What is being chosen, with the words for its payment. */
 const choosing = ({ attention, session }: View.View) =>
   Option.gen(function* choosingWords() {
@@ -65,7 +42,7 @@ const choosing = ({ attention, session }: View.View) =>
     const { kind } = yield* Round.findCard(round, plan.source);
     const means = yield* Activation.meansOf(round, plan.source);
 
-    return { deal: dealOf(round, plan, means), kind, plan };
+    return { deal: Words.deal(words, round, { means, plan }), kind, plan };
   });
 
 /** What can be done once the game is over, main action first. */
@@ -174,21 +151,6 @@ const waitFor = ({ stage }: Run.Run, beats: readonly Beats.Beat[]) =>
   // read.
   Beats.understoodAt(beats) + (Motion.isReduced() ? 0 : savoring(stage));
 
-/** The signs help explains, in the order it shows them. */
-const signs = [
-  "Turn",
-  "Straighten",
-  "Purse",
-  "Freeze",
-  "Lock",
-  "Place",
-  "PlaceTurned",
-  "Remove",
-  "Clone",
-  "Ephemeral",
-  "Pile",
-] as const;
-
 const buttonSigns = ["Undo", "EndTurn", "EndRound", "Progress"] as const;
 
 export const make = ({
@@ -230,26 +192,34 @@ export const make = ({
 
   const title = element("h2", "", words.help.title);
 
+  const ruleList = element("ol", "");
+  const signList = element("ul", "signs");
+
   title.id = "intro-title";
-  intro.append(
-    title,
-    element(
-      "ol",
-      "",
-      ...Array.map(words.help.rules, (line) => element("li", "", line))
-    ),
-    element(
-      "ul",
-      "signs",
-      ...Array.map(signs, (name) =>
+  intro.append(title, ruleList, signList, element("div", "buttons", close));
+
+  let explained: Session.Session["fate"] | null = null;
+
+  const explain = ({ fate }: Session.Session) => {
+    if (explained === fate) {
+      return;
+    }
+
+    const { rules, signs: shown } = Help.of(words, fate);
+
+    explained = fate;
+    ruleList.replaceChildren(
+      ...Array.map(rules, (line) => element("li", "", line))
+    );
+    signList.replaceChildren(
+      ...Array.map(shown, (name) =>
         element("li", "", glyph(name), words.help.signs[name])
       ),
       ...Array.map(buttonSigns, (icon) =>
         element("li", "", Icons.draw(icon), words.help.signs[icon])
       )
-    ),
-    element("div", "buttons", close)
-  );
+    );
+  };
 
   // Focus goes to the last button: without this, on a phone the help would open
   // already scrolled to the bottom.
@@ -280,7 +250,7 @@ export const make = ({
   ) => {
     const isAiming = plan.targets.length < plan.amount;
 
-    const aiming = Option.match(Card.aim(kind), {
+    const aiming = Option.match(Round.aimOf(round, kind), {
       onNone: () => words.choosing.straighten(plan.targets.length, plan.amount),
       onSome: (aim) => words.choosing.aim[aim],
     });
@@ -423,6 +393,8 @@ export const make = ({
     render: (view: View.View, { beats, goesOn }: Told) => {
       const { run } = view.session;
       const { round, stage } = run;
+
+      explain(view.session);
 
       Option.match(choosing(view), {
         onNone: () => {

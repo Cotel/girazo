@@ -24,13 +24,13 @@ export const RowSchema = Schema.Union([
 
 export type Row = typeof RowSchema.Type;
 
-export const EditionSchema = Schema.Literals([1, 2]);
+export const EditionSchema = Schema.Literals([1, 2, 3]);
 
 export type Edition = typeof EditionSchema.Type;
 
 /**
  * The rules a game was played with, whatever edition sent it: a tab that
- * reloads sends an unfinished game of edition 1 with the code of edition 2.
+ * reloads sends an unfinished game of an older edition with today's code.
  */
 const editionOf = (game: Game.Game): Option.Option<Edition> => {
   if (
@@ -42,6 +42,10 @@ const editionOf = (game: Game.Game): Option.Option<Edition> => {
   }
 
   if (game.rewardCount === Card.RewardSchema.literals.length) {
+    return Option.some(3);
+  }
+
+  if (game.rewardCount === Card.rewardsBeforePassives.length) {
     return Option.some(2);
   }
 
@@ -125,10 +129,11 @@ export const cards = (rounds: readonly Contract.Round[]) => {
 /** What was done with the money. `null` when no round reached a shop. */
 export const shopping = (rounds: readonly Contract.Round[]) => {
   const visits = Array.getSomes(
-    Array.map(rounds, ({ removed, shop, surplus }) =>
+    Array.map(rounds, ({ removed, shop, skipped, surplus }) =>
       Option.map(Option.fromUndefinedOr(shop), ({ discarded, spent }) => ({
         changes: discarded.length,
         hasRemoved: removed !== undefined,
+        hasSkipped: skipped === true,
         spent,
         surplus,
       }))
@@ -148,6 +153,7 @@ export const shopping = (rounds: readonly Contract.Round[]) => {
       (count) => Array.filter(visits, ({ changes }) => changes === count).length
     ),
     removals: Array.filter(visits, ({ hasRemoved }) => hasRemoved).length,
+    skips: Array.filter(visits, ({ hasSkipped }) => hasSkipped).length,
     meanMoney: mean(Array.map(visits, ({ surplus }) => surplus)),
     meanSpent: mean(Array.map(visits, ({ spent }) => spent)),
     meanUnspent: mean(

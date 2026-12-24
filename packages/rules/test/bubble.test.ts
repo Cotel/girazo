@@ -351,15 +351,23 @@ describe("Heron", () => {
 
 describe("Broom", () => {
   it("removes another tilted card, even frozen or locked, and scores 7", () => {
-    const start = tableOf(["Broom", "Lightning", "Star"]);
-    const chosen = playAll(start, [turn(1), turn(0)]);
+    const laid = tableOf(["Broom", "Star", "Star"]);
+
+    const start = {
+      ...laid,
+      table: Array.map(laid.table, (card, index) =>
+        index === 1 ? Card.freeze(Card.lock(card), { through: 2 }) : card
+      ),
+    };
+
+    const chosen = playAll(turned(start, 1), [turn(0)]);
 
     assert.strictEqual(refusal(chosen, aim(2)), "CannotAim");
     assert.strictEqual(refusal(chosen, aim(0)), "CannotAim");
 
     const swept = playAll(chosen, [aim(1)]);
 
-    assert.strictEqual(swept.points, 7 + 7);
+    assert.strictEqual(swept.points, 7);
     assert.strictEqual(swept.price, 1);
     assert.deepStrictEqual(kindsOf(swept), ["Broom", "Star"]);
   });

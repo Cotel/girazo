@@ -58,7 +58,7 @@ const firstRound = [
   turn(1),
   turn(5),
   end,
-  cases.AddCard.make({ kind: "Lightning" }),
+  cases.AddCard.make({ kind: "Igloo" }),
 ];
 
 const read = (path: string) =>
@@ -68,10 +68,15 @@ const decodeSave = Schema.decodeEffect(
   Schema.fromJsonString(Contract.SaveSchema)
 );
 
-/** Sent by the code of edition 1: one choosing in round 3, and one won. */
-const decodeFirstEdition = Schema.decodeEffect(
+/**
+ * Sent by the code of older editions. Edition 1: one choosing in round 3, and
+ * one won. Edition 2: one game in the middle of a turn, of a shop, and lost.
+ */
+const decodeSent = Schema.decodeEffect(
   Schema.fromJsonString(Schema.Array(Contract.SnapshotSchema))
 );
+
+const oldQueues = ["girazo:outbox", "girazo:outbox:2"];
 
 type Send = Courier.Courier["Service"]["send"];
 
@@ -149,9 +154,9 @@ describe("game history", () => {
         assert.isTrue(saved.marked);
         assert.strictEqual(saved.results.ending, "GaveUp");
         assert.deepStrictEqual(saved.results.rounds[0], {
-          added: "Lightning",
+          added: "Igloo",
           goal: 22,
-          offer: ["Heron", "Spring", "Lightning"],
+          offer: ["Rain", "Moon", "Igloo"],
           shop: { discarded: [], spent: 0 },
           surplus: 7,
           turns: Array.map([11, 14, 21, 29], (points) => ({
@@ -314,8 +319,14 @@ describe("game history", () => {
           game: { ...game, rewardCount: Card.rewardsBeforeShop.length },
         } as const;
 
+        const beforePassives = {
+          ...row,
+          game: { ...game, rewardCount: Card.rewardsBeforePassives.length },
+        } as const;
+
         const rows = [
           row,
+          beforePassives,
           beforeShop,
           { ...row, game: { seed: game.seed, moves: [] } },
           {
@@ -333,11 +344,15 @@ describe("game history", () => {
           },
         ] as const;
 
-        const others = { legacy: 5, invalid: 1, otherEdition: 2 };
+        const others = { legacy: 5, invalid: 1, otherEdition: 3 };
 
-        assert.deepStrictEqual(Report.classify(rows, 2), {
+        assert.deepStrictEqual(Report.classify(rows, 3), {
           ...others,
           verified: [row],
+        });
+        assert.deepStrictEqual(Report.classify(rows, 2), {
+          ...others,
+          verified: [beforePassives],
         });
         assert.deepStrictEqual(Report.classify(rows, 1), {
           ...others,
@@ -518,6 +533,7 @@ describe("game history", () => {
           visits: 3,
           visitsByChanges: [2, 1],
           removals: 1,
+          skips: 0,
           meanMoney: 18.33,
           meanSpent: 9.33,
           meanUnspent: 9,
@@ -556,9 +572,61 @@ describe("game history", () => {
       })
   );
 
+  it.effect("records and counts a round left without a card", () =>
+    Effect.gen(function* leftWithout() {
+      const store = yield* storage;
+
+      const save = yield* decodeSave(
+        read("../../../apps/web/test/fixtures/new-shop-game.json")
+      );
+
+      const { record } = yield* openTab(store, accepted);
+
+      const fate = yield* Game.castFate(save.game);
+
+      const moves = [
+        ...save.game.moves,
+        cases.RemoveCard.make({ kind: "Star" }),
+        cases.SkipCard.make({}),
+      ];
+
+      for (const length of Array.range(save.game.moves.length, moves.length)) {
+        const game = { ...save.game, moves: Array.take(moves, length) };
+        const run = Result.getOrThrow(Game.replay(fate, game.moves, game));
+        yield* record({ game }, { fate, run });
+      }
+
+      const sent = yield* snapshot(store);
+      const { verification } = yield* Replay.verify(sent);
+      const [first] = sent.results.rounds;
+
+      assert.strictEqual(verification, "Verified");
+      assert.deepStrictEqual(
+        Contract.decode(JSON.stringify(sent)),
+        Option.some(sent)
+      );
+      assert.strictEqual(sent.results.rounds.length, 2);
+      assert.isTrue(first?.skipped);
+      assert.strictEqual(first?.removed, "Star");
+      assert.isUndefined(first?.added);
+
+      const shop = Report.shopping(Array.take(sent.results.rounds, 1));
+
+      const picked = Array.filter(
+        Report.cards(sent.results.rounds),
+        (card) => card.picked > 0
+      );
+
+      assert.strictEqual(shop?.visits, 1);
+      assert.strictEqual(shop?.skips, 1);
+      assert.strictEqual(shop?.removals, 1);
+      assert.deepStrictEqual(picked, []);
+    })
+  );
+
   it.effect("verifies, continues and counts what edition 1 sent", () =>
     Effect.gen(function* firstEdition() {
-      const sent = yield* decodeFirstEdition(read("fixtures/edition-1.json"));
+      const sent = yield* decodeSent(read("fixtures/edition-1.json"));
 
       const pending = Option.getOrThrow(Array.head(sent));
       const chosen = Option.getOrThrow(Array.get(pending.results.rounds, 2));
@@ -605,11 +673,54 @@ describe("game history", () => {
     })
   );
 
+  it.effect("verifies and continues what edition 2 sent", () =>
+    Effect.gen(function* secondEdition() {
+      const sent = yield* decodeSent(read("fixtures/edition-2.json"));
+      const over = Option.getOrThrow(Array.last(sent));
+
+      for (const old of sent) {
+        const { verification } = yield* Replay.verify(old);
+        const received = Contract.decode(JSON.stringify(old));
+
+        assert.strictEqual(old.edition, 2);
+        assert.strictEqual(verification, "Verified");
+        assert.deepStrictEqual(received, Option.some(old));
+
+        const store = yield* storage;
+        yield* store.set("girazo:history", JSON.stringify(old));
+        const { record } = yield* openTab(store, accepted);
+
+        const fate = yield* Game.castFate(old.game);
+
+        for (const length of Array.range(
+          old.game.moves.length,
+          over.game.moves.length
+        )) {
+          const game = {
+            ...old.game,
+            moves: Array.take(over.game.moves, length),
+          };
+
+          const run = Result.getOrThrow(Game.replay(fate, game.moves, game));
+          yield* record({ game }, { fate, run });
+        }
+
+        const continued = yield* snapshot(store);
+
+        assert.strictEqual(continued.id, old.id);
+        assert.strictEqual(continued.edition, 2);
+        assert.deepStrictEqual(continued.results, over.results);
+      }
+    })
+  );
+
   it.effect("sends what an older tab left, and leaves its queue alone", () =>
     Effect.gen(function* olderTab() {
-      const left = yield* decodeFirstEdition(read("fixtures/edition-1.json"));
+      const first = yield* decodeSent(read("fixtures/edition-1.json"));
+      const second = yield* decodeSent(read("fixtures/edition-2.json"));
       const store = yield* storage;
-      yield* store.set("girazo:outbox", JSON.stringify(left));
+      yield* store.set("girazo:outbox", JSON.stringify(first));
+      yield* store.set("girazo:outbox:2", JSON.stringify(second));
       const sent: Contract.Snapshot[] = [];
 
       const queue = yield* openOutbox(store, (item) =>
@@ -620,7 +731,7 @@ describe("game history", () => {
         })
       );
 
-      const adopted = yield* store.get("girazo:outbox");
+      const adopted = yield* Effect.forEach(oldQueues, store.get);
       yield* queue.drain;
 
       const { record } = yield* openTab(store, unavailable);
@@ -631,11 +742,11 @@ describe("game history", () => {
       yield* record({ game }, { fate, run });
       yield* record({ game, hasGivenUp: true }, { fate, run });
 
-      const emptied = yield* store.get("girazo:outbox");
+      const emptied = yield* Effect.forEach(oldQueues, store.get);
 
-      assert.deepStrictEqual(sent, left);
-      assert.strictEqual(adopted, "[]");
-      assert.strictEqual(emptied, "[]");
+      assert.deepStrictEqual(sent, [...first, ...second]);
+      assert.deepStrictEqual(adopted, ["[]", "[]"]);
+      assert.deepStrictEqual(emptied, ["[]", "[]"]);
     })
   );
 
@@ -645,9 +756,7 @@ describe("game history", () => {
       Effect.gen(function* leaving() {
         const store = yield* storage;
 
-        const [game] = yield* decodeFirstEdition(
-          read("fixtures/edition-1.json")
-        );
+        const [game] = yield* decodeSent(read("fixtures/edition-1.json"));
 
         const sent: Contract.Snapshot[] = [];
 

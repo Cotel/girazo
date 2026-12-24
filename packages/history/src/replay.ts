@@ -13,6 +13,7 @@ const choice = (round: Contract.Round, move: Move.Move): Contract.Round =>
     {
       AddCard: ({ kind }) => ({ ...round, added: kind }),
       RemoveCard: ({ kind }) => ({ ...round, removed: kind }),
+      SkipCard: (): Contract.Round => ({ ...round, skipped: true }),
     },
     () => round
   );
@@ -129,7 +130,7 @@ export const reconstruct = (
     }
 
     run =
-      index + 1 === legacy ? Game.resumeCurrent(next.success) : next.success;
+      index + 1 === legacy ? Game.resumeOwn(fate, next.success) : next.success;
     results = advance(results, run, Option.some(move));
   }
 

@@ -45,6 +45,7 @@ const payerRole: Record<Card.Payment, CardView.Role> = {
 };
 
 const aimRole: Record<Card.Aim, CardView.Role> = {
+  Chilling: "Freezer",
   Cloning: "Model",
   Locking: "Locker",
   Turning: "Turner",
@@ -55,7 +56,7 @@ const aimRole: Record<Card.Aim, CardView.Role> = {
 const targetRole = (round: Round.Round, source: Card.Id): CardView.Role =>
   pipe(
     Round.findCard(round, source),
-    Option.flatMap(({ kind }) => Card.aim(kind)),
+    Option.flatMap(({ kind }) => Round.aimOf(round, kind)),
     Option.match({ onNone: () => "Target", onSome: (aim) => aimRole[aim] })
   );
 
@@ -121,7 +122,10 @@ const { $is } = Beats.Beating;
 
 const isTilt = $is("Turns");
 
-const isTurning = Predicate.or(isTilt, $is("Straightens"));
+const isTurning = Predicate.or(
+  Predicate.or(isTilt, $is("Straightens")),
+  $is("Rebounds")
+);
 
 const momentOf =
   (isIt: (beat: Beats.Beat) => boolean) =>
@@ -465,6 +469,27 @@ export const make = async ({
 
         return [];
       },
+      Reacts: (reacted) => {
+        const { color, slot } = placeOf(reacted.card);
+
+        popups.score({
+          beat: Beats.Beating.Scores({ ...reacted, multiplier: 1 }),
+          color,
+          from: [],
+          slot,
+        });
+        views.get(reacted.card)?.hop(reacted.at);
+
+        return [
+          {
+            act: () => {
+              marks.cheer({ ...slot, color, force });
+            },
+            at: reacted.at,
+          },
+        ];
+      },
+      Rebounds: () => [],
       Scores: (scored) => {
         popups.score({
           beat: scored,

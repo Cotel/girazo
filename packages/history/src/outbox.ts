@@ -18,10 +18,11 @@ import { KeyValueStore } from "effect/persistence";
 import * as Contract from "./contract.ts";
 import * as Courier from "./courier.ts";
 
-const key = "girazo:outbox:2";
+const key = "girazo:outbox:3";
 
-// Tabs opened before the shop cannot read its games and would write over them.
-const oldKey = "girazo:outbox";
+// Tabs opened before the shop, or before the passive cards, cannot read what
+// came later and would write over it.
+const oldKeys = ["girazo:outbox", "girazo:outbox:2"];
 const limit = 12;
 
 // The server has it, or will never take it: sending it again changes nothing.
@@ -103,13 +104,18 @@ export const make = Effect.gen(function* makeOutbox() {
   });
 
   // An old tab still open may send the same games: the server keeps only one.
-  const left = yield* Effect.map(read(oldKey), readQueue);
+  const left = yield* Effect.map(
+    Effect.forEach(oldKeys, read),
+    Array.flatMap(readQueue)
+  );
 
   if (Array.isReadonlyArrayNonEmpty(left)) {
     yield* SynchronizedRef.updateEffect(pending, (current) =>
       persist(current, Array.takeRight([...left, ...current.games], limit))
     );
-    yield* Effect.ignore(store.set(oldKey, "[]"));
+    yield* Effect.forEach(oldKeys, (name) =>
+      Effect.ignore(store.set(name, "[]"))
+    );
   }
 
   // Another tab may have written since: every change starts by reading again.

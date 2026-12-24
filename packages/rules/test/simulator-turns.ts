@@ -95,5 +95,5 @@ const solved = (name: string, edition: Round.Edition) =>
 /** With the 20 cards there were before Bubble, which saved games still repeat. */
 export const simulated = solved("simulator-turns", "BeforeBubble");
 
-/** With all 28 cards. */
-export const simulatedToday = solved("bubble-turns", "Current");
+/** With the 28 cards there were before the passive ones, and with locks. */
+export const simulatedWithLocks = solved("bubble-turns", "WithLocks");

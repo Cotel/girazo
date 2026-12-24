@@ -8,6 +8,7 @@ import { Array, Effect, Option, Schema } from "effect";
 import { vi } from "vitest";
 
 import * as ActionButton from "../src/screen/action-button.ts";
+import * as Keyboard from "../src/screen/keyboard.ts";
 import * as Session from "../src/session.ts";
 import * as View from "../src/view.ts";
 
@@ -17,6 +18,8 @@ const intents = View.IntentSchema.cases;
 
 /** Only what a button needs: these tests run without a browser. */
 class FakeElement extends EventTarget {
+  readonly attributes = new Map<string, string>();
+
   append() {
     return this;
   }
@@ -25,8 +28,12 @@ class FakeElement extends EventTarget {
     return this;
   }
 
-  setAttribute() {
-    return this;
+  getAttribute(name: string) {
+    return this.attributes.get(name) ?? null;
+  }
+
+  setAttribute(name: string, value: string) {
+    this.attributes.set(name, value);
   }
 }
 
@@ -76,6 +83,9 @@ const makeButton = () => {
   return { asked, button };
 };
 
+const looksOff = ({ node }: ActionButton.ActionButton) =>
+  node.getAttribute("aria-disabled") === "true";
+
 describe("pressing twice in a row", () => {
   let now = 0;
 
@@ -112,6 +122,46 @@ describe("pressing twice in a row", () => {
       assert.strictEqual(boughtIn(session, renewAll(session, asked)), 1);
     })
   );
+
+  it("does nothing more while Enter is held down", () => {
+    const page = new EventTarget();
+
+    vi.stubGlobal("addEventListener", page.addEventListener.bind(page));
+    vi.stubGlobal("document", { querySelector: () => new FakeElement() });
+    Keyboard.listen({
+      ask: () => {
+        assert.fail("nothing is asked with a dialog open");
+      },
+      hands: {
+        focusAt: vi.fn<() => void>(),
+        focusNear: vi.fn<() => void>(),
+        focused: () => Option.none(),
+      },
+    });
+
+    const isStopped = (repeat: boolean) => {
+      const event = Object.assign(new Event("keydown", { cancelable: true }), {
+        key: "Enter",
+        repeat,
+      });
+
+      page.dispatchEvent(event);
+
+      return event.defaultPrevented;
+    };
+
+    assert.isFalse(isStopped(false));
+    assert.isTrue(isStopped(true));
+  });
+
+  it("leaves the shop open whatever Escape does", () => {
+    const html = FileSystem.readFileSync(
+      new URL("../index.html", import.meta.url),
+      "utf-8"
+    );
+
+    assert.match(html, /<dialog\s[^>]*id="choice"[^>]*closedby="none"/u);
+  });
 
   it.effect("buys once however slow the page: even much later", () =>
     Effect.gen(function* longFrozen() {
@@ -155,6 +205,91 @@ describe("pressing twice in a row", () => {
     }
 
     assert.strictEqual(asked.length, 3);
+  });
+
+  describe("on a button that rests each time it is shown", () => {
+    const REST_MS = 1000;
+
+    const leaving = Option.some({
+      intent: intents.SkipsCard.make({}),
+      isReady: true,
+      restMs: REST_MS,
+      text: "Go on without a card",
+    });
+
+    const removing = Option.some({
+      intent: intents.RemovesCard.make({ kind: "Star" }),
+      isReady: true,
+      text: "Remove Star",
+    });
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["clearTimeout", "setTimeout"] });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it.each([100, 200, 340, 400, 480, 600, 700, 800, 900])(
+      "a second press %i ms later does not leave",
+      (apart) => {
+        const { asked, button } = makeButton();
+
+        button.show(removing);
+        press(button.node, 2000);
+        button.show(leaving);
+        press(button.node, 2000 + apart);
+
+        assert.deepStrictEqual(asked, [
+          intents.RemovesCard.make({ kind: "Star" }),
+        ]);
+      }
+    );
+
+    it("looks off until it can be pressed", () => {
+      const { asked, button } = makeButton();
+
+      button.show(leaving);
+      vi.advanceTimersByTime(REST_MS - 1);
+      assert.isTrue(looksOff(button));
+
+      vi.advanceTimersByTime(1);
+      assert.isFalse(looksOff(button));
+
+      press(button.node, now + REST_MS + 1);
+      assert.strictEqual(asked.length, 1);
+    });
+
+    it("rests again when it is shown again, saying the same", () => {
+      const { asked, button } = makeButton();
+
+      button.show(leaving);
+      vi.advanceTimersByTime(REST_MS);
+      now += REST_MS;
+      button.show(leaving);
+      assert.isTrue(looksOff(button));
+
+      press(button.node, now + 400);
+      assert.strictEqual(asked.length, 0);
+    });
+
+    it("does not make another action wait, nor changes it later", () => {
+      const { asked, button } = makeButton();
+
+      button.show(leaving);
+      now += 100;
+      button.show(
+        Option.map(removing, (action) => ({ ...action, isReady: false }))
+      );
+      vi.advanceTimersByTime(REST_MS);
+      assert.isTrue(looksOff(button));
+
+      button.show(removing);
+      assert.isFalse(looksOff(button));
+      press(button.node, now + 400);
+      assert.strictEqual(asked.length, 1);
+    });
   });
 
   it.effect("removes or takes a single card", () =>

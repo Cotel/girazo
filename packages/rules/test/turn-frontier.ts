@@ -2,7 +2,8 @@ import { Array, Option, Order } from "effect";
 
 import * as Card from "../src/card.ts";
 import * as Round from "../src/round.ts";
-import { isMidway, rankOf } from "./best-score.ts";
+import { isMidway, rankOf, remembered, rememberedGone } from "./best-score.ts";
+import { rankQueue } from "./rank-queue.ts";
 
 const read = (key: string, index: number) => {
   const code = key.codePointAt(index);
@@ -14,12 +15,35 @@ const read = (key: string, index: number) => {
   return code;
 };
 
+/** What a key says before its cards. */
+const HEAD = 5;
+
+/** The looks of a card come first in its code, then what it did this turn. */
+const FLAGS = 8;
+
+/** The table a key stands for, whatever was tilted to get there. */
+const tableIn = (key: string) =>
+  String.fromCodePoint(
+    ...Array.makeBy(key.length - HEAD, (index) =>
+      Math.floor(read(key, HEAD + index) / FLAGS)
+    ),
+    ...Array.map(Array.range(0, 2), (index) => read(key, index))
+  );
+
 // A single Moon turn reaches 34 million tables. Keep one character per card
 // and rebuild the round only when its rank comes up. IDs are local to a table.
 export const turnFrontier = (start: Round.Round) => {
-  const ranks: (Map<string, number> | undefined)[] = [];
+  const queue = rankQueue<Map<string, number>>();
   const poses = new Map<string, number>();
   const templates: Card.Card[][] = [];
+
+  /** Lightning tells apart equal tables, by what was tilted to get there. */
+  const hasMemory =
+    !Round.hasLocks(start) &&
+    Array.contains(
+      [...start.drawPile, ...Array.map(start.table, ({ kind }) => kind)],
+      "Lightning"
+    );
 
   const piles = Array.makeBy(start.drawPile.length + 1, (size) =>
     Array.takeRight(start.drawPile, size)
@@ -59,10 +83,13 @@ export const turnFrontier = (start: Round.Round) => {
       ? phase.paidWith
       : [];
 
+    const counted = remembered(round);
+
     const codes = Array.map(
       table,
       (card) =>
-        4 * codeOf(card) +
+        FLAGS * codeOf(card) +
+        4 * Number(Array.contains(counted, card.id)) +
         2 * Number(Array.contains(paidWith, card.id)) +
         Number(card.id === source)
     );
@@ -74,28 +101,34 @@ export const turnFrontier = (start: Round.Round) => {
       drawPile.length,
       multiplier,
       left,
+      rememberedGone(round),
       ...Array.sort(codes, Order.Number)
     );
 
-    const rank = rankOf(round);
-    const layer = ranks[rank] ?? new Map<string, number>();
+    const layer = queue.layerAt(rankOf(round), () => new Map());
 
     if ((layer.get(key) ?? -1) < points) {
       layer.set(key, points);
     }
-
-    ranks[rank] = layer;
   };
 
   const restore = (key: string, points: number): Round.Round => {
     const table: Card.Card[] = [];
     const paidWith: Card.Id[] = [];
+    const gone = read(key, 4);
+
+    // Those that left need an identity too: the ones no card on the table has.
+    const turnedCards = Array.map(
+      Array.take(Array.range(0, gone), gone),
+      (index) => Card.IdSchema.make(Round.CAPACITY + index)
+    );
+
     let maybeSource = Option.none<Card.Id>();
     const left = read(key, 3);
 
-    for (let index = 4; index < key.length; index += 1) {
+    for (let index = HEAD; index < key.length; index += 1) {
       const code = read(key, index);
-      const card = templates[Math.floor(code / 4)]?.[table.length];
+      const card = templates[Math.floor(code / FLAGS)]?.[table.length];
 
       if (!card) {
         throw new Error("Missing card template");
@@ -109,6 +142,10 @@ export const turnFrontier = (start: Round.Round) => {
 
       if (code % 4 > 1) {
         paidWith.push(card.id);
+      }
+
+      if (code % FLAGS > 3) {
+        turnedCards.push(card.id);
       }
     }
 
@@ -126,26 +163,38 @@ export const turnFrontier = (start: Round.Round) => {
 
     return {
       ...start,
-      arrivals: table.length,
+      arrivals: Round.CAPACITY + gone,
       drawPile: piles[read(key, 1)] ?? [],
       multiplier: read(key, 2),
       phase,
       points,
       price: read(key, 0),
       table,
+      turnedCards,
     };
   };
 
   return {
     keep,
+    /**
+     * Hands out the tables, more than once if Lightning tells them apart.
+     *
+     * @yields {{ isRepeated: boolean, round: Round.Round }} whether its table came up before.
+     */
     *visit() {
-      for (const [rank, layer] of ranks.entries()) {
-        if (layer) {
-          for (const [key, points] of layer) {
-            yield restore(key, points);
+      for (const layer of queue.visit()) {
+        const seen = new Set<string>();
+
+        for (const [key, points] of layer) {
+          // A large turn has no memory to spare for a second list of tables.
+          const table = hasMemory ? tableIn(key) : key;
+          const isRepeated = seen.has(table);
+
+          if (hasMemory) {
+            seen.add(table);
           }
 
-          ranks[rank] = undefined;
+          yield { isRepeated, round: restore(key, points) };
         }
       }
     },

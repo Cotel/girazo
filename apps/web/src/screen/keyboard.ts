@@ -23,7 +23,7 @@ export const listen = ({
   hands,
 }: {
   ask: (intent: View.Intent) => void;
-  hands: Hands;
+  hands: Pick<Hands, "focusAt" | "focusNear" | "focused">;
 }) => {
   globalThis.addEventListener("keydown", (event) => {
     // Holding Enter must not chain card, option and confirm.

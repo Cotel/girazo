@@ -40,6 +40,7 @@ export type Refusal = Data.TaggedEnum<{
   CannotAdd: { readonly kind: Card.Kind };
   CannotRemove: { readonly kind: Card.Kind };
   CannotRenew: object;
+  CannotSkip: object;
   InRound: { readonly refusal: Round.Refusal };
   WrongStage: { readonly stage: Stage };
 }>;
@@ -55,12 +56,13 @@ const { cases, guards } = StageSchema;
 
 export const isBetweenRounds = StageSchema.isAnyOf(["Choosing", "Shopping"]);
 
-/** What a game brings between rounds, fixed when it is dealt. */
-export type Trade = Pick<Fate.Fate, "hasShop"> & {
+/** What a game brings between rounds and its rules, fixed when it is dealt. */
+export type Trade = Pick<Fate.Fate, "edition" | "hasShop"> & {
   readonly rewards: readonly Card.Reward[];
 };
 
 export const currentTrade: Trade = {
+  edition: "Current",
   hasShop: true,
   rewards: Card.RewardSchema.literals,
 };
@@ -126,7 +128,10 @@ const startRound = (
 ): Run => ({
   deck,
   number,
-  round: Round.deal(Fate.shuffle(deck, fate.shuffles[number - 1] ?? [])),
+  round: Round.deal(
+    Fate.shuffle(deck, fate.shuffles[number - 1] ?? []),
+    fate.edition
+  ),
   stage: cases.Playing.make({}),
 });
 
@@ -204,6 +209,20 @@ const addCard = (
   return Array.contains(offerOf(run.stage), kind)
     ? Result.succeed(nextRound(fate, run, [...run.deck, kind]))
     : Result.fail(Refused.CannotAdd({ kind }));
+};
+
+/** The games dealt before the passive cards take one in every shop. */
+export const canSkipCard = (fate: Pick<Fate.Fate, "edition" | "hasShop">) =>
+  fate.hasShop && !Round.hasLocks(fate);
+
+const skipCard = (fate: Fate.Fate, run: Run): Result.Result<Step, Refusal> => {
+  if (!guards.Shopping(run.stage)) {
+    return Result.fail(Refused.WrongStage({ stage: run.stage }));
+  }
+
+  return canSkipCard(fate)
+    ? Result.succeed(nextRound(fate, run, run.deck))
+    : Result.fail(Refused.CannotSkip());
 };
 
 const without = (deck: readonly Card.Kind[], kind: Card.Kind) =>
@@ -291,10 +310,11 @@ const renewOffer = (
   );
 };
 
+const leavesShop = Move.MoveSchema.isAnyOf(["AddCard", "SkipCard"]);
+
 /** In the shop, removing a card is one more purchase: the round waits. */
 export const startsRound = ({ hasShop }: Fate.Fate, move: Move.Move) =>
-  Move.MoveSchema.guards.AddCard(move) ||
-  (Move.MoveSchema.guards.RemoveCard(move) && !hasShop);
+  leavesShop(move) || (Move.MoveSchema.guards.RemoveCard(move) && !hasShop);
 
 export const play = (
   fate: Fate.Fate,
@@ -307,6 +327,7 @@ export const play = (
       AddCard: ({ kind }) => addCard(fate, run, kind),
       RemoveCard: ({ kind }) => removeCard(fate, run, kind),
       RenewOffer: () => renewOffer(fate, run),
+      SkipCard: () => skipCard(fate, run),
     },
     (inRound) => playInRound(fate, run, inRound)
   );

@@ -3,6 +3,7 @@ import { Array, Option, Order, pipe, Result } from "effect";
 import * as Card from "../src/card.ts";
 import * as Move from "../src/move.ts";
 import * as Round from "../src/round.ts";
+import { rankQueue } from "./rank-queue.ts";
 
 const { cases } = Move.MoveSchema;
 
@@ -89,6 +90,28 @@ const iceOf = (round: Round.Round, card: Card.Card) =>
 const poseOf = (round: Round.Round, card: Card.Card) =>
   `${card.upright ? "u" : "t"}${card.isLocked ? "l" : ""}${iceOf(round, card)}`;
 
+/**
+ * The cards of the turn, while a Lightning is there to count them or may still
+ * come. Otherwise nothing depends on which ones were tilted.
+ */
+export const remembered = ({
+  drawPile,
+  edition,
+  table,
+  turnedCards,
+}: Round.Round): readonly Card.Id[] =>
+  !Round.hasLocks({ edition }) &&
+  (Array.contains(drawPile, "Lightning") ||
+    Array.some(table, ({ kind }) => kind === "Lightning"))
+    ? turnedCards
+    : [];
+
+/** Of those cards, how many have left the table. */
+export const rememberedGone = (round: Round.Round) =>
+  Array.filter(remembered(round), (id) =>
+    Option.isNone(Round.findCard(round, id))
+  ).length;
+
 /** Two cards that look the same are worth the same from here on. */
 const lookOf = (round: Round.Round, card: Card.Card) => {
   const isSource = pipe(
@@ -100,7 +123,9 @@ const lookOf = (round: Round.Round, card: Card.Card) => {
     Round.PhaseSchema.guards.Straightening(round.phase) &&
     Array.contains(round.phase.paidWith, card.id);
 
-  return `${card.kind}${poseOf(round, card)}${card.isEphemeral ? "*" : ""}${isSource ? "!" : ""}${hasPaid ? "$" : ""}`;
+  const isCounted = Array.contains(remembered(round), card.id);
+
+  return `${card.kind}${poseOf(round, card)}${card.isEphemeral ? "*" : ""}${isSource ? "!" : ""}${hasPaid ? "$" : ""}${isCounted ? "^" : ""}`;
 };
 
 /** Of the ways to pay that lead to equal tables, only one. */
@@ -141,14 +166,23 @@ const keyOf = (round: Round.Round) => {
 
   const left = Round.PhaseSchema.guards.Straightening(phase) ? phase.left : "";
 
-  return `${round.price}×${round.multiplier}:${round.drawPile.length}${left}${Array.join(cards, " ")}`;
+  return `${round.price}×${round.multiplier}:${round.drawPile.length}${left}^${rememberedGone(round)}${Array.join(cards, " ")}`;
 };
 
 const upTo = (limit: number) => limit + 1;
 
-const UPRIGHT_STEP = 2;
+/** Upright cards, with the one whose effect is not over yet. */
+export const standing = ({ phase, table }: Round.Round) =>
+  Array.filter(
+    table,
+    ({ id, upright }) => upright || (isMidway(phase) && phase.source === id)
+  );
 
-const SIZE_STEP = UPRIGHT_STEP * upTo(Round.CAPACITY);
+const YOYO_STEP = 2;
+
+const BOW_STEP = YOYO_STEP * upTo(Round.CAPACITY);
+
+const SIZE_STEP = BOW_STEP * upTo(Round.CAPACITY);
 
 const WEIGHT_STEP = SIZE_STEP * upTo(Round.CAPACITY);
 
@@ -159,8 +193,15 @@ const LEVEL_STEP = WEIGHT_STEP * upTo(HEAVIEST * Round.CAPACITY);
 /** More cards than any deck has left. */
 const LARGEST_PILE = 20;
 
-/** An upright card weighs more than the upright cards it can give way to. */
+/**
+ * An upright card weighs more than the upright cards it can give way to. Yoyo
+ * weighs nothing: any number of them may stand up behind another card.
+ */
 const weightOf = ({ kind }: Card.Card) => {
+  if (kind === "Yoyo") {
+    return 0;
+  }
+
   if (kind === "Arch" || kind === "Butterfly") {
     return HEAVIEST;
   }
@@ -174,23 +215,25 @@ const weightOf = ({ kind }: Card.Card) => {
  * upright cards weigh less and less, except when Bow straightens Butterfly or
  * Butterfly clones Bow, which adds a card. Choosing, the source counts as
  * upright until its effect is over.
+ *
+ * Upright Yoyos come last. They only stand up behind a card that was
+ * straightened, which already raised the rank by more: paying raises the price,
+ * and Bow leaves less weight or fewer Bows. Until the next one, they only tilt.
  */
 export const rankOf = (round: Round.Round) => {
   const { drawPile, phase, price, table } = round;
 
-  const pending = Array.filter(
-    table,
-    ({ id, upright }) => upright || (isMidway(phase) && phase.source === id)
-  );
-
+  const pending = standing(round);
   const weight = Array.reduce(pending, 0, (sum, card) => sum + weightOf(card));
   const bows = Array.filter(pending, ({ kind }) => kind === "Arch").length;
+  const yoyos = Array.filter(pending, ({ kind }) => kind === "Yoyo").length;
 
   return (
     (price + LARGEST_PILE - drawPile.length) * LEVEL_STEP +
     (HEAVIEST * Round.CAPACITY - weight) * WEIGHT_STEP +
     table.length * SIZE_STEP +
-    (Round.CAPACITY - bows) * UPRIGHT_STEP +
+    (Round.CAPACITY - bows) * BOW_STEP +
+    (Round.CAPACITY - yoyos) * YOYO_STEP +
     (isMidway(phase) ? 1 : 0)
   );
 };
@@ -200,25 +243,21 @@ export const rankOf = (round: Round.Round) => {
  * rank, also those added on the way.
  */
 export const emptyFrontier = () => {
-  const ranks: (Map<string, Round.Round> | undefined)[] = [];
+  const queue = rankQueue<Map<string, Round.Round>>();
 
   return {
     keep: (round: Round.Round, rank: number) => {
-      const tables = ranks[rank] ?? new Map<string, Round.Round>();
+      const tables = queue.layerAt(rank, () => new Map());
       const key = keyOf(round);
       const known = tables.get(key)?.points ?? Number.NEGATIVE_INFINITY;
 
       if (known < round.points) {
         tables.set(key, round);
       }
-
-      ranks[rank] = tables;
     },
     *visit() {
-      // Later moves only increase the rank. Large turns need this memory back.
-      for (const [rank, tables] of ranks.entries()) {
-        yield* tables?.values() ?? [];
-        ranks[rank] = undefined;
+      for (const tables of queue.visit()) {
+        yield* tables.values();
       }
     },
   };
@@ -233,7 +272,10 @@ const isChoosingFree = Round.PhaseSchema.guards.ChoosingFree;
  * The best score of a deal, knowing the draw order. It tries every legal move
  * and, of two equal tables, follows only the one with more points.
  */
-export const bestScore = (order: readonly Card.Kind[]) => {
+export const bestScore = (
+  order: readonly Card.Kind[],
+  edition: Round.Edition
+) => {
   const frontier = emptyFrontier();
 
   let top = Number.NEGATIVE_INFINITY;
@@ -253,7 +295,7 @@ export const bestScore = (order: readonly Card.Kind[]) => {
     );
   };
 
-  keep(Round.deal(order));
+  keep(Round.deal(order, edition));
 
   for (const round of frontier.visit()) {
     for (const move of distinctMovesFrom(round)) {

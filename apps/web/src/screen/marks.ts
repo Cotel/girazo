@@ -286,6 +286,18 @@ export const make = ({
       });
       drops({ ...hit, color: BRONZE }, 8);
     }),
+    /** A card reacting to another: ink of its own colour. */
+    cheer: whenMoving((hit: Hit) => {
+      blot(hit);
+      drops(hit, 8);
+      rays(hit, {
+        amount: 8,
+        color: hit.color,
+        length: 0.13,
+        picture: "tick",
+        start: hit.x,
+      });
+    }),
     frost: whenMoving((hit: Omit<Hit, "color">) => {
       rays(hit, {
         amount: 10,

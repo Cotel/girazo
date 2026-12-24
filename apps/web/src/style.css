@@ -911,7 +911,7 @@ body.choosing #game {
   grid-template-columns: auto minmax(0, 1fr);
 }
 
-.till > .primary {
+.till > button {
   display: flex;
   width: 100%;
   min-width: 0;
@@ -1068,6 +1068,7 @@ body.choosing #game {
   color: color-mix(in srgb, var(--cream) 80%, var(--ink));
 }
 
+.till > .plain[aria-disabled="true"],
 .renew[aria-disabled="true"] {
   border-color: color-mix(in srgb, var(--cream) 35%, var(--ink));
   color: color-mix(in srgb, var(--cream) 60%, var(--ink));
@@ -1105,6 +1106,18 @@ body.choosing #game {
 
   #coach p + p {
     font-size: 0.85rem;
+  }
+}
+
+/* The narrowest leave little room beside the buttons: what is asked while
+   choosing must not climb over the points. */
+@media (max-width: 374px) {
+  #message {
+    font-size: 0.8rem;
+  }
+
+  #actions #advance {
+    min-width: 56px;
   }
 }
 
@@ -1162,7 +1175,7 @@ body.choosing #game {
     grid-template-columns: 340px;
   }
 
-  .till > .primary {
+  .till > button {
     font-size: 1.375rem;
   }
 

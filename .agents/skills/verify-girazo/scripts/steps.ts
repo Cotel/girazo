@@ -1,4 +1,6 @@
 /** What a person can do in the game, one sentence each. */
+import { setTimeout as sleep } from "node:timers/promises";
+
 import * as Rules from "./rules.ts";
 import type { Page } from "./page.ts";
 
@@ -24,6 +26,9 @@ const tableOf = ({
 }: Awaited<ReturnType<Page["screen"]>>) =>
   JSON.stringify([cards, dialog, double, points, price, turn]);
 
+/** What to do as soon as the next play is under way, before it is over. */
+const watching = new WeakMap<Page, () => Promise<void>>();
+
 /** A press the game refuses changes nothing, and that is a failure here. */
 const mustPlay = async (
   page: Page,
@@ -33,6 +38,7 @@ const mustPlay = async (
   const before = await page.screen();
 
   await act();
+  await watching.get(page)?.();
 
   const after = await page.settle(before);
 
@@ -489,6 +495,28 @@ const shoot: Act = async (page, name) => {
   return page.capture(name);
 };
 
+const FILM = { apart: 0.08, frames: 10 };
+
+/** The page draws nothing while a picture is taken, so none is missed. */
+const film: Act = async (page, rest) => {
+  const [name = "", ...what] = rest.split(" ");
+
+  watching.set(page, async () => {
+    for (let frame = 0; frame < FILM.frames; frame += 1) {
+      await page.capture(`${name}-${`${frame}`.padStart(2, "0")}`);
+      await page.passTime(FILM.apart);
+    }
+  });
+
+  try {
+    await play(page, what.join(" "));
+  } finally {
+    watching.delete(page);
+  }
+
+  return `${FILM.frames} pictures, ${name}-00 to ${name}-${FILM.frames - 1}`;
+};
+
 const acting =
   (act: (page: Page) => Promise<void>): Act =>
   async (page) => {
@@ -514,10 +542,17 @@ export const steps: Readonly<
     help: "end-turn",
   },
   expect: { act: expect, help: "expect FACT=VALUE... CARD=POSE...: fails if the screen says otherwise.\n      Facts: points goal turn price multiplier round stage money cards deck pile dialog.\n      Poses: up tapped frozen locked ephemeral free gone" },
+  film: { act: film, help: "film NAME CARD [> CARD] [pay CARD]: like play, with ten pictures on the way" },
   "give-up": { act: giveUp, help: "give-up: with its warning" },
   key: {
-    act: (page, name) => acting(() => page.key(name))(page, ""),
-    help: "key NAME: Tab, Enter, Escape, ArrowRight, 1-9, z, t",
+    act: (page, rest) => {
+      const [name = "", again] = rest.split(" ");
+
+      return acting(() =>
+        page.key(name, again === undefined ? undefined : Number(again))
+      )(page, "");
+    },
+    help: "key NAME [MS]: Tab, Enter, Escape, ArrowRight, 1-9, z, t. With MS, twice, that far apart",
   },
   look: { act: (page, card) => page.look(card), help: "look CARD: open its large copy without playing" },
   "new-game": {
@@ -543,10 +578,27 @@ export const steps: Readonly<
   renew: { act: renew, help: "renew: in the shop, pay to see three other cards" },
   set: { act: set, help: "set music|effects 0-100, set motion full|reduced|system (settings open)" },
   shot: { act: shoot, help: "shot NAME: save a picture of each view" },
+  "skip-card": {
+    act: (page) =>
+      mustPlay(page, "skip-card", async () => {
+        // The button stays off for a second, against double presses.
+        await sleep(1100);
+        await page.press(page.words.chooser.skip);
+      }),
+    help: "skip-card: in the shop, go on to the next round without a card",
+  },
   "skip-tutorial": {
     act: acting((page) => page.press(page.words.tutorial.skip)),
     help: "skip-tutorial",
   },
   tilt: { act: tilt, help: "tilt CARD: only tap it, without its choice" },
+  twice: {
+    act: (page, rest) => {
+      const [apart = "", ...name] = rest.split(" ");
+
+      return acting(() => page.pressTwice(name.join(" "), Number(apart)))(page, "");
+    },
+    help: "twice MS NAME: like press, and again on the same spot that many milliseconds later",
+  },
   undo: { act: undo, help: "undo: the last play, or the card just removed in the shop" },
 };

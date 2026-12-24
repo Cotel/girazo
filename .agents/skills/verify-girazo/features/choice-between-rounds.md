@@ -1,8 +1,8 @@
 # The shop between rounds
 
-After a round is beaten, the points above its goal are money. The player can pay to see three other cards (8, then 16, then 24...) and to remove one card of the deck (20, once). Taking one of the three cards is free and starts the next round. After the eighth, the game is won.
+After a round is beaten, the points above its goal are money. The player can pay to see three other cards (8, then 16, then 24...) and to remove one card of the deck (20, once). Taking one of the three cards is free and starts the next round. So does going on without one, with the button that confirms while no card is marked. After the eighth, the game is won.
 
-Games dealt before the shop use the same screen without money: they add a card or remove one, for free.
+Games dealt before the passive cards have to take a card. Those dealt before the shop use the same screen without money: they add a card or remove one, for free.
 
 ## Sub-features
 
@@ -30,6 +30,8 @@ $G stop
 
 It works when `money` goes down by the price each time, the deck loses the card, `undo` gives both back, and `reload` finds the same three cards. Then `add` one of the three that `state` prints: the next round begins with 0 points and one more card in the deck.
 
+- Going on without a card: `"skip-card" "expect stage=playing points=0"`. To leave a card already marked, press it again: `"pick Eye" "pick Eye"`.
+- Leaving by mistake: the button that goes on without a card stays off for a second each time it appears, because it takes the place of the one that removes. `"pick Eye" "twice 480 Quitar Ojo" "expect stage=shopping"`, and with the keyboard `"remove Eye" "press Devolverla" "key Enter 120" "expect stage=shopping"`. `"key Escape 120" "expect dialog=choice"` checks that Escape does not close the shop.
 - The large copy: `"look Eye" "shot large" "close"`. It must not cover the money nor the button that confirms.
 - With nothing to spend: `$G launch --stage shopping --money 0-7`, then `"pick Eye" "shot short"`. The button says what is missing.
 - From the table itself: `$G launch --turn 4 --points 22-40 --round 1`, then `"end-turn" "expect stage=shopping dialog=choice"`.
@@ -41,5 +43,5 @@ It works when `money` goes down by the price each time, the deck loses the card,
 
 - `won` takes the finder about 10 seconds: it plays the eight rounds.
 - More than 30 of money is rare: the finder may give up. Ask for less, or for a later round.
-- Seeing three other cards and taking one cannot be undone. A removal can, only right after it.
+- Seeing three other cards, taking one and going on without one cannot be undone. A removal can, only right after it.
 - `add` and `remove` press the card and then the button that confirms. To stop halfway, use `pick`.

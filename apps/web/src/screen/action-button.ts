@@ -15,6 +15,11 @@ export interface Action {
   readonly isReady: boolean;
   /** A drawing before the text. */
   readonly mark?: Icons.Icon | undefined;
+  /**
+   * How long it stays off each time it is shown. For what cannot be undone and
+   * appears where something else has just been pressed.
+   */
+  readonly restMs?: number | undefined;
   /** The accessible name, when the text alone does not say enough. */
   readonly spoken?: string | undefined;
   readonly text: string;
@@ -43,11 +48,16 @@ export const make = (className: string, ask: Ask) => {
 
   let current: Action | null = null;
   let changedAt = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const showReady = (isReady: boolean) => {
+    node.setAttribute("aria-disabled", `${!isReady}`);
+  };
 
   node.type = "button";
   node.addEventListener("click", ({ timeStamp }) => {
     // When it was pressed: a busy page may only hear of it much later.
-    const isSettled = timeStamp - changedAt > SETTLE_MS;
+    const isSettled = timeStamp - changedAt > (current?.restMs ?? SETTLE_MS);
 
     if (current?.isReady === true && isSettled) {
       ask(current.intent);
@@ -60,9 +70,13 @@ export const make = (className: string, ask: Ask) => {
       const next = Option.getOrNull(maybeAction);
 
       node.hidden = next === null;
+      globalThis.clearTimeout(timer);
 
       if (next !== null) {
+        const { isReady, restMs } = next;
+
         if (
+          restMs !== undefined ||
           current?.intent._tag !== next.intent._tag ||
           current.cost !== next.cost
         ) {
@@ -72,10 +86,18 @@ export const make = (className: string, ask: Ask) => {
         node.replaceChildren(...faceOf(next));
         node.title = nameOf(next) ?? "";
         node.ariaLabel = nameOf(next);
-        node.setAttribute("aria-disabled", `${!next.isReady}`);
+        showReady(isReady && restMs === undefined);
+
+        if (restMs !== undefined) {
+          timer = globalThis.setTimeout(() => {
+            showReady(isReady);
+          }, restMs);
+        }
       }
 
       current = next;
     },
   };
 };
+
+export type ActionButton = ReturnType<typeof make>;

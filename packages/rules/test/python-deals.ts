@@ -3,9 +3,11 @@ import { readFileSync } from "node:fs";
 import { Array, Schema, String } from "effect";
 
 import type * as Card from "../src/card.ts";
+import type * as Round from "../src/round.ts";
 
 // Deals and best scores from the Python simulator behind the figures in
-// reglas-primera-version.md, which writes each card as a letter.
+// reglas-primera-version.md, which writes each card as a letter. Its Spider
+// locks and its Lightning freezes itself.
 const Letter = Schema.Literals([
   "M",
   "F",
@@ -41,6 +43,8 @@ const kinds: Record<typeof Letter.Type, Card.Kind> = {
 const DealsSchema = Schema.fromJsonString(
   Schema.Array(Schema.Tuple([Schema.Int, Schema.String, Schema.Int]))
 );
+
+export const edition: Round.Edition = "WithLocks";
 
 const file = new URL("fixtures/python-optimum.json", import.meta.url);
 

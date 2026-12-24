@@ -43,7 +43,7 @@ bun run dev
 | `apps/api` | Receives the recorded games and keeps them in a Cloudflare D1 database. |
 | `alchemy.run.ts` | Puts the site and the API together in one Cloudflare Worker and publishes it with Alchemy. |
 
-A game stores `{ seed, moves, rewardCount }` and a separate flag for giving up. Games saved without `rewardCount` keep the original 12 rewards. New games draw from 15, including Flower. All the luck is cast from the seed at the start, and the table is what you get by replaying the moves. Saving, reloading and undoing all work that way.
+A game stores `{ seed, moves, rewardCount }` and a separate flag for giving up. Games saved without `rewardCount` keep the original 12 rewards. New games draw from 30: every card but Eye and Star. All the luck is cast from the seed at the start, and the table is what you get by replaying the moves. Saving, reloading and undoing all work that way.
 
 PixiJS only draws. Every card has a transparent HTML button on top, so mouse, touch, keyboard and screen readers share one way in.
 
@@ -59,7 +59,7 @@ bun run check
 
 Types, lint, formatting and tests, plus a test that writes deliberate mistakes and makes sure the linter rejects them. It runs on every commit.
 
-The rules are also checked against two simulators written separately, in Python and C++, whose results are saved in the repository. `bun run test:python` compares the best possible score of 426 deals. `bun run test:simulator` compares 1,249 random turns with the first 20 cards, under the rules they had, and 1,075 with all 28. Run `bun run test:simulator:heavy` separately for the two largest turns (zero-based indices 945 and 527). These searches can take hours and use several GB of memory.
+The rules are also checked against two simulators written separately, in Python and C++, whose results are saved in the repository. `bun run test:python` compares the best possible score of 426 deals. `bun run test:simulator` compares 1,249 random turns with the first 20 cards, under the rules they had, and 1,075 with the 28 there were before Bell, Lantern, Yo-yo and Igloo. Run `bun run test:simulator:heavy` separately for the two largest turns (zero-based indices 945 and 527). These searches can take hours and use several GB of memory.
 
 ## License
 

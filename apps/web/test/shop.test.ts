@@ -17,6 +17,8 @@ const remove = (kind: Card.Kind) => cases.RemoveCard.make({ kind });
 
 const renew = cases.RenewOffer.make({});
 
+const skip = cases.SkipCard.make({});
+
 const read = (name: string) =>
   FileSystem.readFileSync(
     new URL(`fixtures/${name}.json`, import.meta.url),
@@ -169,6 +171,49 @@ describe("the shop in a real game", () => {
   );
 });
 
+/** A new game that gets to its first shop by tilting cards and little else. */
+const openNewShop = Effect.gen(function* openNewShop() {
+  const save = yield* Schema.decodeEffect(stored)(read("new-shop-game"));
+
+  return yield* Session.resume(Option.some(save));
+});
+
+describe("leaving the shop without a card", () => {
+  it.effect("is saved, reloads the same and cannot be undone", () =>
+    Effect.gen(function* leaves() {
+      const shop = yield* openNewShop;
+      const bought = buy(shop, remove("Star"));
+
+      for (const before of [shop, bought]) {
+        const next = buy(before, skip);
+        const reloaded = yield* reload(next);
+
+        assert.strictEqual(next.run.number, before.run.number + 1);
+        assert.deepStrictEqual(next.run.deck, before.run.deck);
+        assert.deepStrictEqual(reloaded, next);
+        assert.isTrue(Option.isNone(Session.undo(next)));
+        assert.deepStrictEqual(Session.pointsByTurn(next), []);
+      }
+    })
+  );
+
+  it.effect("is not for the games dealt before, nor in their saves", () =>
+    Effect.gen(function* olderShop() {
+      const shop = yield* openShop;
+
+      assert.isTrue(refuses(shop, skip));
+
+      const { game } = Session.toSave(shop);
+
+      const forged = yield* Session.resume(
+        Option.some({ game: { ...game, moves: [...game.moves, skip] } })
+      );
+
+      assert.deepStrictEqual(forged.game.moves, []);
+    })
+  );
+});
+
 describe("the games saved before the shop", () => {
   it.effect("still choose between a card or one less, for free", () =>
     Effect.gen(function* olderGames() {
@@ -191,6 +236,7 @@ describe("the games saved before the shop", () => {
         assert.deepStrictEqual(seen(added), game.added);
         assert.deepStrictEqual(seen(removed), game.removed);
         assert.isTrue(refuses(session, renew));
+        assert.isTrue(refuses(session, skip));
         assert.isTrue(Option.isNone(Session.undo(added)));
         assert.isTrue(Option.isNone(Session.undo(removed)));
 

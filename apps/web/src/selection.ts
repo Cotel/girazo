@@ -2,7 +2,7 @@ import * as Activation from "@girazo/rules/activation";
 import * as Card from "@girazo/rules/card";
 import * as Move from "@girazo/rules/move";
 import * as Round from "@girazo/rules/round";
-import { Array, Data, Option, pipe, Schema } from "effect";
+import { Array, Data, Function, Option, pipe, Schema } from "effect";
 
 /** What the player is in the middle of: none of this touches the game yet. */
 export const AttentionSchema = Schema.TaggedUnion({
@@ -89,26 +89,31 @@ const pick = (
     : Option.none();
 };
 
+/** Every card on the table asks for them to know its part in the choice. */
+const candidatesIn = Function.memoize((round: Round.Round) =>
+  Function.memoize((plan: Activation.Plan): readonly Card.Id[] => {
+    if (plan.targets.length < plan.amount) {
+      return Array.filter(
+        Activation.targetOptions(round, plan),
+        (card) =>
+          !Array.contains(plan.payWith, card) ||
+          canPay(round, { ...plan, targets: [...plan.targets, card] }, card)
+      );
+    }
+
+    return Activation.cardsToPay(round, plan) === 0
+      ? Activation.targetOptions(round, plan)
+      : Activation.payers(round, plan);
+  })
+);
+
 /**
  * What is left to choose comes first; with everything chosen, what can change.
  */
 export const candidates = (
   round: Round.Round,
   plan: Activation.Plan
-): readonly Card.Id[] => {
-  if (plan.targets.length < plan.amount) {
-    return Array.filter(
-      Activation.targetOptions(round, plan),
-      (card) =>
-        !Array.contains(plan.payWith, card) ||
-        canPay(round, { ...plan, targets: [...plan.targets, card] }, card)
-    );
-  }
-
-  return Activation.cardsToPay(round, plan) === 0
-    ? Activation.targetOptions(round, plan)
-    : Activation.payers(round, plan);
-};
+): readonly Card.Id[] => candidatesIn(round)(plan);
 
 /** Just tilting it, for a card that can also be used without tilting. */
 export const tiltMoves = (

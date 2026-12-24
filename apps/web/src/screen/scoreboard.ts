@@ -60,9 +60,13 @@ export const make = () => {
 
   const reached = () => shown >= goalPoints;
 
+  /**
+   * What other cards score is seen last, though it may have paid for the move:
+   * until it lands, what is left never shows below zero.
+   */
   const write = (value: number) => {
-    shown = value;
-    points.textContent = `${value}`;
+    shown = Math.max(0, value);
+    points.textContent = `${shown}`;
     points.classList.toggle("reached", reached());
   };
 

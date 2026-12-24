@@ -1,5 +1,6 @@
 import * as Activation from "@girazo/rules/activation";
 import type * as Card from "@girazo/rules/card";
+import type * as Fate from "@girazo/rules/fate";
 import * as Run from "@girazo/rules/run";
 import * as Shop from "@girazo/rules/shop";
 import { Array, Data, Option, pipe } from "effect";
@@ -27,6 +28,9 @@ const PHONE_WIDTH = 700;
 const DEAL_MS = 220;
 
 const DEAL_APART_MS = 60;
+
+/** Longer than a slow double click: leaving the shop cannot be undone. */
+const SKIP_REST_MS = 1000;
 
 /** The marked card, offered or from the deck, by its place in the row. */
 type Pick = Data.TaggedEnum<{
@@ -80,16 +84,27 @@ const freeRemoval = (run: Run.Run, kind: Card.Kind): ActionButton.Action => ({
     : chooser.chooseOneToAdd,
 });
 
+/** With no card marked: a new game goes on, an older one has to choose. */
+const actionWithoutPick = (fate: Fate.Fate): ActionButton.Action =>
+  Run.canSkipCard(fate)
+    ? {
+        intent: cases.SkipsCard.make({}),
+        isReady: true,
+        restMs: SKIP_REST_MS,
+        text: chooser.skip,
+      }
+    : {
+        intent: cases.StepsBack.make({}),
+        isReady: false,
+        text: chooser.chooseCard,
+      };
+
 const actionFor = (
-  run: Run.Run,
+  { fate, run }: Session.Session,
   maybePick: Option.Option<Pick>
 ): ActionButton.Action =>
   Option.match(maybePick, {
-    onNone: () => ({
-      intent: cases.StepsBack.make({}),
-      isReady: false,
-      text: chooser.chooseCard,
-    }),
+    onNone: () => actionWithoutPick(fate),
     onSome: Picked.$match({
       Offered: ({ kind }): ActionButton.Action => ({
         intent: cases.AddsCard.make({ kind }),
@@ -128,10 +143,10 @@ const renewalOf = (
 };
 
 /** On phones they are as small as on the table, so they use the large text. */
-const printedFace = (kind: Card.Kind) =>
+const printedFace = (kind: Card.Kind, { round }: Run.Run) =>
   CardText.face(
     kind,
-    Activation.printedTerms(kind),
+    Activation.printedTerms(kind, round),
     globalThis.innerWidth < PHONE_WIDTH
   );
 
@@ -201,7 +216,8 @@ export const make = ({
     element("p", "hold", chooser.hold)
   );
 
-  // You have to choose to go on: Escape cannot leave the game halfway.
+  // You have to choose to go on: Escape cannot leave the game halfway. Where
+  // this event cannot always be cancelled, `closedby` in index.html stops it.
   node.addEventListener("cancel", (event) => {
     event.preventDefault();
   });
@@ -212,19 +228,34 @@ export const make = ({
   });
 
   let buttons: readonly (readonly [Pick, HTMLButtonElement])[] = [];
+  let maybeMarked: Option.Option<Pick> = Option.none();
 
-  const mark = (run: Run.Run, maybePick: Option.Option<Pick>) => {
+  const mark = (session: Session.Session, maybePick: Option.Option<Pick>) => {
+    const action = actionFor(session, maybePick);
+
+    maybeMarked = maybePick;
+
     for (const [pick, button] of buttons) {
       button.setAttribute("aria-pressed", `${isPicked(maybePick, pick)}`);
     }
 
-    confirm.show(Option.some(actionFor(run, maybePick)));
+    // Going on without a card must not look like taking one.
+    confirm.node.className = View.IntentSchema.guards.SkipsCard(action.intent)
+      ? "plain"
+      : "primary";
+    confirm.show(Option.some(action));
   };
 
   /** Shows the card as on the table. */
-  const makeViewable = (button: HTMLButtonElement, kind: Card.Kind) => {
+  const makeViewable = (
+    button: HTMLButtonElement,
+    kind: Card.Kind,
+    { round: { edition } }: Run.Run
+  ) => {
     const look = () => {
-      viewer.passPrinted(Option.some({ beside: button, kind, under: heading }));
+      viewer.passPrinted(
+        Option.some({ beside: button, edition, kind, under: heading })
+      );
     };
 
     return Gaze.watch(button, {
@@ -237,7 +268,8 @@ export const make = ({
     });
   };
 
-  const makeCard = (run: Run.Run, pick: Pick) => {
+  const makeCard = (session: Session.Session, pick: Pick) => {
+    const { fate, run } = session;
     const isOffered = Picked.$is("Offered")(pick);
 
     const button = element(
@@ -246,12 +278,12 @@ export const make = ({
       CardArt.print(pick.kind, {
         index: pick.index,
         maybeFace: isOffered
-          ? Option.some(printedFace(pick.kind))
+          ? Option.some(printedFace(pick.kind, run))
           : Option.none(),
       })
     );
 
-    const { wasLongPress } = makeViewable(button, pick.kind);
+    const { wasLongPress } = makeViewable(button, pick.kind, run);
 
     button.type = "button";
     button.style.rotate = `${CardArt.tiltOf(pick.index)}rad`;
@@ -259,7 +291,10 @@ export const make = ({
     button.setAttribute(
       "aria-description",
       Array.join(
-        Spoken.rulesOf(pick.kind, Activation.printedTerms(pick.kind)),
+        Spoken.rulesOf(
+          pick.kind,
+          Activation.printedTerms(pick.kind, run.round)
+        ),
         " "
       )
     );
@@ -268,10 +303,14 @@ export const make = ({
         return;
       }
 
-      mark(run, Option.some(pick));
+      // Pressing it again leaves it, unless it is the end of a double click.
+      const isLeft =
+        Run.canSkipCard(fate) && detail < 2 && isPicked(maybeMarked, pick);
+
+      mark(session, isLeft ? Option.none() : Option.some(pick));
 
       // With the keyboard (detail 0), on to confirm, as on the table.
-      if (detail === 0) {
+      if (detail === 0 && !isLeft) {
         confirm.node.focus();
       }
     });
@@ -350,11 +389,11 @@ export const make = ({
     const { deck, number, round, stage } = run;
 
     const toAdd = Array.map(Run.offerOf(stage), (kind, index) =>
-      makeCard(run, Picked.Offered({ index, kind }))
+      makeCard(session, Picked.Offered({ index, kind }))
     );
 
     const toRemove = Array.map(deck, (kind, index) =>
-      makeCard(run, Picked.Owned({ index, kind }))
+      makeCard(session, Picked.Owned({ index, kind }))
     );
 
     // The card it was showing may be gone.
@@ -375,7 +414,7 @@ export const make = ({
         fillShop(session, shop);
       },
     });
-    mark(run, Option.none());
+    mark(session, Option.none());
   };
 
   const open = () => {
@@ -421,9 +460,10 @@ export const make = ({
 
       if (!node.open) {
         open();
-      } else if (hadFocus && !node.contains(document.activeElement)) {
-        // What was pressed is no longer there.
-        confirm.node.focus();
+      } else if (hadFocus) {
+        // What was pressed is gone or says something else: a second Enter must
+        // not press it.
+        title.focus({ preventScroll: true });
       }
     },
   };

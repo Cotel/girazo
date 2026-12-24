@@ -15,15 +15,24 @@ const { Obstructed } = Activation;
 /** A key, with its colon, or a text. */
 const QUOTED = /"(?:[^"\\]|\\.)*":?/gu;
 
+const isBare = (caption: Catalog["cards"]["captions"][Card.Kind]) =>
+  Array.isReadonlyArrayEmpty(caption);
+
 /** Which texts are written, whatever they say. Functions are left out. */
 const outline = ({ cards, ...rest }: Catalog) => {
-  const { captions, gains, ...others } = cards;
+  const { captions, gains, withLocks, ...others } = cards;
 
   const texts = JSON.stringify({
     ...rest,
-    captions: Record.map(captions, Array.isReadonlyArrayEmpty),
+    captions: Record.map(captions, isBare),
     gains: Array.map(Card.KindSchema.literals, (kind) => kind in gains),
     others,
+    withLocks: Array.map(Card.KindSchema.literals, (kind) =>
+      Array.filter(
+        ["caption", "gain", "note"],
+        (part) => part in (withLocks[kind] ?? {})
+      )
+    ),
   });
 
   return texts.replaceAll(QUOTED, (quoted) =>
@@ -49,6 +58,40 @@ describe("the languages of the game", () => {
     assert.strictEqual(outline(es), outline(en));
   });
 
+  it("only speak of locks to the games that have them", () => {
+    for (const { cards, help } of Record.values(catalogs)) {
+      const { captions, choices, gains, notes } = cards;
+      const { Locking: _locking, ...others } = choices;
+
+      const written = JSON.stringify([
+        captions,
+        gains,
+        notes,
+        help.rules({
+          canBring: () => true,
+          canSkipCard: true,
+          hasLocks: false,
+        }),
+        Array.map(Record.values(others), (say) =>
+          say({ amount: 1, prize: 0, total: 1 })
+        ),
+      ]);
+
+      assert.notMatch(written, /\block|candado/iu);
+      assert.match(
+        Array.join(
+          help.rules({
+            canBring: () => true,
+            canSkipCard: true,
+            hasLocks: true,
+          }),
+          " "
+        ),
+        /\block|candado/iu
+      );
+    }
+  });
+
   it("give each card a name of its own", () => {
     for (const { cards } of Record.values(catalogs)) {
       const names = Record.values(cards.names);
@@ -65,6 +108,9 @@ describe("the languages of the game", () => {
     assert.strictEqual(es.tallies.tilted(1), "1 girada");
     assert.strictEqual(en.tallies.freed(0), "0 freed");
     assert.strictEqual(es.tallies.freed(1), "1 liberada");
+    assert.strictEqual(es.tallies.thawed(1), "1 descongelada");
+    assert.strictEqual(es.tallies.thawed(3), "3 descongeladas");
+    assert.strictEqual(en.tallies.thawed(3), "3 thawed");
   });
 
   it("read a whole choice as a sentence", () => {

@@ -17,7 +17,7 @@ if (
   !Schema.is(Report.EditionSchema)(edition)
 ) {
   throw new Error(
-    "bun run history:stats <archivo.jsonl> [all|marked|unmarked] [1|2]"
+    "bun run history:stats <archivo.jsonl> [all|marked|unmarked] [1|2|3]"
   );
 }
 

@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Effect, Option, Order, Random, Result } from "effect";
+import { Array, Effect, Option, Order, pipe, Random, Result } from "effect";
 
 import * as Activation from "../src/activation.ts";
 import * as Card from "../src/card.ts";
@@ -10,10 +10,36 @@ import { choose, movesFrom } from "./best-score.ts";
 const after = (round: Round.Round, move: Move.Move) =>
   Result.getOrThrow(Round.play(round, move)).round;
 
-/** Every table reachable by playing the moves one at a time. */
-const endings = (round: Round.Round): readonly Round.Round[] =>
+const isStraighten = Move.MoveSchema.guards.Straighten;
+
+/** Whether a card that pays without being the target is, or is not, a Yoyo. */
+const paysWith = (round: Round.Round, move: Move.Move, isYoyo: boolean) =>
+  isStraighten(move) &&
+  Array.some(
+    round.table,
+    ({ id, kind }) =>
+      id !== move.target &&
+      Array.contains(move.payWith, id) &&
+      (kind === "Yoyo") === isYoyo
+  );
+
+/**
+ * Every table reachable by playing the moves one at a time. A plan does not
+ * say which target each card pays for, and that only matters to a Yoyo: it
+ * pays last, so the orders that freeze it lying down for nothing are left out.
+ */
+const endings = (
+  round: Round.Round,
+  hasYoyoPaid = false
+): readonly Round.Round[] =>
   Round.PhaseSchema.isAnyOf(["Aiming", "Straightening"])(round.phase)
-    ? Array.flatMap(movesFrom(round), (move) => endings(after(round, move)))
+    ? pipe(
+        movesFrom(round),
+        Array.filter((move) => !(hasYoyoPaid && paysWith(round, move, false))),
+        Array.flatMap((move) =>
+          endings(after(round, move), paysWith(round, move, true))
+        )
+      )
     : [round];
 
 /** Every table reachable by choosing everything before paying. */
@@ -402,6 +428,11 @@ describe("Wind and Spring plans", () => {
       [5, null],
     ]);
     assert.deepStrictEqual(Activation.fill(round, plan).targets, [spring]);
+    assert.deepStrictEqual(Activation.requiredFirsts(round, plan), [spring]);
+    assert.deepStrictEqual(
+      Activation.requiredFirsts(round, { ...plan, targets: [spring] }),
+      []
+    );
     assert.deepStrictEqual(
       Activation.targetOptions(round, { ...plan, targets: [star] }),
       [spring]
@@ -426,5 +457,25 @@ describe("Wind and Spring plans", () => {
       [4, null],
       [9, "FewPoints"],
     ]);
+  });
+});
+
+describe("asking again for the choices", () => {
+  it("gives the ones already worked out for the same table", () => {
+    const round = Round.deal(["RedArrows", "Star", "Spring"]);
+
+    const [flame] = round.table;
+
+    assert.isDefined(flame);
+
+    if (flame !== undefined) {
+      const known = Activation.choices(round, flame);
+
+      assert.strictEqual(Activation.choices(round, flame), known);
+      assert.notStrictEqual(
+        Activation.choices({ ...round, points: 9 }, flame),
+        known
+      );
+    }
   });
 });

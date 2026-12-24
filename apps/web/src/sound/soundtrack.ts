@@ -86,6 +86,12 @@ const notesOf = (
     Leaves: ({ at, card }) => [note(Cued.Bites.make({}), { at, card })],
     Locks: ({ at, card }) => [note(Cued.Locks.make({}), { at, card })],
     Loses: ({ at, card }) => [note(Cued.Spends.make({}), { at, card })],
+    Reacts: ({ at, card, kind }) => [
+      note(Cued.Reacts.make({ kind }), { at, card }),
+    ],
+    Rebounds: ({ at, card }) => [
+      note(Cued.Reacts.make({ kind: "Yoyo" }), { at, card }),
+    ],
     Scores: (scored) => scoring(scored, step),
     Straightens: ({ at, card, price }) => [
       note(Cued.Rises.make({ price: clampPrice(price) }), { at, card }),

@@ -1,7 +1,7 @@
 import * as Card from "@girazo/rules/card";
 import * as Move from "@girazo/rules/move";
 import * as Round from "@girazo/rules/round";
-import { Array, Data, Option, pipe, Predicate } from "effect";
+import { Array, Data, Match, Option, pipe, Predicate } from "effect";
 
 import * as Tally from "./tally.ts";
 
@@ -33,6 +33,16 @@ export type Beat = Data.TaggedEnum<{
     readonly points: number;
     readonly tally: Tally.Tally;
   };
+  /** A card scores for what others went through, all of it together. */
+  Reacts: {
+    readonly at: number;
+    readonly card: Card.Id;
+    readonly kind: Card.Watcher;
+    readonly points: number;
+    readonly tally: Tally.Tally;
+  };
+  /** Yoyo stands up behind another card. */
+  Rebounds: { readonly at: number; readonly card: Card.Id };
   /** `price` is what was paid to straighten it: 0 if it was free. */
   Straightens: {
     readonly at: number;
@@ -46,7 +56,9 @@ export type Scoring = Data.TaggedEnum.Value<Beat, "Scores">;
 
 export type Losing = Data.TaggedEnum.Value<Beat, "Loses">;
 
-export type Counted = Losing | Scoring;
+export type Reacting = Data.TaggedEnum.Value<Beat, "Reacts">;
+
+export type Counted = Losing | Reacting | Scoring;
 
 export const Beating = Data.taggedEnum<Beat>();
 
@@ -112,6 +124,12 @@ const isScored = Round.Happened.$is("Scored");
 
 const isArrival = Round.Happened.$is("Arrived");
 
+const isReacted = Round.Happened.$is("Reacted");
+
+const isRebounded = Round.Happened.$is("Rebounded");
+
+const isRising = Predicate.or(Round.Happened.$is("Straightened"), isRebounded);
+
 const isEffect = (happening: Round.Happening) =>
   isScored(happening) || Round.Happened.$is("Straightened")(happening);
 
@@ -123,7 +141,7 @@ const posesBefore = (
   Array.reduce(happenings, round, (current, happening) => {
     const isTilting = isTurned(happening);
 
-    return isTilting || Round.Happened.$is("Straightened")(happening)
+    return isTilting || isRising(happening)
       ? {
           ...current,
           table: Array.map(current.table, (card) =>
@@ -139,13 +157,23 @@ const modelOf = (moves: readonly Move.Move[], otherwise: Card.Id) =>
     Option.match({ onNone: () => otherwise, onSome: ({ target }) => target })
   );
 
+type OwnHappening = Exclude<
+  Round.Happening,
+  { readonly _tag: "Reacted" | "Rebounded" }
+>;
+
+const isOwn = (happening: Round.Happening): happening is OwnHappening =>
+  !isReacted(happening) && !isRebounded(happening);
+
 /** A card being used: it tilts, gets paid for, does its thing and scores. */
 const activation = ({
   before,
-  happenings,
+  happenings: all,
   land,
   moves,
 }: Played): readonly Beat[] => {
+  const happenings = Array.filter(all, isOwn);
+
   const maybeSource = pipe(
     Array.head(happenings),
     Option.filter(isTurned),
@@ -229,7 +257,7 @@ const activation = ({
   );
 
   return Array.map(happenings, (happening, index) =>
-    Round.Happened.$match(happening, {
+    Match.valueTags(happening, {
       Arrived: ({ card }): Beat => Beating.Arrives({ at: payAt(index), card }),
       Cloned: ({ card, from }): Beat =>
         Beating.Clones({
@@ -264,7 +292,7 @@ const activation = ({
           points,
           tally: isReturn(card)
             ? Tally.onReturn(
-                posesBefore(before, Array.take(happenings, index)),
+                posesBefore(before, Array.take(all, all.indexOf(happening))),
                 card
               )
             : Tally.of(before, card),
@@ -288,6 +316,63 @@ const activation = ({
         Beating.Turns({ at: isSource(card) ? 0 : APART, card }),
     })
   );
+};
+
+/** Several moves make one activation: each card reacts once, to all of it. */
+const reactionsIn = (happenings: readonly Round.Happening[]) => {
+  const reacted = Array.filter(happenings, isReacted);
+
+  return Array.map(
+    Array.dedupeWith(reacted, (one, other) => one.card === other.card),
+    ({ card, kind }) => {
+      const own = Array.filter(reacted, (other) => other.card === card);
+
+      return {
+        card,
+        kind,
+        points: Array.reduce(own, 0, (sum, { points }) => sum + points),
+        times: Array.reduce(own, 0, (sum, { times }) => sum + times),
+      };
+    }
+  );
+};
+
+/** When the last of these is over, with its card on the table again. */
+const overAt = (beats: readonly Beat[], land: number) =>
+  Array.reduce(beats, 0, (latest, beat) => {
+    const isFlipping =
+      Beating.$is("Turns")(beat) || Beating.$is("Straightens")(beat);
+
+    return Math.max(latest, beat.at + (isFlipping ? land : 0));
+  });
+
+/** What the other cards do comes once the move itself has been seen. */
+const reactions = (
+  { happenings, land }: Played,
+  own: readonly Beat[]
+): readonly Beat[] => {
+  const start = Math.max(overAt(own, land), lastAt(own)) + FOLLOWS;
+  const rebounded = Array.filter(happenings, isRebounded);
+
+  const rebounds = Array.map(rebounded, ({ card }, index) =>
+    Beating.Rebounds({ at: start + index * APART, card })
+  );
+
+  const reactStart = Option.match(Array.last(rebounds), {
+    onNone: () => start,
+    onSome: ({ at }) => at + land + APART,
+  });
+
+  return [
+    ...rebounds,
+    ...Array.map(reactionsIn(happenings), ({ times, ...reaction }, index) =>
+      Beating.Reacts({
+        ...reaction,
+        at: reactStart + index * APART,
+        tally: Tally.onReaction({ kind: reaction.kind, times }),
+      })
+    ),
+  ];
 };
 
 /** End bonuses come first; then the new card arrives. */
@@ -317,8 +402,17 @@ export const endsTurn = (moves: readonly Move.Move[]) =>
   Option.exists(Array.last(moves), isTurnEnd);
 
 /** Puts what happened in its place in time, to see and hear it together. */
-export const arrange = (played: Played): readonly Beat[] =>
-  endsTurn(played.moves) ? turnEnd(played) : activation(played);
+export const arrange = (played: Played): readonly Beat[] => {
+  if (endsTurn(played.moves)) {
+    return turnEnd(played);
+  }
+
+  const own = activation(played);
+
+  return Array.some(played.happenings, Predicate.or(isReacted, isRebounded))
+    ? [...own, ...reactions(played, own)]
+    : own;
+};
 
 /** When a score is seen in full, with its count and its x2. */
 export const settlesAt = ({ at, multiplier, tally: { origins } }: Scoring) =>
@@ -346,7 +440,10 @@ export const paidAt = (beat: Counted, hasMotion: boolean) => {
   return Beating.$is("Scores")(beat) ? settlesAt(beat) : beat.at;
 };
 
-const isCounted = Predicate.or(Beating.$is("Scores"), Beating.$is("Loses"));
+const isCounted = (beat: Beat): beat is Counted =>
+  Beating.$is("Scores")(beat) ||
+  Beating.$is("Loses")(beat) ||
+  Beating.$is("Reacts")(beat);
 
 /** When the scoreboard has caught up with what happened. */
 export const allPaidAt = (beats: readonly Beat[], hasMotion: boolean) =>
@@ -385,7 +482,12 @@ export const arming = (
 export const armsAt = (beats: readonly Beat[], land: number) =>
   Math.max(land, lastAt(beats)) + ARM;
 
-const opensTurn = Move.MoveSchema.isAnyOf(["AddCard", "EndTurn", "RemoveCard"]);
+const opensTurn = Move.MoveSchema.isAnyOf([
+  "AddCard",
+  "EndTurn",
+  "RemoveCard",
+  "SkipCard",
+]);
 
 const isActivation = Move.MoveSchema.isAnyOf([
   "DrawCard",

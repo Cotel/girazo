@@ -21,13 +21,15 @@ export const GameSchema = Schema.Struct({
     Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
   ),
   /**
-   * Saves without this field shuffled the original twelve rewards. Only the
-   * games with all of them have a shop.
+   * Saves without this field shuffled the original twelve rewards. The games
+   * dealt from Flame, Bow and Sprout on have a shop. Locks went away as the
+   * passive cards came in: the games dealt before keep them until they end.
    */
   rewardCount: Schema.optionalKey(
     Schema.Literals([
       Card.rewardsBeforeBubble.length,
       Card.rewardsBeforeShop.length,
+      Card.rewardsBeforePassives.length,
       Card.RewardSchema.literals.length,
     ])
   ),
@@ -45,11 +47,15 @@ export const start = (seed: number): Game => ({
 });
 
 const oldTrade = (rewards: readonly Card.Reward[]): Run.Trade => ({
+  edition: "WithLocks",
   hasShop: false,
   rewards,
 });
 
-/** A game keeps the rewards it was dealt with, and the way to choose them. */
+/**
+ * A game keeps the rewards it was dealt with, the way to choose them and the
+ * rules of its new moves.
+ */
 const tradeOf = ({ rewardCount }: Game): Run.Trade => {
   if (rewardCount === undefined) {
     return oldTrade(Card.originalRewards);
@@ -59,8 +65,16 @@ const tradeOf = ({ rewardCount }: Game): Run.Trade => {
     return oldTrade(Card.rewardsBeforeBubble);
   }
 
-  return rewardCount === Card.rewardsBeforeShop.length
-    ? oldTrade(Card.rewardsBeforeShop)
+  if (rewardCount === Card.rewardsBeforeShop.length) {
+    return oldTrade(Card.rewardsBeforeShop);
+  }
+
+  return rewardCount === Card.rewardsBeforePassives.length
+    ? {
+        edition: "WithLocks",
+        hasShop: true,
+        rewards: Card.rewardsBeforePassives,
+      }
     : Run.currentTrade;
 };
 
@@ -128,6 +142,7 @@ export type OlderMoves = Pick<
 >;
 
 const editionAt = (
+  { edition }: Fate.Fate,
   {
     historicalMoves = 0,
     movesBeforeBubble = 0,
@@ -143,7 +158,7 @@ const editionAt = (
     return "BeforeLocks";
   }
 
-  return index < movesBeforeBubble ? "BeforeBubble" : "Current";
+  return index < movesBeforeBubble ? "BeforeBubble" : edition;
 };
 
 const playedUnder = (run: Run.Run, edition: Round.Edition): Run.Run => ({
@@ -164,7 +179,7 @@ export const replayMove = (
     readonly older: OlderMoves;
   }
 ) => {
-  const dated = playedUnder(current, editionAt(older, index));
+  const dated = playedUnder(current, editionAt(fate, older, index));
   const run = isFollowUp(move) ? dated : stopChoosing(dated);
 
   return Option.match(replayOldBow(run.round, move), {
@@ -176,8 +191,9 @@ export const replayMove = (
   });
 };
 
-export const resumeCurrent = (run: Run.Run) =>
-  playedUnder(stopChoosing(run), "Current");
+/** Past the moves made under older editions, the game goes on with its own. */
+export const resumeOwn = ({ edition }: Fate.Fate, run: Run.Run) =>
+  playedUnder(stopChoosing(run), edition);
 
 /** Fails with the refusal of the first illegal move. */
 export const replay = (
@@ -195,11 +211,16 @@ export const replay = (
     )
   );
 
-  return Result.map(replayed, resumeCurrent);
+  return Result.map(replayed, (run) => resumeOwn(fate, run));
 };
 
 /** These moves reveal cards, so they cannot be undone. */
-const isFinal = Move.MoveSchema.isAnyOf(["AddCard", "EndTurn", "RenewOffer"]);
+const isFinal = Move.MoveSchema.isAnyOf([
+  "AddCard",
+  "EndTurn",
+  "RenewOffer",
+  "SkipCard",
+]);
 
 /**
  * Takes back the whole last activation, or the card just paid to leave the
