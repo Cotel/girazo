@@ -75,12 +75,12 @@ const captions: Record<Card.Kind, readonly (readonly Piece[])[]> = {
   Butterfly: [line`${sign("Ephemeral")} este turno`],
   Cherry: [line`Acaba girada +2`],
   Cloud: [],
-  Eye: [line`Acaba de pie +3`],
+  Eye: [line`Acaba ${sign("Upright")} +3`],
   Flower: [line`+2 si todas`],
   GreenArrows: [],
   Lightning: [line`congela esta`],
   Moon: [line`Las libera`],
-  Mountain: [line`por otra de pie`],
+  Mountain: [line`por otra ${sign("Upright")}`],
   Mouth: [line`+4 puntos`],
   Rain: [line`del mazo`],
   RedArrows: [],
@@ -93,11 +93,14 @@ const captions: Record<Card.Kind, readonly (readonly Piece[])[]> = {
   Wave: [],
   Broom: [line`otra girada`],
   Bubble: [line`quita esta`],
-  Heron: [line`Acaba de pie:`, line`+1/otra de pie`],
+  Heron: [line`Acaba ${sign("Upright")}`, line`+1 por otra ${sign("Upright")}`],
   Key: [line`+2, desde 3: +5`],
   Scales: [line`+7 a precio 2`],
   Spark: [line`+2 si no había ${sign("Ephemeral")}`],
-  Top: [line`${sign("Straighten")}: +2 por otra`, line`de pie, máx. 6`],
+  Top: [
+    line`Al ${sign("Straighten")} +2 por`,
+    line`otra ${sign("Upright")}, máx. 6`,
+  ],
   Trident: [line`Acaba girado`, line`a precio 3: +5`],
 };
 
@@ -179,6 +182,7 @@ const signs: Record<Glyph, string> = {
   Remove: "quitar de la mesa",
   Straighten: "enderezar",
   Turn: "girar",
+  Upright: "de pie",
 };
 
 const straighten = (amount: number) => `Endereza ${otherCards(amount)}.`;

@@ -67,12 +67,12 @@ const captions: Record<Card.Kind, readonly (readonly Piece[])[]> = {
   Butterfly: [line`${sign("Ephemeral")} this turn`],
   Cherry: [line`ends tapped +2`],
   Cloud: [],
-  Eye: [line`ends untapped +3`],
+  Eye: [line`ends ${sign("Upright")} +3`],
   Flower: [line`+2 if all`],
   GreenArrows: [],
   Lightning: [line`freeze this`],
   Moon: [line`frees them`],
-  Mountain: [line`per untapped`],
+  Mountain: [line`per other ${sign("Upright")}`],
   Mouth: [line`+4 points`],
   Rain: [line`from the deck`],
   RedArrows: [],
@@ -85,11 +85,14 @@ const captions: Record<Card.Kind, readonly (readonly Piece[])[]> = {
   Wave: [],
   Broom: [line`another tapped`],
   Bubble: [line`remove this`],
-  Heron: [line`ends untapped:`, line`+1/other untapped`],
+  Heron: [line`ends ${sign("Upright")}`, line`+1 per other ${sign("Upright")}`],
   Key: [line`+2, from 3: +5`],
   Scales: [line`+7 at price 2`],
   Spark: [line`+2 if no ${sign("Ephemeral")}`],
-  Top: [line`${sign("Straighten")}: +2 per other`, line`untapped, max. 6`],
+  Top: [
+    line`on ${sign("Straighten")} +2 per`,
+    line`other ${sign("Upright")}, max. 6`,
+  ],
   Trident: [line`ends tapped`, line`at price 3: +5`],
 };
 
@@ -171,6 +174,7 @@ const signs: Record<Glyph, string> = {
   Remove: "remove from the table",
   Straighten: "untap",
   Turn: "tap",
+  Upright: "untapped",
 };
 
 /** What a choice costs, and what the card scores for it. */

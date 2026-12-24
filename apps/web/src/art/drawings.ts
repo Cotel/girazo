@@ -10,6 +10,7 @@ import cherry from "./svg/cereza.svg";
 import spark from "./svg/chispa.svg";
 import clone from "./svg/clon.svg";
 import freeze from "./svg/congelar.svg";
+import upright from "./svg/de-pie.svg";
 import straighten from "./svg/enderezar.svg";
 import broom from "./svg/escoba.svg";
 import spiral from "./svg/espiral.svg";
@@ -84,6 +85,7 @@ export const glyphs = {
   Remove: remove,
   Straighten: straighten,
   Turn: turn,
+  Upright: upright,
 };
 
 export type Glyph = keyof typeof glyphs;

@@ -178,6 +178,7 @@ const waitFor = ({ stage }: Run.Run, beats: readonly Beats.Beat[]) =>
 const signs = [
   "Turn",
   "Straighten",
+  "Upright",
   "Purse",
   "Freeze",
   "Lock",
