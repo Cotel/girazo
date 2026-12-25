@@ -2,7 +2,13 @@ import { Array, Option, Order } from "effect";
 
 import * as Card from "../src/card.ts";
 import * as Round from "../src/round.ts";
-import { isMidway, rankOf, remembered, rememberedGone } from "./best-score.ts";
+import {
+  isMidway,
+  keepBest,
+  rankOf,
+  remembered,
+  rememberedGone,
+} from "./best-score.ts";
 import { rankQueue } from "./rank-queue.ts";
 
 const read = (key: string, index: number) => {
@@ -30,10 +36,18 @@ const tableIn = (key: string) =>
     ...Array.map(Array.range(0, 2), (index) => read(key, index))
   );
 
+interface Layer {
+  /** Whole rounds: a key has no room for what is still to score. */
+  readonly choosing: Map<string, Round.Round>;
+  readonly tables: Map<string, number>;
+}
+
+const emptyLayer = (): Layer => ({ choosing: new Map(), tables: new Map() });
+
 // A single Moon turn reaches 34 million tables. Keep one character per card
 // and rebuild the round only when its rank comes up. IDs are local to a table.
 export const turnFrontier = (start: Round.Round) => {
-  const queue = rankQueue<Map<string, number>>();
+  const queue = rankQueue<Layer>();
   const poses = new Map<string, number>();
   const templates: Card.Card[][] = [];
 
@@ -75,7 +89,7 @@ export const turnFrontier = (start: Round.Round) => {
     return code;
   };
 
-  const keep = (round: Round.Round) => {
+  const keepTable = (tables: Map<string, number>, round: Round.Round) => {
     const { phase, table, price, drawPile, multiplier, points } = round;
     const source = isMidway(phase) ? phase.source : -1;
 
@@ -105,10 +119,18 @@ export const turnFrontier = (start: Round.Round) => {
       ...Array.sort(codes, Order.Number)
     );
 
-    const layer = queue.layerAt(rankOf(round), () => new Map());
+    if ((tables.get(key) ?? -1) < points) {
+      tables.set(key, points);
+    }
+  };
 
-    if ((layer.get(key) ?? -1) < points) {
-      layer.set(key, points);
+  const keep = (round: Round.Round) => {
+    const { choosing, tables } = queue.layerAt(rankOf(round), emptyLayer);
+
+    if (Option.isSome(round.maybeActivation)) {
+      keepBest(choosing, round);
+    } else {
+      keepTable(tables, round);
     }
   };
 
@@ -182,10 +204,14 @@ export const turnFrontier = (start: Round.Round) => {
      * @yields {{ isRepeated: boolean, round: Round.Round }} whether its table came up before.
      */
     *visit() {
-      for (const layer of queue.visit()) {
+      for (const { choosing, tables } of queue.visit()) {
+        for (const round of choosing.values()) {
+          yield { isRepeated: false, round };
+        }
+
         const seen = new Set<string>();
 
-        for (const [key, points] of layer) {
+        for (const [key, points] of tables) {
           // A large turn has no memory to spare for a second list of tables.
           const table = hasMemory ? tableIn(key) : key;
           const isRepeated = seen.has(table);

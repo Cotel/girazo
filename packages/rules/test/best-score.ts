@@ -266,22 +266,29 @@ export const rankOf = (round: Round.Round) => {
   );
 };
 
-/**
- * Of equal tables it keeps the one with more points, and hands them out by
- * rank, also those added on the way.
- */
+/** Of equal tables it keeps the one with more points. */
+export const keepBest = (
+  tables: Map<string, Round.Round>,
+  round: Round.Round
+) => {
+  const key = keyOf(round);
+  const known = tables.get(key)?.points ?? Number.NEGATIVE_INFINITY;
+
+  if (known < round.points) {
+    tables.set(key, round);
+  }
+};
+
+/** Hands out the best tables by rank, also those added on the way. */
 export const emptyFrontier = () => {
   const queue = rankQueue<Map<string, Round.Round>>();
 
   return {
     keep: (round: Round.Round, rank: number) => {
-      const tables = queue.layerAt(rank, () => new Map());
-      const key = keyOf(round);
-      const known = tables.get(key)?.points ?? Number.NEGATIVE_INFINITY;
-
-      if (known < round.points) {
-        tables.set(key, round);
-      }
+      keepBest(
+        queue.layerAt(rank, () => new Map()),
+        round
+      );
     },
     *visit() {
       for (const tables of queue.visit()) {
