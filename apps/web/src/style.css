@@ -235,6 +235,16 @@ dd {
   grid-template: "stats stats stats" auto "undo message advance" 56px / auto 1fr auto;
 }
 
+/* Over the panel, where it covers none of the cards to choose from. */
+#tilt {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% - 4px);
+  min-height: 44px;
+  background: var(--ink);
+  white-space: nowrap;
+}
+
 #stats {
   grid-area: stats;
 }
@@ -600,6 +610,25 @@ button.choice {
   cursor: pointer;
 }
 
+/* Between two uses of a card: a line, the word and another line. */
+.or {
+  display: flex;
+  align-items: center;
+  padding-inline: 6px;
+  margin-block: 7px;
+  font: 400 1.15rem/1 var(--marker);
+  gap: 14px;
+}
+
+.or::before,
+.or::after {
+  height: 3px;
+  flex: 1;
+  border-radius: 3px 1px 2px 1px;
+  background: currentcolor;
+  content: "";
+}
+
 /* Only the cost is struck: a whole struck sentence is unreadable. */
 .struck s {
   display: block;
@@ -626,10 +655,6 @@ button.choice {
 
 .foot button {
   width: 100%;
-}
-
-.foot button:not(:last-child) {
-  margin-bottom: 8px;
 }
 
 .foot .strip:not(:last-child) {
@@ -1349,7 +1374,13 @@ body.choosing #game {
   #panel.teaching {
     align-content: space-between;
     padding: 12px;
-    grid-template: "stats stats" auto "message message" 1fr "undo advance" 56px / 1fr 1fr;
+    grid-template: "stats stats" auto "message message" 1fr "tilt tilt" auto "undo advance" 56px / 1fr 1fr;
+  }
+
+  /* Here the panel reaches the top. */
+  #tilt {
+    position: static;
+    grid-area: tilt;
   }
 
   dt {

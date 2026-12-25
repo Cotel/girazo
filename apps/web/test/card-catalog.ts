@@ -9,9 +9,9 @@ import * as CardText from "../src/art/card-text.ts";
 import * as Drawings from "../src/art/drawings.ts";
 import { palette } from "../src/art/palette.ts";
 import * as Piece from "../src/art/piece.ts";
-import * as CardWords from "../src/language/card-words.ts";
 import { words } from "../src/language/catalogs.ts";
 import * as Plural from "../src/language/plural.ts";
+import * as Spoken from "../src/screen/spoken.ts";
 import * as CardGuide from "./card-guide.ts";
 
 const kinds = Card.KindSchema.literals;
@@ -97,17 +97,8 @@ const printed = (kind: Card.Kind) => {
   );
 };
 
-const explained = (kind: Card.Kind) => {
-  const terms = termsOf(kind);
-  const { note } = CardWords.of(words, kind, terms);
-
-  const rules = Array.map(
-    CardText.clauses(kind, terms),
-    ({ cost, effect }) => `${cost} ${effect}`
-  );
-
-  return Array.join([...rules, note], " ").trim();
-};
+const explained = (kind: Card.Kind) =>
+  Array.join(Spoken.rulesOf(kind, termsOf(kind)), " ");
 
 const isOffered = (kind: Card.Kind) =>
   Array.some(Card.RewardSchema.literals, (reward) => reward === kind);

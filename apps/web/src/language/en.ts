@@ -21,7 +21,7 @@ const cards = (amount: number) =>
   plural(amount, { one: `${amount} card`, other: `${amount} cards` });
 
 const otherCards = (amount: number) =>
-  plural(amount, { one: "another card", other: `${amount} others` });
+  plural(amount, { one: "another card", other: `${amount} other cards` });
 
 const others = (amount: number) =>
   plural(amount, { one: "another", other: `${amount} others` });
@@ -230,8 +230,6 @@ export interface Offer extends Pick<
   Activation.Choice,
   "amount" | "prize" | "total"
 > {
-  /** Flame and Sprout have two options. */
-  readonly isSecond: boolean;
   readonly name: string;
 }
 
@@ -242,9 +240,8 @@ export interface Wording {
   readonly effect: string;
 }
 
-/** The second option says only what it pays. */
-const tapping = ({ isSecond, name }: Offer, payment: string) =>
-  isSecond ? `Or ${payment}:` : `Tap ${name} and ${payment}:`;
+const tapping = ({ name }: Offer, payment: string) =>
+  `Tap ${name} and ${payment}:`;
 
 const tap = (name: string) => `Tap ${name}:`;
 
@@ -467,6 +464,10 @@ export const en = {
     lightningGain: "+3, +1/card",
     names,
     notes,
+    /** Drawn between the two options of a card. */
+    or: "or",
+    /** The same, read aloud. */
+    orElse: "Or:",
     signs,
     spiralGain: "2 × price",
     tap,

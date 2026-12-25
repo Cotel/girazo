@@ -11,7 +11,7 @@ The large copy of a card: its drawing, what it does in words, and its options.
 
 ## How to get to it (user POV)
 
-- Desktop: pass the mouse over a card, or reach it with the keyboard. Click a card with options to keep it open.
+- Desktop: pass the mouse over a card, or reach it with the keyboard. Click a card with two modes (Flame, Sprout, Cloud) to keep it open.
 - Phone: tap a card. While choosing cards for another one, a long press.
 
 ## Driving it with girazo.ts
@@ -29,6 +29,6 @@ By keyboard, on desktop: the first three `"key Tab"` go through the header and t
 ## Gotchas
 
 - On a phone the large copy stays until it is closed, and covers other cards: `close` before the next step.
-- On desktop a click plays a card without options at once. Only cards with options, Bubble, Cloud and Rain open their copy.
+- On desktop only Flame, Sprout and Cloud open their copy. Any other card is played at once or, if it chooses another one, goes straight to choosing on the table. There, `Just tap` (`Solo girar`) is over the right end of the panel, and `tilt` presses it.
 - The buttons of the copy ignore presses for a third of a second after it opens. The steps wait for it.
 - `look` does not do the long press of the phone.

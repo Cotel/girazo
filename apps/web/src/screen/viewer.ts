@@ -85,6 +85,19 @@ const tiltWords = (round: Round.Round, card: Card.Card) => {
     : acts.tiltAndDraw(drawn, gain);
 };
 
+const divider = () => element("div", "or", words.cards.or);
+
+const withDividers = (nodes: readonly Node[]) =>
+  Array.flatMap(nodes, (node, index) =>
+    index === 0 ? [node] : [divider(), node]
+  );
+
+/** What a click does to a card with something to choose. */
+const clickWords = (round: Round.Round, card: Card.Card) =>
+  Selection.leadsToChoice(round, card)
+    ? words.acts.clickToChoose
+    : words.acts.justTilt;
+
 /** What happens on pressing a card with nothing to choose. */
 const actWords = (round: Round.Round, card: Card.Card) => {
   const { acts } = words;
@@ -171,10 +184,15 @@ export const make = ({
     kind: Card.Kind,
     terms: Activation.Terms,
     maybeChooser: Option.Option<Card.Id>
-  ): readonly Node[] =>
-    Array.map(CardText.clauses(kind, terms), (clause) =>
+  ): readonly Node[] => {
+    const clauses = CardText.clauses(kind, terms);
+
+    const nodes = Array.map(clauses, (clause) =>
       clauseNode(kind, clause, maybeChooser)
     );
+
+    return CardText.areAlternatives(clauses) ? withDividers(nodes) : nodes;
+  };
 
   const footOf = (
     { attention, session }: View.View,
@@ -207,7 +225,7 @@ export const make = ({
           "p",
           "hint",
           hasOptions || Selection.hasTwoUses(round, card)
-            ? words.acts.clickToChoose
+            ? clickWords(round, card)
             : actWords(round, card)
         ),
       ];
@@ -229,6 +247,7 @@ export const make = ({
               cases.TiltsCard.make({ card: card.id }),
               tiltWords(round, card)
             ),
+            divider(),
           ]
         : []),
       hasOptions

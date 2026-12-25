@@ -2,7 +2,7 @@ import { assert, describe, it } from "@effect/vitest";
 import * as Card from "@girazo/rules/card";
 import * as Move from "@girazo/rules/move";
 import * as Round from "@girazo/rules/round";
-import { Array, Option } from "effect";
+import { Array, Equal, Option } from "effect";
 
 import * as Selection from "../src/selection.ts";
 
@@ -61,7 +61,7 @@ describe("looking and activating", () => {
     }
   });
 
-  it("a click tilts a card that scores, and opens one with choices", () => {
+  it("a click tilts a card that scores, and opens one with two modes", () => {
     assert.deepStrictEqual(
       Selection.tap(round, Selection.idle, direct(first)),
       Tapped.Plays({ moves: [cases.Turn.make({ card: first })] })
@@ -237,7 +237,7 @@ describe("choosing cards before paying", () => {
     );
   });
 
-  it("Spider only asks to confirm when there is no other card to lock", () => {
+  it("Spider is tilted at once when there is no other card to freeze", () => {
     const alone = tableOf([["Spider", "Upright"]]);
 
     const [spider] = alone.table;
@@ -246,11 +246,7 @@ describe("choosing cards before paying", () => {
     assert.isFalse(Selection.hasOptions(alone, spider));
     assert.deepStrictEqual(
       Selection.tap(alone, Selection.idle, direct(first)),
-      Tapped.Attends({ attention: Attending.Consulting.make({ card: first }) })
-    );
-    assert.deepStrictEqual(
-      Selection.directMoves(alone, spider),
-      Option.some([cases.Turn.make({ card: first })])
+      Tapped.Plays({ moves: [cases.Turn.make({ card: first })] })
     );
 
     for (const pose of ["Turned", "Upright"] as const) {
@@ -296,7 +292,7 @@ describe("choosing cards before paying", () => {
 });
 
 describe("forced effects", () => {
-  it("Wind opens the viewer but cannot skip an available target", () => {
+  it("Wind goes to choosing and cannot skip an available target", () => {
     const round = tableOf([
       ["Wind", "Upright"],
       ["Spring", "Upright"],
@@ -306,9 +302,12 @@ describe("forced effects", () => {
     const wind = Option.getOrThrow(Round.findCard(round, first));
     assert.deepStrictEqual(
       Selection.tap(round, Selection.idle, direct(first)),
-      Tapped.Attends({ attention: Attending.Consulting.make({ card: first }) })
+      Tapped.Attends({ attention: choose(round, 1) })
     );
     assert.isTrue(Option.isNone(Selection.directMoves(round, wind)));
+    assert.isTrue(
+      Option.isNone(Selection.justTilting(round, choose(round, 1)))
+    );
     assert.deepStrictEqual(
       Selection.readyMoves(round, choose(round, 1)),
       Option.some([
@@ -390,15 +389,19 @@ describe("cards from the Bubble update", () => {
     });
   });
 
-  it("a card that reveals the deck opens before it is played", () => {
+  it("Bubble and Rain draw with one click, and Cloud opens first", () => {
     for (const kind of ["Bubble", "Cloud", "Rain"] as const) {
       const round = tableOf([[kind, "Upright"]], { drawPile: ["Star"] });
 
       assert.deepStrictEqual(
         Selection.tap(round, Selection.idle, direct(first)),
-        Tapped.Attends({
-          attention: Attending.Consulting.make({ card: first }),
-        })
+        kind === "Cloud"
+          ? Tapped.Attends({
+              attention: Attending.Consulting.make({ card: first }),
+            })
+          : Tapped.Plays({
+              moves: Option.getOrThrow(usesOf(round).direct),
+            })
       );
     }
   });
@@ -459,5 +462,127 @@ describe("cards from the Bubble update", () => {
         cases.StopStraightening.make({}),
       ])
     );
+  });
+});
+
+/** What a click does to a card on a table where every use of it is possible. */
+const clickOn = (kind: Card.Kind, changes: Partial<Round.Round> = {}) => {
+  const round = tableOf(
+    [
+      [kind, "Upright"],
+      ["Star", "Turned"],
+      ["Eye", "Turned"],
+      ["Sun", "Upright"],
+      ["Moon", "Upright"],
+    ],
+    { drawPile: ["Star", "Star", "Star"], points: 9, ...changes }
+  );
+
+  return { round, tap: Selection.tap(round, Selection.idle, direct(first)) };
+};
+
+const consulted = Tapped.Attends({
+  attention: Attending.Consulting.make({ card: first }),
+});
+
+const kindsThat = (does: (kind: Card.Kind) => boolean) =>
+  Array.filter(Card.KindSchema.literals, does);
+
+describe("what a click does to each of the cards", () => {
+  it("asks only for those with two modes", () => {
+    assert.sameMembers(
+      kindsThat((kind) => Equal.equals(clickOn(kind).tap, consulted)),
+      ["Cloud", "GreenArrows", "RedArrows"]
+    );
+  });
+
+  it("goes straight to choosing with a single mode", () => {
+    const choosing = kindsThat((kind) => {
+      const { tap } = clickOn(kind);
+
+      return Tapped.$is("Attends")(tap) && isAttending.Choosing(tap.attention);
+    });
+
+    assert.sameMembers(choosing, [
+      "Arch",
+      "Broom",
+      "Butterfly",
+      "Key",
+      "Mouth",
+      "Spider",
+      "Wind",
+    ]);
+  });
+
+  it("lets every card but Wind be just tilted while choosing", () => {
+    for (const kind of [
+      "Arch",
+      "Broom",
+      "Butterfly",
+      "GreenArrows",
+      "Key",
+      "Mouth",
+      "RedArrows",
+      "Spider",
+    ] as const) {
+      const { round } = clickOn(kind);
+      const card = Option.getOrThrow(Round.findCard(round, first));
+
+      assert.deepStrictEqual(
+        Selection.justTilting(round, choose(round, 1)),
+        Option.some(first)
+      );
+      assert.isTrue(Option.isSome(Selection.tiltMoves(round, card)));
+    }
+  });
+
+  it("tilts a card with a single mode that has nothing to choose", () => {
+    const alone = { table: [Card.arrive("Arch", 0)] };
+    const poor = { points: 0 };
+
+    const full = tableOf(
+      Array.makeBy(Round.CAPACITY, () => ["Star", "Upright"])
+    );
+
+    for (const [kind, changes] of [
+      ["Arch", alone],
+      ["Key", poor],
+      [
+        "Butterfly",
+        {
+          table: [Card.arrive("Butterfly", 0), ...Array.drop(full.table, 1)],
+        },
+      ],
+    ] as const) {
+      const { round, tap } = clickOn(kind, changes);
+      const card = Option.getOrThrow(Round.findCard(round, first));
+
+      assert.isFalse(Selection.leadsToChoice(round, card));
+      assert.deepStrictEqual(
+        tap,
+        Tapped.Plays({
+          moves: Option.getOrThrow(Selection.tiltMoves(round, card)),
+        })
+      );
+    }
+  });
+
+  it("untaps the free card of the turn, whatever it does", () => {
+    const { ChoosingFree } = Round.PhaseSchema.cases;
+
+    for (const kind of ["Arch", "Cloud", "Key", "RedArrows"] as const) {
+      const round = tableOf(
+        [
+          [kind, "Turned"],
+          ["Star", "Turned"],
+        ],
+        { phase: ChoosingFree.make({ maybeArrived: Option.none() }), points: 9 }
+      );
+
+      assert.deepStrictEqual(
+        Selection.tap(round, Selection.idle, direct(first)),
+        Tapped.Plays({ moves: [cases.StraightenFree.make({ target: first })] })
+      );
+    }
   });
 });

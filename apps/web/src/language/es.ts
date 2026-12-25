@@ -30,7 +30,7 @@ const cards = (amount: number) =>
   plural(amount, { one: `${amount} carta`, other: `${amount} cartas` });
 
 const otherCards = (amount: number) =>
-  plural(amount, { one: "otra carta", other: `otras ${amount}` });
+  plural(amount, { one: "otra carta", other: `otras ${amount} cartas` });
 
 const others = (amount: number) =>
   plural(amount, { one: "otra", other: `otras ${amount}` });
@@ -257,9 +257,8 @@ const signs: Record<Glyph, string> = {
   Upright: "enderezada",
 };
 
-/** The second option says only what it pays. */
-const tapping = ({ isSecond, name }: Offer, payment: string) =>
-  isSecond ? `O ${payment}:` : `Gira ${name} y ${payment}:`;
+const tapping = ({ name }: Offer, payment: string) =>
+  `Gira ${name} y ${payment}:`;
 
 const tap = (name: string) => `Gira ${name}:`;
 
@@ -458,6 +457,8 @@ export const es: Catalog = {
     lightningGain: "+3, +1/carta",
     names,
     notes,
+    or: "o",
+    orElse: "O bien:",
     signs,
     spiralGain: "2 × precio",
     tap,

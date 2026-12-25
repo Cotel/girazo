@@ -205,7 +205,7 @@ Levantan otras cartas para volver a usarlas. Menos Arco, todas pagan el precio y
 
 <img src="cartas/llama.svg" width="72" alt="Llama">
 
-**Inicial ×1 · Ofertas.** Gira Llama y paga 1 punto: endereza otra carta. O paga 3 puntos: endereza otras 2.
+**Inicial ×1 · Ofertas.** Gira Llama y paga 1 punto: endereza otra carta. O bien: Gira Llama y paga 3 puntos: endereza otras 2 cartas.
 
 - Enderezar dos cuesta dos precios seguidos: 1 + 2 = 3 al empezar el turno. Tienes que tener los 3 antes: lo que sumen al levantarse llega después de pagar.
 - Combina con [Muelle](#muelle), [Peonza](#peonza) y [Tridente](#tridente): Muelle y Peonza suman al levantarse, y con dos pagos Tridente queda a precio 3.
@@ -214,7 +214,7 @@ Levantan otras cartas para volver a usarlas. Menos Arco, todas pagan el precio y
 
 <img src="cartas/brote.svg" width="72" alt="Semilla">
 
-**Inicial ×1 · Ofertas.** Gira Semilla y congela 1 carta: endereza otra carta. O congela 3 cartas: endereza otras 2.
+**Inicial ×1 · Ofertas.** Gira Semilla y congela 1 carta: endereza otra carta. O bien: Gira Semilla y congela 3 cartas: endereza otras 2 cartas.
 
 - Vale congelar cualquiera: girada, enderezada, ya congelada, la propia Semilla o las que enderezas. Cada carta paga una sola vez por activación: a precio 1, enderezar dos pide congelar 3. Una carta que ya estaba congelada puede pagar, pero no enderezarse. En el último turno, congelar no te quita nada después.
 - Combina con [Iglú](#iglú), [Luna](#luna) y [Ojo](#ojo): Iglú suma por cada carta que congelas, Luna las libera y Ojo enderezado sigue sumando con hielo.

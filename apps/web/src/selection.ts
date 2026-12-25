@@ -19,6 +19,12 @@ export const { guards: isAttending } = AttentionSchema;
 
 export const idle = Attending.Idle.make({});
 
+export const cardAttended = AttentionSchema.match({
+  Choosing: ({ plan }) => Option.some(plan.source),
+  Consulting: ({ card }) => Option.some(card),
+  Idle: () => Option.none<Card.Id>(),
+});
+
 /** A finger has no way to look first, so a tap means looking. */
 export type Reach = "Direct" | "LookFirst";
 
@@ -115,7 +121,7 @@ export const candidates = (
   plan: Activation.Plan
 ): readonly Card.Id[] => candidatesIn(round)(plan);
 
-/** Just tilting it, for a card that can also be used without tilting. */
+/** Just tilting it, for a card that has other uses. */
 export const tiltMoves = (
   round: Round.Round,
   card: Card.Card
@@ -165,15 +171,16 @@ export const hasOptions = (round: Round.Round, card: Card.Card) =>
   card.upright &&
   Array.isReadonlyArrayNonEmpty(Activation.choices(round, card));
 
-/**
- * What they reveal cannot be undone: on a single click it would be a slip.
- */
-const revealing: ReadonlySet<Card.Kind> = new Set(["Bubble", "Cloud", "Rain"]);
+const hasTwoModes = (kind: Card.Kind) =>
+  kind === "Cloud" ||
+  Option.exists(Card.straightener(kind), ({ reach }) => reach > 1);
 
-/** Spider asks even with nothing to choose, so that it always works the same. */
-const asksFirst = (round: Round.Round, card: Card.Card) =>
-  (card.upright && Card.hasTargets(card.kind)) ||
-  (revealing.has(card.kind) && Round.PhaseSchema.guards.Playing(round.phase));
+/**
+ * With two modes it asks even if only one can be used now, so that it always
+ * works the same and says what the other one lacks.
+ */
+const asksFirst = (round: Round.Round, { kind }: Card.Card) =>
+  Round.PhaseSchema.guards.Playing(round.phase) && hasTwoModes(kind);
 
 const mustChoose = (round: Round.Round, card: Card.Card) =>
   card.kind === "Wind" &&
@@ -184,18 +191,52 @@ const mustChoose = (round: Round.Round, card: Card.Card) =>
 export const canActivate = (round: Round.Round, card: Card.Card) =>
   mustChoose(round, card) || Option.isSome(directMoves(round, card));
 
-const activate = (round: Round.Round, card: Card.Card): Tap => {
-  if (asksFirst(round, card) && canActivate(round, card)) {
-    return Tapped.Attends({
-      attention: Attending.Consulting.make({ card: card.id }),
-    });
-  }
+/** Starts choosing cards for an option that can be paid for. */
+export const chooseOption = (
+  round: Round.Round,
+  source: Card.Id,
+  amount: number
+): Option.Option<Attention> =>
+  pipe(
+    Round.findCard(round, source),
+    // Tilted, it can still be the free card of the turn.
+    Option.filter((card) => card.upright && canActivate(round, card)),
+    Option.map((card) => Activation.choices(round, card)),
+    Option.flatMap(
+      Array.findFirst(
+        (choice) =>
+          choice.amount === amount && Option.isNone(choice.maybeObstacle)
+      )
+    ),
+    Option.map(() =>
+      Attending.Choosing.make({
+        plan: Activation.fill(round, Activation.start(source, amount)),
+      })
+    )
+  );
 
-  return Option.match(directMoves(round, card), {
-    onNone: () => Tapped.Refuses({ card: card.id }),
-    onSome: (moves) => Tapped.Plays({ moves }),
-  });
-};
+/** What a click opens: its large copy, or the choice if it has only one. */
+const opening = (
+  round: Round.Round,
+  card: Card.Card
+): Option.Option<Attention> =>
+  asksFirst(round, card) && canActivate(round, card)
+    ? Option.some(Attending.Consulting.make({ card: card.id }))
+    : chooseOption(round, card.id, 1);
+
+/** Whether a click leads to choosing, rather than playing it at once. */
+export const leadsToChoice = (round: Round.Round, card: Card.Card) =>
+  Option.isSome(opening(round, card));
+
+const activate = (round: Round.Round, card: Card.Card): Tap =>
+  pipe(
+    opening(round, card),
+    Option.map((attention) => Tapped.Attends({ attention })),
+    Option.orElse(() =>
+      Option.map(directMoves(round, card), (moves) => Tapped.Plays({ moves }))
+    ),
+    Option.getOrElse(() => Tapped.Refuses({ card: card.id }))
+  );
 
 export const tap = (
   round: Round.Round,
@@ -223,27 +264,16 @@ export const tap = (
   );
 };
 
-/** Starts choosing cards for an option that can be paid for. */
-export const chooseOption = (
+/** Just tilting the card being used, while its choice is open. */
+export const justTilting = (
   round: Round.Round,
-  source: Card.Id,
-  amount: number
-): Option.Option<Attention> =>
+  attention: Attention
+): Option.Option<Card.Id> =>
   pipe(
-    Round.findCard(round, source),
-    Option.filter((card) => canActivate(round, card)),
-    Option.map((card) => Activation.choices(round, card)),
-    Option.flatMap(
-      Array.findFirst(
-        (choice) =>
-          choice.amount === amount && Option.isNone(choice.maybeObstacle)
-      )
-    ),
-    Option.map(() =>
-      Attending.Choosing.make({
-        plan: Activation.fill(round, Activation.start(source, amount)),
-      })
-    )
+    Option.liftPredicate(attention, isAttending.Choosing),
+    Option.flatMap(({ plan }) => Round.findCard(round, plan.source)),
+    Option.filter((card) => Option.isSome(tiltMoves(round, card))),
+    Option.map(({ id }) => id)
   );
 
 /** The moves ready to confirm, if everything is chosen. */

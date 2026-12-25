@@ -20,6 +20,7 @@ import * as ProgressDialog from "./progress-dialog.ts";
 import * as Scoreboard from "./scoreboard.ts";
 import * as SettingsDialog from "./settings-dialog.ts";
 import * as Table from "./table.ts";
+import * as TiltButton from "./tilt-button.ts";
 import * as Viewer from "./viewer.ts";
 
 const landing = () => (Motion.isReduced() ? Beats.LAND_STILL : Beats.LAND);
@@ -84,6 +85,8 @@ export const make = async ({
 
   const viewer = Viewer.make({ ask, slotOf: table.slotOf });
 
+  const tiltButton = TiltButton.make(ask);
+
   const hud = Hud.make({
     ask,
     openProgress: progressDialog.open,
@@ -131,15 +134,35 @@ export const make = async ({
    */
   const guideFocus = (
     { attention, session }: View.View,
-    wasInViewer: boolean
+    {
+      maybeBefore,
+      wasOnCopy,
+    }: {
+      readonly maybeBefore: Option.Option<View.View>;
+      /** On something about a card that is gone once it is pressed. */
+      readonly wasOnCopy: boolean;
+    }
   ) => {
     const { round } = session.run;
+
+    const maybeLeft = Option.flatMap(maybeBefore, (before) =>
+      Selection.cardAttended(before.attention)
+    );
+
+    const wasChoosing = Option.exists(maybeBefore, (before) =>
+      Selection.isAttending.Choosing(before.attention)
+    );
+
+    const isSameGame = Option.exists(
+      maybeBefore,
+      (before) => before.session === session
+    );
 
     Selection.AttentionSchema.match(attention, {
       Choosing: ({ plan }) => {
         if (Option.isSome(Selection.readyMoves(round, attention))) {
           hud.focusPrimary();
-        } else if (wasInViewer) {
+        } else if (!wasChoosing) {
           const [next] = Selection.candidates(round, plan);
 
           hands.focusCard(next ?? plan.source);
@@ -149,8 +172,9 @@ export const make = async ({
         viewer.focusFirst();
       },
       Idle: () => {
-        if (wasInViewer) {
-          Option.match(maybeConsulted, {
+        // Left on cancel, the next Enter would end the turn.
+        if (wasOnCopy || (wasChoosing && isSameGame)) {
+          Option.match(maybeLeft, {
             onNone: () => {
               hands.focusAt(0);
             },
@@ -195,16 +219,15 @@ export const make = async ({
     );
   };
 
-  let maybeConsulted: Option.Option<Card.Id> = Option.none();
-
   return {
     showSettings: settingsDialog.show,
     render: (view: View.View) => {
-      const wasInViewer = viewer.hasFocus();
+      const maybeBefore = maybeShown;
+      const wasOnCopy = viewer.hasFocus() || tiltButton.hasFocus();
 
       const isByKeyboard =
         document.activeElement?.matches(
-          ".hand:focus-visible, #viewer :focus-visible"
+          ".hand:focus-visible, #viewer :focus-visible, #tilt:focus-visible, #actions :focus-visible"
         ) === true;
 
       const told = Option.match(maybeShown, {
@@ -220,6 +243,7 @@ export const make = async ({
 
       table.render(view, told);
       hands.render(view);
+      tiltButton.render(view);
       scoreboard.render(view, { ...told, owed: table.owed() });
       hud.render(view, told);
       coach.render(view, told);
@@ -232,12 +256,8 @@ export const make = async ({
       maybeShown = Option.some(view);
 
       if (isByKeyboard) {
-        guideFocus(view, wasInViewer);
+        guideFocus(view, { maybeBefore, wasOnCopy });
       }
-
-      maybeConsulted = Selection.isAttending.Consulting(view.attention)
-        ? Option.some(view.attention.card)
-        : Option.none();
     },
   };
 };

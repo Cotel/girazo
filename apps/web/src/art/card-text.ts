@@ -284,13 +284,15 @@ export const face = (
 
 const choiceClause =
   (kind: Card.Kind) =>
-  (
-    { amount, maybeObstacle, means, prize, total }: Activation.Choice,
-    index: number
-  ): Clause => ({
+  ({
+    amount,
+    maybeObstacle,
+    means,
+    prize,
+    total,
+  }: Activation.Choice): Clause => ({
     ...cards.choices[means]({
       amount,
-      isSecond: index > 0,
       name: cards.names[kind],
       prize,
       total,
@@ -323,6 +325,11 @@ const soloClauses = (
     ? [soloClause(tilt, terms.maybeObstacle)]
     : [soloClause(tilt), soloClause(paidUse(terms.price), terms.maybeObstacle)];
 };
+
+/** Cloud and Wave can do both of theirs; Flame and Sprout, only one. */
+export const areAlternatives = (written: readonly Clause[]) =>
+  written.length > 1 &&
+  Array.every(written, ({ maybeAmount }) => Option.isSome(maybeAmount));
 
 /** Every way to use a card, each in a sentence. */
 export const clauses = (

@@ -119,7 +119,7 @@ describe("the languages of the game", () => {
           removalPricing: "Rising",
         }),
         Array.map(Record.values(others), (say) =>
-          say({ amount: 1, isSecond: false, name: "", prize: 0, total: 1 })
+          say({ amount: 1, name: "", prize: 0, total: 1 })
         ),
       ]);
 
@@ -164,8 +164,8 @@ describe("the languages of the game", () => {
   });
 
   it("tell a whole choice in one sentence", () => {
-    const first = { amount: 1, isSecond: false, prize: 0, total: 1 };
-    const second = { amount: 2, isSecond: true, prize: 0, total: 3 };
+    const first = { amount: 1, prize: 0, total: 1 };
+    const second = { amount: 2, prize: 0, total: 3 };
 
     assert.strictEqual(
       told(en, "GreenArrows", "Freezing", first),
@@ -173,7 +173,7 @@ describe("the languages of the game", () => {
     );
     assert.strictEqual(
       told(en, "GreenArrows", "Freezing", second),
-      "Or freeze 3 cards: untap 2 others."
+      "Tap Sprout and freeze 3 cards: untap 2 other cards."
     );
     assert.strictEqual(
       told(es, "RedArrows", "Points", first),
@@ -181,7 +181,7 @@ describe("the languages of the game", () => {
     );
     assert.strictEqual(
       told(es, "RedArrows", "Points", second),
-      "O paga 3 puntos: endereza otras 2."
+      "Gira Llama y paga 3 puntos: endereza otras 2 cartas."
     );
     assert.strictEqual(
       told(es, "Key", "Points", { ...first, prize: 5, total: 3 }),

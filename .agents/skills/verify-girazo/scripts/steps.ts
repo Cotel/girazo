@@ -78,6 +78,19 @@ const consult = async (page: Page, card: string) => {
   return isPinned(page);
 };
 
+const isChoosing = (page: Page): Promise<boolean> =>
+  page.evaluate(
+    `document.getElementById("undo").ariaLabel === ${JSON.stringify(page.words.buttons.cancel)}`
+  );
+
+/** With a mouse, a card with a single option goes straight to choosing. */
+const tiltWhileChoosing = async (page: Page) => {
+  if (await isChoosing(page)) {
+    await page.passTime(0.4);
+    await page.pressIn("#tilt", "button to only tap the card");
+  }
+};
+
 type Role = "payment" | "target";
 
 /** The game says it aloud, and a card can be both. */
@@ -150,6 +163,31 @@ const checkRole = async (
   }
 };
 
+/** Presses, on the large copy, the option that takes that many cards. */
+const pressOption = async (page: Page, card: string, amount: number) => {
+  await page.waitForViewer();
+
+  const options = await page.evaluate(
+    "[...document.querySelectorAll('#viewer .rules .choice')].map((node) => node.tagName === 'BUTTON' ? '' : node.innerText.replaceAll(/\\s+/g, ' '))"
+  );
+
+  const option = options[amount - 1];
+
+  if (option !== "") {
+    throw new Error(
+      option === undefined
+        ? `${card} cannot choose ${amount} cards`
+        : `${card} cannot do that now: ${option}`
+    );
+  }
+
+  // The options and the word between them are siblings of different kinds.
+  await page.pressIn(
+    `#viewer .rules button.choice:nth-of-type(${1 + options.slice(0, amount - 1).filter((one: string) => one === "").length})`,
+    `option of ${card}`
+  );
+};
+
 const play: Act = async (page, rest) => {
   const [what = "", paying] = rest.split(/ pay /u);
   const [card = "", targets] = what.split(">").map((part) => part.trim());
@@ -159,38 +197,17 @@ const play: Act = async (page, rest) => {
     const opened = await consult(page, card);
 
     if (chosen.length === 0) {
-      if (opened) {
-        await pressFoot(page, "last");
-      }
+      await (opened ? pressFoot(page, "last") : tiltWhileChoosing(page));
 
       return;
     }
 
-    if (!opened) {
-      throw new Error(`${card} does not choose other cards`);
+    if (opened) {
+      await pressOption(page, card, chosen.length);
+    } else if (!(await isChoosing(page))) {
+      throw new Error(`${card} does not choose other cards now`);
     }
 
-    await page.waitForViewer();
-
-    const options = await page.evaluate(
-      "[...document.querySelectorAll('#viewer .rules .choice')].map((node) => node.tagName === 'BUTTON' ? '' : node.innerText.replaceAll(/\\s+/g, ' '))"
-    );
-
-    const option = options[chosen.length - 1];
-
-    if (option !== "") {
-      throw new Error(
-        option === undefined
-          ? `${card} cannot choose ${chosen.length} cards`
-          : `${card} cannot do that now: ${option}`
-      );
-    }
-
-    // The options and the word between them are siblings of different kinds.
-    await page.pressIn(
-      `#viewer .rules button.choice:nth-of-type(${1 + options.slice(0, chosen.length - 1).filter((one: string) => one === "").length})`,
-      `option of ${card}`
-    );
     await page.passTime(0.5);
     await chooseCards(page, chosen, "target");
     await chooseCards(page, namesIn(paying), "payment");
@@ -203,9 +220,9 @@ const play: Act = async (page, rest) => {
 
 const tilt: Act = (page, card) =>
   mustPlay(page, `tilt ${card}`, async () => {
-    if (await consult(page, card)) {
-      await pressFoot(page, "first");
-    }
+    await ((await consult(page, card))
+      ? pressFoot(page, "first")
+      : tiltWhileChoosing(page));
   });
 
 const changeDeck =

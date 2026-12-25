@@ -6,6 +6,7 @@ import { Array, Option } from "effect";
 
 import * as CardText from "../src/art/card-text.ts";
 import * as Piece from "../src/art/piece.ts";
+import * as Spoken from "../src/screen/spoken.ts";
 
 const written = (pieces: readonly Piece.Piece[]) =>
   Array.join(
@@ -120,7 +121,7 @@ describe("what is written on a card", () => {
     ]);
     assert.deepStrictEqual(rulesOf("RedArrows", "Current"), [
       "Tap Flame and pay 1 point: untap another card.",
-      "Or pay 3 points: untap 2 others.",
+      "Tap Flame and pay 3 points: untap 2 other cards.",
     ]);
 
     for (const kind of Card.KindSchema.literals) {
@@ -135,6 +136,30 @@ describe("what is written on a card", () => {
         assert.isNotEmpty(CardText.clauses(kind, alone)[0]?.effect);
       }
     }
+  });
+
+  it("puts an or only between uses of which one is done", () => {
+    const divided = Array.filter(Card.KindSchema.literals, (kind) =>
+      CardText.areAlternatives(
+        CardText.clauses(
+          kind,
+          Activation.printedTerms(kind, { edition: "Current" })
+        )
+      )
+    );
+
+    assert.sameMembers([...divided], ["RedArrows", "GreenArrows"]);
+    assert.deepStrictEqual(
+      Spoken.rulesOf(
+        "GreenArrows",
+        Activation.printedTerms("GreenArrows", { edition: "Current" })
+      ),
+      [
+        "Tap Sprout and freeze 1 card: untap another card.",
+        "Or:",
+        "Tap Sprout and freeze 3 cards: untap 2 other cards.",
+      ]
+    );
   });
 
   it("strikes only the use that something stops", () => {

@@ -11,23 +11,28 @@ const { words } = Catalogs;
 
 const { state } = words;
 
+const usesOf = (kind: Card.Kind, terms: Activation.Terms) => {
+  const clauses = CardText.clauses(kind, terms);
+
+  const sentences = Array.map(clauses, ({ cost, effect, maybeObstacle }) =>
+    Option.match(maybeObstacle, {
+      onNone: () => `${cost} ${effect}`,
+      onSome: (obstacle) =>
+        `${cost} ${effect} ${state.unavailable(Words.obstacle(words, kind, obstacle))}`,
+    })
+  );
+
+  return CardText.areAlternatives(clauses)
+    ? Array.intersperse(sentences, words.cards.orElse)
+    : sentences;
+};
+
 /** The rules of a card, in sentences for a screen reader. */
 export const rulesOf = (
   kind: Card.Kind,
   terms: Activation.Terms
 ): readonly string[] =>
   Array.filter(
-    [
-      ...Array.map(
-        CardText.clauses(kind, terms),
-        ({ cost, effect, maybeObstacle }) =>
-          Option.match(maybeObstacle, {
-            onNone: () => `${cost} ${effect}`,
-            onSome: (obstacle) =>
-              `${cost} ${effect} ${state.unavailable(Words.obstacle(words, kind, obstacle))}`,
-          })
-      ),
-      CardWords.of(words, kind, terms).note,
-    ],
+    [...usesOf(kind, terms), CardWords.of(words, kind, terms).note],
     (sentence) => sentence !== ""
   );
