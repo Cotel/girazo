@@ -57,11 +57,11 @@ describe("help", () => {
 
       assert.include(
         inEnglish.rules,
-        "Some cards score on their own: Eye, Heron, Wind, Trident and Cherry at the end of the turn, and Spring and Top whenever you untap them, even for free. Bell, Lantern and Igloo score when something happens to another card. Cherry doubles the whole of the next move that scores: of these points, only those of Spring and Top."
+        "Some cards score on their own: Eye, Heron, Wind, Trident and Cherry at the end of the turn, and Spring and Top whenever you untap them, even for free. Bell, Lantern and Igloo score when something happens to another card. Cherry doubles the whole of the next move that scores: of these points, only those of Spring and Top. What Bell, Lantern and Igloo score doesn’t use up the ×2."
       );
       assert.include(
         inSpanish.rules,
-        "Algunas cartas suman aparte: Ojo, Garza, Viento, Tridente y Cereza al final del turno, y Muelle y Peonza cada vez que se enderezan, también gratis. Campana, Farol e Iglú suman cuando le pasa algo a otra carta. Cereza dobla entera la próxima jugada que sume puntos: de estos, solo los de Muelle y Peonza."
+        "Algunas cartas suman aparte: Ojo, Garza, Viento, Tridente y Cereza al final del turno, y Muelle y Peonza cada vez que se enderezan, también gratis. Campana, Farol e Iglú suman cuando le pasa algo a otra carta. Cereza dobla entera la próxima jugada que sume puntos: de estos, solo los de Muelle y Peonza. Lo que suman Campana, Farol e Iglú no gasta el ×2."
       );
       assert.include(
         inSpanish.rules,

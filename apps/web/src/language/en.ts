@@ -482,7 +482,7 @@ const ownScores = (scope: HelpScope) => {
   const watching = namesOf(scope, ["Bell", "Lantern", "Igloo"]);
 
   const cherry = scope.scoresAtEnd
-    ? `Cherry doubles the whole of the next move that scores: of these points, only those of ${every(returning)}.`
+    ? `Cherry doubles the whole of the next move that scores: of these points, only those of ${every(returning)}. What ${every(watching)} score doesn’t use up the ×2.`
     : "Cherry doesn’t double these points.";
 
   const onReturn = plural(returning.length, {
@@ -701,6 +701,7 @@ export const en = {
       ...(scope.scoresAtEnd
         ? [
             "First you pay, then the cards move and at the end you score. What you score in a move can’t pay for it.",
+            "Cards removed by Mouth, Broom and Bubble come back next round.",
           ]
         : []),
       "The price starts at 1 each turn. It goes up by 1 for each card you pay to untap and each time you pay with Cloud. Bow neither pays it nor raises it. Untapping two at the start costs 1 + 2 = 3. The card already shows the total.",

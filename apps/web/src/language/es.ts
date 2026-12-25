@@ -455,7 +455,7 @@ const ownScores = (scope: HelpScope) => {
   const watching = namesOf(scope, ["Bell", "Lantern", "Igloo"]);
 
   const cherry = scope.scoresAtEnd
-    ? `Cereza dobla entera la próxima jugada que sume puntos: de estos, solo los de ${every(returning)}.`
+    ? `Cereza dobla entera la próxima jugada que sume puntos: de estos, solo los de ${every(returning)}. Lo que suman ${every(watching)} no gasta el ×2.`
     : "Cereza no duplica estos puntos.";
 
   const onReturn = plural(returning.length, {
@@ -655,6 +655,7 @@ export const es: Catalog = {
       ...(scope.scoresAtEnd
         ? [
             "Primero pagas, después se mueven las cartas y al final sumas. Lo que ganas en una jugada no sirve para pagarla.",
+            "Las cartas que quitan Boca, Escoba y Pompa vuelven en la ronda siguiente.",
           ]
         : []),
       "El precio empieza en 1 cada turno. Sube 1 por cada carta que enderezas pagando y cada vez que pagas con Nube. Arco no paga ni lo sube. Enderezar dos al principio cuesta 1 + 2 = 3. Ya ves el total en la carta.",
