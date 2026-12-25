@@ -709,8 +709,8 @@ export const en = {
   },
   tutorial: {
     best: (total: number) => [
-      `${points(total)}, the most you can get.`,
-      "Flower scores 3 for the tapped cards and 2 more because all are tapped. End the turn.",
+      `${points(total)}, the maximum.`,
+      "Flower scores 3 for tapped cards, plus 2 for tapping all. End the turn.",
     ],
     betterOrder: (total: number, best: number) => [
       `You have ${total}. You can reach ${best}.`,

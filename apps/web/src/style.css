@@ -1074,8 +1074,13 @@ body.choosing #game {
   outline-offset: 5px;
 }
 
-/* On the narrowest phones the longest tutorial note still has to fit. */
-@media (max-width: 389px) {
+/* On any phone the longest tutorial note still has to fit. */
+@media (max-width: 479px) {
+  #coach .icon {
+    width: 36px;
+    height: 36px;
+  }
+
   #coach p:first-child {
     font-size: 0.92rem;
   }
@@ -1088,6 +1093,10 @@ body.choosing #game {
 /* The narrowest leave little room beside the buttons: what is asked while
    choosing must not climb over the points. */
 @media (max-width: 374px) {
+  #panel.teaching {
+    grid-template-rows: auto 88px 56px;
+  }
+
   #message {
     font-size: 0.8rem;
   }
