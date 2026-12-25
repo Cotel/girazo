@@ -1,8 +1,7 @@
 import type * as Card from "@girazo/rules/card";
-import { Array, Schema } from "effect";
+import { Schema } from "effect";
 
 import * as Drawings from "../art/drawings.ts";
-import * as Piece from "../art/piece.ts";
 import * as Catalogs from "../language/catalogs.ts";
 
 const { cards } = Catalogs.words;
@@ -52,21 +51,3 @@ export const glyph = (name: Drawings.Glyph) =>
 /** Points to pay or to spend: the purse sign and the figure. */
 export const price = (points: number) =>
   element("span", "price", glyph("Purse"), element("b", "", `${points}`));
-
-/** Lettering and signs in a row, as on the card. */
-export const pieces = (line: readonly Piece.Piece[]) =>
-  Array.map(
-    line,
-    Piece.Pieced.$match({
-      Sign: ({ glyph: name }): Node | string => glyph(name),
-      Text: ({ text }): Node | string => element("span", "", text),
-    })
-  );
-
-/** What is seen of a rule, and the sentence a screen reader gets instead. */
-export const ruled = (spoken: string, sight: HTMLElement) => {
-  sight.classList.add("sight");
-  sight.ariaHidden = "true";
-
-  return [sight, element("span", "spoken", spoken)];
-};

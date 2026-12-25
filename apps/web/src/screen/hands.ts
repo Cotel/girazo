@@ -63,7 +63,7 @@ const describe = (
   Array.join(
     Array.filter(
       [
-        state.named(cards.names[card.kind], card.upright),
+        state.named(card.kind, card.upright),
         Words.explainCloning(round, card, attention)
           ? state.cannotCloneButterfly
           : "",

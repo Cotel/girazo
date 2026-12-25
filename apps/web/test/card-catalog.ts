@@ -3,7 +3,7 @@ import path from "node:path";
 
 import * as Activation from "@girazo/rules/activation";
 import * as Card from "@girazo/rules/card";
-import { Array, Option, pipe, Record, String } from "effect";
+import { Array, Option, pipe, Record } from "effect";
 
 import * as CardText from "../src/art/card-text.ts";
 import * as Drawings from "../src/art/drawings.ts";
@@ -99,17 +99,14 @@ const printed = (kind: Card.Kind) => {
 
 const explained = (kind: Card.Kind) => {
   const terms = termsOf(kind);
-  const { gain, note } = CardWords.of(words, kind, terms);
-  const clauses = CardText.clauses(kind, terms);
+  const { note } = CardWords.of(words, kind, terms);
 
-  const effects = Array.match(clauses, {
-    onEmpty: () => [
-      `${words.state.whenTilted} ${String.uncapitalize(Array.join(gain, " "))}`,
-    ],
-    onNonEmpty: Array.map(({ spoken }) => spoken),
-  });
+  const rules = Array.map(
+    CardText.clauses(kind, terms),
+    ({ cost, effect }) => `${cost} ${effect}`
+  );
 
-  return Array.join([Array.join(effects, " O bien: "), note], " ").trim();
+  return Array.join([...rules, note], " ").trim();
 };
 
 const isOffered = (kind: Card.Kind) =>

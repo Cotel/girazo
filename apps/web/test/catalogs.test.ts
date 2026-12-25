@@ -6,7 +6,7 @@ import * as Card from "@girazo/rules/card";
 import { Array, Record } from "effect";
 
 import { catalogs } from "../src/language/catalogs.ts";
-import type { Catalog } from "../src/language/en.ts";
+import type { Catalog, Offer } from "../src/language/en.ts";
 
 const { en, es } = catalogs;
 
@@ -18,14 +18,18 @@ const QUOTED = /"(?:[^"\\]|\\.)*":?/gu;
 const isBare = (caption: Catalog["cards"]["captions"][Card.Kind]) =>
   Array.isReadonlyArrayEmpty(caption);
 
+const whichIn = (texts: Partial<Record<Card.Kind, string>>) =>
+  Array.map(Card.KindSchema.literals, (kind) => kind in texts);
+
 /** Which texts are written, whatever they say. Functions are left out. */
 const outline = ({ cards, ...rest }: Catalog) => {
-  const { beforeReturns, captions, gains, withLocks, ...others } = cards;
+  const { beforeReturns, captions, effects, notes, withLocks, ...others } =
+    cards;
 
   const partsIn = (older: typeof withLocks) =>
     Array.map(Card.KindSchema.literals, (kind) =>
       Array.filter(
-        ["caption", "gain", "note"],
+        ["caption", "cost", "effect", "note"],
         (part) => part in (older[kind] ?? {})
       )
     );
@@ -34,7 +38,8 @@ const outline = ({ cards, ...rest }: Catalog) => {
     ...rest,
     beforeReturns: partsIn(beforeReturns),
     captions: Record.map(captions, isBare),
-    gains: Array.map(Card.KindSchema.literals, (kind) => kind in gains),
+    effects: whichIn(effects),
+    notes: whichIn(notes),
     others,
     withLocks: partsIn(withLocks),
   });
@@ -48,7 +53,42 @@ const outline = ({ cards, ...rest }: Catalog) => {
 const OLD_WORDS =
   /(?<!sign\(")\b(?:tilt(?:ed|s|ing)?|straighten(?:ed|s|ing)?|upright)\b(?!\(|: | =)/giu;
 
+const told = (
+  { cards }: Catalog,
+  kind: Card.Kind,
+  means: Activation.Means,
+  offer: Omit<Offer, "name">
+) => {
+  const name = cards.names[kind];
+  const { cost, effect } = cards.choices[means]({ ...offer, name });
+
+  return `${cost} ${effect}`;
+};
+
+/** Words Miguel replaced: a card is «enderezada», and a copy is not a clone. */
+const OLD_SPANISH = /\b(?:de pie|clon(?:es|ar?|as)?)\b/giu;
+
 describe("the languages of the game", () => {
+  it("say enderezada and copia in Spanish", () => {
+    const source = readFileSync(
+      new URL("../src/language/es.ts", import.meta.url),
+      "utf-8"
+    );
+
+    assert.deepStrictEqual(source.match(OLD_SPANISH), null);
+  });
+
+  it("make how a card stands agree with its name in Spanish", () => {
+    const { state, tallies } = es;
+
+    assert.strictEqual(state.named("Eye", true), "Ojo, enderezado.");
+    assert.strictEqual(state.named("Heron", true), "Garza, enderezada.");
+    assert.strictEqual(state.named("Trident", false), "Tridente, girado.");
+    assert.strictEqual(tallies.stillUpright("Eye"), "sigue enderezado");
+    assert.strictEqual(tallies.stillTapped("Wind"), "sigue girado");
+    assert.strictEqual(tallies.stillTapped("Cherry"), "sigue girada");
+  });
+
   it("say tap and untap in English", () => {
     const source = readFileSync(
       new URL("../src/language/en.ts", import.meta.url),
@@ -64,12 +104,12 @@ describe("the languages of the game", () => {
 
   it("only speak of locks to the games that have them", () => {
     for (const { cards, help } of Record.values(catalogs)) {
-      const { captions, choices, gains, notes } = cards;
+      const { captions, choices, effects, notes } = cards;
       const { Locking: _locking, ...others } = choices;
 
       const written = JSON.stringify([
         captions,
-        gains,
+        effects,
         notes,
         help.rules({
           canBring: () => true,
@@ -79,7 +119,7 @@ describe("the languages of the game", () => {
           removalPricing: "Rising",
         }),
         Array.map(Record.values(others), (say) =>
-          say({ amount: 1, prize: 0, total: 1 })
+          say({ amount: 1, isSecond: false, name: "", prize: 0, total: 1 })
         ),
       ]);
 
@@ -118,27 +158,34 @@ describe("the languages of the game", () => {
     assert.strictEqual(es.tallies.freed(1), "1 liberada");
     assert.strictEqual(es.tallies.thawed(1), "1 descongelada");
     assert.strictEqual(es.tallies.thawed(3), "3 descongeladas");
+    assert.strictEqual(es.tallies.upright(1), "1 enderezada");
+    assert.strictEqual(es.tallies.stoodUp(2), "2 recién enderezadas");
     assert.strictEqual(en.tallies.thawed(3), "3 thawed");
   });
 
-  it("read a whole choice as a sentence", () => {
-    const bill = { amount: 2, prize: 0, total: 3 };
+  it("tell a whole choice in one sentence", () => {
+    const first = { amount: 1, isSecond: false, prize: 0, total: 1 };
+    const second = { amount: 2, isSecond: true, prize: 0, total: 3 };
 
     assert.strictEqual(
-      en.cards.choices.Freezing(bill).spoken,
-      "Tap this card and freeze 3 cards. Untap 2 other cards."
+      told(en, "GreenArrows", "Freezing", first),
+      "Tap Sprout and freeze 1 card: untap another card."
     );
     assert.strictEqual(
-      es.cards.choices.Freezing({ amount: 1, prize: 0, total: 1 }).spoken,
-      "Gira esta carta y congela 1 carta. Endereza otra carta."
+      told(en, "GreenArrows", "Freezing", second),
+      "Or freeze 3 cards: untap 2 others."
     );
     assert.strictEqual(
-      en.cards.choices.Points({ amount: 1, prize: 0, total: 1 }).spoken,
-      "Tap this card and pay 1 point. Untap another card."
+      told(es, "RedArrows", "Points", first),
+      "Gira Llama y paga 1 punto: endereza otra carta."
     );
     assert.strictEqual(
-      es.cards.choices.Points({ amount: 1, prize: 5, total: 3 }).spoken,
-      "Gira esta carta y paga 3 puntos. Endereza otra carta y suma 5 puntos."
+      told(es, "RedArrows", "Points", second),
+      "O paga 3 puntos: endereza otras 2."
+    );
+    assert.strictEqual(
+      told(es, "Key", "Points", { ...first, prize: 5, total: 3 }),
+      "Gira Llave y paga 3 puntos: endereza otra carta y suma 5 puntos."
     );
   });
 
@@ -167,7 +214,7 @@ describe("the languages of the game", () => {
       [
         "Congelas 3. Contando Semilla, te falta 1 carta",
         "Congelas 4. Contando Semilla, te faltan 2 cartas",
-        "Quitas 2 y enderezas otra. Contando Boca, te falta 1 carta",
+        "Descartas 2 y enderezas otra. Contando Boca, te falta 1 carta",
       ]
     );
     assert.deepStrictEqual(
@@ -175,7 +222,7 @@ describe("the languages of the game", () => {
       [
         "You freeze 3. Counting Sprout, you need 1 more card",
         "You freeze 4. Counting Sprout, you need 2 more cards",
-        "You remove 2 and untap another. Counting Mouth, you need 1 more card",
+        "You discard 2 and untap another. Counting Mouth, you need 1 more card",
       ]
     );
   });

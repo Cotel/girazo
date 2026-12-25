@@ -15,28 +15,19 @@ const { state } = words;
 export const rulesOf = (
   kind: Card.Kind,
   terms: Activation.Terms
-): readonly string[] => {
-  const clauses = CardText.clauses(kind, terms);
-  const { gain, note } = CardWords.of(words, kind, terms);
-
-  const spoken = Array.map(clauses, ({ maybeObstacle, spoken: rule }) =>
-    Option.match(maybeObstacle, {
-      onNone: () => rule,
-      onSome: (obstacle) =>
-        `${rule} ${state.unavailable(Words.obstacle(words, kind, obstacle))}`,
-    })
-  );
-
-  const gains = Array.isReadonlyArrayEmpty(clauses) ? gain : [];
-
-  return Array.filter(
+): readonly string[] =>
+  Array.filter(
     [
-      ...(Array.isReadonlyArrayEmpty(gains)
-        ? []
-        : [state.whenTilted, ...gains]),
-      Array.join(spoken, ` ${state.orElse} `),
-      note,
+      ...Array.map(
+        CardText.clauses(kind, terms),
+        ({ cost, effect, maybeObstacle }) =>
+          Option.match(maybeObstacle, {
+            onNone: () => `${cost} ${effect}`,
+            onSome: (obstacle) =>
+              `${cost} ${effect} ${state.unavailable(Words.obstacle(words, kind, obstacle))}`,
+          })
+      ),
+      CardWords.of(words, kind, terms).note,
     ],
     (sentence) => sentence !== ""
   );
-};

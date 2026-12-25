@@ -118,7 +118,7 @@ export const readLabel = (label: string, language: Language): SeenCard => {
 
   for (const kind of Card.KindSchema.literals) {
     for (const up of [true, false]) {
-      if (label.startsWith(state.named(cards.names[kind], up))) {
+      if (label.startsWith(state.named(kind, up))) {
         return {
           ephemeral: label.includes(cards.ephemeral),
           frozen:

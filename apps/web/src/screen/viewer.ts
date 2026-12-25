@@ -4,13 +4,12 @@ import * as Round from "@girazo/rules/round";
 import { Array, Option, pipe } from "effect";
 
 import * as CardText from "../art/card-text.ts";
-import { line, sign } from "../art/piece.ts";
 import * as CardWords from "../language/card-words.ts";
 import * as Catalogs from "../language/catalogs.ts";
 import * as Selection from "../selection.ts";
 import * as View from "../view.ts";
 import * as Words from "../words.ts";
-import { byId, element, picture, pieces, ruled } from "./element.ts";
+import { byId, element, picture } from "./element.ts";
 import type * as Layout from "./layout.ts";
 
 type Ask = (intent: View.Intent) => void;
@@ -63,28 +62,6 @@ const UPRIGHT_WIDTH = 0.714;
 
 const clamp = (value: number, low: number, high: number) =>
   Math.max(low, Math.min(value, high));
-
-/**
- * A card that only scores when tilted, told in one sentence split into lines.
- */
-const gainNodes = (lines: readonly string[]): readonly Node[] => {
-  const [first = "", ...rest] = lines;
-
-  return ruled(
-    `${words.state.whenTilted} ${Array.join(lines, " ")}`,
-    element(
-      "div",
-      "",
-      element(
-        "p",
-        "line",
-        ...pieces(line`${sign("Turn")}:`),
-        element("span", "effect", first)
-      ),
-      ...Array.map(rest, (part) => element("p", "effect", part))
-    )
-  );
-};
 
 const tiltWords = (round: Round.Round, card: Card.Card) => {
   const { acts } = words;
@@ -161,18 +138,14 @@ export const make = ({
   /** `maybeChooser`: the card whose options can be pressed here. */
   const clauseNode = (
     kind: Card.Kind,
-    { cost, effect, maybeAmount, maybeObstacle, spoken }: CardText.Clause,
+    { cost, effect, maybeAmount, maybeObstacle }: CardText.Clause,
     maybeChooser: Option.Option<Card.Id>
   ) => {
-    const lines = ruled(
-      spoken,
-      element(
-        "span",
-        "",
-        element("span", "line", ...pieces(cost)),
-        element("span", "effect", effect)
-      )
-    );
+    const lines = [
+      element("span", "cost", cost),
+      " ",
+      element("span", "effect", effect),
+    ];
 
     return Option.match(maybeObstacle, {
       onNone: () =>
@@ -198,18 +171,10 @@ export const make = ({
     kind: Card.Kind,
     terms: Activation.Terms,
     maybeChooser: Option.Option<Card.Id>
-  ): readonly Node[] => {
-    const clauses = CardText.clauses(kind, terms);
-
-    if (Array.isReadonlyArrayEmpty(clauses)) {
-      return gainNodes(CardWords.of(words, kind, terms).gain);
-    }
-
-    return Array.flatMap(clauses, (clause, index) => [
-      ...(index > 0 ? [element("p", "or", words.cards.or)] : []),
-      clauseNode(kind, clause, maybeChooser),
-    ]);
-  };
+  ): readonly Node[] =>
+    Array.map(CardText.clauses(kind, terms), (clause) =>
+      clauseNode(kind, clause, maybeChooser)
+    );
 
   const footOf = (
     { attention, session }: View.View,

@@ -4,13 +4,15 @@ import * as Round from "@girazo/rules/round";
 import type { Piece } from "../art/piece.ts";
 import type { Catalog } from "./en.ts";
 
-/** What is written about a card, apart from its name and its choices. */
+/** What is written about a card, apart from its name and its options. */
 export interface CardWords {
   /** Under the drawing. */
   readonly caption: readonly (readonly Piece[])[];
-  /** What it does when tilted, if it only scores. Split into lines. */
-  readonly gain: readonly string[];
-  /** The small print. */
+  /** What tapping it takes, up to the colon. */
+  readonly cost: string;
+  /** What tapping it does. Empty if it has options: each says its own. */
+  readonly effect: string;
+  /** What it does at another time. */
   readonly note: string;
 }
 
@@ -22,8 +24,9 @@ export const of = (
 ): CardWords => {
   const today: CardWords = {
     caption: cards.captions[kind],
-    gain: cards.gains[kind] ?? [],
-    note: cards.notes[kind],
+    cost: cards.costs[kind] ?? cards.tap(cards.names[kind]),
+    effect: cards.effects[kind] ?? "",
+    note: cards.notes[kind] ?? "",
   };
 
   const beforeReturns = Round.scoresAtEnd(rules)

@@ -1,4 +1,4 @@
-import type * as Card from "@girazo/rules/card";
+import * as Card from "@girazo/rules/card";
 import * as Round from "@girazo/rules/round";
 import { Array, Option, pipe, Schema } from "effect";
 
@@ -19,9 +19,9 @@ const ReasonSchema = Schema.TaggedUnion({
   Accompanied: { amount: Schema.Finite, extra: Schema.Finite },
   /** Cards tilted earlier this turn, for Lightning. */
   TiltedBefore: { amount: Schema.Finite },
-  StillTapped: {},
+  StillTapped: { kind: Card.KindSchema },
   Untapped: {},
-  StillUpright: {},
+  StillUpright: { kind: Card.KindSchema },
   /** Cards that have just stood up, for Bell. */
   StoodUp: { amount: Schema.Finite },
   Tilted: { amount: Schema.Finite },
@@ -151,8 +151,8 @@ const tallies: Partial<
 const endTallies: Partial<
   Record<Card.Kind, (round: Round.Round, card: Card.Id) => Tally>
 > = {
-  Cherry: () => because(Reasons.StillTapped.make({})),
-  Eye: () => because(Reasons.StillUpright.make({})),
+  Cherry: () => because(Reasons.StillTapped.make({ kind: "Cherry" })),
+  Eye: () => because(Reasons.StillUpright.make({ kind: "Eye" })),
   Heron: (round, card) => {
     const company = others(round, card, true);
     const counted = sumOfUpright(company, 1);
@@ -168,7 +168,7 @@ const endTallies: Partial<
         };
   },
   Trident: atPrice,
-  Wind: () => because(Reasons.StillTapped.make({})),
+  Wind: () => because(Reasons.StillTapped.make({ kind: "Wind" })),
 };
 
 const countWith = (

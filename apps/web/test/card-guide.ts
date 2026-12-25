@@ -25,8 +25,8 @@ export const groups = {
   },
   Moving: {
     intro:
-      "Cambian qué cartas hay en la mesa, donde caben 9. Lo que se quita vuelve en la ronda siguiente. Boca también quita, para pagar.",
-    title: "Traer y quitar cartas",
+      "Cambian qué cartas hay en la mesa, donde caben 9. Lo que se descarta vuelve en la ronda siguiente, menos las efímeras. Boca también descarta, para pagar.",
+    title: "Traer y descartar cartas",
   },
   Ice: {
     intro:
@@ -55,11 +55,11 @@ export const guides: Record<Card.Kind, Guide> = {
     detail: "Da siempre lo mismo, en cualquier orden.",
     group: "Scoring",
     partners: ["Spider", "Broom"],
-    reason: "una vez girada, es buena candidata para congelarla o quitarla.",
+    reason: "una vez girada, es buena candidata para congelarla o descartarla.",
   },
   Flower: {
     detail:
-      "Gírala la última. Una sola carta de pie, aunque esté congelada, ya quita el +2.",
+      "Gírala la última. Una sola carta enderezada, aunque esté congelada, ya te deja sin el +2.",
     group: "Scoring",
     partners: ["Rain", "Wind", "Cherry"],
     reason:
@@ -74,14 +74,14 @@ export const guides: Record<Card.Kind, Guide> = {
   },
   Mountain: {
     detail:
-      "Gírala la primera, antes de tumbar las demás. Las congeladas de pie también cuentan.",
+      "Gírala la primera, antes que las demás. Una carta congelada también cuenta, si está enderezada.",
     group: "Scoring",
     partners: ["Eye", "Cloud", "Bubble"],
-    reason: "dejan más cartas de pie.",
+    reason: "dejan más cartas enderezadas.",
   },
   Lightning: {
     detail:
-      "Déjalo para el final. Si lo enderezas y lo giras otra vez en el mismo turno, se cuenta a sí mismo. No cuentan las que llegan giradas con Lluvia ni las que ya estaban giradas de turnos anteriores.",
+      "Déjalo para el final. Cada carta cuenta una sola vez, aunque ya no esté en la mesa. Si lo enderezas y lo giras otra vez en el mismo turno, se cuenta a sí mismo. No cuentan las que llegan giradas con Lluvia ni las que ya estaban giradas de turnos anteriores.",
     group: "Scoring",
     partners: ["Arch", "Wind", "Spark"],
     reason:
@@ -101,14 +101,14 @@ export const guides: Record<Card.Kind, Guide> = {
   },
   Wind: {
     detail:
-      "Si hay otra carta de pie sin congelar, estás obligado a girar una y pierdes su efecto.",
+      "Si hay otra carta enderezada sin congelar, estás obligado a girar una y pierdes su efecto. Si no hay ninguna, suma igual.",
     group: "Scoring",
     partners: ["Flower", "Lightning", "Lantern"],
     reason: "deja dos cartas giradas de una vez.",
   },
   Cherry: {
     detail:
-      "Girarla no suma ni gasta el ×2 que deja. Se lo lleva la primera jugada que sume, aunque sean pocos puntos, y caduca al acabar el turno. Dobla la jugada entera: si Llama endereza a Muelle y a Peonza, se doblan las dos. Lo que suman las pasivas por otras cartas y lo del final del turno no se dobla ni lo gasta. Tres Cerezas tampoco pasan de ×4.",
+      "Girarla no suma ni gasta el ×2 que deja. Se lo lleva la primera jugada que sume, aunque sean pocos puntos, y caduca al acabar el turno. Dobla la jugada entera: si Llama endereza a Muelle y a Peonza, se doblan las dos. Lo que suman las pasivas por otras cartas y lo del final del turno no se dobla ni lo gasta. Otra Cereza lo sube a ×4, y de ahí no pasa.",
     group: "Scoring",
     partners: ["Arch", "Flower", "Mountain"],
     reason:
@@ -116,22 +116,22 @@ export const guides: Record<Card.Kind, Guide> = {
   },
   Eye: {
     detail:
-      "Girarlo da 2, pero si se queda girado pierdes los 3 del final. De pie suma en todos los turnos, también congelado.",
+      "Girarlo da 2, pero si se queda girado pierdes los 3 del final. Enderezado suma en todos los turnos, también congelado.",
     group: "TurnEnd",
     partners: ["Arch", "Spider", "Heron"],
     reason:
-      "Arco lo levanta después de girarlo, Araña puede congelarlo de pie sin que deje de sumar y Garza lo cuenta.",
+      "Arco lo levanta después de girarlo, Araña puede congelarlo enderezado sin que deje de sumar y Garza lo cuenta.",
   },
   Heron: {
     detail:
-      "Eliges entre 4 puntos ahora o dejarla de pie y cobrar cada turno: con una sola compañera ya son 6. Los 5 de compañía no crecen con más cartas. Cuenta también las congeladas y las efímeras.",
+      "Eliges entre 4 puntos ahora o dejarla enderezada y cobrar cada turno: con una sola compañera ya son 6. Los 5 de compañía no crecen con más cartas. Cuenta también las congeladas y las efímeras.",
     group: "TurnEnd",
     partners: ["Eye", "Cloud", "Bubble"],
-    reason: "son cartas que se quedan de pie, o que las traen.",
+    reason: "son cartas que se quedan enderezadas, o que las traen.",
   },
   Trident: {
     detail:
-      "El precio acaba en 3 si pagas justo dos veces en el turno. Vale también si ya estaba girado de un turno anterior.",
+      "El precio tiene que ser justo 3: acaba así si pagas dos veces en el turno. Vale también si ya estaba girado de un turno anterior.",
     group: "TurnEnd",
     partners: ["RedArrows", "GreenArrows", "Scales"],
     reason:
@@ -139,7 +139,7 @@ export const guides: Record<Card.Kind, Guide> = {
   },
   Arch: {
     detail:
-      "Tampoco levanta un clon de Arco ni una carta congelada. Si no hay a quién enderezar, se puede girar igual.",
+      "Ni paga el precio ni lo sube. No endereza otro Arco, tampoco una copia, ni una carta congelada. Si no hay a quién enderezar, se puede girar igual.",
     group: "Straightening",
     partners: ["Spring", "Cherry", "Lightning"],
     reason: "ganan mucho al usarse otra vez, y aquí sale gratis.",
@@ -154,11 +154,11 @@ export const guides: Record<Card.Kind, Guide> = {
   },
   GreenArrows: {
     detail:
-      "Cada carta paga una sola vez por activación: a precio 1, enderezar dos pide congelar 3. Una carta que ya estaba congelada puede pagar, pero no enderezarse. En el último turno, congelar no te quita nada después.",
+      "Vale congelar cualquiera: girada, enderezada, ya congelada, la propia Semilla o las que enderezas. Cada carta paga una sola vez por activación: a precio 1, enderezar dos pide congelar 3. Una carta que ya estaba congelada puede pagar, pero no enderezarse. En el último turno, congelar no te quita nada después.",
     group: "Straightening",
     partners: ["Igloo", "Moon", "Eye"],
     reason:
-      "Iglú suma por cada carta que congelas, Luna las libera y Ojo de pie sigue sumando con hielo.",
+      "Iglú suma por cada carta que congelas, Luna las libera y Ojo enderezado sigue sumando con hielo.",
   },
   Key: {
     detail:
@@ -170,11 +170,11 @@ export const guides: Record<Card.Kind, Guide> = {
   },
   Mouth: {
     detail:
-      "Con el precio en 1 o en 2 quita una carta; en 3, dos. No puede quitar la que endereza. El precio sube 1, como siempre.",
+      "Con el precio en 1 o en 2 descarta una carta; en 3, dos. Puede ser la propia Boca, pero no la que endereza. El precio sube 1, como siempre.",
     group: "Straightening",
     partners: ["Butterfly", "Spark", "Lightning"],
     reason:
-      "puedes pagar con una efímera ya usada, y Rayo cuenta las giradas aunque las quites.",
+      "puedes pagar con una efímera ya usada, y Rayo cuenta las giradas aunque las descartes.",
   },
   Wave: {
     detail:
@@ -186,77 +186,77 @@ export const guides: Record<Card.Kind, Guide> = {
   },
   Spring: {
     detail:
-      "Los 4 llegan al levantarlo, aunque después no lo gires. Con Cereza esperando son 8, y el ×2 se gasta ahí.",
+      "Los 4 llegan al enderezarlo, también gratis, aunque después no lo gires. Llegar enderezado a la mesa no cuenta. Con Cereza esperando son 8, y el ×2 se gasta ahí.",
     group: "Returning",
     partners: ["Arch", "RedArrows", "Key"],
     reason: "cada vez que lo levantan son 4 puntos, y 2 más si lo giras.",
   },
   Top: {
     detail:
-      "Levántala antes de girar las demás: cuenta las que están de pie al final de la jugada, también congeladas o efímeras, el Yoyó que se levanta detrás y la otra que enderece Llama. Con tres llega al máximo.",
+      "Levántala antes de girar las demás: cuenta las que están enderezadas al final de la jugada, también congeladas o efímeras, el Yoyó que se levanta detrás y la otra que enderece Llama. Con tres llega al máximo. Suma también si la enderezas gratis, pero no por llegar enderezada a la mesa.",
     group: "Returning",
     partners: ["RedArrows", "Eye", "Heron"],
     reason:
-      "Llama la levanta mientras Ojo y Garza, que quieren seguir de pie, la hacen valer más.",
+      "Llama la levanta mientras Ojo y Garza, que quieren seguir enderezados, la hacen valer más.",
   },
   Cloud: {
     detail:
-      "Cada pago sube el precio. La carta que robas es la que iba a llegar en un turno siguiente. No se puede con la mesa llena o el mazo vacío.",
+      "Puedes pagar las veces que quieras, aunque esté girada o congelada. Cada pago sube el precio. La carta que robas es la que iba a llegar en un turno siguiente. No se puede con la mesa llena o el mazo vacío.",
     group: "Moving",
     partners: ["Sun", "Mountain", "Scales"],
     reason:
-      "una carta más de pie para Sol y Montaña, y un pago que deja a Balanza en precio 2.",
+      "una carta más, y enderezada, para Sol y Montaña, y un pago que deja a Balanza en precio 2.",
   },
   Rain: {
     detail:
-      "Llegan giradas, así que no hacen nada hasta enderezarlas. Gastas cartas de los turnos siguientes. Rayo y Farol no las cuentan.",
+      "Llegan giradas, así que no hacen nada hasta enderezarlas. Gastas cartas de los turnos siguientes. Rayo y Farol no las cuentan. Si solo cabe o queda una carta, robas una; si no hay ninguna, sumas igual.",
     group: "Moving",
     partners: ["Flower", "Sun", "RedArrows"],
     reason: "Flor y Sol las cuentan al momento, y Llama las pone en uso.",
   },
   Bubble: {
     detail:
-      "Gírala pronto: las que trae solo duran este turno. Con el mazo vacío no se puede girar.",
+      "Gírala pronto: las que trae solo duran este turno. Se va primero y deja libre su hueco. Si solo cabe o queda una carta, robas una. Con el mazo vacío no se puede girar.",
     group: "Moving",
     partners: ["Mountain", "Lightning", "Heron"],
     reason:
-      "dos cartas más de pie para Montaña y Garza, o para girarlas antes de Rayo.",
+      "dos cartas enderezadas más para Montaña y Garza, o para girarlas antes de Rayo.",
   },
   Spark: {
     detail:
-      "Gírala antes de traer otras efímeras para no perder el +2. Con la mesa llena no se puede girar.",
+      "Gírala antes de traer otras efímeras para no perder el +2. La Estrella no sale del mazo y llega enderezada. Con la mesa llena no se puede girar.",
     group: "Moving",
     partners: ["Lightning", "Broom", "Mouth"],
     reason:
-      "son dos cartas giradas para Rayo, y la Estrella ya usada sirve para quitarla.",
+      "son dos cartas giradas para Rayo, y la Estrella ya usada es buena para descartarla.",
   },
   Butterfly: {
     detail:
-      "Puede copiar una carta girada o congelada: el clon llega de pie y sin hielo. No copia otra Mariposa, y con la mesa llena no hace nada.",
+      "Puede copiar una carta girada o congelada: la copia llega enderezada y sin hielo. No copia otra Mariposa, y con la mesa llena no hace nada.",
     group: "Moving",
     partners: ["Cherry", "Eye", "Lightning"],
     reason:
-      "otra Cereza llega a ×4, un clon de Ojo de pie suma 3 antes de irse y el de Rayo es un segundo remate.",
+      "otra Cereza llega a ×4, una copia de Ojo enderezada suma 3 antes de irse y la de Rayo es un segundo remate.",
   },
   Broom: {
     detail:
-      "Quita una que ya hayas usado. Además deja sitio en la mesa para otra carta.",
+      "Descarta una que ya hayas usado, aunque esté congelada o sea efímera. Además deja sitio en la mesa para otra. Si no hay otra girada, puedes girar Escoba, pero no suma.",
     group: "Moving",
     partners: ["Spark", "Butterfly", "Rain"],
     reason:
-      "las efímeras se iban a ir igual, y Lluvia trae giradas que puedes quitar.",
+      "las efímeras se iban a ir igual, y Lluvia trae giradas que puedes descartar.",
   },
   Spider: {
     detail:
-      "Si congelas una carta de pie, no podrás girarla ni este turno ni el siguiente. También puedes girar Araña sin elegir a nadie, pero entonces no suma.",
+      "Vale cualquier otra carta, también una ya congelada. Si está enderezada, no podrás girarla ni este turno ni el siguiente. Si Araña está sola, suma igual. También puedes girarla sin elegir a nadie, pero entonces no suma.",
     group: "Ice",
     partners: ["Igloo", "Moon", "Eye"],
     reason:
-      "Iglú suma 4 más, Luna libera la carta y Ojo de pie sigue sumando con hielo.",
+      "Iglú suma 4 más, Luna libera la carta y Ojo enderezado sigue sumando con hielo.",
   },
   Moon: {
     detail:
-      "Cuenta el hielo de todas, giradas y de pie. Cereza dobla la suma entera. Muelle y Peonza no cobran al descongelarse.",
+      "Cuenta el hielo de todas, giradas y enderezadas, y cada una se queda como estaba. Cereza dobla la suma entera. Muelle y Peonza no cobran al descongelarse.",
     group: "Ice",
     partners: ["GreenArrows", "Spider", "Igloo"],
     reason:
@@ -264,7 +264,7 @@ export const guides: Record<Card.Kind, Guide> = {
   },
   Bell: {
     detail:
-      "Cuenta todas las formas de enderezar: pagando, con Arco, Ola y Yoyó. Llegar de pie a la mesa no cuenta.",
+      "Cuenta todas las formas de enderezar: pagando, con Arco, Ola y Yoyó. Llegar enderezada a la mesa no cuenta. Suma igual si Campana está girada.",
     group: "Passive",
     partners: ["Yoyo", "RedArrows", "Wave"],
     reason:
@@ -272,14 +272,14 @@ export const guides: Record<Card.Kind, Guide> = {
   },
   Lantern: {
     detail:
-      "Gírala la última: girada deja de sumar por las demás. Vale cómo queda al final de la jugada: si Llama lo levanta, suma por el giro de Llama. Cuenta la carta que gira Viento, pero no las que llegan giradas con Lluvia.",
+      "Gíralo el último: girado deja de sumar por las demás. Vale cómo queda al final de la jugada: si Llama lo levanta, suma por el giro de Llama. Cuenta la carta que gira Viento, pero no las que llegan giradas con Lluvia.",
     group: "Passive",
     partners: ["Wind", "RedArrows", "Arch"],
     reason: "Viento son dos giros, y Llama y Arco permiten girar más cartas.",
   },
   Yoyo: {
     detail:
-      "Tampoco sube el precio. Gíralo antes de enderezar otra carta, o no habrá nada que levantar. Se pone de pie antes de cobrar, así que Peonza lo cuenta.",
+      "Ni paga el precio ni lo sube, y congelado no se endereza. Gíralo antes de enderezar otra carta, o no habrá nada que levantar. Se endereza antes de cobrar, así que Peonza lo cuenta.",
     group: "Passive",
     partners: ["Arch", "Wave", "Bell"],
     reason:
@@ -287,7 +287,7 @@ export const guides: Record<Card.Kind, Guide> = {
   },
   Igloo: {
     detail:
-      "Funciona igual de pie que girado. Si se congela él mismo, no suma por eso.",
+      "Funciona igual enderezado que girado. Volver a congelar una carta ya congelada no suma. Si se congela él mismo, no suma por eso.",
     group: "Passive",
     partners: ["GreenArrows", "Spider", "Moon"],
     reason:
@@ -299,17 +299,17 @@ export const guides: Record<Card.Kind, Guide> = {
 type CardGlyph = Exclude<Glyph, "Lock" | "Pile">;
 
 export const signs: Record<CardGlyph, string> = {
-  Turn: "Tumbar una carta de pie para usarla. Se queda girada hasta que algo la enderece.",
+  Turn: "Usar una carta enderezada. Se queda girada hasta que algo la enderece.",
   Straighten:
-    "Ponerla otra vez de pie, para volver a usarla. Desde el turno 2, una es gratis al empezar.",
+    "Ponerla otra vez recta, para volver a usarla. Desde el turno 2, una es gratis al empezar.",
   Upright: "Sin girar. Así llegan casi todas.",
   Freeze:
     "Hielo: la carta no se gira ni se endereza hasta que acabe el turno siguiente. Luna lo quita.",
   Ephemeral:
-    "Efímera: se va al final del turno, después de sumar. Mientras está, ocupa sitio.",
+    "Se descarta al final del turno, después de sumar. Mientras está, ocupa sitio.",
   Purse: "Pagar con puntos de la ronda.",
-  Place: "Poner en la mesa la primera carta del mazo, de pie.",
+  Place: "Poner en la mesa la primera carta del mazo, enderezada.",
   PlaceTurned: "Lo mismo, pero llega girada y sin activarse.",
-  Remove: "Fuera de la mesa hasta la ronda siguiente.",
-  Clone: "Poner una copia efímera, de pie.",
+  Remove: "Fuera de la mesa hasta la ronda siguiente. Las efímeras no vuelven.",
+  Clone: "Poner una copia efímera, enderezada.",
 };

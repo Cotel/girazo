@@ -88,10 +88,10 @@ export const tally = ({ tallies }: Catalog, reason: Tally.Reason) =>
     Thawed: ({ amount }) => tallies.thawed(amount),
     Froze: ({ amount }) => tallies.froze(amount),
     TiltedBefore: ({ amount }) => tallies.tiltedBefore(amount),
-    StillTapped: () => tallies.stillTapped,
+    StillTapped: ({ kind }) => tallies.stillTapped(kind),
     StoodUp: ({ amount }) => tallies.stoodUp(amount),
     Untapped: () => tallies.untapped,
-    StillUpright: () => tallies.stillUpright,
+    StillUpright: ({ kind }) => tallies.stillUpright(kind),
     Tilted: ({ amount }) => tallies.tilted(amount),
     Upright: ({ amount }) => tallies.upright(amount),
   });

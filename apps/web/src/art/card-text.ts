@@ -28,11 +28,7 @@ export interface Face {
 }
 
 /** One activation in the viewer: what it costs and what it does. */
-export interface Clause {
-  readonly cost: readonly Piece.Piece[];
-  readonly effect: string;
-  /** The cost and the effect as sentences, to be read aloud. */
-  readonly spoken: string;
+export interface Clause extends English.Wording {
   /** How many it straightens, if you have to choose them. */
   readonly maybeAmount: Option.Option<number>;
   readonly maybeObstacle: Option.Option<Activation.Obstacle>;
@@ -286,44 +282,54 @@ export const face = (
         ),
       };
 
-const choiceClause = ({
-  amount,
-  maybeObstacle,
-  means,
-  prize,
-  total,
-}: Activation.Choice): Clause => ({
-  ...cards.choices[means]({ amount, prize, total }),
-  maybeAmount: Option.some(amount),
-  maybeObstacle,
-});
+const choiceClause =
+  (kind: Card.Kind) =>
+  (
+    { amount, maybeObstacle, means, prize, total }: Activation.Choice,
+    index: number
+  ): Clause => ({
+    ...cards.choices[means]({
+      amount,
+      isSecond: index > 0,
+      name: cards.names[kind],
+      prize,
+      total,
+    }),
+    maybeAmount: Option.some(amount),
+    maybeObstacle,
+  });
 
 const soloClause = (
-  wording: English.Wording,
+  { cost, effect }: English.Wording,
   maybeObstacle: Clause["maybeObstacle"] = Option.none()
-): Clause => ({ ...wording, maybeAmount: Option.none(), maybeObstacle });
+): Clause => ({ cost, effect, maybeAmount: Option.none(), maybeObstacle });
 
-const soloClauses: Partial<
-  Record<Card.Kind, (terms: Activation.Terms) => readonly Clause[]>
-> = {
-  Bubble: ({ maybeObstacle }) => [soloClause(cards.bubble, maybeObstacle)],
-  Cloud: ({ maybeObstacle, price }) => [
-    soloClause(cards.cloudTilt),
-    soloClause(cards.cloudDraw(price), maybeObstacle),
-  ],
-  Lightning: (terms) =>
-    Round.hasLocks(terms) ? [soloClause(cards.lightning)] : [],
-  Rain: () => [soloClause(cards.rain)],
-  Spark: ({ maybeObstacle }) => [soloClause(cards.spark, maybeObstacle)],
-  Wave: ({ maybeObstacle, price }) => [
-    soloClause(cards.waveTilt),
-    soloClause(cards.waveStraighten(price), maybeObstacle),
-  ],
+/** What the cards that can also be paid do for it. */
+const paidUses: Partial<Record<Card.Kind, (price: number) => English.Wording>> =
+  {
+    Cloud: cards.cloudDraw,
+    Wave: cards.waveStraighten,
+  };
+
+const soloClauses = (
+  kind: Card.Kind,
+  terms: Activation.Terms
+): readonly Clause[] => {
+  const tilt = CardWords.of(Catalogs.words, kind, terms);
+  const paidUse = paidUses[kind];
+
+  // What is missing stops the use that is paid for, if there is one.
+  return paidUse === undefined
+    ? [soloClause(tilt, terms.maybeObstacle)]
+    : [soloClause(tilt), soloClause(paidUse(terms.price), terms.maybeObstacle)];
 };
 
-/** The activations of a card that does more than score when tilted. */
+/** Every way to use a card, each in a sentence. */
 export const clauses = (
   kind: Card.Kind,
   terms: Activation.Terms
 ): readonly Clause[] =>
-  soloClauses[kind]?.(terms) ?? Array.map(terms.choices, choiceClause);
+  Array.match(terms.choices, {
+    onEmpty: () => soloClauses(kind, terms),
+    onNonEmpty: Array.map(choiceClause(kind)),
+  });

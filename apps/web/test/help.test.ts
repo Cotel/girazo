@@ -65,7 +65,7 @@ describe("help", () => {
       );
       assert.include(
         inSpanish.rules,
-        "Las cartas efímeras se van al final del turno, después de sumar: los clones de Mariposa, la Estrella de Chispa y las que roba Pompa. Mientras están, ocupan sitio."
+        "Las cartas efímeras se descartan al final del turno, después de sumar: las copias de Mariposa, la Estrella de Chispa y las que roba Pompa. Mientras están, ocupan sitio."
       );
       assert.include(
         inSpanish.rules,
