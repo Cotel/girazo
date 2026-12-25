@@ -43,7 +43,7 @@ bun run dev
 | `apps/api` | Receives the recorded games and keeps them in a Cloudflare D1 database. |
 | `alchemy.run.ts` | Puts the site and the API together in one Cloudflare Worker and publishes it with Alchemy. |
 
-A game stores `{ seed, moves, rewardCount }` and a separate flag for giving up. Games saved without `rewardCount` keep the original 12 rewards. New games draw from 30: every card but Eye and Star. They also carry `removalPricing`, because removing a card used to cost 20 every time and the games dealt then keep that price, and `starterCount`, the size of the first deck: games without it started with 8 cards and keep the Cherry of then. All the luck is cast from the seed at the start, and the table is what you get by replaying the moves. Saving, reloading and undoing all work that way.
+A game stores `{ seed, moves, rewardCount }` and a separate flag for giving up. Games saved without `rewardCount` keep the original 12 rewards. New games draw from 30: every card but Eye and Star. They also carry `removalPricing`, because removing a card used to cost 20 every time and the games dealt then keep that price, and `starterCount`, the size of the first deck: games without it started with 8 cards and keep the Cherry of then. `topCounts` says that Top counts itself: games without it keep the Top that only counted the others. All the luck is cast from the seed at the start, and the table is what you get by replaying the moves. Saving, reloading and undoing all work that way.
 
 PixiJS only draws. Every card has a transparent HTML button on top, so mouse, touch, keyboard and screen readers share one way in.
 

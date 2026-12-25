@@ -232,50 +232,54 @@ const topIn = (edition: Round.Edition) =>
     aim(0),
   ]).points;
 
-describe("Top", () => {
-  it("scores 2 for each other upright card when straightened, up to 6", () => {
-    const freed = (others: number) =>
-      playAll(turned(tableOf(["Top", ...stars(others)]), 0), [end, free(0)])
-        .points;
+const freedWith = (edition: Round.Edition) =>
+  Array.map([[], stars(1), stars(2), stars(3), stars(5)], (others) => {
+    const table = tableOf(["Top", ...others], { edition });
 
-    assert.deepStrictEqual(
-      Array.map([1, 2, 3, 5], (others) => freed(others)),
-      [2, 4, 6, 6]
-    );
-    assert.strictEqual(
-      playAll(turned(tableOf(["Top"]), 0), [end, free(0)]).points,
-      0
-    );
+    return playAll(turned(table, 0), [end, free(0)]).points;
   });
 
-  it("scores double after Cherry, and spends it", () => {
-    const round = playAll(tableOf(["Top", "Cherry", "Arch", "Star"]), [
-      turn(0),
-      turn(1),
-      turn(2),
-      aim(0),
-    ]);
+describe("Top", () => {
+  it("scores 2 for each upright card and itself when straightened, up to 6", () => {
+    assert.deepStrictEqual(freedWith("Current"), [2, 4, 6, 6, 6]);
+  });
 
-    assert.strictEqual(round.points, 2 + 2 * 2);
-    assert.strictEqual(round.multiplier, 1);
+  it("does not count itself in the games dealt before it did", () => {
+    assert.deepStrictEqual(freedWith("BeforeTopItself"), [0, 2, 4, 6, 6]);
+  });
+
+  it("scores as many times as Cherry says, and spends it", () => {
+    for (const multiplier of [2, 4]) {
+      const round = playAll(
+        turned(tableOf(["Top", "Arch", "Star"], { multiplier }), 0),
+        [turn(1), aim(0)]
+      );
+
+      assert.strictEqual(round.points, multiplier * (2 + 2));
+      assert.strictEqual(round.multiplier, 1);
+    }
   });
 
   it("counts the Yoyo that has just followed it", () => {
-    assert.strictEqual(topIn("Current"), 2 + 2 + 2);
+    assert.strictEqual(topIn("Current"), 2 + 2 + 2 * 2);
+    assert.strictEqual(topIn("BeforeTopItself"), 2 + 2 + 2);
     assert.strictEqual(topIn("BeforeReturns"), 2 + 2);
   });
 
   it("counts frozen and ephemeral cards, but does not score by arriving", () => {
-    const round = playAll(tableOf(["Top", "Butterfly", "GreenArrows"]), [
+    const tilted = playAll(tableOf(["Top", "Butterfly", "GreenArrows"]), [
       turn(1),
       aim(0),
       turn(0),
       turn(2),
-      straighten(0, [3]),
-      stop,
     ]);
 
-    assert.strictEqual(round.points, 2 + 2);
+    const frozenClone = playAll(tilted, [straighten(0, [3]), stop]);
+    const frozenItself = playAll(tilted, [straighten(0, [0]), stop]);
+
+    assert.strictEqual(tilted.points, 2);
+    assert.strictEqual(frozenClone.points, 2 + 2 * 2);
+    assert.strictEqual(frozenItself.points, 2 + 2 * 2);
   });
 });
 

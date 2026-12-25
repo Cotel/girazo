@@ -135,7 +135,7 @@ const captions: Record<Card.Kind, readonly (readonly Piece[])[]> = {
   Spark: [line`+2 si no había ${sign("Ephemeral")}`],
   Top: [
     line`Al ${sign("Straighten")} +2 por`,
-    line`otra ${sign("Upright")}, máx. 6`,
+    line`cada ${sign("Upright")}, máx. 6`,
   ],
   Trident: [line`Acaba girado`, line`a precio 3: +5`],
   Bell: [line`Al ${sign("Straighten")} otra +1`],
@@ -199,10 +199,21 @@ const notes: Partial<Record<Card.Kind, string>> = {
   Key: "Si pagas 3 o más, suma 5.",
   Lantern: "Mientras está enderezado, suma 1 cada vez que giras otra carta.",
   Spring: "Al enderezarse, suma 4.",
-  Top: "Al enderezarse, suma 2 por cada otra carta que esté enderezada, hasta 6.",
+  Top: "Al enderezarse, suma 2 por cada carta enderezada, contando Peonza, hasta 6.",
   Trident: "Si acaba un turno girado y el precio es 3, suma 5.",
   Wind: "Si acaba un turno girado, suma 1.",
   Yoyo: "Cuando enderezas otra carta, Yoyó también se endereza.",
+};
+
+/** What changes in the games where Top did not count itself. */
+const beforeTopItself: Partial<Record<Card.Kind, Partial<CardWords>>> = {
+  Top: {
+    caption: [
+      line`Al ${sign("Straighten")} +2 por`,
+      line`otra ${sign("Upright")}, máx. 6`,
+    ],
+    note: "Al enderezarse, suma 2 por cada otra carta que esté enderezada, hasta 6.",
+  },
 };
 
 /**
@@ -447,6 +458,7 @@ export const es: Catalog = {
   cards: {
     flowerGain: "+1/girada",
     beforeReturns,
+    beforeTopItself,
     captions,
     cherryGain: "próxima ×2",
     choices,

@@ -5,7 +5,7 @@ import { Array, Schema } from "effect";
 
 export const path = "/api/games";
 export const maxBytes = 48 * 1024;
-export const edition = 5;
+export const edition = 6;
 
 export const SaveSchema = Schema.Struct({
   game: Game.GameSchema,

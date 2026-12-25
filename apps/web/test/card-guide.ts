@@ -193,7 +193,7 @@ export const guides: Record<Card.Kind, Guide> = {
   },
   Top: {
     detail:
-      "Levántala antes de girar las demás: cuenta las que están enderezadas al final de la jugada, también congeladas o efímeras, el Yoyó que se levanta detrás y la otra que enderece Llama. Con tres llega al máximo. Suma también si la enderezas gratis, pero no por llegar enderezada a la mesa.",
+      "Levántala antes de girar las demás: se cuenta a sí misma y a las que están enderezadas al final de la jugada, también congeladas o efímeras, el Yoyó que se levanta detrás y la otra que enderece Llama. Con dos compañeras llega al máximo. Suma también si la enderezas gratis, pero no por llegar enderezada a la mesa.",
     group: "Returning",
     partners: ["RedArrows", "Eye", "Heron"],
     reason:

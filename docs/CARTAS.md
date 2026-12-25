@@ -39,7 +39,7 @@ Los costes son los del principio del turno, con el precio en 1. «Inicial» dice
 | <img src="cartas/boca.svg" width="44" alt="Boca"> | [Boca](#boca) | <img src="cartas/girar.svg" width="24" alt="girar">, 1 <img src="cartas/quitar.svg" width="24" alt="descartar">: <img src="cartas/enderezar.svg" width="24" alt="enderezar"> 1<br>+4 puntos | [Enderezar otras](#enderezar-otras) | Ofertas |
 | <img src="cartas/ola.svg" width="44" alt="Ola"> | [Ola](#ola) | <img src="cartas/girar.svg" width="24" alt="girar">: +2<br><img src="cartas/enderezar.svg" width="24" alt="enderezar">, 1 <img src="cartas/moneda.svg" width="24" alt="puntos">: +1 | [Sumar al enderezarse](#sumar-al-enderezarse) | Ofertas |
 | <img src="cartas/muelle.svg" width="44" alt="Muelle"> | [Muelle](#muelle) | <img src="cartas/girar.svg" width="24" alt="girar">: +2<br>Al <img src="cartas/enderezar.svg" width="24" alt="enderezar"> +4 | [Sumar al enderezarse](#sumar-al-enderezarse) | Ofertas |
-| <img src="cartas/peonza.svg" width="44" alt="Peonza"> | [Peonza](#peonza) | <img src="cartas/girar.svg" width="24" alt="girar">: +2<br>Al <img src="cartas/enderezar.svg" width="24" alt="enderezar"> +2 por otra <img src="cartas/de-pie.svg" width="24" alt="enderezada">, máx. 6 | [Sumar al enderezarse](#sumar-al-enderezarse) | Ofertas |
+| <img src="cartas/peonza.svg" width="44" alt="Peonza"> | [Peonza](#peonza) | <img src="cartas/girar.svg" width="24" alt="girar">: +2<br>Al <img src="cartas/enderezar.svg" width="24" alt="enderezar"> +2 por cada <img src="cartas/de-pie.svg" width="24" alt="enderezada">, máx. 6 | [Sumar al enderezarse](#sumar-al-enderezarse) | Ofertas |
 | <img src="cartas/nube.svg" width="44" alt="Nube"> | [Nube](#nube) | <img src="cartas/girar.svg" width="24" alt="girar">: +1<br>1 <img src="cartas/moneda.svg" width="24" alt="puntos">: <img src="cartas/poner.svg" width="24" alt="robar"> 1 | [Traer y descartar cartas](#traer-y-descartar-cartas) | Ofertas |
 | <img src="cartas/lluvia.svg" width="44" alt="Lluvia"> | [Lluvia](#lluvia) | <img src="cartas/girar.svg" width="24" alt="girar">: <img src="cartas/poner-girada.svg" width="24" alt="robar girada"> 2, +1<br>del mazo | [Traer y descartar cartas](#traer-y-descartar-cartas) | Ofertas |
 | <img src="cartas/pompa.svg" width="44" alt="Pompa"> | [Pompa](#pompa) | <img src="cartas/girar.svg" width="24" alt="girar">, <img src="cartas/quitar.svg" width="24" alt="descartar">: <img src="cartas/poner.svg" width="24" alt="robar"> 2 <img src="cartas/reloj.svg" width="24" alt="efímera"><br>descarta esta | [Traer y descartar cartas](#traer-y-descartar-cartas) | Ofertas |
@@ -263,9 +263,9 @@ Dan puntos al enderezarse ellas mismas. Los cobras al final de la jugada, cuando
 
 <img src="cartas/peonza.svg" width="72" alt="Peonza">
 
-**Ofertas.** Gira Peonza: suma 2 puntos. Al enderezarse, suma 2 por cada otra carta que esté enderezada, hasta 6.
+**Ofertas.** Gira Peonza: suma 2 puntos. Al enderezarse, suma 2 por cada carta enderezada, contando Peonza, hasta 6.
 
-- Levántala antes de girar las demás: cuenta las que están enderezadas al final de la jugada, también congeladas o efímeras, el Yoyó que se levanta detrás y la otra que enderece Llama. Con tres llega al máximo. Suma también si la enderezas gratis, pero no por llegar enderezada a la mesa.
+- Levántala antes de girar las demás: se cuenta a sí misma y a las que están enderezadas al final de la jugada, también congeladas o efímeras, el Yoyó que se levanta detrás y la otra que enderece Llama. Con dos compañeras llega al máximo. Suma también si la enderezas gratis, pero no por llegar enderezada a la mesa.
 - Combina con [Llama](#llama), [Ojo](#ojo) y [Garza](#garza): Llama la levanta mientras Ojo y Garza, que quieren seguir enderezados, la hacen valer más.
 
 ## Traer y descartar cartas

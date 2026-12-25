@@ -47,6 +47,7 @@ In the first two parts the other cards are Stars, and the cards that act on what
 - A card with an effect at one price between 4 and 8 is only seen by the random part. Add that price to `near` in `turn-scenes.ts`.
 - Editions older than `WithLocks`. No game plays new moves under them.
 - `BeforeReturns`, which the games dealt before `Current` still play. What is its own, `scoreAtOnce` and `scoreOldReturn`, also runs under `WithLocks`. It passed on its own when `Current` began to score at the end. To check it again, add it to `turn-ends.test.ts` for one run.
+- `BeforeTopItself`, which the games dealt before Top counted itself still play. Only Top differs, and it never scores more there than under `Current`. It passed on its own when `Current` began to count it, added to the four files for one run.
 - It says that a turn ends, not that it is short.
 
 ## When it fails

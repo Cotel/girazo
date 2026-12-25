@@ -513,7 +513,7 @@ export const dealt = (seed: number, hasLocks: boolean): Game.Game => {
     return game;
   }
 
-  const { removalPricing: _, starterCount: __, ...older } = game;
+  const { removalPricing: _, starterCount: __, topCounts: ___, ...older } = game;
 
   return { ...older, rewardCount: Card.rewardsBeforePassives.length };
 };

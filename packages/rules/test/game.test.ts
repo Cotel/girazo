@@ -531,11 +531,13 @@ describe("a saved game", () => {
 
   it.effect("a game that does not say its first deck keeps its 8 cards", () =>
     Effect.gen(function* firstDecks() {
-      const { starterCount: _, ...older } = Game.start(7);
+      const { starterCount: _, topCounts: __, ...older } = Game.start(7);
 
       const seen = yield* Effect.forEach(
         [
           older,
+          // Nobody was dealt this one: the mark of Top alone changes nothing.
+          { ...older, topCounts: "Itself" as const },
           Game.start(7),
           Game.start(7, Card.starterDeckWithFlower.length),
         ],
@@ -550,10 +552,23 @@ describe("a saved game", () => {
 
       assert.deepStrictEqual(seen, [
         ["BeforeReturns", Card.starterDeckWithFlower, shuffles],
+        ["BeforeReturns", Card.starterDeckWithFlower, shuffles],
         ["Current", Card.starterDeck, shuffles],
         ["Current", Card.starterDeckWithFlower, shuffles],
       ]);
     })
+  );
+
+  it.effect(
+    "a game that does not say what Top counts keeps the older one",
+    () =>
+      Effect.gen(function* olderTop() {
+        const { topCounts: _, ...older } = Game.start(7);
+        const fate = yield* Game.castFate(older);
+        const today = yield* Game.castFate(Game.start(7));
+
+        assert.deepStrictEqual(fate, { ...today, edition: "BeforeTopItself" });
+      })
   );
 
   it.effect.each([

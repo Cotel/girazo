@@ -568,10 +568,11 @@ describe("points for standing up, with Cherry waiting", () => {
       const [scored] = scoresIn(beats);
 
       assert.deepStrictEqual(scored?.tally.origins, [
+        { card: id(1), points: Round.TOP_POINTS },
         { card: id(2), points: Round.TOP_POINTS },
       ]);
       assert.strictEqual(scored?.multiplier, 2);
-      assert.strictEqual(scored?.points, 2 * Round.TOP_POINTS);
+      assert.strictEqual(scored?.points, 2 * 2 * Round.TOP_POINTS);
     })
   );
 
@@ -640,7 +641,7 @@ describe("points for standing up, with Cherry waiting", () => {
         ]),
         [
           [2, 2 * 4],
-          [2, 2 * 4],
+          [2, 2 * 6],
         ]
       );
 
@@ -687,9 +688,10 @@ describe("points for standing up, with Cherry waiting", () => {
       );
 
       assert.deepStrictEqual(scored?.tally.origins, [
+        { card: id(1), points: Round.TOP_POINTS },
         { card: id(3), points: Round.TOP_POINTS },
       ]);
-      assert.strictEqual(scored?.points, 2 * Round.TOP_POINTS);
+      assert.strictEqual(scored?.points, 2 * 2 * Round.TOP_POINTS);
     })
   );
 });

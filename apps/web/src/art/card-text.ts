@@ -215,7 +215,10 @@ const soloFaces: Record<SoloKind, (terms: Activation.Terms) => Face> = {
   Spiral: () => plainFace("Spiral", cards.spiralGain),
   Star: () => plainFace("Star", "+3"),
   Sun: () => plainFace("Sun", "+1"),
-  Top: () => plainFace("Top", "+2"),
+  Top: (terms) => ({
+    ...plainFace("Top", "+2"),
+    caption: captionOf("Top", terms),
+  }),
   Trident: () => plainFace("Trident", "+3"),
   Wave: ({ maybeObstacle, price }) => ({
     caption: [],

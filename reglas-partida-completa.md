@@ -36,6 +36,8 @@ Estado: aprobada por Miguel el 22 de diciembre de 2026. Falta construirla.
 
 **Los efectos se cobran al final de la jugada.** Lo decidió Miguel el 25 de diciembre de 2026: antes cada carta sumaba en cuanto se movía, y esos puntos podían pagar la siguiente. Ahora pagas todo, se mueven todas las cartas y al final cobran, mirando la mesa ya movida. Está en «Cuándo se cobra». Vale para las partidas nuevas; las ya empezadas acaban cobrando como antes. La curva no cambia. Las cifras medidas de este documento son de antes de este cambio.
 
+**Peonza se cuenta a sí misma.** Lo decidió Miguel el 25 de diciembre de 2026: antes sumaba 2 por cada otra carta enderezada, y sola no sumaba nada. Al enderezarse suma ahora 2 con ninguna compañera, 4 con una y 6 con dos o más; el máximo sigue en 6. Vale para las partidas nuevas; las ya empezadas acaban con su Peonza. La curva no cambia. Las cifras medidas de este documento son de antes de este cambio.
+
 **Una carta está girada o enderezada, y lo que se va de la mesa se descarta.** Son las palabras que eligió Miguel el 25 de diciembre de 2026 para todas las cartas. Enderezada es sin girar: así llegan casi todas. Una carta efímera se descarta al final del turno. «Quitar» queda para la tienda, donde la carta sale del mazo para siempre. Ninguna regla cambia.
 
 **El mazo inicial es de 7 cartas, sin Flor.** Lo decidió Miguel el 24 de diciembre de 2026: antes eran 8. Flor sigue en las ofertas. Vale para las partidas nuevas; las ya empezadas acaban con su mazo. La curva no cambia. Las cifras medidas de este documento son con el mazo de 8.
@@ -79,7 +81,7 @@ Las cinco ideas de Miguel están y las cinco funcionan. Un cambio y un aviso:
 | **Escoba** | ↷, descarta otra carta girada: +7 |
 | **Garza** | ↷: +4. Si acaba el turno enderezada, +1 por cada otra carta enderezada, y +5 si hay al menos una |
 | **Llave** | ↷, N💰: endereza otra y +2, o +5 si has pagado 3 o más |
-| **Peonza** | ↷: +2. Cada vez que se endereza, +2 por cada otra carta que esté enderezada, máximo +6 |
+| **Peonza** | ↷: +2. Cada vez que se endereza, +2 por cada carta enderezada, contando Peonza, máximo +6 |
 | **Pompa** | ↷, descarta esta: pon hasta 2 cartas del mazo, enderezadas y ⧗ |
 | **Tridente** | ↷: +3. Si acaba el turno girado y el precio es 3, +5 |
 
@@ -111,7 +113,7 @@ Las cinco ideas de Miguel están y las cinco funcionan. Un cambio y un aviso:
 - El orden en que eliges las cartas no cambia el resultado.
 - Lo que se suma al acabar el turno va aparte y no cambia.
 
-Tres ejemplos con Llama. Con 4 puntos, Ojo enderezado y Peonza y Yoyó girados: enderezas Peonza por 1, Yoyó se levanta detrás y Peonza cuenta dos cartas enderezadas. 4 − 1 + 4 = 7. Con 4 puntos, Ojo enderezado y dos Peonzas giradas: las enderezas por 3 y cada una cuenta a Ojo y a la otra. 4 − 3 + 4 + 4 = 9. Con 1 punto, Muelle y Estrella girados: solo puedes enderezar una. Con Muelle te quedas en 0 y sumas 4; si lo giras, 2 más. Son 6.
+Tres ejemplos con Llama. Con 4 puntos, Ojo enderezado y Peonza y Yoyó girados: enderezas Peonza por 1, Yoyó se levanta detrás y Peonza cuenta tres cartas enderezadas: Ojo, Yoyó y ella misma. 4 − 1 + 6 = 9. Con 4 puntos, Ojo enderezado y dos Peonzas giradas: las enderezas por 3 y cada una cuenta a Ojo, a la otra y a sí misma. 4 − 3 + 6 + 6 = 13. Con 1 punto, Muelle y Estrella girados: solo puedes enderezar una. Con Muelle te quedas en 0 y sumas 4; si lo giras, 2 más. Son 6.
 
 **Hielo.** Lo ponen Semilla (Brote) y Araña. Una carta congelada no se gira ni se endereza hasta que acabe el turno siguiente.
 
@@ -169,7 +171,7 @@ Si ya había un x2 esperando, lo sube a x4, y de ahí no pasa: da igual que sea 
 
 **Garza.** Los 5 puntos por acabar acompañada se suman una sola vez, haya una carta más enderezada o varias. Sola no suma nada al acabar.
 
-**Garza y Peonza.** Cuentan las cartas enderezadas aunque estén congeladas o sean efímeras. Peonza suma también al enderezarla gratis; llegar enderezada no cuenta. Peonza cuenta al final de la jugada: también el Yoyó que se levanta detrás y la otra carta que enderece Llama o Semilla, pero no la que se haya ido, como la que descarta Boca.
+**Garza y Peonza.** Cuentan las cartas enderezadas aunque estén congeladas o sean efímeras. Garza no se cuenta a sí misma; Peonza sí. Peonza suma también al enderezarla gratis; llegar enderezada no cuenta. Peonza cuenta al final de la jugada: también el Yoyó que se levanta detrás y la otra carta que enderece Llama o Semilla, pero no la que se haya ido, como la que descarta Boca.
 
 **Balanza y Tridente.** El precio tiene que ser justo 2 o justo 3. Tridente mira el precio al acabar el turno.
 
@@ -201,6 +203,12 @@ Las empezadas antes de quitar Flor del mazo inicial siguen así hasta el final. 
 - **Cereza.** Dobla la próxima carta que puntúe al girarse, y se gasta con ella. Lo que dan Muelle y Peonza al enderezarse ni se dobla ni gasta el x2.
 - **Garza.** No suma los 5 puntos por acabar acompañada.
 - **Yoyó.** Se levanta cuando la otra carta ya ha sumado: Peonza no cuenta el que la sigue.
+
+### Las partidas con la Peonza de antes
+
+Las empezadas antes de que Peonza se contara a sí misma siguen así hasta el final, también las del mazo de 8 y las que tienen candado. Todo lo demás es como en su versión.
+
+- **Peonza.** Suma 2 por cada otra carta enderezada, hasta 6: sola no suma nada, y para llegar al máximo necesita tres compañeras.
 
 ## 2. Cuánto pide cada ronda
 

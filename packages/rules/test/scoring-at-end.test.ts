@@ -81,7 +81,7 @@ describe("an activation pays, moves every card and then scores", () => {
 
     const after = carryOut(start, planOf([2]));
 
-    assert.strictEqual(Option.getOrThrow(after).points, 4 - 1 + 2 * 2);
+    assert.strictEqual(Option.getOrThrow(after).points, 4 - 1 + 3 * 2);
   });
 
   it("counts for each Top the other one that rises with it", () => {
@@ -92,7 +92,7 @@ describe("an activation pays, moves every card and then scores", () => {
 
     const after = carryOut(start, planOf([2, 3]));
 
-    assert.strictEqual(Option.getOrThrow(after).points, 4 - 3 + 4 + 4);
+    assert.strictEqual(Option.getOrThrow(after).points, 4 - 3 + 6 + 6);
   });
 
   it("does not pay for the second card with what the first one scores", () => {
@@ -187,7 +187,7 @@ describe("Cherry doubles the whole activation", () => {
     ]) {
       const after = Option.getOrThrow(carryOut(start, planOf(targets)));
 
-      assert.strictEqual(after.points, 10 - 3 + 2 * (4 + 4));
+      assert.strictEqual(after.points, 10 - 3 + 2 * (4 + 6));
       assert.strictEqual(after.multiplier, 1);
     }
   });

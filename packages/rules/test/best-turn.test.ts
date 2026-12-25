@@ -8,7 +8,7 @@ import { bestTurn } from "./best-turn.ts";
 const kinds = ["RedArrows", "Arch", "Top", "Lantern", "Yoyo"] as const;
 
 // Flame straightens Bow and Top one after the other, and Top only scores once
-// both are chosen: a search that forgets it halfway stops at 83.
+// both are chosen: a search that forgets it halfway falls short.
 describe("the best turn", () => {
   it("counts what the first card chosen is still to score", () => {
     const { best } = bestTurn({
@@ -19,6 +19,6 @@ describe("the best turn", () => {
       turn: Round.TURNS,
     });
 
-    assert.strictEqual(best, 92);
+    assert.strictEqual(best, 94);
   });
 });

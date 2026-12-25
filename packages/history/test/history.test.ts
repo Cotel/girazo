@@ -85,6 +85,7 @@ const oldQueues = [
   "girazo:outbox:2",
   "girazo:outbox:3",
   "girazo:outbox:4",
+  "girazo:outbox:5",
 ];
 
 type Send = Courier.Courier["Service"]["send"];
@@ -326,11 +327,15 @@ describe("game history", () => {
           verification: "Verified",
         } as const;
 
-        const { starterCount: _, ...dealtBeforeReturns } = game;
+        const { topCounts: _, ...dealtBeforeTop } = game;
+
+        const beforeTop = { ...row, game: dealtBeforeTop } as const;
+
+        const { starterCount: __, ...dealtBeforeReturns } = dealtBeforeTop;
 
         const beforeReturns = { ...row, game: dealtBeforeReturns } as const;
 
-        const { removalPricing: __, ...dealtAt20 } = dealtBeforeReturns;
+        const { removalPricing: ___, ...dealtAt20 } = dealtBeforeReturns;
 
         const beforeRising = { ...row, game: dealtAt20 } as const;
 
@@ -346,6 +351,7 @@ describe("game history", () => {
 
         const rows = [
           row,
+          beforeTop,
           beforeReturns,
           beforeRising,
           beforePassives,
@@ -366,11 +372,15 @@ describe("game history", () => {
           },
         ] as const;
 
-        const others = { legacy: 5, invalid: 1, otherEdition: 5 };
+        const others = { legacy: 5, invalid: 1, otherEdition: 6 };
 
-        assert.deepStrictEqual(Report.classify(rows, 5), {
+        assert.deepStrictEqual(Report.classify(rows, 6), {
           ...others,
           verified: [row],
+        });
+        assert.deepStrictEqual(Report.classify(rows, 5), {
+          ...others,
+          verified: [beforeTop],
         });
         assert.deepStrictEqual(Report.classify(rows, 4), {
           ...others,
@@ -400,6 +410,7 @@ describe("game history", () => {
 
       const mixed = [
         { ...over.game, starterCount: 8 },
+        { ...over.game, topCounts: "Itself" },
         withoutPricing,
       ] as const;
 
@@ -737,7 +748,7 @@ describe("game history", () => {
     })
   );
 
-  it.effect.each([2, 3, 4])(
+  it.effect.each([2, 3, 4, 5])(
     "verifies and continues what edition %i sent",
     (edition) =>
       Effect.gen(function* laterEditions() {
@@ -783,12 +794,15 @@ describe("game history", () => {
       })
   );
 
-  it.effect("tells how effects score by the first deck of the game", () =>
+  // The rules of today accept the moves of both too, and give other points.
+  it.effect.each([
+    { edition: 4, mark: { starterCount: 8 } },
+    { edition: 5, mark: { topCounts: "Itself" } },
+  ] as const)("tells how effects score by $mark", ({ edition, mark }) =>
     Effect.gen(function* scoringRules() {
-      const sent = yield* decodeSent(read("fixtures/edition-4.json"));
-      // The rules of today accept its moves too, and give other points.
+      const sent = yield* decodeSent(read(`fixtures/edition-${edition}.json`));
       const midTurn = Option.getOrThrow(Array.head(sent));
-      const game = { ...midTurn.game, starterCount: 8 } as const;
+      const game = { ...midTurn.game, ...mark };
       const fate = yield* Game.castFate(game);
       const results = Option.getOrThrow(Replay.reconstruct(fate, { game }));
       const marked = yield* Replay.verify({ ...midTurn, game });
@@ -841,11 +855,16 @@ describe("game history", () => {
       const second = yield* decodeSent(read("fixtures/edition-2.json"));
       const third = yield* decodeSent(read("fixtures/edition-3.json"));
       const fourth = yield* decodeSent(read("fixtures/edition-4.json"));
+
+      // With all of this one there would be more games than the queue keeps.
+      const [fifth] = yield* decodeSent(read("fixtures/edition-5.json"));
+
       const store = yield* storage;
       yield* store.set("girazo:outbox", JSON.stringify(first));
       yield* store.set("girazo:outbox:2", JSON.stringify(second));
       yield* store.set("girazo:outbox:3", JSON.stringify(third));
       yield* store.set("girazo:outbox:4", JSON.stringify(fourth));
+      yield* store.set("girazo:outbox:5", JSON.stringify([fifth]));
       const sent: Contract.Snapshot[] = [];
 
       const queue = yield* openOutbox(store, (item) =>
@@ -869,9 +888,15 @@ describe("game history", () => {
 
       const emptied = yield* Effect.forEach(oldQueues, store.get);
 
-      assert.deepStrictEqual(sent, [...first, ...second, ...third, ...fourth]);
-      assert.deepStrictEqual(adopted, ["[]", "[]", "[]", "[]"]);
-      assert.deepStrictEqual(emptied, ["[]", "[]", "[]", "[]"]);
+      assert.deepStrictEqual(sent, [
+        ...first,
+        ...second,
+        ...third,
+        ...fourth,
+        fifth,
+      ]);
+      assert.deepStrictEqual(adopted, Array.replicate("[]", oldQueues.length));
+      assert.deepStrictEqual(emptied, Array.replicate("[]", oldQueues.length));
     })
   );
 

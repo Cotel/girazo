@@ -1,0 +1,200 @@
+{
+  "game": {
+    "moves": [
+      {
+        "_tag": "Turn",
+        "card": 1
+      },
+      {
+        "_tag": "EndTurn"
+      },
+      {
+        "_tag": "StraightenFree",
+        "target": 1
+      },
+      {
+        "_tag": "Turn",
+        "card": 1
+      },
+      {
+        "_tag": "Turn",
+        "card": 2
+      },
+      {
+        "_tag": "Turn",
+        "card": 0
+      },
+      {
+        "_tag": "Straighten",
+        "payWith": [],
+        "target": 1
+      },
+      {
+        "_tag": "Straighten",
+        "payWith": [],
+        "target": 2
+      },
+      {
+        "_tag": "Turn",
+        "card": 1
+      },
+      {
+        "_tag": "EndTurn"
+      },
+      {
+        "_tag": "StraightenFree",
+        "target": 1
+      },
+      {
+        "_tag": "Turn",
+        "card": 1
+      },
+      {
+        "_tag": "EndTurn"
+      },
+      {
+        "_tag": "StraightenFree",
+        "target": 1
+      },
+      {
+        "_tag": "Turn",
+        "card": 1
+      },
+      {
+        "_tag": "Turn",
+        "card": 5
+      },
+      {
+        "_tag": "EndTurn"
+      },
+      {
+        "_tag": "AddCard",
+        "kind": "Top"
+      },
+      {
+        "_tag": "Turn",
+        "card": 1
+      },
+      {
+        "_tag": "Turn",
+        "card": 2
+      },
+      {
+        "_tag": "Aim",
+        "target": 1
+      },
+      {
+        "_tag": "Turn",
+        "card": 1
+      },
+      {
+        "_tag": "Turn",
+        "card": 0
+      },
+      {
+        "_tag": "Straighten",
+        "payWith": [],
+        "target": 1
+      },
+      {
+        "_tag": "Straighten",
+        "payWith": [],
+        "target": 2
+      },
+      {
+        "_tag": "Turn",
+        "card": 1
+      },
+      {
+        "_tag": "Turn",
+        "card": 2
+      },
+      {
+        "_tag": "Aim",
+        "target": 1
+      },
+      {
+        "_tag": "Turn",
+        "card": 1
+      },
+      {
+        "_tag": "EndTurn"
+      },
+      {
+        "_tag": "StraightenFree",
+        "target": 0
+      },
+      {
+        "_tag": "Turn",
+        "card": 0
+      },
+      {
+        "_tag": "Straighten",
+        "payWith": [],
+        "target": 1
+      },
+      {
+        "_tag": "Straighten",
+        "payWith": [],
+        "target": 2
+      },
+      {
+        "_tag": "Turn",
+        "card": 1
+      },
+      {
+        "_tag": "Turn",
+        "card": 2
+      },
+      {
+        "_tag": "Aim",
+        "target": 1
+      },
+      {
+        "_tag": "Turn",
+        "card": 3
+      },
+      {
+        "_tag": "Turn",
+        "card": 1
+      },
+      {
+        "_tag": "EndTurn"
+      },
+      {
+        "_tag": "StraightenFree",
+        "target": 0
+      },
+      {
+        "_tag": "Turn",
+        "card": 4
+      }
+    ],
+    "movesBeforeBubble": 0,
+    "movesBeforeLocks": 0,
+    "removalPricing": "Rising",
+    "rewardCount": 30,
+    "seed": 239,
+    "starterCount": 7
+  },
+  "before": {
+    "points": 17,
+    "table": [
+      "RedArrows",
+      "Star (tilted)",
+      "Arch (tilted)",
+      "Star (tilted)",
+      "Top (tilted)"
+    ]
+  },
+  "after": {
+    "points": 16,
+    "table": [
+      "RedArrows (tilted)",
+      "Star (tilted)",
+      "Arch (tilted)",
+      "Star",
+      "Top"
+    ]
+  }
+}

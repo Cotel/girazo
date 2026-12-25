@@ -23,8 +23,15 @@ const whichIn = (texts: Partial<Record<Card.Kind, string>>) =>
 
 /** Which texts are written, whatever they say. Functions are left out. */
 const outline = ({ cards, ...rest }: Catalog) => {
-  const { beforeReturns, captions, effects, notes, withLocks, ...others } =
-    cards;
+  const {
+    beforeReturns,
+    beforeTopItself,
+    captions,
+    effects,
+    notes,
+    withLocks,
+    ...others
+  } = cards;
 
   const partsIn = (older: typeof withLocks) =>
     Array.map(Card.KindSchema.literals, (kind) =>
@@ -37,6 +44,7 @@ const outline = ({ cards, ...rest }: Catalog) => {
   const texts = JSON.stringify({
     ...rest,
     beforeReturns: partsIn(beforeReturns),
+    beforeTopItself: partsIn(beforeTopItself),
     captions: Record.map(captions, isBare),
     effects: whichIn(effects),
     notes: whichIn(notes),

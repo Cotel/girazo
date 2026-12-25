@@ -29,11 +29,15 @@ export const of = (
     note: cards.notes[kind] ?? "",
   };
 
+  const beforeTopItself = Round.topCountsItself(rules)
+    ? undefined
+    : cards.beforeTopItself[kind];
+
   const beforeReturns = Round.scoresAtEnd(rules)
     ? undefined
     : cards.beforeReturns[kind];
 
   const withLocks = Round.hasLocks(rules) ? cards.withLocks[kind] : undefined;
 
-  return { ...today, ...beforeReturns, ...withLocks };
+  return { ...today, ...beforeTopItself, ...beforeReturns, ...withLocks };
 };

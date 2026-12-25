@@ -129,8 +129,8 @@ describe.each([
   );
 });
 
-/** A turn with Heron upright, as the published code left it. */
-const HeronTurnSchema = Schema.fromJsonString(
+/** The table before and after a play, as the published code left it. */
+const PlaySchema = Schema.fromJsonString(
   Schema.Struct({
     after: SeenSchema.mapFields(Struct.pick(["points", "table"])),
     before: SeenSchema.mapFields(Struct.pick(["points", "table"])),
@@ -138,32 +138,60 @@ const HeronTurnSchema = Schema.fromJsonString(
   })
 );
 
+const { EndTurn, Straighten, Turn } = Move.MoveSchema.cases;
+
+const id = (position: number) => Card.IdSchema.make(position);
+
+const lay = (session: Session.Session) =>
+  Struct.pick(seen(session), ["points", "table"]);
+
+const playOld = Effect.fnUntraced(function* playOld(
+  name: string,
+  moves: readonly Move.Move[]
+) {
+  const { after, before, game } = yield* Schema.decodeEffect(PlaySchema)(
+    FileSystem.readFileSync(
+      new URL(`fixtures/${name}.json`, import.meta.url),
+      "utf-8"
+    )
+  );
+
+  const opened = yield* Session.resume(Option.some({ game }));
+
+  const { session: played } = yield* Effect.fromOption(
+    Session.playAll(opened, moves)
+  );
+
+  assert.deepStrictEqual(lay(opened), before);
+  assert.deepStrictEqual(lay(played), after);
+
+  return { before, played };
+});
+
 describe("a game saved before Heron scored for company", () => {
   it.effect("adds only a point for each other upright card", () =>
-    Effect.gen(function* oldHeron() {
-      const { after, before, game } = yield* Schema.decodeEffect(
-        HeronTurnSchema
-      )(
-        FileSystem.readFileSync(
-          new URL("fixtures/game-with-old-heron.json", import.meta.url),
-          "utf-8"
-        )
+    playOld("game-with-old-heron", [EndTurn.make({})])
+  );
+});
+
+describe("a game saved before Top counted itself", () => {
+  it.effect("counts only the others, also after reloading and undoing", () =>
+    Effect.gen(function* oldTop() {
+      const { before, played } = yield* playOld("game-with-old-top", [
+        Turn.make({ card: id(0) }),
+        Straighten.make({ payWith: [], target: id(3) }),
+        Straighten.make({ payWith: [], target: id(4) }),
+      ]);
+
+      const reloaded = yield* Session.resume(
+        Option.some(Session.toSave(played))
       );
 
-      const opened = yield* Session.resume(Option.some({ game }));
+      const undone = yield* Effect.fromOption(Session.undo(reloaded));
 
-      const { session: ended } = yield* Effect.fromOption(
-        Session.playAll(opened, [Move.MoveSchema.cases.EndTurn.make({})])
-      );
-
-      for (const [session, expected] of [
-        [opened, before],
-        [ended, after],
-      ] as const) {
-        const { points, table } = seen(session);
-
-        assert.deepStrictEqual({ points, table }, expected);
-      }
+      assert.deepStrictEqual(lay(reloaded), lay(played));
+      assert.deepStrictEqual(lay(undone), before);
+      assert.strictEqual(undone.run.round.edition, "BeforeTopItself");
     })
   );
 });

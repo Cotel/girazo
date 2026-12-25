@@ -24,7 +24,7 @@ export const RowSchema = Schema.Union([
 
 export type Row = typeof RowSchema.Type;
 
-export const EditionSchema = Schema.Literals([1, 2, 3, 4, 5]);
+export const EditionSchema = Schema.Literals([1, 2, 3, 4, 5, 6]);
 
 export type Edition = typeof EditionSchema.Type;
 
@@ -32,13 +32,14 @@ export type Edition = typeof EditionSchema.Type;
 const latestEditionOf = ({
   removalPricing,
   starterCount,
+  topCounts,
 }: Game.Game): Option.Option<Edition> => {
-  if (starterCount === undefined) {
-    return Option.some(removalPricing === undefined ? 3 : 4);
+  if (starterCount === Card.starterDeck.length && removalPricing === "Rising") {
+    return Option.some(topCounts === undefined ? 5 : 6);
   }
 
-  return starterCount === Card.starterDeck.length && removalPricing === "Rising"
-    ? Option.some(5)
+  return starterCount === undefined && topCounts === undefined
+    ? Option.some(removalPricing === undefined ? 3 : 4)
     : Option.none();
 };
 

@@ -28,9 +28,9 @@ const rowsOf = (kind: Card.Kind, edition: Round.Edition) => {
   );
 };
 
-const heronCaption = (edition: Round.Edition) =>
+const captionOf = (kind: Card.Kind, edition: Round.Edition) =>
   Array.map(
-    CardText.face("Heron", Activation.printedTerms("Heron", { edition }), false)
+    CardText.face(kind, Activation.printedTerms(kind, { edition }), false)
       .caption,
     written
   );
@@ -78,14 +78,28 @@ describe("what is written on a card", () => {
   });
 
   it("tells Heron's five points for company only in new games", () => {
-    assert.deepStrictEqual(heronCaption("Current"), [
+    assert.deepStrictEqual(captionOf("Heron", "Current"), [
       "ends [Upright] with others",
       "+5, +1 per other",
     ]);
-    assert.deepStrictEqual(heronCaption("BeforeReturns"), [
+    assert.deepStrictEqual(captionOf("Heron", "BeforeReturns"), [
       "ends [Upright]",
       "+1 per other [Upright]",
     ]);
+  });
+
+  it("leaves Top out of its own count in the games dealt before", () => {
+    assert.deepStrictEqual(captionOf("Top", "Current"), [
+      "on [Straighten] +2 per",
+      "[Upright] card, max. 6",
+    ]);
+
+    for (const edition of ["BeforeTopItself", "BeforeReturns"] as const) {
+      assert.deepStrictEqual(captionOf("Top", edition), [
+        "on [Straighten] +2 per",
+        "other [Upright] , max. 6",
+      ]);
+    }
   });
 
   it("offers to choose a card to freeze, or to lock", () => {

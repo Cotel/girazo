@@ -50,6 +50,11 @@ export const GameSchema = Schema.Struct({
       Card.starterDeckWithFlower.length,
     ])
   ),
+  /**
+   * Missing from the games dealt while Top only counted other cards, which
+   * keep that Top until they end.
+   */
+  topCounts: Schema.optionalKey(Schema.Literal("Itself")),
 });
 
 export type Game = typeof GameSchema.Type;
@@ -65,6 +70,7 @@ export const start = (
   rewardCount: Card.RewardSchema.literals.length,
   seed,
   starterCount,
+  topCounts: "Itself",
 });
 
 const oldTrade = (rewards: readonly Card.Reward[]): Run.Trade => ({
@@ -77,6 +83,7 @@ const oldTrade = (rewards: readonly Card.Reward[]): Run.Trade => ({
 
 const starterOf = ({
   starterCount,
+  topCounts,
 }: Game): Pick<Run.Trade, "edition" | "starterDeck"> => {
   if (starterCount === undefined) {
     return {
@@ -86,7 +93,7 @@ const starterOf = ({
   }
 
   return {
-    edition: "Current",
+    edition: topCounts === undefined ? "BeforeTopItself" : "Current",
     starterDeck:
       starterCount === Card.starterDeck.length
         ? Card.starterDeck

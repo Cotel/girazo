@@ -71,12 +71,9 @@ const one = ({ id }: Card.Card) => ({ card: id, points: 1 });
 
 const two = ({ id }: Card.Card) => ({ card: id, points: 2 });
 
-const sumOfUpright = (
-  cards: readonly Card.Card[],
-  points: number
-): Pick<Tally, "maybeReason" | "origins"> => ({
+const sumOfUpright = (cards: readonly Card.Id[], points: number): Tally => ({
   maybeReason: Option.some(Reasons.Upright.make({ amount: cards.length })),
-  origins: Array.map(cards, ({ id }) => ({ card: id, points })),
+  origins: Array.map(cards, (card) => ({ card, points })),
 });
 
 /** One that has left the table is counted on the card that scores. */
@@ -154,7 +151,7 @@ const endTallies: Partial<
   Cherry: () => because(Reasons.StillTapped.make({ kind: "Cherry" })),
   Eye: () => because(Reasons.StillUpright.make({ kind: "Eye" })),
   Heron: (round, card) => {
-    const company = others(round, card, true);
+    const company = Array.map(others(round, card, true), ({ id }) => id);
     const counted = sumOfUpright(company, 1);
     const extra = Round.companyPoints(round);
 
@@ -193,10 +190,7 @@ export const atTurnEnd = (round: Round.Round, card: Card.Id) =>
 /** Why a card scores on being straightened. */
 export const onReturn = (round: Round.Round, card: Card.Id): Tally =>
   Option.exists(Round.findCard(round, card), ({ kind }) => kind === "Top")
-    ? sumOfUpright(
-        Array.take(others(round, card, true), Round.TOP_COUNT),
-        Round.TOP_POINTS
-      )
+    ? sumOfUpright(Round.countedByTop(round, card), Round.TOP_POINTS)
     : because(Reasons.Untapped.make({}));
 
 const reactionReasons: Record<Card.Watcher, (amount: number) => Reason> = {

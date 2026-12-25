@@ -1,0 +1,1576 @@
+[
+  {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "marked": false,
+    "revision": 46,
+    "game": {
+      "moves": [
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 0
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 1
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 5
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "AddCard",
+          "kind": "Top"
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 2
+        },
+        {
+          "_tag": "Aim",
+          "target": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 0
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 1
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 2
+        },
+        {
+          "_tag": "Aim",
+          "target": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 0
+        },
+        {
+          "_tag": "Turn",
+          "card": 0
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 1
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 2
+        },
+        {
+          "_tag": "Aim",
+          "target": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 3
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 0
+        },
+        {
+          "_tag": "Turn",
+          "card": 4
+        },
+        {
+          "_tag": "Turn",
+          "card": 0
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 3
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 4
+        }
+      ],
+      "movesBeforeBubble": 0,
+      "movesBeforeLocks": 0,
+      "removalPricing": "Rising",
+      "rewardCount": 30,
+      "seed": 239,
+      "starterCount": 7
+    },
+    "edition": 5,
+    "results": {
+      "ending": "Incomplete",
+      "rounds": [
+        {
+          "goal": 22,
+          "offer": ["Wind", "Bubble", "Top"],
+          "shop": {
+            "discarded": [],
+            "spent": 0
+          },
+          "surplus": 16,
+          "turns": [
+            {
+              "complete": true,
+              "points": 6,
+              "price": 1
+            },
+            {
+              "complete": true,
+              "points": 17,
+              "price": 3
+            },
+            {
+              "complete": true,
+              "points": 26,
+              "price": 1
+            },
+            {
+              "complete": true,
+              "points": 38,
+              "price": 1
+            }
+          ],
+          "added": "Top"
+        },
+        {
+          "goal": 26,
+          "offer": [],
+          "surplus": -10,
+          "turns": [
+            {
+              "complete": true,
+              "points": 9,
+              "price": 3
+            },
+            {
+              "complete": true,
+              "points": 15,
+              "price": 3
+            },
+            {
+              "complete": false,
+              "points": 16,
+              "price": 3
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "00000000-0000-4000-8000-000000000002",
+    "marked": false,
+    "revision": 56,
+    "game": {
+      "moves": [
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 0
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 1
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 5
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "AddCard",
+          "kind": "Top"
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 2
+        },
+        {
+          "_tag": "Aim",
+          "target": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 0
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 1
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 2
+        },
+        {
+          "_tag": "Aim",
+          "target": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 0
+        },
+        {
+          "_tag": "Turn",
+          "card": 0
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 1
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 2
+        },
+        {
+          "_tag": "Aim",
+          "target": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 3
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 0
+        },
+        {
+          "_tag": "Turn",
+          "card": 4
+        },
+        {
+          "_tag": "Turn",
+          "card": 0
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 3
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 4
+        },
+        {
+          "_tag": "Turn",
+          "card": 3
+        },
+        {
+          "_tag": "Turn",
+          "card": 4
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 0
+        },
+        {
+          "_tag": "Turn",
+          "card": 0
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 3
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 4
+        },
+        {
+          "_tag": "Turn",
+          "card": 3
+        },
+        {
+          "_tag": "Turn",
+          "card": 4
+        },
+        {
+          "_tag": "EndTurn"
+        }
+      ],
+      "movesBeforeBubble": 0,
+      "movesBeforeLocks": 0,
+      "removalPricing": "Rising",
+      "rewardCount": 30,
+      "seed": 239,
+      "starterCount": 7
+    },
+    "edition": 5,
+    "results": {
+      "ending": "Incomplete",
+      "rounds": [
+        {
+          "goal": 22,
+          "offer": ["Wind", "Bubble", "Top"],
+          "shop": {
+            "discarded": [],
+            "spent": 0
+          },
+          "surplus": 16,
+          "turns": [
+            {
+              "complete": true,
+              "points": 6,
+              "price": 1
+            },
+            {
+              "complete": true,
+              "points": 17,
+              "price": 3
+            },
+            {
+              "complete": true,
+              "points": 26,
+              "price": 1
+            },
+            {
+              "complete": true,
+              "points": 38,
+              "price": 1
+            }
+          ],
+          "added": "Top"
+        },
+        {
+          "goal": 26,
+          "offer": ["Top", "Yoyo", "Key"],
+          "shop": {
+            "discarded": [],
+            "spent": 0
+          },
+          "surplus": 4,
+          "turns": [
+            {
+              "complete": true,
+              "points": 9,
+              "price": 3
+            },
+            {
+              "complete": true,
+              "points": 15,
+              "price": 3
+            },
+            {
+              "complete": true,
+              "points": 21,
+              "price": 3
+            },
+            {
+              "complete": true,
+              "points": 30,
+              "price": 3
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "00000000-0000-4000-8000-000000000003",
+    "marked": false,
+    "revision": 187,
+    "game": {
+      "moves": [
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 0
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 1
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 5
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "AddCard",
+          "kind": "Top"
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 2
+        },
+        {
+          "_tag": "Aim",
+          "target": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 0
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 1
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 2
+        },
+        {
+          "_tag": "Aim",
+          "target": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 0
+        },
+        {
+          "_tag": "Turn",
+          "card": 0
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 1
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 2
+        },
+        {
+          "_tag": "Aim",
+          "target": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 3
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 0
+        },
+        {
+          "_tag": "Turn",
+          "card": 4
+        },
+        {
+          "_tag": "Turn",
+          "card": 0
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 3
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 4
+        },
+        {
+          "_tag": "Turn",
+          "card": 3
+        },
+        {
+          "_tag": "Turn",
+          "card": 4
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 0
+        },
+        {
+          "_tag": "Turn",
+          "card": 0
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 3
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 4
+        },
+        {
+          "_tag": "Turn",
+          "card": 3
+        },
+        {
+          "_tag": "Turn",
+          "card": 4
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "AddCard",
+          "kind": "Key"
+        },
+        {
+          "_tag": "Turn",
+          "card": 0
+        },
+        {
+          "_tag": "Turn",
+          "card": 2
+        },
+        {
+          "_tag": "Aim",
+          "target": 0
+        },
+        {
+          "_tag": "Turn",
+          "card": 0
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [2],
+          "target": 0
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 0
+        },
+        {
+          "_tag": "Turn",
+          "card": 3
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [0],
+          "target": 0
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [1, 2],
+          "target": 3
+        },
+        {
+          "_tag": "Turn",
+          "card": 3
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 3
+        },
+        {
+          "_tag": "Turn",
+          "card": 3
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 3
+        },
+        {
+          "_tag": "Turn",
+          "card": 4
+        },
+        {
+          "_tag": "Turn",
+          "card": 5
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "AddCard",
+          "kind": "Top"
+        },
+        {
+          "_tag": "Turn",
+          "card": 0
+        },
+        {
+          "_tag": "Turn",
+          "card": 2
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 3
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 0
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 0
+        },
+        {
+          "_tag": "Turn",
+          "card": 2
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 4
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 2
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 4
+        },
+        {
+          "_tag": "Turn",
+          "card": 4
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 5
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "AddCard",
+          "kind": "Spider"
+        },
+        {
+          "_tag": "Turn",
+          "card": 2
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 0
+        },
+        {
+          "_tag": "Turn",
+          "card": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 3
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [0],
+          "target": 0
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [1, 3],
+          "target": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 2
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 4
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 2
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 5
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 2
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "AddCard",
+          "kind": "Lightning"
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 0
+        },
+        {
+          "_tag": "Aim",
+          "target": 1
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 0
+        },
+        {
+          "_tag": "Turn",
+          "card": 3
+        },
+        {
+          "_tag": "Turn",
+          "card": 0
+        },
+        {
+          "_tag": "Aim",
+          "target": 3
+        },
+        {
+          "_tag": "Turn",
+          "card": 3
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 0
+        },
+        {
+          "_tag": "Turn",
+          "card": 4
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [0],
+          "target": 3
+        },
+        {
+          "_tag": "Turn",
+          "card": 3
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 3
+        },
+        {
+          "_tag": "Turn",
+          "card": 3
+        },
+        {
+          "_tag": "Turn",
+          "card": 5
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 3
+        },
+        {
+          "_tag": "Turn",
+          "card": 3
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "AddCard",
+          "kind": "Moon"
+        },
+        {
+          "_tag": "Turn",
+          "card": 2
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 3
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 2
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 3
+        },
+        {
+          "_tag": "Turn",
+          "card": 3
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 2
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 2
+        },
+        {
+          "_tag": "Turn",
+          "card": 5
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "AddCard",
+          "kind": "Key"
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 0
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 3
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 0
+        },
+        {
+          "_tag": "Turn",
+          "card": 0
+        },
+        {
+          "_tag": "Turn",
+          "card": 4
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 0
+        },
+        {
+          "_tag": "Straighten",
+          "payWith": [],
+          "target": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 1
+        },
+        {
+          "_tag": "EndTurn"
+        },
+        {
+          "_tag": "StraightenFree",
+          "target": 1
+        },
+        {
+          "_tag": "Turn",
+          "card": 0
+        },
+        {
+          "_tag": "Turn",
+          "card": 5
+        },
+        {
+          "_tag": "Aim",
+          "target": 0
+        },
+        {
+          "_tag": "Turn",
+          "card": 0
+        },
+        {
+          "_tag": "EndTurn"
+        }
+      ],
+      "movesBeforeBubble": 0,
+      "movesBeforeLocks": 0,
+      "removalPricing": "Rising",
+      "rewardCount": 30,
+      "seed": 239,
+      "starterCount": 7
+    },
+    "edition": 5,
+    "results": {
+      "ending": "Won",
+      "rounds": [
+        {
+          "goal": 22,
+          "offer": ["Wind", "Bubble", "Top"],
+          "shop": {
+            "discarded": [],
+            "spent": 0
+          },
+          "surplus": 16,
+          "turns": [
+            {
+              "complete": true,
+              "points": 6,
+              "price": 1
+            },
+            {
+              "complete": true,
+              "points": 17,
+              "price": 3
+            },
+            {
+              "complete": true,
+              "points": 26,
+              "price": 1
+            },
+            {
+              "complete": true,
+              "points": 38,
+              "price": 1
+            }
+          ],
+          "added": "Top"
+        },
+        {
+          "goal": 26,
+          "offer": ["Top", "Yoyo", "Key"],
+          "shop": {
+            "discarded": [],
+            "spent": 0
+          },
+          "surplus": 4,
+          "turns": [
+            {
+              "complete": true,
+              "points": 9,
+              "price": 3
+            },
+            {
+              "complete": true,
+              "points": 15,
+              "price": 3
+            },
+            {
+              "complete": true,
+              "points": 21,
+              "price": 3
+            },
+            {
+              "complete": true,
+              "points": 30,
+              "price": 3
+            }
+          ],
+          "added": "Key"
+        },
+        {
+          "goal": 30,
+          "offer": ["Mouth", "Top", "RedArrows"],
+          "shop": {
+            "discarded": [],
+            "spent": 0
+          },
+          "surplus": 12,
+          "turns": [
+            {
+              "complete": true,
+              "points": 7,
+              "price": 2
+            },
+            {
+              "complete": true,
+              "points": 18,
+              "price": 3
+            },
+            {
+              "complete": true,
+              "points": 27,
+              "price": 1
+            },
+            {
+              "complete": true,
+              "points": 42,
+              "price": 1
+            }
+          ],
+          "added": "Top"
+        },
+        {
+          "goal": 34,
+          "offer": ["Spider", "GreenArrows", "Key"],
+          "shop": {
+            "discarded": [],
+            "spent": 0
+          },
+          "surplus": 16,
+          "turns": [
+            {
+              "complete": true,
+              "points": 8,
+              "price": 1
+            },
+            {
+              "complete": true,
+              "points": 23,
+              "price": 3
+            },
+            {
+              "complete": true,
+              "points": 37,
+              "price": 2
+            },
+            {
+              "complete": true,
+              "points": 50,
+              "price": 2
+            }
+          ],
+          "added": "Spider"
+        },
+        {
+          "goal": 38,
+          "offer": ["Lightning", "Spiral", "RedArrows"],
+          "shop": {
+            "discarded": [],
+            "spent": 0
+          },
+          "surplus": 6,
+          "turns": [
+            {
+              "complete": true,
+              "points": 9,
+              "price": 1
+            },
+            {
+              "complete": true,
+              "points": 23,
+              "price": 3
+            },
+            {
+              "complete": true,
+              "points": 34,
+              "price": 2
+            },
+            {
+              "complete": true,
+              "points": 44,
+              "price": 2
+            }
+          ],
+          "added": "Lightning"
+        },
+        {
+          "goal": 42,
+          "offer": ["Trident", "Arch", "Moon"],
+          "shop": {
+            "discarded": [],
+            "spent": 0
+          },
+          "surplus": 17,
+          "turns": [
+            {
+              "complete": true,
+              "points": 8,
+              "price": 1
+            },
+            {
+              "complete": true,
+              "points": 22,
+              "price": 1
+            },
+            {
+              "complete": true,
+              "points": 36,
+              "price": 2
+            },
+            {
+              "complete": true,
+              "points": 59,
+              "price": 2
+            }
+          ],
+          "added": "Moon"
+        },
+        {
+          "goal": 46,
+          "offer": ["GreenArrows", "Key", "Bubble"],
+          "shop": {
+            "discarded": [],
+            "spent": 0
+          },
+          "surplus": 12,
+          "turns": [
+            {
+              "complete": true,
+              "points": 5,
+              "price": 1
+            },
+            {
+              "complete": true,
+              "points": 23,
+              "price": 2
+            },
+            {
+              "complete": true,
+              "points": 40,
+              "price": 2
+            },
+            {
+              "complete": true,
+              "points": 58,
+              "price": 1
+            }
+          ],
+          "added": "Key"
+        },
+        {
+          "goal": 50,
+          "offer": [],
+          "surplus": 4,
+          "turns": [
+            {
+              "complete": true,
+              "points": 5,
+              "price": 1
+            },
+            {
+              "complete": true,
+              "points": 21,
+              "price": 1
+            },
+            {
+              "complete": true,
+              "points": 37,
+              "price": 3
+            },
+            {
+              "complete": true,
+              "points": 54,
+              "price": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

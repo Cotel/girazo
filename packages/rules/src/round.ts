@@ -52,7 +52,7 @@ export const SPRING_RETURN_POINTS = 4;
 export const TOP_POINTS = 2;
 
 /** Upright cards that count for Top, at most. */
-export const TOP_COUNT = 3;
+const TOP_COUNT = 3;
 
 const SCALES_POINTS = 3;
 
@@ -155,6 +155,8 @@ const editions = [
    * for company.
    */
   "BeforeReturns",
+  /** Top counted the other upright cards, but not itself. */
+  "BeforeTopItself",
   "Current",
 ] as const;
 
@@ -239,6 +241,10 @@ export const hasLocks = (round: Pick<Round, "edition">) =>
 export const scoresAtEnd = (round: Pick<Round, "edition">) =>
   !isFrom(round, "BeforeReturns");
 
+/** Whether Top is one of the upright cards it scores for on standing up. */
+export const topCountsItself = (round: Pick<Round, "edition">) =>
+  !isFrom(round, "BeforeTopItself");
+
 /** What Heron adds, once, for ending the turn upright beside another one. */
 export const companyPoints = (round: Pick<Round, "edition">) =>
   isFrom(round, "BeforeReturns") ? 0 : HERON_COMPANY_POINTS;
@@ -313,15 +319,26 @@ const uprightBesides = ({ table }: Round, id: Card.Id) =>
 export const scoresOnReturn = (kind: Card.Kind) =>
   kind === "Spring" || kind === "Top";
 
+/** The cards Top scores for on standing up. */
+export const countedByTop = (
+  round: Round,
+  top: Card.Id
+): readonly Card.Id[] => {
+  const others = Array.map(uprightBesides(round, top), ({ id }) => id);
+
+  return Array.take(
+    topCountsItself(round) ? [top, ...others] : others,
+    TOP_COUNT
+  );
+};
+
 /** What a card scores when it is straightened, whatever does it. */
 export const returnPoints = (round: Round, { id, kind }: Card.Card) => {
   if (kind === "Spring") {
     return SPRING_RETURN_POINTS;
   }
 
-  return kind === "Top"
-    ? Math.min(TOP_COUNT, uprightBesides(round, id).length) * TOP_POINTS
-    : 0;
+  return kind === "Top" ? countedByTop(round, id).length * TOP_POINTS : 0;
 };
 
 /**
@@ -732,6 +749,7 @@ const pointsIn: Record<Edition, Record<Card.Kind, TurningScore>> = {
   BeforeLocks: pointsBeforeBubble,
   BeforeReturns: basePoints,
   BeforeScoring: publishedPoints,
+  BeforeTopItself: basePoints,
   Current: basePoints,
   WithLocks: pointsWithLocks,
 };

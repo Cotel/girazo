@@ -100,7 +100,7 @@ const captions: Record<Card.Kind, readonly (readonly Piece[])[]> = {
   Spark: [line`+2 if no ${sign("Ephemeral")}`],
   Top: [
     line`on ${sign("Straighten")} +2 per`,
-    line`other ${sign("Upright")}, max. 6`,
+    line`${sign("Upright")} card, max. 6`,
   ],
   Trident: [line`ends tapped`, line`at price 3: +5`],
   Bell: [line`on ${sign("Straighten")} another +1`],
@@ -167,10 +167,21 @@ const notes: Partial<Record<Card.Kind, string>> = {
   Key: "If you pay 3 or more, score 5.",
   Lantern: "While it is untapped, score 1 whenever you tap another card.",
   Spring: "When it untaps, score 4.",
-  Top: "When it untaps, score 2 for each other untapped card, up to 6.",
+  Top: "When it untaps, score 2 for each untapped card, counting Top, up to 6.",
   Trident: "If it ends a turn tapped and the price is 3, score 5.",
   Wind: "If Wind ends a turn tapped, score 1.",
   Yoyo: "When you untap another card, Yo-yo untaps too.",
+};
+
+/** What changes in the games where Top did not count itself. */
+const beforeTopItself: Partial<Record<Card.Kind, Partial<CardWords>>> = {
+  Top: {
+    caption: [
+      line`on ${sign("Straighten")} +2 per`,
+      line`other ${sign("Upright")}, max. 6`,
+    ],
+    note: "When it untaps, score 2 for each other untapped card, up to 6.",
+  },
 };
 
 /**
@@ -454,6 +465,7 @@ export const en = {
   cards: {
     flowerGain: "+1/tapped",
     beforeReturns,
+    beforeTopItself,
     captions,
     cherryGain: "next ×2",
     choices,
