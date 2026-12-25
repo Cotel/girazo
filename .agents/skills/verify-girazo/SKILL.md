@@ -64,7 +64,7 @@ The browser is the Chromium that Playwright leaves in its cache, or the Chrome o
 `$G do "STEP" "STEP"...` stops at the first step that fails, with exit code 1 and a picture named `failed-…`. After each step it waits for the animations and checks points, goal, turn, price, multiplier and every card against the rules. A play the game does not take is a failure.
 
 - `play Star`, `play Star#2` for the second Star of the table, `play Bow > Cherry` to choose Cherry, `play Sprout > Star pay Flower` to say also which card pays.
-- `film bells Bow > Star` plays like `play` and saves ten pictures on the way (`bells-00` to `bells-09`), to see what happens on the way.
+- `film bells Bow > Star` plays like `play` and saves ten pictures on the way (`bells-00` to `bells-09`), to see what happens on the way. `film bonuses end-turn` does it with the end of the turn.
 - `tilt Sprout` only taps it, without its choice. `look Star` opens its large copy, and `close` closes that or any panel.
 - `end-turn`, `undo` (in the shop it puts the removed card back), `reload` (fails unless the saved game, the scoreboard and every card are the same afterwards), `give-up`, `new-game`.
 - In the shop between rounds: `renew` pays for three other cards, `remove Eye` pays to take one out and stays there, and `add Cherry` takes it and starts the next round. `pick Cherry` only marks it. `look Cherry` keeps the mouse over it, or the finger down on the phone, until `close`.

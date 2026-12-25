@@ -499,6 +499,14 @@ const shoot: Act = async (page, name) => {
   return page.capture(name);
 };
 
+const endTurn: Act = (page) =>
+  mustPlay(page, "end-turn", () =>
+    page.pressAction("advance", [
+      page.words.buttons.endTurn,
+      page.words.buttons.endRound,
+    ])
+  );
+
 const FILM = { apart: 0.08, frames: 10 };
 
 /** The page draws nothing while a picture is taken, so none is missed. */
@@ -513,7 +521,9 @@ const film: Act = async (page, rest) => {
   });
 
   try {
-    await play(page, what.join(" "));
+    const played = what.join(" ");
+
+    await (played === "end-turn" ? endTurn(page, "") : play(page, played));
   } finally {
     watching.delete(page);
   }
@@ -535,18 +545,9 @@ export const steps: Readonly<
 > = {
   add: { act: changeDeck("offer"), help: "add CARD: between rounds, put an offered card in the deck" },
   close: { act: close, help: "close: the large copy or the panel that is open" },
-  "end-turn": {
-    act: (page) =>
-      mustPlay(page, "end-turn", () =>
-        page.pressAction("advance", [
-          page.words.buttons.endTurn,
-          page.words.buttons.endRound,
-        ])
-      ),
-    help: "end-turn",
-  },
+  "end-turn": { act: endTurn, help: "end-turn" },
   expect: { act: expect, help: "expect FACT=VALUE... CARD=POSE...: fails if the screen says otherwise.\n      Facts: points goal turn price multiplier round stage money cards deck pile dialog.\n      Poses: up tapped frozen locked ephemeral free gone" },
-  film: { act: film, help: "film NAME CARD [> CARD] [pay CARD]: like play, with ten pictures on the way" },
+  film: { act: film, help: "film NAME CARD [> CARD] [pay CARD], or film NAME end-turn: like play, with ten pictures on the way" },
   "give-up": { act: giveUp, help: "give-up: with its warning" },
   key: {
     act: (page, rest) => {
