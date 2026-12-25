@@ -377,7 +377,7 @@ const deals: Record<Activation.Means, (purchase: Purchase) => Deal> = {
   }),
   Removing: ({ amount, total }) => ({
     confirm: `Discard ${total} and untap ${amount}`,
-    cost: `You discard ${cards(total)} for this round.`,
+    cost: `You discard ${cards(total)}, gone for this round.`,
   }),
   Straightening: () => ({
     confirm: "Untap",
@@ -385,7 +385,7 @@ const deals: Record<Activation.Means, (purchase: Purchase) => Deal> = {
   }),
   Sweeping: () => ({
     confirm: "Discard and score",
-    cost: "You discard it for this round.",
+    cost: "It’s gone for this round.",
   }),
 };
 
@@ -622,7 +622,7 @@ export const en = {
       ...(scope.scoresAtEnd
         ? [
             "First you pay, then the cards move and at the end you score. What you score in a move can’t pay for it.",
-            "Cards discarded by Mouth, Broom and Bubble come back next round.",
+            "Cards from your deck discarded by Mouth, Broom and Bubble come back next round.",
           ]
         : []),
       "The price starts at 1 each turn. It goes up by 1 for each card you pay to untap and each time you pay with Cloud. Bow neither pays it nor raises it. Untapping two at the start costs 1 + 2 = 3. The card already shows the total.",

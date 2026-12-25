@@ -16,8 +16,14 @@ if (
   !["all", "marked", "unmarked"].includes(group) ||
   !Schema.is(Report.EditionSchema)(edition)
 ) {
+  const editions = pipe(
+    Report.EditionSchema.literals,
+    Array.map(String),
+    Array.join("|")
+  );
+
   throw new Error(
-    "bun run history:stats <archivo.jsonl> [all|marked|unmarked] [1|2|3|4]"
+    `bun run history:stats <archivo.jsonl> [all|marked|unmarked] [${editions}]`
   );
 }
 

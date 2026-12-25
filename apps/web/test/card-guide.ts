@@ -25,7 +25,7 @@ export const groups = {
   },
   Moving: {
     intro:
-      "Cambian qué cartas hay en la mesa, donde caben 9. Lo que se descarta vuelve en la ronda siguiente, menos las efímeras. Boca también descarta, para pagar.",
+      "Cambian qué cartas hay en la mesa, donde caben 9. Las cartas de tu mazo que se descartan vuelven en la ronda siguiente. Boca también descarta, para pagar.",
     title: "Traer y descartar cartas",
   },
   Ice: {
@@ -310,6 +310,7 @@ export const signs: Record<CardGlyph, string> = {
   Purse: "Pagar con puntos de la ronda.",
   Place: "Poner en la mesa la primera carta del mazo, enderezada.",
   PlaceTurned: "Lo mismo, pero llega girada y sin activarse.",
-  Remove: "Fuera de la mesa hasta la ronda siguiente. Las efímeras no vuelven.",
+  Remove:
+    "Fuera de la mesa en lo que queda de ronda. Las de tu mazo vuelven en la siguiente.",
   Clone: "Poner una copia efímera, enderezada.",
 };

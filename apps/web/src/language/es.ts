@@ -378,7 +378,7 @@ const deals: Record<Activation.Means, (purchase: Purchase) => Deal> = {
   }),
   Removing: ({ amount, total }) => ({
     confirm: `Descartar ${total} y enderezar ${amount}`,
-    cost: `Descartas ${cards(total)} hasta la próxima ronda.`,
+    cost: `Descartas ${cards(total)}. No ${plural(total, { one: "vuelve", other: "vuelven" })} en esta ronda.`,
   }),
   Straightening: () => ({
     confirm: "Enderezar",
@@ -386,7 +386,7 @@ const deals: Record<Activation.Means, (purchase: Purchase) => Deal> = {
   }),
   Sweeping: () => ({
     confirm: "Descartar y sumar",
-    cost: "La descartas hasta la próxima ronda.",
+    cost: "La descartas. No vuelve en esta ronda.",
   }),
 };
 
@@ -598,7 +598,7 @@ export const es: Catalog = {
       ...(scope.scoresAtEnd
         ? [
             "Primero pagas, después se mueven las cartas y al final sumas. Lo que ganas en una jugada no sirve para pagarla.",
-            "Las cartas que descartan Boca, Escoba y Pompa vuelven en la ronda siguiente.",
+            "Las cartas de tu mazo que descartan Boca, Escoba y Pompa vuelven en la ronda siguiente.",
           ]
         : []),
       "El precio empieza en 1 cada turno. Sube 1 por cada carta que enderezas pagando y cada vez que pagas con Nube. Arco no paga ni lo sube. Enderezar dos al principio cuesta 1 + 2 = 3. Ya ves el total en la carta.",

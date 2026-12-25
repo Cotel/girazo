@@ -67,7 +67,7 @@ Antes de los dos puntos va el coste. Después, el efecto.
 | <img src="cartas/moneda.svg" width="32" alt="puntos"> | puntos | Pagar con puntos de la ronda. |
 | <img src="cartas/poner.svg" width="32" alt="robar"> | robar | Poner en la mesa la primera carta del mazo, enderezada. |
 | <img src="cartas/poner-girada.svg" width="32" alt="robar girada"> | robar girada | Lo mismo, pero llega girada y sin activarse. |
-| <img src="cartas/quitar.svg" width="32" alt="descartar"> | descartar | Fuera de la mesa hasta la ronda siguiente. Las efímeras no vuelven. |
+| <img src="cartas/quitar.svg" width="32" alt="descartar"> | descartar | Fuera de la mesa en lo que queda de ronda. Las de tu mazo vuelven en la siguiente. |
 | <img src="cartas/clon.svg" width="32" alt="copiar"> | copiar | Poner una copia efímera, enderezada. |
 
 **Precio.** Empieza en 1 cada turno y es el mismo para toda la mesa. Sube 1 por cada carta que enderezas pagando y cada vez que pagas con Nube. Se paga con lo que diga cada carta: puntos, hielo o cartas. Arco y la enderezada gratis ni lo pagan ni lo suben.
@@ -270,7 +270,7 @@ Dan puntos al enderezarse ellas mismas. Los cobras al final de la jugada, cuando
 
 ## Traer y descartar cartas
 
-Cambian qué cartas hay en la mesa, donde caben 9. Lo que se descarta vuelve en la ronda siguiente, menos las efímeras. Boca también descarta, para pagar.
+Cambian qué cartas hay en la mesa, donde caben 9. Las cartas de tu mazo que se descartan vuelven en la ronda siguiente. Boca también descarta, para pagar.
 
 ### Nube
 

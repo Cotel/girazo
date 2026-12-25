@@ -166,7 +166,7 @@ La exportación pagina por fila y escribe una partida por línea. Si falla el co
 La exportación conserva las partidas con su veredicto. Las estadísticas separan cuatro grupos sin solaparlos.
 
 - `verified` cuenta las partidas verificadas con las reglas de la edición pedida. Solo estas alimentan las medias y los recuentos por carta.
-- `legacy` cuenta las verificadas con recompensas anteriores a la edición 1 o alguna jugada con reglas antiguas.
+- `legacy` cuenta las verificadas con recompensas anteriores a la edición 1, con alguna jugada con reglas antiguas o con una mezcla de marcas que ninguna edición reparte.
 - `otherEdition` cuenta las verificadas de las otras ediciones y las `OtherEdition`, que son de una posterior a este código y necesitan el de su versión.
 - `invalid` cuenta las `Invalid`. El campo `reason` distingue una jugada o rendición imposible (`IllegalPlay`), un resultado distinto al repetir (`ResultMismatch`) y una fila ilegible (`MalformedSnapshot`). En este último caso solo se exportan día, veredicto y motivo.
 

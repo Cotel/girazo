@@ -391,6 +391,40 @@ describe("game history", () => {
       })
   );
 
+  it.effect("counts in no edition the marks that none of them deals", () =>
+    Effect.gen(function* mixedMarks() {
+      const sent = yield* decodeSent(read("fixtures/edition-4.json"));
+      const over = Option.getOrThrow(Array.last(sent));
+
+      const { removalPricing: _, ...withoutPricing } = Game.start(5);
+
+      const mixed = [
+        { ...over.game, starterCount: 8 },
+        withoutPricing,
+      ] as const;
+
+      const rows = Array.map(
+        mixed,
+        (game) =>
+          ({
+            ...over,
+            day: "2026-01-01",
+            game,
+            verification: "Verified",
+          }) as const
+      );
+
+      for (const edition of Report.EditionSchema.literals) {
+        assert.deepStrictEqual(Report.classify(rows, edition), {
+          invalid: 0,
+          legacy: rows.length,
+          otherEdition: 0,
+          verified: [],
+        });
+      }
+    })
+  );
+
   it.effect(
     "replays the old prefix once and continues with the current rules",
     () =>

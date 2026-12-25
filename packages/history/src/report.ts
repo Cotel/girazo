@@ -28,15 +28,18 @@ export const EditionSchema = Schema.Literals([1, 2, 3, 4, 5]);
 
 export type Edition = typeof EditionSchema.Type;
 
+/** None for a mix of marks that no edition deals, such as one added by hand. */
 const latestEditionOf = ({
   removalPricing,
   starterCount,
-}: Game.Game): Edition => {
-  if (starterCount !== undefined) {
-    return 5;
+}: Game.Game): Option.Option<Edition> => {
+  if (starterCount === undefined) {
+    return Option.some(removalPricing === undefined ? 3 : 4);
   }
 
-  return removalPricing === undefined ? 3 : 4;
+  return starterCount === Card.starterDeck.length && removalPricing === "Rising"
+    ? Option.some(5)
+    : Option.none();
 };
 
 /**
@@ -53,7 +56,7 @@ const editionOf = (game: Game.Game): Option.Option<Edition> => {
   }
 
   if (game.rewardCount === Card.RewardSchema.literals.length) {
-    return Option.some(latestEditionOf(game));
+    return latestEditionOf(game);
   }
 
   if (game.rewardCount === Card.rewardsBeforePassives.length) {
