@@ -163,7 +163,8 @@ export const make = () => {
 
       const doubled = pipe(
         Array.filter(beats, Beats.Beating.$is("Scores")),
-        Array.findFirst(({ multiplier }) => multiplier > 1)
+        // The x2 stays for every card it doubles.
+        Array.findLast(({ multiplier }) => multiplier > 1)
       );
 
       agenda.add([

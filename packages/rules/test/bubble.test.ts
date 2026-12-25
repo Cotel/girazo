@@ -24,6 +24,8 @@ const straighten = (target: number, payWith: readonly number[] = []) =>
 
 const end = cases.EndTurn.make({});
 
+const stop = cases.StopStraightening.make({});
+
 const playAll = (round: Round.Round, moves: readonly Move.Move[]) =>
   Array.reduce(
     moves,
@@ -270,6 +272,7 @@ describe("Top", () => {
       turn(0),
       turn(2),
       straighten(0, [3]),
+      stop,
     ]);
 
     assert.strictEqual(round.points, 2 + 2);

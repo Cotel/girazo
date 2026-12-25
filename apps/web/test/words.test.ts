@@ -15,16 +15,19 @@ const id = (index: number) => Card.IdSchema.make(index);
 const flameWith = (
   kinds: readonly Card.Kind[],
   {
+    edition = "BeforeReturns",
     points,
     price,
     standing = [],
   }: {
+    readonly edition?: Round.Edition;
     readonly points: number;
     readonly price: number;
     readonly standing?: readonly Card.Kind[];
   }
 ): Round.Round => ({
   ...Round.deal([]),
+  edition,
   points,
   price,
   table: [
@@ -53,6 +56,19 @@ const costOf = (
 };
 
 describe("what Flame says while choosing two cards", () => {
+  it("leaves what is scored at the end out of what is left after paying", () => {
+    const rich = flameWith(["Bell", "Spring"], {
+      edition: "Current",
+      points: 4,
+      price: 1,
+      standing: ["Lantern"],
+    });
+
+    assert.strictEqual(costOf(es, rich), "Pagas 3 puntos. Te quedarán 1.");
+  });
+});
+
+describe("what Flame says in the older games, where points come in time to pay", () => {
   it("names no first card when Bell pays, whatever is chosen", () => {
     const pair = flameWith(["Bell", "Star"], { points: 2, price: 1 });
 

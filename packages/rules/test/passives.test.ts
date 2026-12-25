@@ -106,16 +106,23 @@ describe("Bell", () => {
     assert.strictEqual(playAll(start, [end, free(0)]).points, 0);
   });
 
-  it("pays for the next card in the same activation", () => {
+  it("pays for the next card of the same activation only in older games", () => {
     const start = tableOf(
       ["Bell", "RedArrows", ["Star", "tilted"], ["Eye", "tilted"]],
-      { points: 2 }
+      { edition: "BeforeReturns", points: 2 }
     );
 
     const after = playAll(start, [turn(1), straighten(2), straighten(3)]);
 
+    const now = playAll({ ...start, edition: "Current" }, [
+      turn(1),
+      straighten(2),
+    ]);
+
     assert.strictEqual(after.points, 2 - 1 + 1 - 2 + 1);
     assert.deepStrictEqual(uprightIds(after), [0, 2, 3]);
+    assert.strictEqual(now.points, 2 - 1 + 1);
+    assert.isTrue(Round.PhaseSchema.guards.Playing(now.phase));
   });
 
   it("does not ring once Mouth has removed it, nor for cards that arrive", () => {
@@ -138,11 +145,13 @@ describe("Lantern", () => {
     assert.strictEqual(playAll(start, [turn(0), turn(1)]).points, 4 + 3);
   });
 
-  it("counts Wind and the card Wind tilts, unless that is Lantern", () => {
+  it("counts Wind and the card Wind tilts, if Lantern ends upright", () => {
     const start = tableOf(["Lantern", "Wind", "Star"]);
+    const older: Round.Round = { ...start, edition: "BeforeReturns" };
 
     assert.strictEqual(playAll(start, [turn(1), aim(2)]).points, 1 + 1 + 6);
-    assert.strictEqual(playAll(start, [turn(1), aim(0)]).points, 1 + 6);
+    assert.strictEqual(playAll(start, [turn(1), aim(0)]).points, 6);
+    assert.strictEqual(playAll(older, [turn(1), aim(0)]).points, 1 + 6);
   });
 
   it("does not count cards that arrive tilted, nor those there before it", () => {
@@ -166,12 +175,20 @@ describe("Lantern", () => {
     assert.strictEqual(playAll(frozen, [turn(1)]).points, 3 + 1);
   });
 
-  it("gives Flame the point it needs to straighten", () => {
+  it("gives Flame the point it needs to straighten only in older games", () => {
     const start = tableOf(["Lantern", "RedArrows", ["Star", "tilted"]]);
-    const after = playAll(start, [turn(1), straighten(2)]);
+
+    const after = playAll({ ...start, edition: "BeforeReturns" }, [
+      turn(1),
+      straighten(2),
+    ]);
+
+    const now = stepOf(start, turn(1));
 
     assert.strictEqual(after.points, 0);
     assert.deepStrictEqual(uprightIds(after), [0, 2]);
+    assert.strictEqual(now.round.points, 1);
+    assert.isTrue(Round.PhaseSchema.guards.Playing(now.round.phase));
   });
 });
 
@@ -387,11 +404,21 @@ const short = (needed: number, points: number) => [
   Option.some(Activation.Obstructed.FewPoints({ needed, points })),
 ];
 
-describe("choosing with passive cards on the table", () => {
-  it("counts the point Lantern gives for tilting Flame", () => {
-    const start = tableOf(["RedArrows", "Lantern", ["Star", "tilted"]]);
+/** The rules of the games dealt while the points came in time to pay. */
+const older = { edition: "BeforeReturns" } as const;
 
-    assert.deepStrictEqual(choicesOf(start), [null, "FewTargets"]);
+describe("choosing with passive cards on the table", () => {
+  it("counts the point Lantern gives for tilting Flame only in older games", () => {
+    const cards = ["RedArrows", "Lantern", ["Star", "tilted"]] as const;
+
+    assert.deepStrictEqual(choicesOf(tableOf(cards, older)), [
+      null,
+      "FewTargets",
+    ]);
+    assert.deepStrictEqual(choicesOf(tableOf(cards)), [
+      "FewPoints",
+      "FewTargets",
+    ]);
   });
 
   it("offers the same with the card already tilted, as its large copy shows", () => {
@@ -407,10 +434,10 @@ describe("choosing with passive cards on the table", () => {
     assert.deepStrictEqual(choicesOf(tilted), [null, null]);
   });
 
-  it("says what the other cards add to pay for it", () => {
+  it("says what the other cards add to pay for it in an older game", () => {
     const start = tableOf(
       ["RedArrows", "Lantern", "Bell", ["Star", "tilted"], ["Eye", "tilted"]],
-      { points: 1 }
+      { ...older, points: 1 }
     );
 
     const plan = Activation.start(id(0), 2);
@@ -427,10 +454,10 @@ describe("choosing with passive cards on the table", () => {
     );
   });
 
-  it("asks for no first card when Bell pays for any two", () => {
+  it("asks for no first card when Bell pays for any two in an older game", () => {
     const start = tableOf(
       ["RedArrows", ["Bell", "tilted"], ["Star", "tilted"]],
-      { points: 2 }
+      { ...older, points: 2 }
     );
 
     const plan = Activation.fill(start, Activation.start(id(0), 2));
@@ -449,7 +476,7 @@ describe("choosing with passive cards on the table", () => {
     { cards: ["Star", "Eye", "Bell"], needed: 2 },
     { cards: ["Star", "Spring"], needed: 1 },
   ] as const)(
-    "says how many points are really needed with $cards tilted",
+    "says how many points an older game really needs with $cards tilted",
     ({ cards, needed }) => {
       const withLantern = (lantern: Pose, points: number) =>
         tableOf(
@@ -458,7 +485,7 @@ describe("choosing with passive cards on the table", () => {
             ["Lantern", lantern],
             ...Array.map(cards, (kind) => [kind, "tilted"] as const),
           ],
-          { points }
+          { ...older, points }
         );
 
       // Lantern scores for Flame, and frozen on its side it does nothing.

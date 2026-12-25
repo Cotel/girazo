@@ -934,6 +934,7 @@ const springIn = (edition: Round.Edition) =>
     turn(0),
     turn(3),
     straighten(0),
+    cases.StopStraightening.make({}),
   ]).points;
 
 describe("Spring", () => {
@@ -959,13 +960,13 @@ describe("Spring", () => {
     assert.strictEqual(springIn("BeforeReturns"), 2 + 4 + 2 * 2 - 1 + 4);
   });
 
-  it("scores double only with the first of the two Flame straightens", () => {
+  it("scores double with each of the two Flame straightens", () => {
     const round = playAll(
       tableOf(["RedArrows", "Spring", "Spring", "Cherry"]),
       [turn(1), turn(2), turn(3), turn(0), straighten(1), straighten(2)]
     );
 
-    assert.strictEqual(round.points, 2 + 2 - 1 + 2 * 4 - 2 + 4);
+    assert.strictEqual(round.points, 2 + 2 - 1 - 2 + 2 * (4 + 4));
     assert.strictEqual(round.multiplier, 1);
   });
 

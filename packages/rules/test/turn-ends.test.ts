@@ -22,6 +22,7 @@ describe("every turn ends, because", () => {
       "arrivals",
       "drawPile",
       "edition",
+      "maybeActivation",
       "multiplier",
       "phase",
       "points",

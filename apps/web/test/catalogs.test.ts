@@ -74,7 +74,7 @@ describe("the languages of the game", () => {
         help.rules({
           canBring: () => true,
           canSkipCard: true,
-          doublesReturns: true,
+          scoresAtEnd: true,
           hasLocks: false,
           removalPricing: "Rising",
         }),
@@ -89,7 +89,7 @@ describe("the languages of the game", () => {
           help.rules({
             canBring: () => true,
             canSkipCard: true,
-            doublesReturns: false,
+            scoresAtEnd: false,
             hasLocks: true,
             removalPricing: "Fixed",
           }),

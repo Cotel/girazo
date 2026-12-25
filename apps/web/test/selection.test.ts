@@ -332,7 +332,7 @@ describe("forced effects", () => {
     );
   });
 
-  it("Flame keeps a Spring in a pair it could not otherwise afford", () => {
+  it("Flame keeps a Spring in a pair an older game could not otherwise afford", () => {
     const round = tableOf(
       [
         ["RedArrows", "Upright"],
@@ -340,7 +340,7 @@ describe("forced effects", () => {
         ["Spring", "Turned"],
         ["Eye", "Turned"],
       ],
-      { points: 1 }
+      { edition: "BeforeReturns", points: 1 }
     );
 
     const attention = tapAll(round, choose(round, 2), [second]);

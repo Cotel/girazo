@@ -601,16 +601,14 @@ describe("points for standing up, with Cherry waiting", () => {
     })
   );
 
-  it.effect("Flame shows it on the first card, paid before the second", () =>
-    Effect.gen(function* doublesFirst() {
+  it.effect("Flame pays, moves every card and then shows it on both", () =>
+    Effect.gen(function* doublesBothCards() {
       const session = yield* open;
 
-      const before = waiting(session, [
-        "RedArrows",
-        "Spring",
-        "Spring",
-        "Yoyo",
-      ]);
+      const before = {
+        ...waiting(session, ["RedArrows", "Spring", "Top", "Yoyo", "Bell"]),
+        points: 3,
+      };
 
       const beats = played(session, before, [
         Turn.make({ card: id(0) }),
@@ -618,6 +616,23 @@ describe("points for standing up, with Cherry waiting", () => {
         Straighten.make({ payWith: [], target: id(2) }),
       ]);
 
+      const times = Array.map(beats, ({ at }) => at);
+      const [spring, top] = scoresIn(beats);
+
+      assert.deepStrictEqual(
+        Array.map(beats, ({ _tag, card }) => [_tag, card]),
+        [
+          ["Turns", id(0)],
+          ["Loses", id(0)],
+          ["Straightens", id(1)],
+          ["Straightens", id(2)],
+          ["Rebounds", id(3)],
+          ["Scores", id(1)],
+          ["Scores", id(2)],
+          ["Reacts", id(4)],
+        ]
+      );
+      assert.deepStrictEqual(times, Array.sort(times, Order.Number));
       assert.deepStrictEqual(
         Array.map(scoresIn(beats), ({ multiplier, points }) => [
           multiplier,
@@ -625,16 +640,56 @@ describe("points for standing up, with Cherry waiting", () => {
         ]),
         [
           [2, 2 * 4],
-          [1, 4],
+          [2, 2 * 4],
         ]
       );
-      assert.deepStrictEqual(
-        Array.map(beats, ({ at }) => at),
-        Array.sort(
-          Array.map(beats, ({ at }) => at),
-          Order.Number
-        )
+
+      // All three points go at once, and no figure starts over another.
+      assert.strictEqual(
+        Array.findFirst(beats, Beating.$is("Loses")).pipe(
+          Option.getOrThrow,
+          ({ points }) => points
+        ),
+        3
       );
+      assert.isAbove(
+        top?.at ?? 0,
+        spring === undefined
+          ? Number.POSITIVE_INFINITY
+          : Beats.settlesAt(spring)
+      );
+    })
+  );
+
+  it.effect("Top does not count what Mouth took away to straighten it", () =>
+    Effect.gen(function* countsWhoStays() {
+      const session = yield* open;
+
+      const { table: laid, ...round } = waiting(session, [
+        "Mouth",
+        "Top",
+        "Star",
+        "Eye",
+      ]);
+
+      const before = {
+        ...round,
+        table: Array.map(laid, (card) =>
+          card.kind === "Top" ? card : { ...card, upright: true }
+        ),
+      };
+
+      const [scored] = scoresIn(
+        played(session, before, [
+          Turn.make({ card: id(0) }),
+          Straighten.make({ payWith: [id(2)], target: id(1) }),
+        ])
+      );
+
+      assert.deepStrictEqual(scored?.tally.origins, [
+        { card: id(3), points: Round.TOP_POINTS },
+      ]);
+      assert.strictEqual(scored?.points, 2 * Round.TOP_POINTS);
     })
   );
 });

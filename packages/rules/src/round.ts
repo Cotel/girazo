@@ -149,9 +149,10 @@ const editions = [
    */
   "WithLocks",
   /**
-   * What Spring and Top score on standing up was neither doubled by Cherry nor
-   * spent it, and Top counted before Yoyo had followed it. Heron scored
-   * nothing extra for company.
+   * Everything scored at once, in time to pay for the next card. What Spring
+   * and Top score on standing up was neither doubled by Cherry nor spent it,
+   * and Top counted before Yoyo had followed it. Heron scored nothing extra
+   * for company.
    */
   "BeforeReturns",
   "Current",
@@ -161,12 +162,53 @@ export const EditionSchema = Schema.Literals(editions);
 
 export type Edition = typeof EditionSchema.Type;
 
+/** What happened in a move, for the screen to tell. */
+export const HappeningSchema = Schema.TaggedUnion({
+  Arrived: { card: Card.IdSchema },
+  Frozen: { card: Card.IdSchema },
+  Locked: { card: Card.IdSchema },
+  Cloned: { card: Card.IdSchema, from: Card.IdSchema },
+  /**
+   * What a card scores for what happened to others, all of it together.
+   * `times`: how many happenings it scored for.
+   */
+  Reacted: {
+    card: Card.IdSchema,
+    kind: Card.WatcherSchema,
+    points: Schema.Int,
+    times: Schema.Int,
+  },
+  /** Yoyo, straightened behind another card. */
+  Rebounded: { card: Card.IdSchema },
+  Removed: { card: Card.IdSchema },
+  Scored: { card: Card.IdSchema, points: Schema.Int },
+  Spent: { card: Card.IdSchema, points: Schema.Int },
+  Straightened: { card: Card.IdSchema },
+  Turned: { card: Card.IdSchema },
+});
+
+export type Happening = typeof HappeningSchema.Type;
+
+export const Happened = Data.taggedEnum<Happening>();
+
+/** An activation that has not scored yet, because it still has cards to move. */
+const ActivationSchema = Schema.Struct({
+  /** What it has done so far. Its points are still without Cherry. */
+  happenings: Schema.Array(HappeningSchema),
+  /** The cards as it found them. */
+  table: Schema.Array(Card.CardSchema),
+});
+
+type Activation = typeof ActivationSchema.Type;
+
 export const RoundSchema = Schema.Struct({
   /** Cards that have been on the table: it numbers the next one. */
   arrivals: Schema.Int,
   drawPile: Schema.Array(Card.KindSchema),
   edition: EditionSchema,
-  /** Cherry: how many times the next card that scores counts. */
+  /** Only while cards are being chosen. */
+  maybeActivation: Schema.Option(ActivationSchema),
+  /** Cherry: how many times the next activation that scores counts. */
   multiplier: Schema.Int,
   phase: PhaseSchema,
   points: Schema.Int,
@@ -190,8 +232,11 @@ const isFrom = ({ edition }: Pick<Round, "edition">, reference: Edition) =>
 export const hasLocks = (round: Pick<Round, "edition">) =>
   isFrom(round, "WithLocks");
 
-/** Whether Cherry also doubles what a card scores on being straightened. */
-export const doublesReturns = (round: Pick<Round, "edition">) =>
+/**
+ * Whether an activation scores once every card has moved, all of it together
+ * and with the same Cherry.
+ */
+export const scoresAtEnd = (round: Pick<Round, "edition">) =>
   !isFrom(round, "BeforeReturns");
 
 /** What Heron adds, once, for ending the turn upright beside another one. */
@@ -206,31 +251,6 @@ export const aimOf = (
   kind === "Spider" && hasLocks(round)
     ? Option.some("Locking")
     : Card.aim(kind);
-
-/** What happened in a move, for the screen to tell. */
-export type Happening = Data.TaggedEnum<{
-  Arrived: { readonly card: Card.Id };
-  Frozen: { readonly card: Card.Id };
-  Locked: { readonly card: Card.Id };
-  Cloned: { readonly card: Card.Id; readonly from: Card.Id };
-  /** What a card scores for what happened to others, all of it together. */
-  Reacted: {
-    readonly card: Card.Id;
-    readonly kind: Card.Watcher;
-    readonly points: number;
-    /** How many happenings it scored for. */
-    readonly times: number;
-  };
-  /** Yoyo, straightened behind another card. */
-  Rebounded: { readonly card: Card.Id };
-  Removed: { readonly card: Card.Id };
-  Scored: { readonly card: Card.Id; readonly points: number };
-  Spent: { readonly card: Card.Id; readonly points: number };
-  Straightened: { readonly card: Card.Id };
-  Turned: { readonly card: Card.Id };
-}>;
-
-export const Happened = Data.taggedEnum<Happening>();
 
 export type Refusal = Data.TaggedEnum<{
   CannotAim: { readonly card: Card.Id };
@@ -255,6 +275,7 @@ export const deal = (
   arrivals: Math.min(order.length, OPENING_HAND),
   drawPile: Array.drop(order, OPENING_HAND),
   edition,
+  maybeActivation: Option.none(),
   multiplier: 1,
   phase: PhaseSchema.cases.Playing.make({}),
   points: 0,
@@ -303,10 +324,17 @@ export const returnPoints = (round: Round, { id, kind }: Card.Card) => {
     : 0;
 };
 
-/** Adds the points of a card, as many times as Cherry was waiting for. */
+/**
+ * Adds the points of a card, as many times as Cherry was waiting for. When the
+ * activation scores at the end, it only says what has to be added then.
+ */
 const score = (round: Round, card: Card.Id, points: number): Step => {
   if (points <= 0) {
     return { happenings: [], round };
+  }
+
+  if (scoresAtEnd(round)) {
+    return { happenings: [Happened.Scored({ card, points })], round };
   }
 
   const gained = points * round.multiplier;
@@ -347,40 +375,31 @@ const rebound = ({ happenings, round }: Step): Step => {
   };
 };
 
-/** Before, these points were apart from Cherry and came ahead of Yoyo. */
-const scoreOldReturn = (round: Round, card: Card.Id, points: number): Step => ({
-  happenings: points > 0 ? [Happened.Scored({ card, points })] : [],
-  round: { ...round, points: round.points + points },
-});
-
-/**
- * A card stands up, every Yoyo follows it, and only then it scores: it counts
- * the table as they leave it.
- */
-const stand = (round: Round, id: Card.Id): Step => {
-  const risen: Step = {
-    happenings: [Happened.Straightened({ card: id })],
-    round: {
-      ...round,
-      table: updateCards(round, [id], (card) => ({ ...card, upright: true })),
-    },
-  };
-
-  const { happenings, round: settled } = doublesReturns(round)
-    ? rebound(risen)
-    : risen;
-
-  const points = Option.match(findCard(settled, id), {
+/** What standing up scores, when it was apart from Cherry and ahead of Yoyo. */
+const scoreOldReturn = (round: Round, id: Card.Id): Step => {
+  const points = Option.match(findCard(round, id), {
     onNone: () => 0,
-    onSome: (card) => returnPoints(settled, card),
+    onSome: (card) => returnPoints(round, card),
   });
 
-  const scored = doublesReturns(round)
-    ? score(settled, id, points)
-    : scoreOldReturn(settled, id, points);
+  return {
+    happenings: points > 0 ? [Happened.Scored({ card: id, points })] : [],
+    round: { ...round, points: round.points + points },
+  };
+};
+
+const stand = (round: Round, id: Card.Id): Step => {
+  const risen: Round = {
+    ...round,
+    table: updateCards(round, [id], (card) => ({ ...card, upright: true })),
+  };
+
+  const scored: Step = scoresAtEnd(round)
+    ? { happenings: [], round: risen }
+    : scoreOldReturn(risen, id);
 
   return {
-    happenings: [...happenings, ...scored.happenings],
+    happenings: [Happened.Straightened({ card: id }), ...scored.happenings],
     round: scored.round,
   };
 };
@@ -646,8 +665,7 @@ export const requiresAim = (round: Round) =>
   ) &&
   Array.isReadonlyArrayNonEmpty(targets(round));
 
-/** Straightens or aims at no more cards. */
-export const stopChoosing = (round: Round): Round =>
+const closeChoice = (round: Round): Round =>
   isChoosing(round) && !requiresAim(round)
     ? { ...round, phase: PhaseSchema.cases.Playing.make({}) }
     : round;
@@ -657,7 +675,7 @@ const settle = (round: Round): Round => {
     PhaseSchema.guards.Straightening(round.phase) && round.phase.left === 0;
 
   return isSpent || Array.isReadonlyArrayEmpty(targets(round))
-    ? stopChoosing(round)
+    ? closeChoice(round)
     : round;
 };
 
@@ -1106,19 +1124,6 @@ const prizeOf = (round: Round, source: Card.Id) =>
     onSome: ({ kind }) => prizeAt(kind, round.price),
   });
 
-/**
- * Key and Mouth score in the same move as the card they straighten, so what
- * Cherry left waiting counts for both.
- */
-const scorePrize = (
-  round: Round,
-  source: Card.Id,
-  { points, waiting }: { readonly points: number; readonly waiting: number }
-): Step =>
-  points > 0
-    ? score({ ...round, multiplier: waiting }, source, points)
-    : { happenings: [], round };
-
 const straighten = (
   round: Round,
   move: { payWith: readonly Card.Id[]; target: Card.Id }
@@ -1152,10 +1157,11 @@ const straighten = (
       )
     : standing.round.table;
 
-  const scored = scorePrize({ ...standing.round, table }, phase.source, {
-    points: prizeOf(round, phase.source),
-    waiting: round.multiplier,
-  });
+  const scored = score(
+    { ...standing.round, table },
+    phase.source,
+    prizeOf(round, phase.source)
+  );
 
   return Result.succeed({
     happenings: [
@@ -1177,7 +1183,7 @@ const straighten = (
 
 const stopStraightening = (round: Round): Result.Result<Step, Refusal> =>
   isChoosing(round) && !requiresAim(round)
-    ? Result.succeed({ happenings: [], round: stopChoosing(round) })
+    ? Result.succeed({ happenings: [], round: closeChoice(round) })
     : Result.fail(Refused.WrongPhase({ phase: round.phase }));
 
 const finish = (round: Round): Step => ({
@@ -1219,11 +1225,7 @@ const endTurn = (round: Round): Result.Result<Step, Refusal> => {
   const scored: Round = {
     ...round,
     multiplier: 1,
-    points: Array.reduce(
-      bonuses,
-      round.points,
-      (sum, { points }) => sum + points
-    ),
+    points: round.points + sumOf(bonuses),
     table: Array.filter(round.table, ({ isEphemeral }) => !isEphemeral),
     turnedCards: [],
   };
@@ -1236,6 +1238,9 @@ const endTurn = (round: Round): Result.Result<Step, Refusal> => {
     round: next,
   });
 };
+
+const sumOf = (scores: readonly { readonly points: number }[]) =>
+  Array.reduce(scores, 0, (sum, { points }) => sum + points);
 
 const isStraightening = Predicate.or(
   Happened.$is("Straightened"),
@@ -1300,32 +1305,15 @@ const reaction = (
     Option.filter(({ times }) => times > 0)
   );
 
-/** What the other cards do about a move. Cherry has no part in it. */
-const react = (before: Round, step: Step): Step => {
-  // Only the older games still have a Yoyo to bring up here.
-  const rebounded = rebound(step);
-  const { happenings, round } = rebounded;
-
-  const reactions = pipe(
-    round.table,
+/** What the other cards score for a move. Cherry has no part in it. */
+const reactionsOf = (before: Round, step: Step) =>
+  pipe(
+    step.round.table,
     // What the move itself brought was not there to see it.
     Array.filter(({ id }) => Option.isSome(findCard(before, id))),
-    Array.map((card) => reaction(before, rebounded, card)),
+    Array.map((card) => reaction(before, step, card)),
     Array.getSomes
   );
-
-  return {
-    happenings: [...happenings, ...reactions],
-    round: {
-      ...round,
-      points: Array.reduce(
-        reactions,
-        round.points,
-        (sum, { points }) => sum + points
-      ),
-    },
-  };
-};
 
 const playAlone = (
   round: Round,
@@ -1357,13 +1345,117 @@ const rememberTurned = ({ happenings, round }: Step): Round => ({
   ),
 });
 
-/** The points of the reactions come in time to pay for the next card. */
+const isScored = Happened.$is("Scored");
+
+/** What standing up scores, with every card where the activation leaves it. */
+const returnsOf = ({ happenings, round }: Step) =>
+  pipe(
+    happenings,
+    Array.filter(Happened.$is("Straightened")),
+    Array.map(({ card }) => findCard(round, card)),
+    Array.getSomes,
+    Array.map((card) =>
+      Happened.Scored({ card: card.id, points: returnPoints(round, card) })
+    ),
+    Array.filter(({ points }) => points > 0)
+  );
+
+/**
+ * Scores a whole activation at once: Cherry counts for all its points, so it
+ * makes no difference which card was straightened first.
+ */
+const collect = ({ happenings, table }: Activation, round: Round): Step => {
+  const scores = pipe(
+    [
+      ...returnsOf({ happenings, round }),
+      ...Array.filter(happenings, isScored),
+    ],
+    Array.map(({ card, points }) =>
+      Happened.Scored({ card, points: points * round.multiplier })
+    )
+  );
+
+  const reactions = reactionsOf({ ...round, table }, { happenings, round });
+
+  return {
+    happenings: [...scores, ...reactions],
+    round: {
+      ...round,
+      maybeActivation: Option.none(),
+      multiplier: Array.isReadonlyArrayEmpty(scores) ? round.multiplier : 1,
+      points: round.points + sumOf(scores) + sumOf(reactions),
+    },
+  };
+};
+
+/** Every card moves first, and the points wait until no more can be chosen. */
+const scoreLast = (before: Round, step: Step): Step => {
+  const moved = rebound(step);
+
+  const known = Option.getOrElse(before.maybeActivation, (): Activation => ({
+    happenings: [],
+    table: before.table,
+  }));
+
+  const activation: Activation = {
+    ...known,
+    happenings: [...known.happenings, ...moved.happenings],
+  };
+
+  const round = settle(rememberTurned(moved));
+
+  const { happenings, round: after } = isChoosing(round)
+    ? {
+        happenings: [],
+        round: { ...round, maybeActivation: Option.some(activation) },
+      }
+    : collect(activation, round);
+
+  return {
+    happenings: [
+      ...Array.filter(moved.happenings, Predicate.not(isScored)),
+      ...happenings,
+    ],
+    round: after,
+  };
+};
+
+/** Every card scores at once, in time to pay for the next one. */
+const scoreAtOnce = (before: Round, step: Step): Step => {
+  const moved = rebound(step);
+  const reactions = reactionsOf(before, moved);
+
+  const scored: Step = {
+    happenings: [...moved.happenings, ...reactions],
+    round: { ...moved.round, points: moved.round.points + sumOf(reactions) },
+  };
+
+  return { ...scored, round: settle(rememberTurned(scored)) };
+};
+
+/** Straightens or aims at no more cards, and scores what was waiting for it. */
+export const stopChoosing = (round: Round): Round => {
+  const closed = closeChoice(round);
+
+  return pipe(
+    closed.maybeActivation,
+    Option.filter(() => !isChoosing(closed)),
+    Option.match({
+      onNone: () => closed,
+      onSome: (activation) => collect(activation, closed).round,
+    })
+  );
+};
+
+const isTurnEnd = Move.MoveSchema.guards.EndTurn;
+
 export const play = (
   round: Round,
   move: Move.Move
 ): Result.Result<Step, Refusal> =>
-  Result.map(playAlone(round, move), (step) => {
-    const reacted = react(round, step);
-
-    return { ...reacted, round: settle(rememberTurned(reacted)) };
-  });
+  Result.map(playAlone(round, move), (step) =>
+    // The points of the end of the turn are not those of an activation.
+    scoresAtEnd(round) && !isTurnEnd(move)
+      ? scoreLast(round, step)
+      : scoreAtOnce(round, step)
+  );

@@ -154,7 +154,7 @@ Lo que hacen es sumar, y casi todas dependen de cuándo las giras.
 
 **Ofertas.** Al girarla: dobla la próxima carta que sume al girarse o enderezarse. Solo este turno. Más Cerezas: hasta ×4. Si acaba un turno girada, +2.
 
-- Girarla no suma ni gasta el ×2 que deja. Se lo lleva la primera carta que puntúe, aunque sean pocos puntos, y caduca al acabar el turno. Si Llave o Boca enderezan a Muelle o Peonza, se doblan las dos. Lo que suman las pasivas por otras cartas y lo del final del turno no se dobla ni lo gasta. Tres Cerezas tampoco pasan de ×4.
+- Girarla no suma ni gasta el ×2 que deja. Se lo lleva la primera jugada que sume, aunque sean pocos puntos, y caduca al acabar el turno. Dobla la jugada entera: si Llama endereza a Muelle y a Peonza, se doblan las dos. Lo que suman las pasivas por otras cartas y lo del final del turno no se dobla ni lo gasta. Tres Cerezas tampoco pasan de ×4.
 - Combina con [Arco](#arco), [Flor](#flor) y [Montaña](#montaña): Arco la levanta para llegar a ×4; Flor y Montaña dan sumas grandes que doblar.
 
 ## Sumar al acabar el turno
@@ -207,8 +207,8 @@ Levantan otras cartas para volver a usarlas. Menos Arco, todas pagan el precio y
 
 **Inicial ×1 · Ofertas.** Gira esta carta y paga 1 punto. Endereza otra carta. O bien: Gira esta carta y paga 3 puntos. Endereza otras 2 cartas. Ya ves el coste total.
 
-- Enderezar dos cuesta dos precios seguidos: 1 + 2 = 3 al empezar el turno. Lo que suma la primera al levantarse ya sirve para pagar la segunda.
-- Combina con [Muelle](#muelle), [Peonza](#peonza) y [Tridente](#tridente): Muelle y Peonza devuelven parte del pago, y con dos pagos Tridente queda a precio 3.
+- Enderezar dos cuesta dos precios seguidos: 1 + 2 = 3 al empezar el turno. Tienes que tener los 3 antes: lo que sumen al levantarse llega después de pagar.
+- Combina con [Muelle](#muelle), [Peonza](#peonza) y [Tridente](#tridente): Muelle y Peonza suman al levantarse, y con dos pagos Tridente queda a precio 3.
 
 ### Semilla
 
@@ -239,7 +239,7 @@ Levantan otras cartas para volver a usarlas. Menos Arco, todas pagan el precio y
 
 ## Sumar al enderezarse
 
-Dan puntos al enderezarse ellas mismas, y Cereza los dobla si está esperando.
+Dan puntos al enderezarse ellas mismas. Los cobras al final de la jugada, cuando ya se ha movido todo, y Cereza los dobla si está esperando.
 
 ### Ola
 
@@ -265,7 +265,7 @@ Dan puntos al enderezarse ellas mismas, y Cereza los dobla si está esperando.
 
 **Ofertas.** Al girarla: suma 2 puntos. Cada vez que se endereza, también gratis, suma 2 puntos por cada otra carta de pie, hasta 6.
 
-- Levántala antes de girar las demás: cuenta las que están de pie en ese momento, también congeladas o efímeras, y el Yoyó que se levanta detrás de ella. Con tres llega al máximo.
+- Levántala antes de girar las demás: cuenta las que están de pie al final de la jugada, también congeladas o efímeras, el Yoyó que se levanta detrás y la otra que enderece Llama. Con tres llega al máximo.
 - Combina con [Llama](#llama), [Ojo](#ojo) y [Garza](#garza): Llama la levanta mientras Ojo y Garza, que quieren seguir de pie, la hacen valer más.
 
 ## Traer y quitar cartas
@@ -367,8 +367,8 @@ Además de sumar al girarlas, reaccionan solas a lo que les pasa a otras cartas,
 
 **Ofertas.** Al girarla: suma 4 puntos. Mientras Farol está de pie, cada vez que se gira otra carta suma 1 punto.
 
-- Gírala la última: girada deja de sumar por las demás. Cuenta la carta que gira Viento, pero no las que llegan giradas con Lluvia.
-- Combina con [Viento](#viento), [Llama](#llama) y [Arco](#arco): Viento son dos giros, y Llama y Arco permiten girar más cartas. El punto por girar Llama ya sirve para pagarla.
+- Gírala la última: girada deja de sumar por las demás. Vale cómo queda al final de la jugada: si Llama lo levanta, suma por el giro de Llama. Cuenta la carta que gira Viento, pero no las que llegan giradas con Lluvia.
+- Combina con [Viento](#viento), [Llama](#llama) y [Arco](#arco): Viento son dos giros, y Llama y Arco permiten girar más cartas.
 
 ### Yoyó
 
@@ -376,7 +376,7 @@ Además de sumar al girarlas, reaccionan solas a lo que les pasa a otras cartas,
 
 **Ofertas.** Al girarla: suma 2 puntos. Cuando se endereza otra carta, Yoyó también se endereza, gratis. Congelado, no.
 
-- Tampoco sube el precio. Gíralo antes de enderezar otra carta, o no habrá nada que levantar. Se pone de pie antes de que la otra sume, así que Peonza lo cuenta.
+- Tampoco sube el precio. Gíralo antes de enderezar otra carta, o no habrá nada que levantar. Se pone de pie antes de cobrar, así que Peonza lo cuenta.
 - Combina con [Arco](#arco), [Ola](#ola) y [Campana](#campana): cada carta que levantan Arco u Ola levanta también a Yoyó, y Campana suma por las dos.
 
 ### Iglú

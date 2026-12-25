@@ -112,6 +112,34 @@ export const rememberedGone = (round: Round.Round) =>
     Option.isNone(Round.findCard(round, id))
   ).length;
 
+const isFreezing = Round.Happened.$is("Frozen");
+
+/**
+ * What a card has gone through in an activation that has not scored yet. Ice
+ * on a card that was already frozen is worth nothing.
+ */
+const pendingOf = ({ maybeActivation, turn }: Round.Round, { id }: Card.Card) =>
+  Option.match(maybeActivation, {
+    onNone: () => "",
+    onSome: ({ happenings, table }) =>
+      pipe(
+        happenings,
+        Array.filter(
+          (happening) =>
+            happening.card === id &&
+            !(
+              isFreezing(happening) &&
+              Array.some(
+                table,
+                (card) => card.id === id && Card.isFrozen(card, turn)
+              )
+            )
+        ),
+        Array.map(({ _tag }) => `~${_tag}`),
+        Array.join("")
+      ),
+  });
+
 /** Two cards that look the same are worth the same from here on. */
 const lookOf = (round: Round.Round, card: Card.Card) => {
   const isSource = pipe(
@@ -125,7 +153,7 @@ const lookOf = (round: Round.Round, card: Card.Card) => {
 
   const isCounted = Array.contains(remembered(round), card.id);
 
-  return `${card.kind}${poseOf(round, card)}${card.isEphemeral ? "*" : ""}${isSource ? "!" : ""}${hasPaid ? "$" : ""}${isCounted ? "^" : ""}`;
+  return `${card.kind}${poseOf(round, card)}${card.isEphemeral ? "*" : ""}${isSource ? "!" : ""}${hasPaid ? "$" : ""}${isCounted ? "^" : ""}${pendingOf(round, card)}`;
 };
 
 /** Of the ways to pay that lead to equal tables, only one. */

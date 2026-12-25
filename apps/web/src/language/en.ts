@@ -467,8 +467,8 @@ const throughTurn = (turn: number) => `until the end of turn ${turn}`;
 export interface HelpScope {
   readonly canBring: (kind: Card.Kind) => boolean;
   readonly canSkipCard: boolean;
-  /** Whether Cherry doubles what a card scores on being untapped. */
-  readonly doublesReturns: boolean;
+  /** Whether a move scores once every card has moved, and Cherry doubles it. */
+  readonly scoresAtEnd: boolean;
   readonly hasLocks: boolean;
   readonly removalPricing: Shop.RemovalPricing;
 }
@@ -481,8 +481,8 @@ const ownScores = (scope: HelpScope) => {
   const returning = namesOf(scope, ["Spring", "Top"]);
   const watching = namesOf(scope, ["Bell", "Lantern", "Igloo"]);
 
-  const cherry = scope.doublesReturns
-    ? `Cherry doubles the next card that scores when tapped or untapped: of these points, only those of ${every(returning)}.`
+  const cherry = scope.scoresAtEnd
+    ? `Cherry doubles the whole of the next move that scores: of these points, only those of ${every(returning)}.`
     : "Cherry doesn’t double these points.";
 
   const onReturn = plural(returning.length, {
@@ -698,6 +698,11 @@ export const en = {
       ownScores(scope),
       fleeting(scope),
       "Before the colon is the cost. After it, the effect.",
+      ...(scope.scoresAtEnd
+        ? [
+            "First you pay, then the cards move and at the end you score. What you score in a move can’t pay for it.",
+          ]
+        : []),
       "The price starts at 1 each turn. It goes up by 1 for each card you pay to untap and each time you pay with Cloud. Bow neither pays it nor raises it. Untapping two at the start costs 1 + 2 = 3. The card already shows the total.",
       ice(scope),
       `Between rounds there is a shop. ${scope.canSkipCard ? "You can take one of three cards for free, or go on without one" : "You take one of three cards for free"}. You spend the points you scored over the goal: three new cards cost ${Shop.RENEWAL_STEP}, and ${Shop.RENEWAL_STEP} more each time, but every shop starts again at ${Shop.RENEWAL_STEP}; ${removal(scope)}. You lose what you don’t spend.`,

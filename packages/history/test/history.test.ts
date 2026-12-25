@@ -749,23 +749,24 @@ describe("game history", () => {
       })
   );
 
-  it.effect("tells what Cherry doubled by the first deck of the game", () =>
-    Effect.gen(function* cherryRules() {
+  it.effect("tells how effects score by the first deck of the game", () =>
+    Effect.gen(function* scoringRules() {
       const sent = yield* decodeSent(read("fixtures/edition-4.json"));
-      const over = Option.getOrThrow(Array.last(sent));
-      const game = { ...over.game, starterCount: 8 } as const;
+      // The rules of today accept its moves too, and give other points.
+      const midTurn = Option.getOrThrow(Array.head(sent));
+      const game = { ...midTurn.game, starterCount: 8 } as const;
       const fate = yield* Game.castFate(game);
       const results = Option.getOrThrow(Replay.reconstruct(fate, { game }));
-      const marked = yield* Replay.verify({ ...over, game });
+      const marked = yield* Replay.verify({ ...midTurn, game });
 
       const verified = yield* Replay.verify({
-        ...over,
+        ...midTurn,
         edition: Contract.edition,
         game,
         results,
       });
 
-      assert.notDeepEqual(results, over.results);
+      assert.notDeepEqual(results, midTurn.results);
       assert.strictEqual(verified.verification, "Verified");
       assert.deepStrictEqual(marked, {
         verification: "Invalid",

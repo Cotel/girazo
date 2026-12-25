@@ -26,7 +26,7 @@ export const of = (
     note: cards.notes[kind],
   };
 
-  const beforeReturns = Round.doublesReturns(rules)
+  const beforeReturns = Round.scoresAtEnd(rules)
     ? undefined
     : cards.beforeReturns[kind];
 

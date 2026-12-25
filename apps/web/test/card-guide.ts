@@ -20,7 +20,7 @@ export const groups = {
   },
   Returning: {
     intro:
-      "Dan puntos al enderezarse ellas mismas, y Cereza los dobla si está esperando.",
+      "Dan puntos al enderezarse ellas mismas. Los cobras al final de la jugada, cuando ya se ha movido todo, y Cereza los dobla si está esperando.",
     title: "Sumar al enderezarse",
   },
   Moving: {
@@ -108,7 +108,7 @@ export const guides: Record<Card.Kind, Guide> = {
   },
   Cherry: {
     detail:
-      "Girarla no suma ni gasta el ×2 que deja. Se lo lleva la primera carta que puntúe, aunque sean pocos puntos, y caduca al acabar el turno. Si Llave o Boca enderezan a Muelle o Peonza, se doblan las dos. Lo que suman las pasivas por otras cartas y lo del final del turno no se dobla ni lo gasta. Tres Cerezas tampoco pasan de ×4.",
+      "Girarla no suma ni gasta el ×2 que deja. Se lo lleva la primera jugada que sume, aunque sean pocos puntos, y caduca al acabar el turno. Dobla la jugada entera: si Llama endereza a Muelle y a Peonza, se doblan las dos. Lo que suman las pasivas por otras cartas y lo del final del turno no se dobla ni lo gasta. Tres Cerezas tampoco pasan de ×4.",
     group: "Scoring",
     partners: ["Arch", "Flower", "Mountain"],
     reason:
@@ -146,11 +146,11 @@ export const guides: Record<Card.Kind, Guide> = {
   },
   RedArrows: {
     detail:
-      "Enderezar dos cuesta dos precios seguidos: 1 + 2 = 3 al empezar el turno. Lo que suma la primera al levantarse ya sirve para pagar la segunda.",
+      "Enderezar dos cuesta dos precios seguidos: 1 + 2 = 3 al empezar el turno. Tienes que tener los 3 antes: lo que sumen al levantarse llega después de pagar.",
     group: "Straightening",
     partners: ["Spring", "Top", "Trident"],
     reason:
-      "Muelle y Peonza devuelven parte del pago, y con dos pagos Tridente queda a precio 3.",
+      "Muelle y Peonza suman al levantarse, y con dos pagos Tridente queda a precio 3.",
   },
   GreenArrows: {
     detail:
@@ -193,7 +193,7 @@ export const guides: Record<Card.Kind, Guide> = {
   },
   Top: {
     detail:
-      "Levántala antes de girar las demás: cuenta las que están de pie en ese momento, también congeladas o efímeras, y el Yoyó que se levanta detrás de ella. Con tres llega al máximo.",
+      "Levántala antes de girar las demás: cuenta las que están de pie al final de la jugada, también congeladas o efímeras, el Yoyó que se levanta detrás y la otra que enderece Llama. Con tres llega al máximo.",
     group: "Returning",
     partners: ["RedArrows", "Eye", "Heron"],
     reason:
@@ -272,15 +272,14 @@ export const guides: Record<Card.Kind, Guide> = {
   },
   Lantern: {
     detail:
-      "Gírala la última: girada deja de sumar por las demás. Cuenta la carta que gira Viento, pero no las que llegan giradas con Lluvia.",
+      "Gírala la última: girada deja de sumar por las demás. Vale cómo queda al final de la jugada: si Llama lo levanta, suma por el giro de Llama. Cuenta la carta que gira Viento, pero no las que llegan giradas con Lluvia.",
     group: "Passive",
     partners: ["Wind", "RedArrows", "Arch"],
-    reason:
-      "Viento son dos giros, y Llama y Arco permiten girar más cartas. El punto por girar Llama ya sirve para pagarla.",
+    reason: "Viento son dos giros, y Llama y Arco permiten girar más cartas.",
   },
   Yoyo: {
     detail:
-      "Tampoco sube el precio. Gíralo antes de enderezar otra carta, o no habrá nada que levantar. Se pone de pie antes de que la otra sume, así que Peonza lo cuenta.",
+      "Tampoco sube el precio. Gíralo antes de enderezar otra carta, o no habrá nada que levantar. Se pone de pie antes de cobrar, así que Peonza lo cuenta.",
     group: "Passive",
     partners: ["Arch", "Wave", "Bell"],
     reason:

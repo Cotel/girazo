@@ -29,7 +29,7 @@ const scopeOf = (fate: Fate.Fate): HelpScope => {
     canBring: (kind) =>
       Array.contains(fate.starterDeck, kind) || Array.contains(offered, kind),
     canSkipCard: Run.canSkipCard(fate),
-    doublesReturns: Round.doublesReturns(fate),
+    scoresAtEnd: Round.scoresAtEnd(fate),
     hasLocks: Round.hasLocks(fate),
     removalPricing: fate.removalPricing,
   };

@@ -57,23 +57,27 @@ describe("help", () => {
 
       assert.include(
         inEnglish.rules,
-        "Some cards score on their own: Eye, Heron, Wind, Trident and Cherry at the end of the turn, and Spring and Top whenever you untap them, even for free. Bell, Lantern and Igloo score when something happens to another card. Cherry doubles the next card that scores when tapped or untapped: of these points, only those of Spring and Top."
+        "Some cards score on their own: Eye, Heron, Wind, Trident and Cherry at the end of the turn, and Spring and Top whenever you untap them, even for free. Bell, Lantern and Igloo score when something happens to another card. Cherry doubles the whole of the next move that scores: of these points, only those of Spring and Top."
       );
       assert.include(
         inSpanish.rules,
-        "Algunas cartas suman aparte: Ojo, Garza, Viento, Tridente y Cereza al final del turno, y Muelle y Peonza cada vez que se enderezan, también gratis. Campana, Farol e Iglú suman cuando le pasa algo a otra carta. Cereza dobla la próxima carta que puntúe al girarse o enderezarse: de estos puntos, solo los de Muelle y Peonza."
+        "Algunas cartas suman aparte: Ojo, Garza, Viento, Tridente y Cereza al final del turno, y Muelle y Peonza cada vez que se enderezan, también gratis. Campana, Farol e Iglú suman cuando le pasa algo a otra carta. Cereza dobla entera la próxima jugada que sume puntos: de estos, solo los de Muelle y Peonza."
       );
       assert.include(
         inSpanish.rules,
         "Las cartas efímeras se van al final del turno, después de sumar: los clones de Mariposa, la Estrella de Chispa y las que roba Pompa. Mientras están, ocupan sitio."
+      );
+      assert.include(
+        inSpanish.rules,
+        "Primero pagas, después se mueven las cartas y al final sumas. Lo que ganas en una jugada no sirve para pagarla."
       );
       assert.strictEqual(inEnglish.rules.length, inSpanish.rules.length);
       assert.notInclude(inEnglish.signs, "Lock");
     })
   );
 
-  it.effect("keeps what Cherry did in the games dealt before", () =>
-    Effect.gen(function* olderCherry() {
+  it.effect("keeps how the games dealt before score", () =>
+    Effect.gen(function* olderScoring() {
       const fate = yield* fateWith(30);
       const { rules } = Help.of(es, fate);
 
@@ -81,6 +85,7 @@ describe("help", () => {
         Array.join(rules, " "),
         /Iglú suman cuando le pasa algo a otra carta\. Cereza no duplica estos puntos\./u
       );
+      assert.notMatch(Array.join(rules, " "), /al final sumas/u);
     })
   );
 

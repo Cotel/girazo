@@ -128,16 +128,26 @@ const isReacted = Round.Happened.$is("Reacted");
 
 const isRebounded = Round.Happened.$is("Rebounded");
 
-const isRising = Predicate.or(Round.Happened.$is("Straightened"), isRebounded);
+const isStraightened = Round.Happened.$is("Straightened");
 
-const isEffect = Predicate.or(isScored, isRising);
+const isRising = Predicate.or(isStraightened, isRebounded);
 
-/** The table just before one of the happenings, as far as poses go. */
-const posesBefore = (
+const isEffect = (happening: Round.Happening) =>
+  isScored(happening) || isStraightened(happening);
+
+/** The table once these have happened, as far as counting its cards goes. */
+const tableAfter = (
   round: Round.Round,
   happenings: readonly Round.Happening[]
 ): Round.Round =>
   Array.reduce(happenings, round, (current, happening) => {
+    if (Round.Happened.$is("Removed")(happening)) {
+      return {
+        ...current,
+        table: Array.filter(current.table, ({ id }) => id !== happening.card),
+      };
+    }
+
     const isTilting = isTurned(happening);
 
     return isTilting || isRising(happening)
@@ -156,37 +166,18 @@ const modelOf = (moves: readonly Move.Move[], otherwise: Card.Id) =>
     Option.match({ onNone: () => otherwise, onSome: ({ target }) => target })
   );
 
-type OwnHappening = Exclude<Round.Happening, { readonly _tag: "Reacted" }>;
+type OwnHappening = Exclude<
+  Round.Happening,
+  { readonly _tag: "Reacted" | "Rebounded" }
+>;
 
 const isOwn = (happening: Round.Happening): happening is OwnHappening =>
-  !isReacted(happening);
+  !isReacted(happening) && !isRebounded(happening);
 
-/** A Yoyo that stands up before the last points: they may count it. */
-const reboundsInMove = (happenings: readonly Round.Happening[]) =>
-  pipe(
-    Array.findLastIndex(happenings, isScored),
-    Option.match({
-      onNone: () => [],
-      onSome: (index) =>
-        Array.filter(Array.take(happenings, index), isRebounded),
-    })
+const isReturning = (round: Round.Round, id: Card.Id) =>
+  Option.exists(Round.findCard(round, id), ({ kind }) =>
+    Round.scoresOnReturn(kind)
   );
-
-/** What the move itself does, before the other cards react to it. */
-const ownOf = (
-  happenings: readonly Round.Happening[]
-): readonly OwnHappening[] => {
-  const rebounds = reboundsInMove(happenings);
-
-  return pipe(
-    happenings,
-    Array.filter(isOwn),
-    Array.filter(
-      (happening) =>
-        !isRebounded(happening) || Array.contains(rebounds, happening)
-    )
-  );
-};
 
 /** A card being used: it tilts, gets paid for, does its thing and scores. */
 const activation = ({
@@ -195,7 +186,7 @@ const activation = ({
   land,
   moves,
 }: Played): readonly Beat[] => {
-  const happenings = ownOf(all);
+  const happenings = Array.filter(all, isOwn);
 
   const maybeSource = pipe(
     Array.head(happenings),
@@ -234,29 +225,10 @@ const activation = ({
     ? Math.max(EFFECT, payAt(happenings.length) + FOLLOWS)
     : FOLLOWS;
 
-  const straightened = (index: number) =>
-    countBefore(index, Round.Happened.$is("Straightened"));
+  const straightened = (index: number) => countBefore(index, isStraightened);
 
-  const isReturn = (card: Card.Id) =>
-    !isSource(card) &&
-    Option.exists(Round.findCard(before, card), ({ kind }) =>
-      Round.scoresOnReturn(kind)
-    );
-
-  const doublesReturn = Round.doublesReturns(before) && before.multiplier > 1;
-
-  // Flame can spend the points from the first Spring on its second target: they
-  // have to reach the scoreboard first, with their x2.
-  const secondPayment = pipe(
-    Array.findFirstIndex(happenings, isScored),
-    Option.match({
-      onNone: () => effectStart,
-      onSome: (index) =>
-        effectStart +
-        FOLLOWS +
-        (countBefore(index, isRebounded) + (doublesReturn ? 2 : 1)) * APART,
-    })
-  );
+  // Flame can spend the points from the first Spring on its second target.
+  const secondPayment = effectStart + FOLLOWS + APART;
 
   const effectAt = (index: number) => {
     if (isFree) {
@@ -268,38 +240,17 @@ const activation = ({
       : effectStart + straightened(index) * APART;
   };
 
-  /** Cherry's x2 is for the first move that scores, and for all of it. */
-  const multiplierAt = (index: number) => {
-    const isLater = pipe(
-      Array.findLastIndex(
-        Array.take(happenings, index),
-        Round.Happened.$is("Straightened")
-      ),
-      Option.exists((straightening) => countBefore(straightening, isScored) > 0)
-    );
+  const isReturn = (card: Card.Id) =>
+    !isSource(card) && isReturning(before, card);
 
-    return isLater ? 1 : before.multiplier;
-  };
-
-  const scoreAt = (index: number): number => {
-    const earlier = Array.take(happenings, index);
-
+  const scoreAt = (index: number) => {
     const last = Array.findLastIndex(
-      earlier,
-      Round.Happened.$is("Straightened")
+      Array.take(happenings, index),
+      isStraightened
     );
-
-    // The second card Flame straightens may count the Yoyos behind the first.
-    const settled = Option.match(Array.findLastIndex(earlier, isRebounded), {
-      onNone: () => 0,
-      onSome: (rebound) => scoreAt(rebound) + APART,
-    });
 
     if (Option.isSome(last)) {
-      return Math.max(
-        settled,
-        effectAt(last.value) + FOLLOWS + (index - last.value - 1) * APART
-      );
+      return effectAt(last.value) + FOLLOWS + (index - last.value - 1) * APART;
     }
 
     if (Option.contains(maybeAim, "Turning") && index > 1) {
@@ -333,8 +284,6 @@ const activation = ({
         }),
       Locked: ({ card }): Beat =>
         Beating.Locks({ at: Math.max(land, payAt(index)), card }),
-      Rebounded: ({ card }): Beat =>
-        Beating.Rebounds({ at: scoreAt(index), card }),
       Removed: ({ card }): Beat =>
         Beating.Leaves({
           // Mouth goes last: the others are seen going into it. Bubble bursts
@@ -349,14 +298,11 @@ const activation = ({
         Beating.Scores({
           at: scoreAt(index),
           card,
-          multiplier:
-            isReturn(card) && !Round.doublesReturns(before)
-              ? 1
-              : multiplierAt(index),
+          multiplier: isReturn(card) ? 1 : before.multiplier,
           points,
           tally: isReturn(card)
             ? Tally.onReturn(
-                posesBefore(before, Array.take(all, all.indexOf(happening))),
+                tableAfter(before, Array.take(all, all.indexOf(happening))),
                 card
               )
             : Tally.of(before, card),
@@ -412,19 +358,25 @@ const overAt = (beats: readonly Beat[], land: number) =>
     return Math.max(latest, beat.at + (isFlipping ? land : 0));
   });
 
+const reacting = (
+  happenings: readonly Round.Happening[],
+  start: number
+): readonly Beat[] =>
+  Array.map(reactionsIn(happenings), ({ times, ...reaction }, index) =>
+    Beating.Reacts({
+      ...reaction,
+      at: start + index * APART,
+      tally: Tally.onReaction({ kind: reaction.kind, times }),
+    })
+  );
+
 /** What the other cards do comes once the move itself has been seen. */
 const reactions = (
   { happenings, land }: Played,
   own: readonly Beat[]
 ): readonly Beat[] => {
   const start = Math.max(overAt(own, land), lastAt(own)) + FOLLOWS;
-  const seen = reboundsInMove(happenings);
-
-  const rebounded = pipe(
-    happenings,
-    Array.filter(isRebounded),
-    Array.filter((happening) => !Array.contains(seen, happening))
-  );
+  const rebounded = Array.filter(happenings, isRebounded);
 
   const rebounds = Array.map(rebounded, ({ card }, index) =>
     Beating.Rebounds({ at: start + index * APART, card })
@@ -435,16 +387,82 @@ const reactions = (
     onSome: ({ at }) => at + land + APART,
   });
 
-  return [
-    ...rebounds,
-    ...Array.map(reactionsIn(happenings), ({ times, ...reaction }, index) =>
-      Beating.Reacts({
-        ...reaction,
-        at: reactStart + index * APART,
-        tally: Tally.onReaction({ kind: reaction.kind, times }),
-      })
+  return [...rebounds, ...reacting(happenings, reactStart)];
+};
+
+const isSpent = Round.Happened.$is("Spent");
+
+/** What moves the cards, with everything it costs paid in one go. */
+const movementIn = (happenings: readonly Round.Happening[]) => {
+  const spent = Array.filter(happenings, isSpent);
+
+  const total = Array.reduce(spent, 0, (sum, { points }) => sum + points);
+
+  return pipe(
+    happenings,
+    Array.filter(
+      Predicate.not(Predicate.some([isScored, isReacted, isRebounded]))
     ),
-  ];
+    Array.filter((happening) => !isSpent(happening) || happening === spent[0]),
+    Array.map((happening) =>
+      isSpent(happening) ? { ...happening, points: total } : happening
+    )
+  );
+};
+
+/** The count of a card once every other one is in its place. */
+const finalTally = (
+  { before, happenings }: Played,
+  card: Card.Id
+): Tally.Tally => {
+  const hasReturned = Array.some(
+    happenings,
+    (happening) => isStraightened(happening) && happening.card === card
+  );
+
+  return hasReturned && isReturning(before, card)
+    ? Tally.onReturn(tableAfter(before, happenings), card)
+    : Tally.of(before, card);
+};
+
+/**
+ * The whole payment, every card in its place and only then the figures, one
+ * card after another: each one starts once the one before has been counted.
+ */
+const activationThenPoints = (played: Played): readonly Beat[] => {
+  const { before, happenings, land } = played;
+  const own = activation({ ...played, happenings: movementIn(happenings) });
+
+  // The Yoyos go up right behind the last card, not once it has landed.
+  const lastMoveAt = lastAt(own);
+
+  const rebounds = Array.map(
+    Array.filter(happenings, isRebounded),
+    ({ card }, index) =>
+      Beating.Rebounds({ at: lastMoveAt + (index + 1) * APART, card })
+  );
+
+  const movement = [...own, ...rebounds];
+  const onlyTilts = Array.every(movement, Beating.$is("Turns"));
+  const start = Math.max(overAt(movement, land), onlyTilts ? 0 : EFFECT);
+
+  const [reactAt, scores] = Array.mapAccum(
+    Array.filter(happenings, isScored),
+    start,
+    (at, { card, points }) => {
+      const scored = Beating.Scores({
+        at,
+        card,
+        multiplier: before.multiplier,
+        points,
+        tally: finalTally(played, card),
+      });
+
+      return [settlesAt(scored) + FOLLOWS, scored];
+    }
+  );
+
+  return [...movement, ...scores, ...reacting(happenings, reactAt)];
 };
 
 /** End bonuses come first; then the new card arrives. */
@@ -477,6 +495,10 @@ export const endsTurn = (moves: readonly Move.Move[]) =>
 export const arrange = (played: Played): readonly Beat[] => {
   if (endsTurn(played.moves)) {
     return turnEnd(played);
+  }
+
+  if (Round.scoresAtEnd(played.before)) {
+    return activationThenPoints(played);
   }
 
   const own = activation(played);

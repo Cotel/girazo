@@ -361,8 +361,8 @@ describe("Top plans", () => {
     ["Heron", "Upright"],
   ]);
 
-  const straightened = (points: number) => {
-    const start = { ...round, points };
+  const straightened = (points: number, edition: Round.Edition) => {
+    const start = { ...round, edition, points };
 
     const plan = {
       ...Activation.start(Card.IdSchema.make(0), 2),
@@ -376,15 +376,22 @@ describe("Top plans", () => {
     ).points;
   };
 
-  it("straightens Top last, when more cards are upright", () => {
-    assert.strictEqual(straightened(9), 9 - 3 + 6);
+  it("counts both cards for Top, whichever is chosen first", () => {
+    assert.strictEqual(straightened(9, "Current"), 9 - 3 + 6);
+    assert.strictEqual(straightened(9, "BeforeReturns"), 9 - 3 + 6);
   });
 
-  it("straightens Top first when its points pay for the other card", () => {
-    assert.strictEqual(straightened(1), 1 - 1 + 4 - 2);
-    assert.deepStrictEqual(obstacles({ ...round, points: 1 }), [
+  it("straightens Top first in an older game, if its points pay for the other card", () => {
+    const short = { ...round, points: 1 };
+
+    assert.strictEqual(straightened(1, "BeforeReturns"), 1 - 1 + 4 - 2);
+    assert.deepStrictEqual(obstacles({ ...short, edition: "BeforeReturns" }), [
       [1, null],
       [3, null],
+    ]);
+    assert.deepStrictEqual(obstacles(short), [
+      [1, null],
+      [3, "FewPoints"],
     ]);
   });
 });
@@ -406,7 +413,7 @@ describe("Wind and Spring plans", () => {
     );
   });
 
-  it("uses Spring first when Flame needs its points to afford the second target", () => {
+  it("uses Spring first in an older game, when Flame needs its points for the second target", () => {
     const round = tableOf(
       [
         ["RedArrows", "Upright"],
@@ -414,7 +421,7 @@ describe("Wind and Spring plans", () => {
         ["Spring", "Turned"],
         ["Eye", "Turned"],
       ],
-      { points: 2, price: 2 }
+      { edition: "BeforeReturns", points: 2, price: 2 }
     );
 
     const source = Card.IdSchema.make(0);

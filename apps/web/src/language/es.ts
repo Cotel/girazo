@@ -454,8 +454,8 @@ const ownScores = (scope: HelpScope) => {
   const returning = namesOf(scope, ["Spring", "Top"]);
   const watching = namesOf(scope, ["Bell", "Lantern", "Igloo"]);
 
-  const cherry = scope.doublesReturns
-    ? `Cereza dobla la próxima carta que puntúe al girarse o enderezarse: de estos puntos, solo los de ${every(returning)}.`
+  const cherry = scope.scoresAtEnd
+    ? `Cereza dobla entera la próxima jugada que sume puntos: de estos, solo los de ${every(returning)}.`
     : "Cereza no duplica estos puntos.";
 
   const onReturn = plural(returning.length, {
@@ -652,6 +652,11 @@ export const es: Catalog = {
       ownScores(scope),
       fleeting(scope),
       "Antes de los dos puntos ves el coste. Después, el efecto.",
+      ...(scope.scoresAtEnd
+        ? [
+            "Primero pagas, después se mueven las cartas y al final sumas. Lo que ganas en una jugada no sirve para pagarla.",
+          ]
+        : []),
       "El precio empieza en 1 cada turno. Sube 1 por cada carta que enderezas pagando y cada vez que pagas con Nube. Arco no paga ni lo sube. Enderezar dos al principio cuesta 1 + 2 = 3. Ya ves el total en la carta.",
       ice(scope),
       `Entre rondas hay una tienda. ${scope.canSkipCard ? "Puedes llevarte gratis una de tres cartas o seguir sin ninguna" : "Te llevas gratis una de tres cartas"}. Gastas los puntos que te han sobrado: ver otras tres cuesta ${Shop.RENEWAL_STEP}, y ${Shop.RENEWAL_STEP} más cada vez, pero en cada tienda vuelve a ${Shop.RENEWAL_STEP}; ${removal(scope)}. Lo que no gastas se pierde.`,

@@ -237,6 +237,11 @@ const actorsOf = ({ before, move }: Played): readonly Card.Id[] => [
   ...("card" in move ? [move.card] : []),
   ...("target" in move ? [move.target] : []),
   ...(isMidway(before.phase) ? [before.phase.source] : []),
+  // They still have to score.
+  ...Option.match(before.maybeActivation, {
+    onNone: () => [],
+    onSome: ({ happenings }) => Array.map(happenings, ({ card }) => card),
+  }),
 ];
 
 const isPassive = ({ kind }: Card.Card) =>

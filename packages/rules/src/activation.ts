@@ -36,7 +36,10 @@ export interface Bill {
 /** Why an option cannot be paid for. */
 export type Obstacle = Data.TaggedEnum<{
   FewInPile: { readonly found: number; readonly needed: number };
-  /** `needed`: what is scored on the way counts, so it may be under the cost. */
+  /**
+   * `needed`: in the older games what is scored on the way counts, so it may be
+   * under the cost.
+   */
   FewPoints: { readonly needed: number; readonly points: number };
   /** The card straightened stays, so it is needed besides the ones removed. */
   FewRemovable: Bill & { readonly missing: number };
@@ -180,8 +183,8 @@ const straightenWithPoints = (
   ]);
 
 /**
- * Whether points pay for these, in this order. Tilting the card and each one
- * that stands up may score, and that pays for the next one.
+ * Whether points pay for these, in this order. In the older games, tilting the
+ * card and each one that stands up may score, and that pays for the next one.
  */
 const pointsReach = (
   round: Round.Round,
@@ -289,15 +292,16 @@ const funds = (round: Round.Round, source: Card.Id, first: Card.Id) =>
   );
 
 /**
- * Flame may need what its first target scores to pay for the second one. These
- * are the ones to choose from until one of them is chosen. Empty if any two go
- * together, since they are played in the order that pays.
+ * In the older games Flame may need what its first target scores to pay for the
+ * second one. These are the ones to choose from until one of them is chosen.
+ * Empty if any two go together, since they are played in the order that pays.
  */
 export const requiredFirsts = (
   round: Round.Round,
   { amount, source, targets: chosen }: Plan
 ): readonly Card.Id[] => {
   if (
+    Round.scoresAtEnd(round) ||
     amount !== 2 ||
     !Option.contains(paymentOf(round, source), "Points") ||
     Array.some(chosen, (id) => funds(round, source, id))
@@ -314,8 +318,8 @@ export const requiredFirsts = (
 };
 
 /**
- * What other cards score while this plan is carried out: it helps to pay for
- * it. Unlike the prize, no card says so.
+ * What other cards score in time to pay for this plan, which only happens in
+ * the older games. Unlike the prize, no card says so.
  */
 export const pointsFromOthers = (
   round: Round.Round,
@@ -324,6 +328,7 @@ export const pointsFromOthers = (
   pipe(
     [chosen, Array.reverse(chosen), []],
     Array.findFirst((order) => straightenWithPoints(round, source, order)),
+    Option.filter(() => !Round.scoresAtEnd(round)),
     Option.match({
       onNone: () => 0,
       onSome: ({ happenings }) =>
@@ -633,19 +638,24 @@ const costOf = (round: Round.Round, source: Card.Id, index: number) =>
 
 /**
  * What pays for each target. One that pays has to do it for itself: frozen by
- * an earlier payment, it could no longer be straightened. A Yoyo pays last, to
- * stand up behind the first target before the ice holds it.
+ * an earlier payment, it could no longer be straightened. A Yoyo that can stand
+ * up pays last, to do it behind the first target before the ice holds it. The
+ * others go as they are on the table, whatever the order they were chosen in.
  */
 const payments = (
   round: Round.Round,
   { payWith, source, targets: chosen }: Plan
 ): readonly (readonly Card.Id[])[] => {
-  const [yoyos, others] = Array.partition(
-    Array.difference(payWith, chosen),
-    (id) => (isYoyo(round, id) ? Result.succeed(id) : Result.fail(id))
+  const paying = Array.filter(
+    round.table,
+    ({ id }) => Array.contains(payWith, id) && !Array.contains(chosen, id)
   );
 
-  const ordered = [...others, ...yoyos];
+  const [yoyos, others] = Array.partition(paying, (card) =>
+    Round.rebounds(round, card) ? Result.succeed(card) : Result.fail(card)
+  );
+
+  const ordered = idsOf([...others, ...yoyos]);
 
   const [, shares] = Array.mapAccum(chosen, 0, (used, target, index) => {
     const own = Array.contains(payWith, target) ? [target] : [];
@@ -662,9 +672,16 @@ const byMostPoints = Order.mapInput(
   ({ after }: Played) => after.points
 );
 
+const byMostUpright = Order.mapInput(
+  Order.flip(Order.Number),
+  ({ after }: Played) =>
+    Array.filter(after.table, ({ upright }) => upright).length
+);
+
 /**
  * The moves of a plan. Without targets, it only tilts the card. Two targets go
- * in the order that scores more, since Top counts the cards already upright.
+ * in the order that leaves more points or, failing that, more upright cards:
+ * a Yoyo cannot follow the first one if it had to pay for it.
  */
 export const moves = (
   round: Round.Round,
@@ -688,7 +705,7 @@ export const moves = (
       ])
     ),
     Array.getSomes,
-    Array.sortBy(byMostPoints),
+    Array.sortBy(byMostPoints, byMostUpright),
     Array.head,
     Option.filter(({ after }) => !Round.requiresAim(after)),
     Option.map(({ after, planned }) =>
